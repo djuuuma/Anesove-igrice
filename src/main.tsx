@@ -2,19 +2,27 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
+import { AuthProvider } from './auth/AuthProvider';
 import { Home } from './launcher/Home';
+import { Leaderboard } from './launcher/Leaderboard';
+import { Login } from './launcher/Login';
 import { Play } from './launcher/Play';
+import { RequireAuth } from './launcher/RequireAuth';
 import './launcher/styles.css';
 
 registerSW({ immediate: true });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/:slug" element={<Play />} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/prijava" element={<Login />} />
+          <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
+          <Route path="/:slug" element={<RequireAuth><Play /></RequireAuth>} />
+          <Route path="/:slug/rang-lista" element={<RequireAuth><Leaderboard /></RequireAuth>} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   </StrictMode>,
 );

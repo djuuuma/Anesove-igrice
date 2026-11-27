@@ -1,0 +1,116 @@
+.slozi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  color: #5a3d4a;
+}
+
+.slozi-hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 4px 16px 0;
+  min-height: 72px;
+}
+.slozi-stat {
+  display: flex;
+  flex-direction: column;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+.slozi-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+}
+.slozi-best::before { content: '👑 '; }
+.slozi-score {
+  font-size: 2.6rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.slozi-combo {
+  justify-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-weight: 900;
+  color: #ff6f9c;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.2s, transform 0.2s;
+}
+.slozi-combo.active { opacity: 1; transform: scale(1); }
+.slozi-pips { display: flex; gap: 4px; }
+.slozi-pips i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #f1d9cc;
+  transition: background 0.2s, transform 0.2s;
+}
+.slozi-pips i.on {
+  background: #ff8fb1;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.15);
+}
+
+.slozi-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.slozi-stage canvas {
+  display: block;
+  touch-action: none;
+}
+
+.slozi-over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(255, 246, 236, 0.75);
+  backdrop-filter: blur(3px);
+  animation: slozi-fade 0.25s ease-out;
+}
+.slozi-over[hidden] { display: none; }
+.slozi-over-card {
+  width: min(320px, 100%);
+  padding: 24px 20px;
+  border-radius: 28px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 10px 0 #f1d9cc, 0 18px 40px rgba(90, 61, 74, 0.15);
+  animation: slozi-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.slozi-over-card h2 { margin: 0 0 4px; font-size: 1.5rem; }
+.slozi-over-score { font-size: 3.4rem; font-weight: 900; color: #ff6f9c; }
+.slozi-over-card p { margin: 0 0 18px; font-weight: 700; opacity: 0.7; }
+.slozi-btn {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 18px;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #5a3d4a;
+  background: #f6e6da;
+  box-shadow: 0 4px 0 #e6cbb9;
+  cursor: pointer;
+}
+.slozi-btn-main { background: #ff8fb1; color: #fff; box-shadow: 0 4px 0 #e0688f; }
+.slozi-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #e6cbb9; }
+
+@keyframes slozi-fade { from { opacity: 0; } }
+@keyframes slozi-pop { from { transform: scale(0.7); opacity: 0; } }

@@ -1,27 +1,119 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { findGame } from '../games/registry';
+import type { GameContext, GameResult } from '../games/types';
+import { useAuth } from '../auth/useAuth';
+import { fetchPersonalBest, saveScore } from '../lib/scores';
+import { isNewRecord, scoreSaveErrorMessage } from '../lib/scoreUtils';
+import { Toast, type ToastMessage } from './Toast';
 
+const TOAST_MS = 2600;
+
+/** Ključ po slug-u: prelazak na drugu igru = potpuno novo stanje. */
 export function Play() {
   const { slug = '' } = useParams();
+  return <PlayGame key={slug} slug={slug} />;
+}
+
+function PlayGame({ slug }: { slug: string }) {
   const game = findGame(slug);
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const { status, user } = useAuth();
+  const userId = user?.id ?? null;
 
+  // Najsvježije vrijednosti čitamo kroz refove da ne bismo remountali igru.
+  const bestRef = useRef<number | null>(null);
+  const userIdRef = useRef<string | null>(userId);
+  userIdRef.current = userId;
+
+  const [bestLoaded, setBestLoaded] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const showToast = useCallback((text: string, kind: ToastMessage['kind']) => {
+    clearTimeout(toastTimer.current);
+    setToast({ id: Date.now(), text, kind });
+    toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
+  }, []);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  // 1) Učitaj lični rekord prije pokretanja igre (gost / greška → null).
   useEffect(() => {
-    if (!game || !ref.current) return;
-    return game.mount(ref.current, {
-      bestScore: null, // stiže s računima u fazi 4–5
-      onGameOver: () => {},
+    if (!game || status === 'loading') return;
+    if (!userId) {
+      bestRef.current = null;
+      setBestLoaded(true);
+      return;
+    }
+    let active = true;
+    fetchPersonalBest(userId, game.slug)
+      .then(
+        (b) => {
+          if (active) bestRef.current = b;
+        },
+        () => {},
+      )
+      .finally(() => {
+        if (active) setBestLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [game, status, userId]);
+
+  // 2) Završena partija → sačuvaj u pozadini, ne blokiraj igru.
+  const handleGameOver = useCallback(
+    (result: GameResult) => {
+      if (!game) return;
+      const uid = userIdRef.current;
+      if (!uid) return; // gost: ništa se ne čuva
+      const previous = bestRef.current;
+      const record = isNewRecord(result.score, previous);
+      if (record) bestRef.current = Math.round(result.score);
+      saveScore(game.slug, result).then(
+        () => {
+          showToast(record ? 'Novi rekord! 🎉' : 'Rezultat sačuvan ✓', 'success');
+          fetchPersonalBest(uid, game.slug).then(
+            (b) => {
+              if (b !== null && userIdRef.current === uid) {
+                bestRef.current = Math.max(b, bestRef.current ?? 0);
+              }
+            },
+            () => {},
+          );
+        },
+        (err: { message?: string }) => {
+          if (record) bestRef.current = previous;
+          console.warn('Čuvanje rezultata nije uspjelo:', err);
+          showToast(scoreSaveErrorMessage(err), 'error');
+        },
+      );
+    },
+    [game, showToast],
+  );
+  const gameOverRef = useRef(handleGameOver);
+  gameOverRef.current = handleGameOver;
+
+  // 3) Pokreni igru jednom po igri (bestScore je snimak u trenutku pokretanja).
+  useEffect(() => {
+    if (!game || !bestLoaded || !ref.current) return;
+    const ctx: GameContext = {
+      bestScore: bestRef.current,
+      playerId: userIdRef.current,
+      onGameOver: (r) => gameOverRef.current(r),
       onExit: () => navigate('/'),
-    });
-  }, [game, navigate]);
+    };
+    return game.mount(ref.current, ctx);
+  }, [game, bestLoaded, navigate]);
 
   if (!game) {
     return (
       <main className="home">
         <p>Ta igra ne postoji.</p>
-        <Link to="/">Nazad</Link>
+        <Link to="/" className="btn">
+          Nazad
+        </Link>
       </main>
     );
   }
@@ -29,10 +121,20 @@ export function Play() {
   return (
     <div className="play">
       <header className="play-bar">
-        <Link to="/" aria-label="Nazad">←</Link>
-        <span>{game.name}</span>
+        <Link to="/" className="icon-btn" aria-label="Nazad">
+          ←
+        </Link>
+        <span className="play-title">{game.name}</span>
+        {status === 'signedIn' && (
+          <Link to={`/${game.slug}/rang-lista`} className="icon-btn" aria-label="Rang-lista">
+            🏆
+          </Link>
+        )}
       </header>
+      {!bestLoaded && <p className="muted center">Učitavam… 🍬</p>}
+      {/* Ovaj element pripada igri — React u njega ništa ne renderuje. */}
       <div ref={ref} className="play-area" />
+      <Toast toast={toast} />
     </div>
   );
 }

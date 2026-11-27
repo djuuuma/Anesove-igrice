@@ -5,3 +5,8 @@ dev-dist
 .env.local
 *.local
 *.tsbuildinfo
+
+# Lokalni alati (Supabase MCP i skills)
+.mcp.json
+skills-lock.json
+.claude/skills/

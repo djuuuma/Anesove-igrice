@@ -8,6 +8,8 @@ export interface GameResult {
 export interface GameContext {
   /** Najbolji rezultat trenutnog korisnika (null ako još nema). */
   bestScore: number | null;
+  /** ID prijavljenog igrača (null = gost). Igra ga koristi za lokalno pamćenje po igraču. */
+  playerId: string | null;
   /** Igra ovo pozove kad partija završi. */
   onGameOver(result: GameResult): void;
   /** Igra traži povratak na početni ekran launchera. */
