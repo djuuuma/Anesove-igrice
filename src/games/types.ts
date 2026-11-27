@@ -1,0 +1,26 @@
+/** Rezultat jedne odigrane partije koji igra javlja launcheru. */
+export interface GameResult {
+  score: number;
+  durationMs: number;
+}
+
+/** Ono što launcher daje igri kad je pokrene. */
+export interface GameContext {
+  /** Najbolji rezultat trenutnog korisnika (null ako još nema). */
+  bestScore: number | null;
+  /** Igra ovo pozove kad partija završi. */
+  onGameOver(result: GameResult): void;
+  /** Igra traži povratak na početni ekran launchera. */
+  onExit(): void;
+}
+
+/** Svaka igra u launcheru implementira ovaj interfejs. */
+export interface GameModule {
+  slug: string;
+  name: string;
+  description: string;
+  /** Boja kartice u launcheru. */
+  accent: string;
+  /** Pokreni igru u zadatom elementu; vraća funkciju za gašenje. */
+  mount(container: HTMLElement, ctx: GameContext): () => void;
+}
