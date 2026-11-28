@@ -1,0 +1,40 @@
+# Evidencija promjena (CHANGELOG)
+
+Ovdje se bilježi šta je mijenjano u aplikaciji, po verzijama. Najnovija verzija je na vrhu.
+Pravila za povećanje verzije su u [README-u](README.md#verzije-i-evidencija-promjena).
+
+Format zapisa:
+
+```markdown
+## [X.Y.Z] – GGGG-MM-DD
+
+- Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
+```
+
+## [0.1.0] – 2026-11-28
+
+Prva verzija launchera s jednom igrom.
+
+**Launcher**
+
+- Vite + React + TypeScript PWA (manifest, service worker, ikona); radi i kad je instalirana na telefon.
+- Prijava samo korisničkim imenom i lozinkom (Supabase, interni email bez slanja pošte);
+  gost režim kad Supabase nije podešen.
+- Rang-lista po igri (top 50, najbolji rezultat po igraču) i lični rekord na kartici igre.
+- Rezultati se čuvaju u pozadini; osnovna zaštita od varanja (granice rezultata i trajanja,
+  RLS, najviše 10 rezultata u minuti).
+- Ekran Postavke (⚙️): izbor teme (tamna po defaultu, svijetla se pamti na uređaju),
+  prekidač za zvuk i prikaz verzije iz `package.json`.
+- Kartica igre na početnom ekranu: tamno plava s logom i imenom igre.
+- Vercel: sve rute vode na `index.html` (nema 404 na `/prijava`, `/slozi`).
+
+**Igra „Eksplozija Blokova“** (`src/games/eksplozija-blokova/`, adresa `/slozi`)
+
+- Logika igre: tabla, trojka komada, brisanje redova i kolona, bodovanje i combo (s testovima).
+- Canvas prikaz u stilu šarenih bombončića, jače i zasićenije boje blokova.
+- Prevlačenje prstom (komad lebdi iznad prsta), pregled postavljanja i isticanje linija koje će se obrisati.
+- HUD s bodovima, rekordom i combo indikatorom; animacije brisanja, konfete, leteći tekst, vibracija.
+- Bonus za čistu tablu: 300 + 3× bodovi za brisanje iz tog poteza.
+- Zvukovi kroz Web Audio (bez fajlova), combo zvuk koji raste sa svakim većim comboom.
+- Ekran za kraj igre s „Igraj ponovo“; lokalni rekord po igraču.
+- Vlastiti SVG logo.

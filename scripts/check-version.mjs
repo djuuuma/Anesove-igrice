@@ -1,0 +1,73 @@
+// Provjera prije svakog commita (poziva je .githooks/pre-commit):
+// svaki commit mora povećati verziju u package.json za tačno jedan korak
+// (patch, minor ili major) i upisati tu verziju u CHANGELOG.md.
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+
+function git(...args) {
+  try {
+    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return null;
+  }
+}
+
+function fail(msg) {
+  console.error(`\n✖ Commit odbijen: ${msg}\n`);
+  console.error('  Povećaj verziju, npr.:  npm version patch --no-git-tag-version');
+  console.error('  (ili minor / major), upiši promjene u CHANGELOG.md pod novom verzijom');
+  console.error('  i dodaj oba fajla u commit (git add package.json package-lock.json CHANGELOG.md).\n');
+  process.exit(1);
+}
+
+const parse = (v) => {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v ?? '');
+  return m ? m.slice(1).map(Number) : null;
+};
+
+// Prvi commit u repozitoriju ili spajanje grana (merge) — ne provjeravamo.
+const gitDir = git('rev-parse', '--git-dir')?.trim();
+if (!git('rev-parse', '--verify', 'HEAD') || (gitDir && existsSync(`${gitDir}/MERGE_HEAD`))) process.exit(0);
+
+// Na main se ne commita direktno: radi se na grani development, a main dobija promjene spajanjem.
+if (git('rev-parse', '--abbrev-ref', 'HEAD')?.trim() === 'main') {
+  console.error('\n✖ Commit odbijen: na granu main se ne commita direktno.');
+  console.error('  Prebaci se na development (git switch development), commitaj tamo,');
+  console.error('  pa kad je spremno za izdavanje spoji u main (vidi README → Grane).\n');
+  process.exit(1);
+}
+
+// Commit koji tek uvodi evidenciju (CHANGELOG.md još ne postoji u HEAD) — dozvoljen bez povećanja.
+if (git('cat-file', '-e', 'HEAD:CHANGELOG.md') === null) process.exit(0);
+
+const oldVersion = JSON.parse(git('show', 'HEAD:package.json') ?? '{}').version;
+const staged = git('show', ':package.json');
+if (!staged) fail('package.json nije u commitu.');
+const newVersion = JSON.parse(staged).version;
+
+const o = parse(oldVersion);
+const n = parse(newVersion);
+if (!o || !n) fail(`verzija mora biti oblika X.Y.Z (sada "${newVersion}").`);
+
+const [M, m, p] = o;
+const allowed = [
+  `${M + 1}.0.0`, // veliki update
+  `${M}.${m + 1}.0`, // nova mogućnost
+  `${M}.${m}.${p + 1}`, // sitna promjena / popravka
+];
+if (newVersion === oldVersion) fail(`verzija nije promijenjena (i dalje ${oldVersion}).`);
+if (!allowed.includes(newVersion)) {
+  fail(`verzija ${oldVersion} → ${newVersion} nije povećanje za jedan korak. Dozvoljeno: ${allowed.join(', ')}.`);
+}
+
+const lock = git('show', ':package-lock.json');
+if (lock && JSON.parse(lock).version !== newVersion) {
+  fail(`package-lock.json još ima staru verziju (pokreni npm install ili npm version).`);
+}
+
+const changelog = git('show', ':CHANGELOG.md') ?? '';
+if (!changelog.includes(`## [${newVersion}]`)) {
+  fail(`CHANGELOG.md nema zapis "## [${newVersion}]".`);
+}
+
+console.log(`✔ Verzija ${oldVersion} → ${newVersion}`);

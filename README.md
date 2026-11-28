@@ -2,12 +2,98 @@
 
 Kolekcija mobilnih igrica (PWA) u stilu „šareni bombončići“. Vite + React + TypeScript.
 
+Trenutna verzija: **0.1.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
+
+## Igre
+
+| Igra | Folder | Adresa |
+|------|--------|--------|
+| Eksplozija Blokova | [`src/games/eksplozija-blokova/`](src/games/eksplozija-blokova/) | `/slozi` |
+
+Svaka igra živi u svom folderu `src/games/<ime-igre>/` (njen `index.ts` izvozi `GameModule`)
+i dodaje se u spisak u [`src/games/registry.ts`](src/games/registry.ts).
+
+## Pokretanje
+
 ```bash
-npm install
+npm install      # instalira pakete i uključuje git provjeru verzije (.githooks)
 npm run dev      # razvojni server (dostupan i s telefona u istoj mreži)
 npm test         # testovi
 npm run build    # produkcijski build u dist/
 ```
+
+Produkcija je na Vercelu ([`vercel.json`](vercel.json) šalje sve rute na `index.html`).
+
+## Verzije i evidencija promjena
+
+Verzija je u `package.json` (oblika `GLAVNA.MANJA.SITNA`, npr. `0.1.0`) i prikazuje se u
+aplikaciji u **Postavkama**. **Svaki commit mora povećati verziju** za tačno jedan korak,
+zavisno od veličine promjene:
+
+| Promjena | Šta se povećava | Primjer |
+|----------|-----------------|---------|
+| Sitna promjena ili popravka (boja, tekst, bug) | zadnji broj | `0.1.0` → `0.1.1` |
+| Nova mogućnost ili nova igra | srednji broj, zadnji se vraća na 0 | `0.1.3` → `0.2.0` |
+| Veliki update (velika prerada, nekompatibilne promjene) | prvi broj, ostali se vraćaju na 0 | `0.4.2` → `1.0.0` |
+
+Postupak za svaki commit:
+
+```bash
+npm version patch --no-git-tag-version   # ili minor / major
+```
+
+zatim u [CHANGELOG.md](CHANGELOG.md) na vrh dodaj `## [nova.verzija] – datum` s kratkim
+spiskom promjena i commitaj `package.json`, `package-lock.json` i `CHANGELOG.md` zajedno s kodom.
+
+Pravilo provjerava git hook [`.githooks/pre-commit`](.githooks/pre-commit)
+(skripta [`scripts/check-version.mjs`](scripts/check-version.mjs)): commit se odbija ako
+verzija nije povećana za jedan korak, ako `package-lock.json` ima drugu verziju ili ako
+CHANGELOG nema zapis za novu verziju. Hook se uključuje sam pri `npm install`
+(ili ručno: `git config core.hooksPath .githooks`).
+
+## Grane: `development` i `main`
+
+| Grana | Čemu služi | Vercel |
+|-------|------------|--------|
+| `development` | sav svakodnevni rad, svaki manji update | *preview* adresa za probu (npr. na telefonu) |
+| `main` | samo provjerene verzije koje igrači koriste | produkcija |
+
+**Svaki manji update (na `development`):**
+
+```bash
+git switch development
+# ... izmjene ...
+npm version patch --no-git-tag-version   # ili minor / major
+# dopiši CHANGELOG.md pod novom verzijom
+git add -A
+git commit -m "Kratak opis promjene"
+git push origin development
+```
+
+Verzija se povećava pri **svakom** commitu i na `development`. Tako svaki push dobija svoj
+broj, a u Postavkama na preview adresi se vidi koju verziju trenutno probaš.
+
+**Izdavanje (kad je `development` provjeren i radi):**
+
+```bash
+git switch main
+git pull
+git merge --ff-only development
+git push origin main
+git switch development
+```
+
+Pri spajanju se verzija **ne mijenja ponovo**. `main` dobija tačno onu verziju i one zapise
+iz CHANGELOG-a koji su već napravljeni na `development`. Ako se od posljednjeg izdavanja
+skupilo više manjih verzija (npr. 0.1.1, 0.1.2, 0.1.3), sve one ulaze u `main` odjednom.
+
+Pravila:
+
+- **Na `main` se ne commita direktno.** Hook to odbija. I hitne popravke idu preko
+  `development`, pa se spoje u `main`. Tako se verzije na dvije grane nikad ne sudaraju.
+- Spajanje (`merge`) se ne provjerava hookom, jer ne uvodi nove promjene.
+- `--ff-only` znači da `main` samo „sustigne“ `development`. Ako to ne prođe, neko je
+  commitao direktno na `main`. Tada prvo spoji `main` u `development`, pa pokušaj ponovo.
 
 ## Nalozi i rang-lista (Supabase)
 
