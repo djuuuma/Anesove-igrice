@@ -11,6 +11,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.13.5] – 2026-11-28
+
+- Slot mašina (slova i brojevi) je sporija: sve se vrti oko trećine vrtnje, pa pločice staju jedna
+  po jedna. Vrijeme se računa iz trajanja vrtnje u bazi; nova migracija
+  `0011_duel_spin_5s.sql` produžava vrtnju s 3 na 5 sekundi (pokreće se ručno).
+- Slagalica: bodovi idu u dva koraka — prvo „+N baza“ (dužina riječi) za oba igrača, pa
+  „+N bonus“ pobjedniku runde, svaki put s letom do rezultata.
+- Leteća pločica s bodovima ostaje unutar ekrana.
+
 ## [0.13.4] – 2026-11-28
 
 - Parovi (Lagalica): migracija `0010_parovi.sql` i 40 kompleta parova primijenjeni na bazu.

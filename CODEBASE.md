@@ -175,7 +175,7 @@ numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Require
   `play` → `reveal`) per round. After join the duel waits in `ready` until both call
   `duel_ready(id)`. Each round has a **host** (`_duel_host` / TS `hostSide`: even stage = p1,
   odd = p2); round starts in `generate` (no numbers, `deadline` = auto-generate after 30 s)
-  until the host calls `duel_generate(id)`; then `play_from` = now+3 s (clients spin numbers)
+  until the host calls `duel_generate(id)`; then `play_from` = now+`_duel_spin_seconds()` (3 s; 5 s after `0011_duel_spin_5s.sql`, not yet applied — clients spin numbers)
   and `deadline` = play_from+90 s (0005). Ties (same distance) → only the host scores; `stage_result.host`.
   Leaving in `ready` cancels (no winner). Every state
   transition must be a **single UPDATE** (Realtime sends each one; intermediate rows confuse
@@ -202,8 +202,10 @@ numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Require
   innerHTML), used for transitions seen live in `applyDuel`: `playIntro` (curtain „Igra N od M“
   + rule from `MINI_GAME_INTRO` in `names.ts`, on ready→generate / next game; next round of the
   same game gets the short `playHostSwap` banner instead) and `flyPoints`
-  (gold „+N“ flies to `[data-score]`, `scoreShow` holds the old score meanwhile). Rijec spin is a
-  slot machine: `renderSlotLetters` + `data-stop` (server time) in `startSpin`; broj spin does the
+  (gold „+N“ flies to `[data-score]`, `scoreShow` holds the old score meanwhile; rijec flies
+  base = word length first, then the winner's bonus). Rijec spin is a
+  slot machine: `slotStops` (spin start = `updatedAt`, end = `playFrom`, so it adapts to the SQL
+  spin length) + `renderSlotLetters` + `data-stop` (server time) in `startSpin`; broj spin does the
   same in `renderBrojPlay` (target stops last). Scoreboard = player halves in p1/p2 colours +
   ring timer (`[data-clock]`, arc `pathLength=100`, set in `updateTimer`).
 - **Colors: `colorway.css`** holds every `--sb-*` color (accent, good/hurry/gold, tiles 1–3 with

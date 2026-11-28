@@ -47,15 +47,14 @@ const playMs = (type: string) => PLAY_MS[type] ?? 90_000;
 const GENERATE_MS = 30_000;
 const REVEAL_MS = 10_000;
 /**
- * Slot mašina slova (vrtnja traje 3 s: play_from = generisanje + 3 s u SQL-u): sva slova se
- * prvo vrte ~1,5 s, pa prvo staje FIRST ms prije play_from i svako sljedeće STEP kasnije
- * (zadnje ~0,3 s prije igre).
+ * Slot mašina (slova i brojevi): vrtnja traje od generisanja do play_from
+ * (public._duel_spin_seconds() u SQL-u). Prvih SLOT_SPIN_PART vrtnje se sve vrti, onda
+ * pločice staju jedna po jedna, a zadnja staje na SLOT_END_PART (prije početka igre).
  */
-const SLOT_FIRST_MS = 1500;
-const SLOT_STEP_MS = 110;
-/** Moj broj: 6 brojeva staje svakih NUM_STEP ms (od SLOT_FIRST), ciljni broj zadnji. */
-const NUM_STEP_MS = 180;
-const TARGET_STOP_BEFORE_MS = 300;
+const SLOT_SPIN_PART = 0.35;
+const SLOT_END_PART = 0.9;
+/** Ako se početak vrtnje ne može odrediti, pretpostavi ovoliko (mora pratiti SQL). */
+const SPIN_FALLBACK_MS = 5000;
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const reducedMotion = () =>
@@ -933,11 +932,26 @@ export class SestobojApp {
    * Slot mašina: sva slova se vrte, pa staju jedno po jedno slijeva nadesno (po serverskom
    * vremenu, da oba igrača vide isto). Već stala slova se pri ponovnom prikazu ne vrte.
    */
-  private renderSlotLetters(playFrom: number, letters: string[]) {
+  /**
+   * Trenuci (serversko vrijeme) kad staje svaka od `n` pločica. Početak vrtnje = updated_at
+   * reda u trenutku generisanja (za vrijeme vrtnje se red ne mijenja), pa oba igrača vide isto.
+   */
+  private slotStops(d: Duel, n: number): number[] {
+    const end = d.playFrom!;
+    let len = end - d.updatedAt;
+    if (!(len >= 1000 && len <= 15_000)) len = SPIN_FALLBACK_MS;
+    const first = end - len + len * SLOT_SPIN_PART;
+    const last = end - len + len * SLOT_END_PART;
+    const step = n > 1 ? (last - first) / (n - 1) : 0;
+    return Array.from({ length: n }, (_, i) => Math.round(first + i * step));
+  }
+
+  private renderSlotLetters(d: Duel, letters: string[]) {
     const now = this.serverNow();
+    const stops = this.slotStops(d, letters.length);
     return letters
       .map((t, i) => {
-        const stop = playFrom - SLOT_FIRST_MS + i * SLOT_STEP_MS;
+        const stop = stops[i];
         if (now >= stop) return this.letterTile(t, 'disabled');
         return `<button class="sb-tile spin" disabled data-spin="letter" data-stop="${stop}"
           data-label="${esc(tileLabel(t))}" ${VOWELS.has(t) ? 'data-vowel="1"' : ''}></button>`;
@@ -961,7 +975,7 @@ export class SestobojApp {
         <div class="sb-broj">
           <div class="sb-target-label">Složi najdužu riječ</div>
           <div class="sb-word sb-word-idle"><span class="sb-muted">Izvlačim slova…</span></div>
-          <div class="sb-tiles sb-letters">${this.renderSlotLetters(d.playFrom!, data.letters)}</div>
+          <div class="sb-tiles sb-letters">${this.renderSlotLetters(d, data.letters)}</div>
         </div>`;
     }
     // Poslije slot mašine slova su već na mjestu — bez ponovnog „sletanja“.
@@ -1086,18 +1100,19 @@ export class SestobojApp {
       // Slot mašina: brojevi staju jedan po jedan, ciljni broj zadnji.
       this.slotKey = key;
       const now = this.serverNow();
-      const first = d.playFrom! - SLOT_FIRST_MS;
+      // 6 brojeva pa ciljni broj = 7 zaustavljanja.
+      const stops = this.slotStops(d, data.numbers.length + 1);
       const kinds = ['small', 'small', 'small', 'small', 'mid', 'big'];
       const tiles = data.numbers
         .map((n, i) => {
-          const stop = first + i * NUM_STEP_MS;
+          const stop = stops[i];
           const big = i >= 4 ? 'sb-tile-big' : '';
           return now >= stop
             ? `<button class="sb-tile ${big}" disabled>${n}</button>`
             : `<button class="sb-tile ${big} spin" disabled data-spin="${kinds[i]}" data-stop="${stop}" data-label="${n}"></button>`;
         })
         .join('');
-      const tStop = d.playFrom! - TARGET_STOP_BEFORE_MS;
+      const tStop = stops[data.numbers.length];
       const target =
         now >= tStop
           ? `<div class="sb-target">${data.target}</div>`
@@ -1374,6 +1389,7 @@ export class SestobojApp {
   /**
    * Bodovi runde: zlatna pločica „+N“ iskoči kod reda igrača, leti (s tragom) do njegovog
    * rezultata na tabli, tamo prsnu konfete i rezultat se odbroji do nove vrijednosti.
+   * Slagalica ide u dva koraka: prvo baza (dužina riječi, oba igrača), pa bonus pobjednika.
    */
   private async flyPoints(d: Duel, gained: Record<Side, number>) {
     const key = `${d.id}:${d.stage}`;
@@ -1391,20 +1407,44 @@ export class SestobojApp {
       sides.forEach(done);
       return;
     }
-    await wait(450);
-    await Promise.all(
-      sides.map(async (s, k) => {
-        await wait(k * 450);
-        try {
-          if (!stale()) await this.flyOne(s, gained[s], target(s) - gained[s], target(s), stale);
-        } finally {
-          done(s);
-        }
-      }),
-    );
+    // Koraci po igraču: [iznos, natpis]. Moj broj = jedan korak; Slagalica = baza + bonus.
+    const res = d.stageResult;
+    const steps = new Map<Side, [number, string][]>();
+    for (const s of sides) {
+      if (res?.type === 'rijec') {
+        const base = Math.min(gained[s], res[s].valid ? res[s].len : 0);
+        const bonus = gained[s] - base;
+        steps.set(s, [
+          ...(base > 0 ? [[base, 'baza'] as [number, string]] : []),
+          ...(bonus > 0 ? [[bonus, 'bonus'] as [number, string]] : []),
+        ]);
+      } else {
+        steps.set(s, [[gained[s], '']]);
+      }
+    }
+    const shown = new Map<Side, number>(sides.map((s) => [s, target(s) - gained[s]]));
+    try {
+      await wait(450);
+      for (let k = 0; k < 2; k++) {
+        const now = sides.filter((s) => steps.get(s)![k]);
+        if (!now.length || stale()) continue;
+        if (k > 0) await wait(250);
+        await Promise.all(
+          now.map(async (s, j) => {
+            await wait(j * 450);
+            const [amount, label] = steps.get(s)![k];
+            const from = shown.get(s)!;
+            shown.set(s, from + amount);
+            if (!stale()) await this.flyOne(s, amount, from, from + amount, stale, label);
+          }),
+        );
+      }
+    } finally {
+      sides.forEach(done);
+    }
   }
 
-  private async flyOne(side: Side, gain: number, from: number, to: number, stale: () => boolean) {
+  private async flyOne(side: Side, gain: number, from: number, to: number, stale: () => boolean, label = '') {
     const src = this.root.querySelector(`.sb-res[data-side="${side}"] .sb-points`);
     const dst = this.root.querySelector(`[data-score="${side}"]`);
     if (!src || !dst) return;
@@ -1413,8 +1453,12 @@ export class SestobojApp {
     const b = this.centerOf(dst);
     const pill = document.createElement('div');
     pill.className = 'sb-fly';
-    pill.textContent = `+${gain}`;
+    pill.innerHTML = `<b>+${gain}</b>${label ? `<small>${esc(label)}</small>` : ''}`;
     this.fx.appendChild(pill);
+    // Uvećana pločica (×1,4) mora ostati unutar ekrana.
+    const half = (pill.offsetWidth * 1.4) / 2 + 8;
+    const maxX = this.host.clientWidth - half;
+    a.x = Math.max(half, Math.min(maxX, a.x));
     const at = (x: number, y: number, sc: number) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${sc})`;
     let trail: ReturnType<typeof setInterval> | undefined;
     try {
@@ -1477,15 +1521,22 @@ export class SestobojApp {
     }
     // Rezultat poskoči, nakratko pozeleni i odbroji do nove vrijednosti
     const t0 = performance.now();
+    let firstFrame = true;
     await new Promise<void>((resolve) => {
       const step = (t: number) => {
-        const p = Math.min(1, (t - t0) / 500);
+        const p = Math.max(0, Math.min(1, (t - t0) / 500));
         const v = Math.round(from + (to - from) * p);
         this.scoreShow.set(side, v);
         const el = this.root.querySelector<HTMLElement>(`[data-score="${side}"]`);
         if (el) {
           el.textContent = String(v);
-          if (!el.classList.contains('hit')) el.classList.add('hit');
+          if (firstFrame || !el.classList.contains('hit')) {
+            // ponovo pokreni poskok (i za drugi korak bodova)
+            el.classList.remove('hit');
+            void el.offsetWidth;
+            el.classList.add('hit');
+          }
+          firstFrame = false;
         }
         if (p < 1 && !stale()) requestAnimationFrame(step);
         else resolve();
