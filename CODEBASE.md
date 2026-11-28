@@ -276,7 +276,7 @@ mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica),
   +6, slower correct 0, wrong −3, „Ne znam“/none 0; speed = server ms from `q_from` (tie → host).
   Plan/status: `docs/plan-kviz.md`. Content `scripts/data/kviz.json` (315, tezina 1–3; 4/4/2 per
   duel) → `node scripts/build_kviz.mjs` → `supabase/seed/kviz_questions.sql` + `docs/kviz-pregled.md`.
-  DB `0015_kviz.sql` (**not applied yet**; after 0013): `kviz_questions` (no client access), secret
+  DB `0015_kviz.sql` (applied 2026-11-28 with the 315-question seed; after 0013): `kviz_questions` (no client access), secret
   `{ids, qs[{k,p,o,c}], picks, res}` in `duel_secrets`; steps in `stage_data.step`: `intro` (no
   question text during the spin; `deadline = play_from`) → `ask` (10 s + `_kviz_grace` 0.5 s) →
   `show` (3 s) → … → reveal. `_kviz_advance` (from `_duel_tick`) does all expired steps in one

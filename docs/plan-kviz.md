@@ -273,7 +273,7 @@ pretapanje. ⭐ = moja preporuka; ti biraš prije koraka ekrana.
    `logic/kviz.test.ts`. Uključivanje u `duel.ts` i `Math.max(0, score)` idu s ekranom. *(patch)*
 3. ✅ **Migracija `0015_kviz.sql`** (0.16.2; 0014 je rezervisan za `asocijacije_on`;
    PGlite `scripts/sql-tests/kviz.mjs` — 79 provjera prolazi, `asocijacije.mjs` i dalje prolazi;
-   **nije primijenjena na bazu**) + seed: tabela, `_kviz_new`, `_kviz_close`, `_kviz_next`, `_kviz_timeout`,
+   primijenjena na bazu 2026-11-28 s 315 pitanja — md5 sadržaja = `kviz.json`) + seed: tabela, `_kviz_new`, `_kviz_close`, `_kviz_next`, `_kviz_timeout`,
    `duel_kviz_answer`, grane u `_duel_generate` / `_duel_tick` / `_duel_play_seconds`,
    `duel_submit` odbija kviz. Testirana u PGlite (§6.2). Primjena na bazu tek uz tvoje
    odobrenje i nakon 0013. *(patch)*

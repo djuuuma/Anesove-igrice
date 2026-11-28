@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.17.1] – 2026-11-28
+
+- Ko ne zna, ne zna: migracija `0015_kviz.sql` i 315 pitanja primijenjeni na bazu (provjereno:
+  sadržaj u bazi = `scripts/data/kviz.json`, klijent ne čita pitanja). Kviz još nije u partiji.
+
 ## [0.17.0] – 2026-11-28
 
 - Ko ne zna, ne zna: ekran igre — uvod (❓ novčić, odbrojavanje, tačkice napretka), pitanje se
