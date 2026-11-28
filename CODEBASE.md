@@ -1,7 +1,7 @@
 # CODEBASE.md — project map for agents
 
 Read this first. It replaces exploring the repo from scratch. Rules for commits/branches are in
-`CLAUDE.md` (mandatory). Last synced with code at **v0.9.3** (2026-11-28) — if `package.json`
+`CLAUDE.md` (mandatory). Last synced with code at **v0.10.0** (2026-11-28) — if `package.json`
 is much newer, verify details before relying on them, and update this file when you change
 architecture.
 
@@ -169,7 +169,7 @@ numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Require
 
 - DB `supabase/migrations/0002_duels.sql` + `0003_duel_ready_fix.sql` +
   `0004_duel_host_generate.sql` + `0005_duel_play_90s.sql` + `0006_duel_broj_10_points.sql` +
-  `0007_slagalica.sql` (run manually, in order; 0007 is already applied to the Anesove-igrice project). Phases: `ready` → (`generate` →
+  `0007_slagalica.sql` (run manually, in order; 0007 and 0008 are applied to the Anesove-igrice project; 0009 is applied at release). Phases: `ready` → (`generate` →
   `play` → `reveal`) per round. After join the duel waits in `ready` until both call
   `duel_ready(id)`. Each round has a **host** (`_duel_host` / TS `hostSide`: even stage = p1,
   odd = p2); round starts in `generate` (no numbers, `deadline` = auto-generate after 30 s)
@@ -200,7 +200,15 @@ numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Require
   -edge/-ink, keys, players p1/p2, confetti). New mini-games use only these tokens; no hex in
   `sestoboj.css` or new CSS. Imported in `index.ts` before `sestoboj.css`.
 - **Slagalica (`rijec`)** — longest word from 12 tiles. Plan/status: `docs/plan-slagalica.md`.
-  Server side is done (0007), but the UI is not yet, so `_duel_stages()` still = `{broj,broj}`.
+  DB: 0007 (dictionary, letters, computer, scoring) and 0008 (`slagalica_check(word)` RPC for the
+  live "✓ word exists" hint, authenticated only) are applied. **0009_slagalica_on.sql** (sets
+  `_duel_stages()` to `{rijec,rijec,broj,broj}`) must be applied only AFTER the UI is released to
+  main, because older clients cannot render `rijec`.
+  - UI in `SestobojApp.ts`: `renderRijecPlay` (12 tiles, vowels use tile-2 colours, tap/unpick,
+    🔀 ⌫ C, keyboard typing via `onDocKey`, live check `scheduleCheck` → `api.checkWord`, cached in
+    `wordCheck`), `renderRijecReveal` (point breakdown via `scoreRijec`, computer word, host-tie
+    note). `PLAY_MS` per type (rijec 60 s). Dev only: `__sestoboj.debugDuel(row, 'p1'|'p2')` and
+    `__sestoboj.debugWords({word: bool})` render any state without the network (use the `dev-guest` launch config).
   - Tiles: 30-letter alphabet, `dž`/`lj`/`nj` = one tile; word length = number of tiles.
   - Dictionary `public.slagalica_words(word, computer, len, mask, counts)`, RLS on, no client
     access; a trigger fills len/mask/counts. Players may use any row (base forms plus inflected

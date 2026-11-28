@@ -25,11 +25,14 @@ import {
   isValidCode,
   normalizeCode,
   other,
+  parseDuel,
   sideOf,
   type BrojPlayerResult,
   type Duel,
+  type RijecPlayerResult,
   type Side,
 } from '../logic/duel';
+import { ALPHABET, MIN_WORD, scoreRijec, tileLabel, VOWELS, wordFromIdx } from '../logic/slagalica';
 import { MINI_GAME_ORDER, miniGameName, NAMES, READY_MINI_GAMES } from '../names';
 import { DuelApi, duelErrorMessage, type DuelSnapshot } from '../net/api';
 
@@ -39,7 +42,8 @@ const TICK_MS = 250;
 const GRACE_MS = 2000;
 const SYNC_THROTTLE_MS = 1500;
 /** Trajanja faza za traku vremena (moraju odgovarati SQL-u: _duel_play_seconds itd.). */
-const PLAY_MS = 90_000;
+const PLAY_MS: Record<string, number> = { broj: 90_000, rijec: 60_000 };
+const playMs = (type: string) => PLAY_MS[type] ?? 90_000;
 const GENERATE_MS = 30_000;
 const REVEAL_MS = 10_000;
 
@@ -51,7 +55,8 @@ const esc = (s: string) =>
 export class SestobojApp {
   private readonly root: HTMLDivElement;
   private readonly api: DuelApi | null;
-  private readonly userId: string | null;
+  /** Prijavljeni igrač (mijenja se samo u razvojnom __sestoboj.debugDuel). */
+  private userId: string | null;
 
   private screen: Screen = 'loading';
   private busy = false;
@@ -71,6 +76,13 @@ export class SestobojApp {
   private submitting = false;
   private autoSubmitted = false;
   private solutions = new Map<string, Solution>();
+
+  // Runda "Slagalica": izabrani indeksi pločica (redom) i redoslijed prikaza pločica.
+  private picked: number[] = [];
+  private tileOrder: number[] = [];
+  /** Provjereno na serveru: riječ → postoji (true/false); u toku = 'pending'. */
+  private wordCheck = new Map<string, boolean | 'pending'>();
+  private checkTimer: ReturnType<typeof setTimeout> | undefined;
 
   private playStartedAt: number | null = null;
   /** Ja sam pokrenuo izlazak (da otkazivanje ne prijavimo kao protivnikovo). */
@@ -103,6 +115,27 @@ export class SestobojApp {
     this.tickTimer = setInterval(() => this.tick(), TICK_MS);
     this.pollTimer = setInterval(() => this.poll(), POLL_MS);
     document.addEventListener('visibilitychange', this.onVisibility);
+    document.addEventListener('keydown', this.onDocKey);
+
+    if (import.meta.env.DEV) {
+      // Samo za razvoj: prikaži proizvoljno stanje partije bez mreže (u konzoli).
+      (window as unknown as Record<string, unknown>).__sestoboj = {
+        debugDuel: (raw: unknown, me: Side = 'p1') => {
+          const d = parseDuel(raw);
+          if (!d) return 'neispravan duel';
+          this.userId = me === 'p1' ? d.p1 : d.p2;
+          this.screen = 'duel';
+          this.clockOffset = 0;
+          this.applyDuel(d, true);
+          return 'ok';
+        },
+        /** Lažni odgovori provjere riječi (bez servera), npr. {kuća: true, kuat: false}. */
+        debugWords: (words: Record<string, boolean>) => {
+          for (const [w, ok] of Object.entries(words)) this.wordCheck.set(w, ok);
+          this.render();
+        },
+      };
+    }
 
     if (!this.api) {
       this.screen = 'signin';
@@ -118,7 +151,9 @@ export class SestobojApp {
     clearInterval(this.tickTimer);
     clearInterval(this.pollTimer);
     this.stopSpin();
+    clearTimeout(this.checkTimer);
     document.removeEventListener('visibilitychange', this.onVisibility);
+    document.removeEventListener('keydown', this.onDocKey);
     this.stopWatching();
     this.root.remove();
   }
@@ -197,6 +232,8 @@ export class SestobojApp {
     if (key !== this.roundKey) {
       this.roundKey = key;
       this.tokens = [];
+      this.picked = [];
+      this.tileOrder = [];
       this.autoSubmitted = false;
       this.submitting = false;
     }
@@ -281,9 +318,11 @@ export class SestobojApp {
       big: () => pick([25, 50, 75, 100]),
       target: () => 100 + Math.floor(Math.random() * 900),
     };
+    const letter = () => tileLabel(ALPHABET[Math.floor(Math.random() * ALPHABET.length)]);
     this.spinTimer = setInterval(() => {
       for (const el of this.root.querySelectorAll<HTMLElement>('[data-spin]')) {
-        el.textContent = String(pools[el.dataset.spin!]?.() ?? '');
+        const kind = el.dataset.spin!;
+        el.textContent = kind === 'letter' ? letter() : String(pools[kind]?.() ?? '');
       }
     }, 70);
   }
@@ -349,6 +388,7 @@ export class SestobojApp {
     const d = this.duel;
     if (!d || !this.api || d.phase !== 'play' || this.mySubmitted() || this.submitting) return;
     const data = d.stageData;
+    if (data?.type === 'rijec') return this.submitRijec(d, auto);
     if (data?.type !== 'broj') return;
     const rpn = toRpn(this.tokens);
     const valid = rpn !== null && evaluateTokens(data.numbers, this.tokens) !== null;
@@ -365,6 +405,71 @@ export class SestobojApp {
       this.render();
       void this.sync(true);
     }
+  }
+
+  private async submitRijec(d: Duel, auto: boolean) {
+    const valid = this.picked.length >= MIN_WORD;
+    if (!valid && !auto) return;
+    this.submitting = true;
+    this.render();
+    try {
+      const s = await this.api!.submitRijec(d.id, d.stage, valid ? this.picked : null);
+      this.submitting = false;
+      this.applySnapshot(s);
+    } catch (e) {
+      this.submitting = false;
+      if (!auto) this.error = duelErrorMessage(e);
+      this.render();
+      void this.sync(true);
+    }
+  }
+
+  /** Slagalica: dodaj pločicu i u riječ (ako je slobodna). */
+  private pickTile(i: number) {
+    const d = this.duel;
+    if (!d || d.stageData?.type !== 'rijec' || this.mySubmitted() || this.isSpinning(d)) return;
+    if (i < 0 || i >= d.stageData.letters.length || this.picked.includes(i)) return;
+    this.picked = [...this.picked, i];
+    this.render();
+  }
+
+  /** Trenutno složena riječ (null ako je kraća od 3 slova). */
+  private currentWord(): string | null {
+    const d = this.duel;
+    if (!d || d.stageData?.type !== 'rijec') return null;
+    return wordFromIdx(d.stageData.letters, this.picked);
+  }
+
+  /** Provjeri složenu riječ na serveru (s malim zakašnjenjem dok igrač tapka). */
+  private scheduleCheck() {
+    clearTimeout(this.checkTimer);
+    const word = this.currentWord();
+    if (!word || !this.api || this.wordCheck.has(word)) return;
+    this.checkTimer = setTimeout(async () => {
+      if (this.wordCheck.has(word)) return;
+      this.wordCheck.set(word, 'pending');
+      try {
+        this.wordCheck.set(word, await this.api!.checkWord(word));
+      } catch {
+        this.wordCheck.delete(word); // bez mreže — ne prikazuj ništa, server će ionako odlučiti
+      }
+      if (this.currentWord() === word) this.render();
+    }, 200);
+  }
+
+  /** Slagalica s tastature: slovo → prva slobodna pločica s tim slovom (ili dvoznak). */
+  private pickByKey(key: string): boolean {
+    const d = this.duel;
+    if (!d || d.stageData?.type !== 'rijec' || d.phase !== 'play' || this.mySubmitted()) return false;
+    const letters = d.stageData.letters;
+    const c = key.toLocaleLowerCase('bs');
+    const free = (pred: (t: string) => boolean) =>
+      letters.findIndex((t, i) => !this.picked.includes(i) && pred(t));
+    let i = free((t) => t === c);
+    if (i < 0) i = free((t) => t.length === 2 && t[0] === c);
+    if (i < 0) return false;
+    this.pickTile(i);
+    return true;
   }
 
   private onClick = (ev: MouseEvent) => {
@@ -426,13 +531,38 @@ export class SestobojApp {
         this.push({ k: 'rp' });
         break;
       case 'back':
+        if (this.mySubmitted()) return;
         this.tokens = this.tokens.slice(0, -1);
+        this.picked = this.picked.slice(0, -1);
         this.render();
         break;
       case 'clear':
+        if (this.mySubmitted()) return;
         this.tokens = [];
+        this.picked = [];
         this.render();
         break;
+      case 'letter':
+        this.pickTile(Number(el.dataset.i));
+        break;
+      case 'unpick': {
+        // Tap na slovo u riječi vraća ga među pločice.
+        if (this.mySubmitted()) return;
+        const pos = Number(el.dataset.pos);
+        this.picked = this.picked.filter((_, p) => p !== pos);
+        this.render();
+        break;
+      }
+      case 'shuffle': {
+        const o = [...this.tileOrder];
+        for (let i = o.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [o[i], o[j]] = [o[j], o[i]];
+        }
+        this.tileOrder = o;
+        this.render();
+        break;
+      }
       case 'submit':
         void this.submit();
         break;
@@ -453,6 +583,22 @@ export class SestobojApp {
     if (el.dataset.field === 'code' && ev.key === 'Enter') {
       ev.preventDefault();
       this.root.querySelector<HTMLButtonElement>('[data-act="join"]')?.click();
+    }
+  };
+
+  /** Tastatura (računar): Slagalica se može kucati — slova, Backspace, Enter. */
+  private onDocKey = (ev: KeyboardEvent) => {
+    const d = this.duel;
+    if (!d || d.stageData?.type !== 'rijec' || d.phase !== 'play' || this.screen !== 'duel') return;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || (ev.target as HTMLElement).closest('input, textarea')) return;
+    if (ev.key === 'Backspace') {
+      ev.preventDefault();
+      this.root.querySelector<HTMLButtonElement>('[data-act="back"]')?.click();
+    } else if (ev.key === 'Enter') {
+      ev.preventDefault();
+      this.root.querySelector<HTMLButtonElement>('[data-act="submit"]')?.click();
+    } else if (ev.key.length === 1 && this.pickByKey(ev.key)) {
+      ev.preventDefault();
     }
   };
 
@@ -496,6 +642,9 @@ export class SestobojApp {
     else this.stopSpin();
     this.spinShown = spinning;
     this.updateTimer();
+    if (this.screen === 'duel' && this.duel?.phase === 'play' && this.duel.stageData?.type === 'rijec') {
+      this.scheduleCheck();
+    }
   }
 
   private renderSignin() {
@@ -545,8 +694,11 @@ export class SestobojApp {
         <div class="sb-card">
           <h2>Igre u partiji</h2>
           <ol class="sb-list">${list}</ol>
-          <p class="sb-muted sb-small">Za sada se igraju dvije runde igre „${esc(miniGameName('broj'))}“.
-            Ostale igre stižu uskoro.</p>
+          <p class="sb-muted sb-small">Za sada se igra po dvije runde igara ${MINI_GAME_ORDER.filter((id) =>
+            READY_MINI_GAMES.has(id),
+          )
+            .map((id) => `„${esc(miniGameName(id))}“`)
+            .join(' i ')}. Ostale igre stižu uskoro.</p>
         </div>
       </div>`;
   }
@@ -556,6 +708,7 @@ export class SestobojApp {
     if (d.status === 'waiting') return this.renderWaiting(d);
     if (d.status === 'finished') return this.renderFinished(d);
     if (d.phase === 'ready') return this.renderReady(d);
+    const rijec = d.stages[d.stage] === 'rijec';
     return `
       <div class="sb-page sb-page-duel">
         ${this.renderScoreboard(d)}
@@ -563,8 +716,12 @@ export class SestobojApp {
           d.phase === 'generate'
             ? this.renderGenerate(d)
             : d.phase === 'play'
-              ? this.renderBrojPlay(d)
-              : this.renderBrojReveal(d)
+              ? rijec
+                ? this.renderRijecPlay(d)
+                : this.renderBrojPlay(d)
+              : rijec
+                ? this.renderRijecReveal(d)
+                : this.renderBrojReveal(d)
         }
         ${this.error ? `<p class="sb-msg">${esc(this.error)}</p>` : ''}
         <button class="sb-link" data-act="forfeit" ${this.busy ? 'disabled' : ''}>🏳️ Predaj partiju</button>
@@ -658,20 +815,31 @@ export class SestobojApp {
     const host = hostSide(d.stage);
     const hostName = (host === 'p1' ? d.p1Name : d.p2Name) ?? 'Protivnik';
     const iAmHost = host === me;
+    const rijec = d.stages[d.stage] === 'rijec';
+    const what = rijec ? 'slova' : 'brojeve'; // akuzativ: „generiše brojeve“
+    const whatNom = rijec ? 'slova' : 'brojevi'; // nominativ: „brojevi se izvlače“
+    const tieRule = rijec
+      ? 'Ako složite riječi iste dužine, dodatne bodove dobija domaćin.'
+      : 'Ako imate isti rezultat, bodove dobija domaćin.';
+    const top = rijec
+      ? `<div class="sb-target-label">Složi najdužu riječ</div>
+         <div class="sb-word sb-word-idle"><span class="sb-muted">12 slova čeka…</span></div>
+         <div class="sb-tiles sb-letters">${this.renderIdleLetters()}</div>`
+      : `<div class="sb-target-label">Ciljni broj</div>
+         <div class="sb-target sb-target-idle">???</div>
+         <div class="sb-tiles">${this.renderIdleTiles()}</div>`;
     return `
       <div class="sb-broj">
-        <div class="sb-target-label">Ciljni broj</div>
-        <div class="sb-target sb-target-idle">???</div>
-        <div class="sb-tiles">${this.renderIdleTiles()}</div>
+        ${top}
         <div class="sb-card sb-center sb-gen">
           ${
             iAmHost
               ? `<p><b>Ti si domaćin ove runde 👑</b><br>
-                   <span class="sb-muted sb-small">Kad pritisneš, brojevi se izvlače i kreće vrijeme.
-                   Ako imate isti rezultat, bodove dobija domaćin.</span></p>
+                   <span class="sb-muted sb-small">Kad pritisneš, ${whatNom} se izvlače i kreće vrijeme.
+                   ${tieRule}</span></p>
                  <button class="sb-btn sb-btn-main" data-act="generate" ${this.busy ? 'disabled' : ''}>🎲 Generiši</button>`
               : `<p><b>Domaćin ove runde je ${esc(hostName)} 👑</b></p>
-                 <p class="sb-waiting">Čekam da ${esc(hostName)} generiše brojeve<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
+                 <p class="sb-waiting">Čekam da ${esc(hostName)} generiše ${what}<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
           }
           <p class="sb-muted sb-small">Automatski za <b data-timer-plain>–</b></p>
         </div>
@@ -687,6 +855,145 @@ export class SestobojApp {
              ${spin ? `data-spin="${k}"` : ''}>${spin ? '' : '?'}</button>`,
       )
       .join('');
+  }
+
+  private renderIdleLetters(spin = false) {
+    return Array.from(
+      { length: 12 },
+      () =>
+        `<button class="sb-tile ${spin ? 'spin' : 'idle'}" disabled ${spin ? 'data-spin="letter"' : ''}>${spin ? '' : '?'}</button>`,
+    ).join('');
+  }
+
+  /** Pločica slova: samoglasnici u drugoj boji (lakše se snalazi). */
+  private letterTile(t: string, attrs: string, cls = '') {
+    const vowel = VOWELS.has(t) ? 'sb-tile-big' : '';
+    return `<button class="sb-tile ${vowel} ${cls}" ${attrs}>${esc(tileLabel(t))}</button>`;
+  }
+
+  private renderRijecPlay(d: Duel) {
+    const data = d.stageData;
+    if (data?.type !== 'rijec') return `<p class="sb-center sb-muted">Učitavam rundu…</p>`;
+    if (this.isSpinning(d)) {
+      return `
+        <div class="sb-broj">
+          <div class="sb-target-label">Složi najdužu riječ</div>
+          <div class="sb-word sb-word-idle"><span class="sb-muted">Izvlačim slova…</span></div>
+          <div class="sb-tiles sb-letters">${this.renderIdleLetters(true)}</div>
+        </div>`;
+    }
+    const key = `${d.id}:${d.stage}`;
+    const land = this.landKey !== key;
+    this.landKey = key;
+    if (this.tileOrder.length !== data.letters.length) this.tileOrder = data.letters.map((_, i) => i);
+    const submitted = this.mySubmitted();
+    const word = this.currentWord();
+    const check = word ? this.wordCheck.get(word) : undefined;
+
+    const chips = this.picked
+      .map(
+        (i, pos) =>
+          `<button class="sb-chip" data-act="unpick" data-pos="${pos}" ${submitted ? 'disabled' : ''}
+             aria-label="Vrati slovo ${esc(tileLabel(data.letters[i]))}">${esc(tileLabel(data.letters[i]))}</button>`,
+      )
+      .join('');
+    const status =
+      this.picked.length === 0
+        ? ''
+        : this.picked.length < MIN_WORD
+          ? `<span class="sb-muted">najmanje ${MIN_WORD} slova</span>`
+          : check === true
+            ? '<b class="sb-ok">✓ riječ postoji</b>'
+            : check === false
+              ? '<b class="sb-bad">✗ nema u rječniku</b>'
+              : this.api
+                ? '<span class="sb-muted">provjeravam…</span>'
+                : '';
+    const tiles = this.tileOrder
+      .map((i, slot) => {
+        const used = this.picked.includes(i);
+        return this.letterTile(
+          data.letters[i],
+          `style="--i:${slot}" data-act="letter" data-i="${i}" ${submitted || used ? 'disabled' : ''}`,
+          `${used ? 'used' : ''} ${land ? 'land' : ''}`,
+        );
+      })
+      .join('');
+    const can = !submitted && this.picked.length > 0;
+
+    return `
+      <div class="sb-broj">
+        <div class="sb-target-label">Složi najdužu riječ</div>
+        <div class="sb-word ${submitted ? 'done' : ''} ${check === false ? 'bad' : check === true ? 'ok' : ''}">
+          <div class="sb-chips">${chips || '<span class="sb-muted">Tapni slova…</span>'}</div>
+          <div class="sb-word-meta">
+            <span><b>${this.picked.length}</b> ${this.picked.length === 1 ? 'slovo' : 'slova'}</span>
+            ${status}
+          </div>
+        </div>
+        <div class="sb-tiles sb-letters">${tiles}</div>
+        <div class="sb-keys sb-keys-3">
+          <button class="sb-key sb-key-soft" data-act="shuffle" ${submitted ? 'disabled' : ''} aria-label="Izmiješaj slova">🔀</button>
+          <button class="sb-key sb-key-soft" data-act="back" ${can ? '' : 'disabled'} aria-label="Obriši zadnje">⌫</button>
+          <button class="sb-key sb-key-soft" data-act="clear" ${can ? '' : 'disabled'}>C</button>
+        </div>
+        ${
+          submitted
+            ? `<p class="sb-center sb-waiting">Predano! Čekam protivnika<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
+            : `<button class="sb-btn sb-btn-main" data-act="submit" ${this.picked.length < MIN_WORD || this.submitting ? 'disabled' : ''}>
+                 ${this.submitting ? 'Šaljem…' : '✔ Predaj'}</button>`
+        }
+      </div>`;
+  }
+
+  private renderRijecReveal(d: Duel) {
+    const data = d.stageData;
+    const res = d.stageResult;
+    if (data?.type !== 'rijec' || res?.type !== 'rijec') return `<p class="sb-center sb-muted">Računam bodove…</p>`;
+    const me = this.mySide() ?? 'p1';
+    const opp = other(me);
+    const oppName = (opp === 'p1' ? d.p1Name : d.p2Name) ?? 'Protivnik';
+    const len = (r: RijecPlayerResult) => (r.valid ? r.len : null);
+    const sc = scoreRijec(len(res.p1), len(res.p2), res.computer.len, res.host === 'p1');
+    const upper = (w: string) => esc(w.toLocaleUpperCase('bs'));
+
+    const row = (label: string, side: Side) => {
+      const r = res[side];
+      const won = sc.winner === side;
+      let body: string;
+      if (r.valid && r.word) {
+        const parts = [`${r.len} slova`];
+        if (won) parts.push('+6 duža riječ');
+        if (won && sc.computerBonus) parts.push(`+${sc.computerBonus} ${sc.computerBonus === 6 ? 'bolje od računara' : 'kao računar'}`);
+        body = `<b class="sb-res-word">${upper(r.word)}</b> <span class="sb-muted sb-small">${esc(parts.join(' '))}</span>`;
+      } else if (r.word) {
+        body = `<s class="sb-res-word">${upper(r.word)}</s> <span class="sb-bad sb-small">nema u rječniku</span>`;
+      } else {
+        body = '<span class="sb-muted">bez riječi</span>';
+      }
+      return `
+        <div class="sb-res ${won ? 'win' : ''}">
+          <div class="sb-res-head"><b>${esc(label)}</b><span class="sb-points">+${r.points}</span></div>
+          <div class="sb-res-expr">${body}</div>
+        </div>`;
+    };
+    const tie = res.p1.valid && res.p2.valid && res.p1.len === res.p2.len;
+    const hostLabel = res.host === me ? 'tebi' : `igraču ${(res.host === 'p1' ? d.p1Name : d.p2Name) ?? ''}`;
+    const last = d.stage + 1 >= d.stages.length;
+    const letters = data.letters.map((t) => this.letterTile(t, 'disabled', 'sb-tile-mini')).join('');
+
+    return `
+      <div class="sb-broj">
+        <div class="sb-tiles sb-letters sb-letters-mini">${letters}</div>
+        ${row('Ti', me)}
+        ${row(oppName, opp)}
+        ${tie ? `<p class="sb-msg sb-small">Iste dužine — +6 ide domaćinu runde (${esc(hostLabel)}) 👑</p>` : ''}
+        <div class="sb-res sb-res-cpu">
+          <div class="sb-res-head"><b>🤖 Računar</b><span class="sb-muted sb-small">${res.computer.len} slova</span></div>
+          <div class="sb-res-expr">${res.computer.word ? `<b class="sb-res-word">${upper(res.computer.word)}</b>` : '<span class="sb-muted">—</span>'}</div>
+        </div>
+        <p class="sb-center sb-muted">${last ? 'Kraj partije' : 'Sljedeća runda'} za <b data-timer-plain>–</b></p>
+      </div>`;
   }
 
   private renderBrojPlay(d: Duel) {
@@ -861,7 +1168,8 @@ export class SestobojApp {
     if (plain) plain.textContent = `${secs}s`;
     const bar = this.root.querySelector<HTMLElement>('[data-timer-bar]');
     if (bar) {
-      const total = d.phase === 'play' ? PLAY_MS : d.phase === 'generate' ? GENERATE_MS : REVEAL_MS;
+      const total =
+        d.phase === 'play' ? playMs(d.stages[d.stage] ?? '') : d.phase === 'generate' ? GENERATE_MS : REVEAL_MS;
       bar.style.width = `${spinning ? 100 : Math.min(100, (leftMs / total) * 100)}%`;
       bar.classList.toggle('reveal', d.phase === 'reveal');
       bar.classList.toggle('generate', d.phase === 'generate');

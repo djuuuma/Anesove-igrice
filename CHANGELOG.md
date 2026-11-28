@@ -11,6 +11,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.10.0] – 2026-11-28
+
+- Nova mini-igra u Lagalici: **Slagalica**. Od 12 slova složi najdužu riječ za 60 sekundi
+  (tapom na slova ili kucanjem). Dok slažeš, odmah piše „✓ riječ postoji“ ili „✗ nema u
+  rječniku“. Na kraju runde vide se obje riječi, riječ računara i bodovi: slova + 6 za dužu
+  riječ + 3 ili 6 bonusa prema računaru.
+- Partija će biti Slagalica × 2 i Moj broj × 2, čim se nakon objave pokrene migracija
+  0009_slagalica_on.sql.
+
 ## [0.9.4] – 2026-11-28
 
 - Eksplozija Blokova: combo zvuk je oktavu niži i mekši (trokutasti umjesto kvadratnog tona),

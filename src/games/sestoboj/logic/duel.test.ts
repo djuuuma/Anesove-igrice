@@ -35,6 +35,32 @@ describe('parseDuel', () => {
   });
 });
 
+describe('parseDuel — Slagalica', () => {
+  const L = ['a', 'k', 'u', 'ć', 'a', 'r', 'o', 't', 'i', 'n', 'e', 'lj'];
+  it('čita slova i rezultat runde', () => {
+    const d = parseDuel(
+      row({
+        stages: ['rijec', 'rijec'],
+        stage_data: { type: 'rijec', letters: L },
+        stage_result: {
+          type: 'rijec', host: 'p2', computer: { word: 'ruka', len: 4 },
+          p1: { word: 'kuća', len: 4, valid: true, points: 4 },
+          p2: { word: 'kuat', len: 0, valid: false, points: 0 },
+        },
+      }),
+    )!;
+    expect(d.stageData).toEqual({ type: 'rijec', letters: L });
+    expect(d.stageResult).toMatchObject({
+      type: 'rijec', host: 'p2', computer: { word: 'ruka', len: 4 },
+      p1: { word: 'kuća', valid: true }, p2: { valid: false, points: 0 },
+    });
+  });
+  it('odbija neispravna slova', () => {
+    expect(parseDuel(row({ stage_data: { type: 'rijec', letters: ['a', 'b'] } }))!.stageData).toBeNull();
+    expect(parseDuel(row({ stage_data: { type: 'rijec', letters: [...L.slice(0, 11), 'x'] } }))!.stageData).toBeNull();
+  });
+});
+
 describe('isNewerOrSame', () => {
   it('starije stanje ne pregazi novije, isto vrijeme se prihvata', () => {
     const old = parseDuel(row({ updated_at: '2026-11-28T03:40:00+00:00' }))!;

@@ -58,6 +58,16 @@ export class DuelApi {
   submitBroj(id: string, stage: number, rpn: RpnItem[] | null) {
     return this.must('duel_submit', { p_id: id, p_stage: stage, p_answer: { rpn } });
   }
+  /** Slagalica: indeksi izabranih pločica (null = ništa / neispravno). */
+  submitRijec(id: string, stage: number, idx: number[] | null) {
+    return this.must('duel_submit', { p_id: id, p_stage: stage, p_answer: { idx } });
+  }
+  /** Slagalica: da li riječ postoji u rječniku (za oznaku dok igrač slaže). */
+  async checkWord(word: string): Promise<boolean> {
+    const { data, error } = await withTimeout(this.sb.rpc('slagalica_check', { p_word: word }), TIMEOUT_MS);
+    if (error) throw error;
+    return data === true;
+  }
   leave(id: string) {
     return this.must('duel_leave', { p_id: id });
   }

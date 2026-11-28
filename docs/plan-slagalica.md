@@ -178,13 +178,14 @@ Server je sudija. Rječnik je u Postgresu, a klijent nikad ne odlučuje o bodovi
    cijeli seed, generator, računar, sve grane bodovanja) i primijenjena na projekat
    Anesove-igrice. Rječnik se puni CSV uvozom (`supabase/seed/slagalica_words.csv`) kroz
    Table Editor. `_duel_stages()` se još ne mijenja. *(patch)*
-4. **UI** runde, otkrivanje rezultata, live indikator, uključivanje u `READY_MINI_GAMES`, nova
-   migracija `0008` koja mijenja `_duel_stages()` u `{rijec,rijec,broj,broj}`. Klijent mora
-   znati da Slagalica traje 60 s. Testiram u pregledniku s dva taba (dva naloga). *(minor)*
+4. ✅ **UI** (0.10.0): ekran runde, vrtnja slova, slaganje (tap, tastatura, 🔀 ⌫ C), oznaka
+   „✓ riječ postoji / ✗ nema u rječniku“ dok igrač slaže (RPC `slagalica_check`, migracija 0008,
+   primijenjena), otkrivanje s raspodjelom bodova i riječi računara. Provjereno u pregledniku u
+   gost režimu sa svim fazama. **Objava:** push na `main`, pa pokrenuti `0009_slagalica_on.sql`
+   (partija = Slagalica × 2 + Moj broj × 2), pa probati dvoboj na dva telefona.
 5. ✅ `CODEBASE.md` ažuriran (sekcija Šestoboj → Slagalica).
 
 ## 6. Otvorena pitanja
 
 - Hunspell `bs_BA`: riješeno. Licenca je GPL/LGPL/MPL i koristi se samo pri izgradnji.
-- Live indikator „✓ riječ postoji“: spisak je sad ~281 000 riječi (~3,3 MB, gzip ~800 KB).
-  Treba odlučiti da li ga vrijedi učitavati na telefonu ili da provjera ostane samo na serveru.
+- Live indikator: riješeno provjerom na serveru (RPC), bez učitavanja rječnika na telefon.
