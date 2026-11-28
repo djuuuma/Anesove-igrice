@@ -137,12 +137,85 @@ body { background: var(--bg); overscroll-behavior: none; }
 .pill:active { transform: translateY(2px); }
 
 /* --- Prijava ------------------------------------------------------------ */
-.auth { display: flex; flex-direction: column; gap: 18px; }
-.auth h1 { margin: 0 0 4px; }
-.auth-logo {
-  display: block; width: 88px; height: 88px; margin: 24px auto 0; border-radius: 22px;
-  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+/* Ekran „Kockice“: gore kockice i šareni naslov, dole forma u „ladici“. */
+.login {
+  --sheet: #ffffff;
+  display: flex; flex-direction: column; min-height: 100%;
 }
+:root[data-theme='dark'] .login { --sheet: #18142a; }
+.login-hero {
+  position: relative; flex: none; height: clamp(230px, 38vh, 320px);
+  margin-top: env(safe-area-inset-top);
+}
+.login-hero .dice {
+  position: absolute; left: 50%; top: 12%; width: 250px; height: 62%;
+  transform: translateX(-50%);
+}
+.die {
+  position: absolute; width: 100px; height: 100px; border-radius: 26px; padding: 14px;
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  animation: die-float 4s ease-in-out infinite;
+}
+.die i { width: 16px; height: 16px; border-radius: 50%; place-self: center; }
+.die-red { left: 8px; bottom: 0; --r: -14deg; background: #ff4f7b; box-shadow: 0 9px 0 #b8264f; }
+.die-red .pip { background: #ffffff; }
+.die-yellow {
+  right: 8px; top: 0; --r: 16deg; background: #ffd23f; box-shadow: 0 9px 0 #c98a10;
+  animation-delay: -2s;
+}
+.die-yellow .pip { background: #2a2140; }
+@keyframes die-float {
+  0%, 100% { transform: translateY(0) rotate(var(--r)); }
+  50% { transform: translateY(-14px) rotate(calc(var(--r) + 6deg)); }
+}
+.spark { position: absolute; font-size: 1.3rem; animation: die-float 3s ease-in-out infinite; --r: 0deg; }
+.spark.s1 { left: 12%; top: 14%; }
+.spark.s2 { right: 10%; top: 52%; animation-delay: -1s; }
+.spark.s3 { left: 46%; top: 4%; font-size: 0.9rem; animation-delay: -2s; color: #ffd23f; }
+.wordmark {
+  position: absolute; left: 0; right: 0; bottom: 0; margin: 0;
+  text-align: center; font-size: 2.3rem; font-weight: 800; line-height: 1;
+}
+.wordmark .wm, .wordmark .wm-rest { display: inline-block; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); }
+.wm0, .wm6 { color: #ff8fb1; }
+.wm1 { color: #ffd23f; }
+.wm2 { color: #8fd6b4; }
+.wm3 { color: #8fb8ff; }
+.wm4 { color: #c78bff; }
+.wm5 { color: #ff9f43; }
+:root:not([data-theme='dark']) .wordmark .wm { text-shadow: 0 3px 0 rgba(90, 61, 74, 0.3); }
+:root:not([data-theme='dark']) .wordmark .wm-rest { text-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .die, .spark { animation: none; transform: rotate(var(--r)); }
+}
+
+.login-sheet {
+  position: relative; flex: 1; display: flex; flex-direction: column; gap: 16px;
+  width: 100%; max-width: 520px; margin: 22px auto 0;
+  padding: 28px max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  background: var(--sheet); border-radius: 34px 34px 0 0;
+  box-shadow: 0 -10px 30px var(--shadow-soft);
+}
+/* „Ručka“ na vrhu ladice (samo ukras) */
+.login-sheet::before {
+  content: ''; position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  width: 44px; height: 5px; border-radius: 9px; background: var(--soft);
+}
+.input-wrap { position: relative; display: flex; }
+.field .input-wrap input { flex: 1; min-width: 0; padding-left: 48px; }
+.input-icon {
+  position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+  font-size: 1.05rem; pointer-events: none;
+}
+.field .input-wrap:has(.input-eye) input { padding-right: 54px; }
+.input-eye {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 46px; height: 46px; border: 0; border-radius: 50%; background: transparent;
+  font-size: 1.15rem; cursor: pointer;
+}
+.input-eye:active { background: var(--soft); }
+.field input::placeholder { color: var(--ink); opacity: 0.4; }
 /* Tamna tema: boje „Kockice“ (kao ikona aplikacije) — žuti tab i okvir, crveno dugme. */
 :root[data-theme='dark'] body:has(.auth) {
   background: radial-gradient(circle at 50% 25%, #2b2645 0%, #0e0c18 75%) fixed;

@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.8.0] – 2026-11-28
+
+- Novi izgled ekrana za prijavu: velike kockice koje lebde, šareni naslov i forma u „ladici“
+  odozdo. Polja imaju ikonice, a dugme 👁️ prikazuje ili sakriva lozinku.
+
 ## [0.7.2] – 2026-11-28
 
 - Slagalica (priprema): očišćen rječnik bosanskog jezika za buduću mini-igru, s ~42 000 riječi
