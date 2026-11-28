@@ -11,6 +11,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.9.1] – 2026-11-28
+
+- Slagalica (priprema): igrač smije i druge oblike riječi (kuće, kući, pišem…). Dodano je
+  ~239 000 oblika iz hunspella, pa igrači ukupno imaju ~281 000 riječi. Računar daje samo
+  potvrđeni osnovni oblik (~19 700 riječi).
+- Slagalica (priprema): logika igre i testovi: 12 pločica iz abecede od 30 slova (dž, lj i nj
+  su jedna pločica), bodovanje (slova + 6 za dužu riječ + 3 ili 6 bonusa prema računaru,
+  neriješeno ide domaćinu), „slabiji“ računar i generator slova.
+
 ## [0.9.0] – 2026-11-28
 
 - Prijava: kad se prebacuješ između „Prijava“ i „Novi nalog“, žuta pilula klizne na drugi tab,

@@ -2,7 +2,11 @@
 
 Generisano skriptom `scripts/build_slagalica_words.py`.
 
-- Zadržano riječi: **42012**
+- Ukupno riječi za igrače: **281278** (osnovni oblici + oblici iz hunspella)
+- Smije dati računar (osnovni oblik, potvrđen): **19677**
+- Oblici iz hunspella (samo igrači): 239266
+
+Osnovni oblici iz rječnika:
   - potvrđeno hunspellom: 19582
   - popravljeno OCR greškom: 95
   - nepotvrđeno (nije u hunspellu, ali izgleda ispravno): 22335
@@ -10,7 +14,7 @@ Generisano skriptom `scripts/build_slagalica_words.py`.
 
 ## Dužine (u slovima, dž/lj/nj = 1)
 
-3: 553 · 4: 1382 · 5: 3330 · 6: 4810 · 7: 6158 · 8: 7296 · 9: 6744 · 10: 5370 · 11: 3932 · 12: 2437
+3: 731 · 4: 3663 · 5: 11441 · 6: 24921 · 7: 38367 · 8: 49436 · 9: 51234 · 10: 44576 · 11: 34276 · 12: 22633
 
 ## Izbačeno
 
@@ -57,3 +61,7 @@ bns, dlnlm, nkvd, tfn, tllm, vfv, zvfckčt
 ## Nepotvrđeno, zadržano (uzorak 200 — provjeri ima li smeća)
 
 anestezirati, apoteoza, arhivarka, bagaža, ben, biserje, bjelutak, bogaza, brakolomstvo, branjenica, brestov, brodariti, bubuljica, defektolog, dekabrist, designirati, destilat, dizgin, drobljivost, faks, fiksir, gladovanje, gledatelj, gonetati, gorgonzola, graničnik, grivnjaš, grofovija, gušavost, ilirstvo, impregniranje, intedant, ispaštati, ispotiti, istražni, jagma, jarčina, kahvenisati, kavurma, kašun, kojnicima, koleda, koljence, korpica, kremacija, krstaš, kuburenje, lastika, ljutika, longeta, mamljenosti, maskirano, menosti, meteorski, ministriranje, mjaukanje, muhamedanac, nadlijetanje, naftni, nakašljati, nakrasti, napinjanje, nateknuće, navijačica, nemesis, nenadležan, neologizam, neponovljivo, nesavladljiv, neuljudnost, nezakopčan, novosađanin, nukleotidi, obijesnički, ograšje, okta, okulista, orahov, ortoepičar, osjetilno, otkazni, otpravljati, otprašiti, očajnica, pag, pandemija, panteon, paromlin, peraljka, petokrak, pečalbariti, pijanino, pjevačev, plaminjinje, plosnoglav, pobjediv, pobugariti, pocikuša, podgušnjak, poditi, podlokavati, podnositeljka, podnoška, pogromaški, pokatkada, pokondirim, polietilen, polukolonija, polulegalno, polumajmuni, poluvaljak, pomazati, ponalijevati, posavčica, poteško, potkititi, potkrajski, potočara, povijarac, pozavađati, prebjeg, prebrinuti, precijepiti, predubok, pregibotina, prejecati, prekrštavati, premisliti, preobrnuto, prepozicija, pretkućnica, prevarant, preveslati, prevjesiti, pribijeno, pridržak, primateljka, prinoviti, prisvojilac, pritajivati, priuška, prnjav, probeknjam, procvetavati, prognostičar, proigravati, promrsiti, promutiti, pronići, prostata, ptičarkui, puc, raportirati, račve, raščupavati, reosigurati, rezistentan, ružin, sahara, samotnik, savremenica, sirotovati, sklizak, spreča, strahoba, tankovit, tečenje, titularan, trzati, tugaljiv, tulum, tupkati, tužujem, unca, upucati, utemeljivač, vajarica, vazdan, vinjaga, vizualan, vlasnički, volej, zablistati, zagorčavanje, zagrijanje, zajažljiv, zakoturati, zametanje, zapinjač, zaplamsati, zapričati, zasvođivanje, zavitlavanje, zloćudnik, ćumurija, čedoubistvo, čobanija, štapin, ženskast, žovijalnost
+
+## Oblici iz hunspella (uzorak 100)
+
+atestirani, divova, dojurimo, dostupnima, glavnicu, hramljemo, identičnom, igranja, indikatora, iskrsni, ispucanima, ispunjavaćemo, izmijenjaću, jedre, jeftinijima, konačilo, konsultaciju, krajiškome, ljepušnu, ljudstva, mirovat, nadarenošću, najupornijom, nakosićeš, naložim, neboderi, nedruštvenom, nesebični, nizozemskih, obaraćeš, obračunaj, obustavljeni, odgađa, odgovarajuću, odjedrim, odmakne, odmetništvu, odolile, određivaću, odsjednite, ohrabrujućih, olimpijskoj, oponašali, oporučivaće, opravdaj, oraščiće, osrednjem, otežavajućeg, otpečatim, ovisna, patvorio, pećinska, plutaču, pogrdnoga, pokažeš, porazu, povjesnih, pozitivizama, pozljedu, pravovaljana, preklinje, primjesom, pristajaćeš, procesiju, prostrani, putnike, raspisat, ravnomjernih, razboljeli, razgrabila, razlijevala, razumnoga, recesiju, rekorde, retoru, rezervisale, rezonovalo, rječitima, rješavajte, sablažnjivoga, salivaćete, slikanoj, služenjem, sprtljaćemo, titogradskih, tražnjem, tutnjićemo, ujedinili, umanjiću, umanjujete, uvrijedim, verifikaciju, vučenom, zakonodavce, zastarimo, zaudaraće, ćati, čistilištu, čistićeš, žalostivu

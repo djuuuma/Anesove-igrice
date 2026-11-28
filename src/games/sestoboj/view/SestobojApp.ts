@@ -349,7 +349,7 @@ export class SestobojApp {
     const d = this.duel;
     if (!d || !this.api || d.phase !== 'play' || this.mySubmitted() || this.submitting) return;
     const data = d.stageData;
-    if (!data) return;
+    if (data?.type !== 'broj') return;
     const rpn = toRpn(this.tokens);
     const valid = rpn !== null && evaluateTokens(data.numbers, this.tokens) !== null;
     if (!valid && !auto) return;
@@ -691,7 +691,7 @@ export class SestobojApp {
 
   private renderBrojPlay(d: Duel) {
     const data = d.stageData;
-    if (!data) return `<p class="sb-center sb-muted">Učitavam rundu…</p>`;
+    if (data?.type !== 'broj') return `<p class="sb-center sb-muted">Učitavam rundu…</p>`;
     if (this.isSpinning(d)) {
       return `
         <div class="sb-broj">
@@ -755,7 +755,7 @@ export class SestobojApp {
   private renderBrojReveal(d: Duel) {
     const data = d.stageData;
     const res = d.stageResult;
-    if (!data || !res) return `<p class="sb-center sb-muted">Računam bodove…</p>`;
+    if (data?.type !== 'broj' || res?.type !== 'broj') return `<p class="sb-center sb-muted">Računam bodove…</p>`;
     const me = this.mySide() ?? 'p1';
     const opp = other(me);
     const oppName = (opp === 'p1' ? d.p1Name : d.p2Name) ?? 'Protivnik';

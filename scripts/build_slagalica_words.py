@@ -7,9 +7,10 @@ Ulaz (nije u gitu, vidi .gitignore):
   scripts/data/slagalica-blokirane.txt — vulgarne riječi / korijeni koji se izbacuju
 
 Izlaz:
-  scripts/data/slagalica-rijeci.txt     — konačan spisak (jedna riječ po liniji, „*“ = potvrđena),
-                                          izvor istine. Igrači smiju sve riječi; računar i
-                                          provjera kvaliteta slova koriste samo potvrđene.
+  scripts/data/slagalica-rijeci.txt     — konačan spisak, izvor istine. Jedna riječ po liniji;
+                                          „*“ iza riječi = smije je dati računar (osnovni oblik
+                                          potvrđen hunspellom). Igrači smiju SVE riječi: osnovne
+                                          oblike iz rječnika i sve oblike iz hunspella (kuće, kući…).
   scripts/data/slagalica-tezine.json    — učestalost svake od 30 pločica (za generator slova)
   scripts/data/slagalica-izvjestaj.md   — šta je izbačeno / popravljeno, s uzorcima
   supabase/seed/slagalica_words_N.sql  — insert u public.slagalica_words, u dijelovima
@@ -36,7 +37,7 @@ OUT_WORDS = os.path.join(DATA, 'slagalica-rijeci.txt')
 OUT_WEIGHTS = os.path.join(DATA, 'slagalica-tezine.json')
 OUT_REPORT = os.path.join(DATA, 'slagalica-izvjestaj.md')
 SEED_DIR = os.path.join(ROOT, 'supabase', 'seed')
-SEED_CHUNK = 10000
+SEED_CHUNK = 25000
 
 MIN_TILES = 3
 MAX_TILES = 12
@@ -218,6 +219,16 @@ def main():
             continue
         kept[w] = 'nepotvrđeno'
 
+    # Ostali oblici (padeži, glagolski oblici…) iz hunspella: samo za igrače, ne za računar.
+    lemma_count = len(kept)
+    for f in forms:
+        if f in kept or not all(c in LETTERS for c in f):
+            continue
+        if not (MIN_TILES <= len(split_tiles(f)) <= MAX_TILES) or is_blocked(f, blocked_roots):
+            continue
+        kept[f] = 'oblik'
+    print(f'osnovnih oblika: {lemma_count}, dodano oblika iz hunspella: {len(kept) - lemma_count}')
+
     words = sorted(kept, key=lambda w: (ALPHABET_KEY(w)))
     by_reason = collections.Counter(kept.values())
     print(f'zadržano: {len(words)}  {dict(by_reason)}')
@@ -225,10 +236,11 @@ def main():
     for reason, ws in sorted(dropped.items(), key=lambda x: -len(x[1])):
         print(f'  izbačeno {len(ws):6}  {reason}')
 
-    confirmed = {w for w in words if kept[w] != 'nepotvrđeno'}
-    write_words(words, confirmed)
-    write_weights(words)
-    write_seed(words, confirmed)
+    computer = {w for w in words if kept[w] in ('hunspell', 'popravljeno')}
+    lemmas_kept = [w for w in words if kept[w] != 'oblik']
+    write_words(words, computer)
+    write_weights(lemmas_kept)
+    write_seed(words, computer)
     write_report(words, kept, dropped, repaired, rejected_chars)
 
 
@@ -239,10 +251,10 @@ def ALPHABET_KEY(w):
     return [ORDER[t] for t in split_tiles(w)]
 
 
-def write_words(words, confirmed):
-    # Format: riječ, a iza nje „*“ ako je potvrđena (hunspell ili popravljena).
+def write_words(words, computer):
+    # Format: riječ, a iza nje „*“ ako je smije dati računar.
     with open(OUT_WORDS, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('\n'.join(w + ('*' if w in confirmed else '') for w in words) + '\n')
+        f.write('\n'.join(w + ('*' if w in computer else '') for w in words) + '\n')
 
 
 def write_weights(words):
@@ -254,7 +266,7 @@ def write_weights(words):
         f.write('\n')
 
 
-def write_seed(words, confirmed):
+def write_seed(words, computer):
     os.makedirs(SEED_DIR, exist_ok=True)
     for old in os.listdir(SEED_DIR):
         if old.startswith('slagalica_words_') and old.endswith('.sql'):
@@ -266,8 +278,8 @@ def write_seed(words, confirmed):
             f.write(f'-- Slagalica: rječnik, dio {i}/{len(parts)}. Generisano skriptom\n')
             f.write('-- scripts/build_slagalica_words.py — ne mijenjaj ručno.\n')
             f.write('-- Pokreni nakon migracije 0007_slagalica.sql, sve dijelove redom.\n\n')
-            f.write('insert into public.slagalica_words (word, confirmed) values\n')
-            f.write(',\n'.join(f"('{w}', {'true' if w in confirmed else 'false'})" for w in part))
+            f.write('insert into public.slagalica_words (word, computer) values\n')
+            f.write(',\n'.join(f"('{w}', {'true' if w in computer else 'false'})" for w in part))
             f.write('\non conflict (word) do nothing;\n')
 
 
@@ -276,7 +288,11 @@ def write_report(words, kept, dropped, repaired, rejected_chars):
     unconfirmed = [w for w in words if kept[w] == 'nepotvrđeno']
     lines = ['# Slagalica — izvještaj čišćenja rječnika', '',
              'Generisano skriptom `scripts/build_slagalica_words.py`.', '',
-             f'- Zadržano riječi: **{len(words)}**',
+             f'- Ukupno riječi za igrače: **{len(words)}** (osnovni oblici + oblici iz hunspella)',
+             f'- Smije dati računar (osnovni oblik, potvrđen): '
+             f'**{sum(1 for v in kept.values() if v in ("hunspell", "popravljeno"))}**',
+             f'- Oblici iz hunspella (samo igrači): {sum(1 for v in kept.values() if v == "oblik")}',
+             '', 'Osnovni oblici iz rječnika:',
              f'  - potvrđeno hunspellom: {sum(1 for v in kept.values() if v == "hunspell")}',
              f'  - popravljeno OCR greškom: {sum(1 for v in kept.values() if v == "popravljeno")}',
              f'  - nepotvrđeno (nije u hunspellu, ali izgleda ispravno): {len(unconfirmed)}',
@@ -293,7 +309,10 @@ def write_report(words, kept, dropped, repaired, rejected_chars):
     lines += ['## Popravljeno (uzorak 60)', '',
               ', '.join(f'{a} → {b}' for a, b in random.sample(repaired, min(60, len(repaired)))),
               '', '## Nepotvrđeno, zadržano (uzorak 200 — provjeri ima li smeća)', '',
-              ', '.join(sorted(random.sample(unconfirmed, min(200, len(unconfirmed))))), '']
+              ', '.join(sorted(random.sample(unconfirmed, min(200, len(unconfirmed))))), '',
+              '## Oblici iz hunspella (uzorak 100)', '',
+              ', '.join(sorted(random.sample(sorted(w for w in words if kept[w] == 'oblik'),
+                                             100))), '']
     with open(OUT_REPORT, 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(lines))
 

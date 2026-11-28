@@ -9,8 +9,9 @@ najdužu riječ, a računar na kraju pokaže svoju riječ.
 fraze („baviti se“, „auto-stop“) i ostave samo čista slova, ostaje **~44 000 riječi**, od toga
 **~40 900 dužine 3–12 slova**.
 
-- Ima samo **osnovne oblike** (nominativ jednine, infinitiv). Igra zato prihvata samo osnovni
-  oblik riječi, kao na TV-u („kuća“ prolazi, „kuće“ ne prolazi). To piše u uputstvu na ekranu.
+- Ima samo **osnovne oblike** (nominativ jednine, infinitiv). **Odluka:** igrač smije i druge
+  oblike („kuće“, „kući“, „pišem“), a računar daje samo osnovni oblik. Oblike daje hunspell
+  (vidi stanje nakon čišćenja ispod).
 - **OCR greške**: oko 8–10 % dugih riječi je oštećeno: `neutronskl`, `punoljetnlk`,
   `naočiglčd`, `opsjednđtost`, `neznabbžački`, `piinictn`. Tipični obrasci su `i`→`l` na kraju
   (‑skl, ‑nl, ‑lk, ‑čkl), pogrešno `đ`, udvojena slova i riječi bez samoglasnika.
@@ -33,8 +34,23 @@ radi bez posebne logike, jer server provjerava *niz pločica* koje je igrač iza
   pokvarenu riječ.
 - Simulacija generatora sa samo potvrđenim riječima: najduža riječ računara je 7–11 slova,
   prosjek ~8,2, a novo izvlačenje je rijetko potrebno (prosječno 0,13 puta).
-- Fajlovi: `scripts/data/slagalica-rijeci.txt` (`*` = potvrđena), `slagalica-tezine.json`,
-  `slagalica-izvjestaj.md`, `slagalica-blokirane.txt` i `supabase/seed/slagalica_words_1..5.sql`.
+- **Oblici riječi**: iz hunspella je dodano još **239 266** oblika (padeži, glagolski oblici)
+  od 3 do 12 slova. Ukupno igrači imaju **281 278** riječi, a računar **19 677**. Oblici
+  postoje samo za riječi koje hunspell zna; nepotvrđene riječi iz rječnika (turcizmi i
+  slično) prolaze samo u osnovnom obliku.
+- Fajlovi: `scripts/data/slagalica-rijeci.txt` (`*` = smije računar), `slagalica-tezine.json`
+  (iz osnovnih oblika), `slagalica-izvjestaj.md`, `slagalica-blokirane.txt` i
+  `supabase/seed/slagalica_words_1..12.sql` (po 25 000 redova, ~550 KB; kolona `computer`).
+
+### Korak 2 (gotovo): `src/games/sestoboj/logic/slagalica.ts`
+
+- Pločice (`ALPHABET`, `splitTiles`, `tileLabel`), `wordFromIdx` (indeksi → riječ, kao na
+  serveru) i `findTiles` (podržava i dvoznak kao dva slova).
+- Bodovanje `scoreRijec` i `computerTargetLen` (45/35/20 %, min 5 slova).
+- Referentni generator `drawLetters` s konstantama koje SQL mora prepisati.
+- Testovi: `slagalica.test.ts`, 18 testova, uključujući provjeru rječnika i kvaliteta generatora.
+- `duel.ts`: tipovi i parsiranje `RijecStageData` i `RijecStageResult`. U `SestobojApp.ts`
+  postojeći ekrani Moj broj sad provjeravaju `type === 'broj'`.
 
 ## 2. Generisanje slova (simulacija, 400 kompleta po metodi)
 

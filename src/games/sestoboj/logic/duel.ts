@@ -4,6 +4,7 @@
  * Klijent samo prikazuje stanje i šalje odgovore.
  */
 import type { RpnItem } from './broj';
+import { isTile, TILE_COUNT } from './slagalica';
 
 export type DuelStatus = 'waiting' | 'playing' | 'finished' | 'cancelled';
 /**
@@ -20,7 +21,12 @@ export interface BrojStageData {
   numbers: number[];
   target: number;
 }
-export type StageData = BrojStageData;
+export interface RijecStageData {
+  type: 'rijec';
+  /** 12 pločica (mala slova; dž/lj/nj kao jedna pločica). */
+  letters: string[];
+}
+export type StageData = BrojStageData | RijecStageData;
 
 export interface BrojPlayerResult {
   rpn: RpnItem[] | null;
@@ -32,7 +38,22 @@ export interface BrojStageResult {
   p1: BrojPlayerResult;
   p2: BrojPlayerResult;
 }
-export type StageResult = BrojStageResult;
+export interface RijecPlayerResult {
+  /** Riječ koju je server sastavio iz predanih pločica (null = ništa predano). */
+  word: string | null;
+  /** Broj pločica (slova); 0 ako riječ nije ispravna. */
+  len: number;
+  valid: boolean;
+  points: number;
+}
+export interface RijecStageResult {
+  type: 'rijec';
+  host: Side;
+  computer: { word: string | null; len: number };
+  p1: RijecPlayerResult;
+  p2: RijecPlayerResult;
+}
+export type StageResult = BrojStageResult | RijecStageResult;
 
 export interface Duel {
   id: string;
@@ -143,6 +164,10 @@ function strArray(x: unknown): string[] {
 }
 
 function parseStageData(x: unknown): StageData | null {
+  if (isObj(x) && x.type === 'rijec') {
+    const letters = Array.isArray(x.letters) ? x.letters.filter(isTile) : [];
+    return letters.length === TILE_COUNT ? { type: 'rijec', letters } : null;
+  }
   if (!isObj(x) || x.type !== 'broj') return null;
   const numbers = Array.isArray(x.numbers) ? x.numbers.map((v) => int(v)) : [];
   if (numbers.length !== 6) return null;
@@ -159,7 +184,22 @@ function parseBrojPlayer(x: unknown): BrojPlayerResult {
   };
 }
 
+function parseRijecPlayer(x: unknown): RijecPlayerResult {
+  if (!isObj(x)) return { word: null, len: 0, valid: false, points: 0 };
+  return { word: str(x.word), len: int(x.len), valid: x.valid === true, points: int(x.points) };
+}
+
 function parseStageResult(x: unknown): StageResult | null {
+  if (isObj(x) && x.type === 'rijec') {
+    const c = isObj(x.computer) ? x.computer : {};
+    return {
+      type: 'rijec',
+      host: x.host === 'p2' ? 'p2' : 'p1',
+      computer: { word: str(c.word), len: int(c.len) },
+      p1: parseRijecPlayer(x.p1),
+      p2: parseRijecPlayer(x.p2),
+    };
+  }
   if (!isObj(x) || x.type !== 'broj') return null;
   return { type: 'broj', p1: parseBrojPlayer(x.p1), p2: parseBrojPlayer(x.p2) };
 }
