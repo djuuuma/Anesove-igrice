@@ -1,7 +1,35 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173 },
-    { "name": "dev-alt", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "--port", "5174", "--strictPort", "--bypass-lock"], "port": 5174 }
+    {
+      "name": "dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "dev-alt",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5174",
+        "--strictPort",
+        "--bypass-lock"
+      ],
+      "port": 5174
+    },
+    {
+      "name": "dev-guest",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "process.env.VITE_SUPABASE_URL=' ';require('child_process').spawn('npx vite --port 5178 --strictPort --bypass-lock',{stdio:'inherit',shell:true})"
+      ],
+      "port": 5178
+    }
   ]
 }

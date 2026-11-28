@@ -41,7 +41,21 @@ body { background: var(--bg); overscroll-behavior: none; }
   padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
     max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
-.home h1 { font-size: 2rem; text-align: center; margin: 28px 0 24px; }
+.home { position: relative; isolation: isolate; }
+.home .hello { font-size: 2.1rem; font-weight: 800; line-height: 1.08; margin: 28px 4px 30px; }
+.home .hello b { color: var(--pink); }
+
+/* Bombone koje polako plutaju iza sadržaja početnog ekrana */
+.bubbles { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.bubbles span {
+  position: absolute; border-radius: 50%; animation: bubble-float 7s ease-in-out infinite;
+}
+.bubbles .b1 { width: 110px; height: 110px; left: -40px; top: 18%; background: var(--pink); opacity: 0.22; }
+.bubbles .b2 { width: 56px; height: 56px; right: 8%; top: 12%; background: var(--lemon); opacity: 0.28; animation-delay: -2s; }
+.bubbles .b3 { width: 160px; height: 160px; right: -70px; bottom: 6%; background: var(--blueberry); opacity: 0.16; animation-delay: -4s; }
+.bubbles .b4 { width: 34px; height: 34px; left: 12%; bottom: 18%; background: var(--mint); opacity: 0.3; animation-delay: -1s; }
+@keyframes bubble-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-18px); } }
+@media (prefers-reduced-motion: reduce) { .bubbles span { animation: none; } }
 .center { text-align: center; }
 .muted { opacity: 0.7; }
 
@@ -75,27 +89,46 @@ body { background: var(--bg); overscroll-behavior: none; }
 .userbar-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .btn-icon { padding: 0; width: 44px; font-size: 1.2rem; }
 
-.cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
-/* Kartica ima tamnu, zasićenu pozadinu (accent igre), pa je tekst bijel. */
+.cards { list-style: none; padding: 14px 0 0; margin: 0; display: grid; gap: 30px; }
+/* Kartica ima tamnu, zasićenu pozadinu (accent igre), pa je tekst bijel.
+   Logo „iskače“ preko gornjeg lijevog ugla, zato kartica nema overflow: hidden. */
 .card {
-  display: flex; flex-direction: column; border-radius: 24px; color: #ffffff;
-  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25); overflow: hidden;
+  position: relative; min-height: 166px; border-radius: 28px; color: #ffffff;
+  padding: 18px 18px 16px 128px; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+  transition: transform 0.12s ease;
 }
-.card-main {
-  display: flex; align-items: center; gap: 16px; padding: 18px 20px;
-  color: inherit; text-decoration: none;
-}
-.card-main:active { background: rgba(255, 255, 255, 0.12); }
+.card:active { transform: translateY(3px); }
+/* Nevidljivi link preko cijele kartice */
+.card-main { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.card-main:focus-visible { outline: 4px solid var(--lemon); outline-offset: 3px; }
 .card-logo {
-  flex: none; width: 72px; height: 72px; border-radius: 20px;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+  position: absolute; left: -6px; top: -16px; width: 120px; height: 120px;
+  transform: rotate(-8deg); filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
 }
-.card-name { min-width: 0; font-size: 1.6rem; font-weight: 900; line-height: 1.15; }
-.card-foot {
+.card:nth-child(even) .card-logo { transform: rotate(7deg); }
+.card-body { display: flex; flex-direction: column; gap: 4px; min-height: 100%; }
+.card-name { font-size: 1.45rem; font-weight: 900; line-height: 1.1; }
+.card-desc { font-size: 0.92rem; line-height: 1.25; opacity: 0.85; }
+.card-row {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 10px 12px 12px 20px; background: rgba(0, 0, 0, 0.2);
+  margin-top: auto; padding-top: 8px;
 }
-.card-best { font-weight: 800; }
+.card-best {
+  padding: 2px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.18);
+  font-weight: 800; font-size: 0.95rem;
+}
+.card-play {
+  padding: 6px 18px; border-radius: 999px; background: #ffffff; color: #2a2431;
+  font-weight: 800; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); white-space: nowrap;
+}
+.card-lb {
+  position: absolute; left: 12px; bottom: 10px; z-index: 2;
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 10px;
+  border-radius: 999px; color: #ffffff; font-weight: 800; font-size: 0.85rem; text-decoration: none;
+  background: rgba(0, 0, 0, 0.22);
+}
+.card-lb:active { transform: translateY(2px); }
 .pill {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
   border-radius: 999px; background: var(--surface); color: var(--ink);

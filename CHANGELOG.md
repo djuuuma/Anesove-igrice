@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.7.0] – 2026-11-28
+
+- Novi izgled početnog ekrana: pozdrav „Zdravo, ime! Šta igramo?“, veće kartice igara s logom koji
+  „iskače“ iz kartice, opisom igre, rekordom i dugmetom „Igraj ▶“, te bombone koje plutaju u pozadini.
+
 ## [0.6.0] – 2026-11-28
 
 - Nova igra: dvoboj uživo za dva igrača na dva telefona, u šest mini-igara (za sada je gotova
