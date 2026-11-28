@@ -166,8 +166,9 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
 
 Live 1v1 duel (two phones, Supabase Realtime) through six mini-games in order: rijec, broj,
 sifra, parovi, kviz, asocijacije. **All display names live in `names.ts`** (game name, tagline,
-mini-game names) — never hard-code them elsewhere. Only `broj` (reach a target number from 6
-numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Requires sign-in.
+mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica), `broj` (Moj broj),
+`parovi` (Parovi); a duel is currently `_duel_stages()` = `{rijec,rijec,broj,broj,parovi,parovi}`
+(0012). Requires sign-in.
 
 - DB `supabase/migrations/0002_duels.sql` + `0003_duel_ready_fix.sql` +
   `0004_duel_host_generate.sql` + `0005_duel_play_90s.sql` + `0006_duel_broj_10_points.sql` +
@@ -246,9 +247,8 @@ numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Require
   `pickPair` (`paroviPending` blocks double taps), `paroviMoves(cur, d)` (called before render)
   picks the hit/miss animation and the per-move „+2“ flights (`flyPair` → `flyOne` with a source
   element); `drawParoviLines` draws SVG lines between linked pairs (on render and resize). Reveal
-  points are NOT animated at round end for parovi (already flown per move). Not in the duel yet:
-  **`0012_parovi_on.sql`** (adds `parovi, parovi` to `_duel_stages()`) is applied only AFTER the UI
-  is released to main.
+  points are NOT animated at round end for parovi (already flown per move). In the duel since
+  `0012_parovi_on.sql` (applied 2026-11-28, after the 0.14.1 release).
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in
   TS, mark it in `READY_MINI_GAMES`.

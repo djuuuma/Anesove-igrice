@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.14.2] – 2026-11-28
+
+- Lagalica: migracija `0012_parovi_on.sql` je pokrenuta na bazi — partija je sada Slagalica × 2,
+  Moj broj × 2 i Parovi × 2 (važi za nove dvoboje).
+
 ## [0.14.1] – 2026-11-28
 
 - Lagalica: ekran se više ne crta ponovo kad se stanje nije promijenilo (provjera svakih 5 s,

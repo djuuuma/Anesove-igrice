@@ -194,8 +194,9 @@ Bodovi su već upisani tokom poteza, pa se ovdje ne dodaju ponovo.
    „🎯 na redu“ na tabli, tajmer 12 s (žuri na 4 s), otkrivanje svih parova i bodova.
    Provjereno u pregledniku (gost, `debugDuel`): sve faze, oba igrača, svijetla i tamna tema.
    Pravi potezi preko servera nisu probani u pregledniku (gost nema API) — proba na dva telefona.
-5. **Objava**: push na `main`, pa `0012_parovi_on.sql` (`{rijec, rijec, broj, broj, parovi,
-   parovi}`; broj 0011 je zauzela migracija za vrtnju od 5 s), pa proba na dva telefona.
+5. ✅ **Objava**: 0.14.1 pushano na `main`, pa primijenjena `0012_parovi_on.sql` (`{rijec, rijec,
+   broj, broj, parovi, parovi}`; broj 0011 je zauzela migracija za vrtnju od 5 s).
+   Preostaje: proba na dva telefona (pravi potezi preko servera).
 6. ✅ `CODEBASE.md`: sekcija Šestoboj → Parovi.
 
 ## 6. Odluke
