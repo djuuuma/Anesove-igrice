@@ -2088,28 +2088,17 @@ export class SestobojApp {
       </div>`;
   }
 
+  /**
+   * Pregled Moj broj — „ljestvica“: računar kao mjera na vrhu, ispod igrači poredani po
+   * blizini cilju (isti rezultat → domaćin prvi), uz bodove i razliku do cilja.
+   */
   private renderBrojReveal(d: Duel) {
     const data = d.stageData;
     const res = d.stageResult;
     if (data?.type !== 'broj' || res?.type !== 'broj') return `<p class="sb-center sb-muted">Računam bodove…</p>`;
     const me = this.mySide() ?? 'p1';
-    const opp = other(me);
-    const oppName = (opp === 'p1' ? d.p1Name : d.p2Name) ?? 'Protivnik';
-
-    const row = (label: string, side: Side) => {
-      const r = res[side];
-      const text = r.rpn ? rpnToText(data.numbers, r.rpn) : null;
-      const diff = r.value === null ? null : Math.abs(data.target - r.value);
-      return `
-        <div class="sb-res ${r.points > 0 ? 'win' : ''}" data-side="${side}">
-          <div class="sb-res-head"><b>${esc(label)}</b><span class="sb-points">+${r.points}</span></div>
-          <div class="sb-res-expr">${
-            text && r.value !== null
-              ? `${esc(text)} = <b>${r.value}</b> ${diff === 0 ? '🎯' : `<span class="sb-muted">(razlika ${diff})</span>`}`
-              : '<span class="sb-muted">bez rješenja</span>'
-          }</div>
-        </div>`;
-    };
+    const host = hostSide(d.stage);
+    const distance = (r: BrojPlayerResult) => (r.value === null ? null : Math.abs(data.target - r.value));
 
     const key = `${d.id}:${d.stage}`;
     let sol = this.solutions.get(key);
@@ -2118,23 +2107,66 @@ export class SestobojApp {
       this.solutions.set(key, sol);
     }
     const solText = rpnToText(data.numbers, sol.rpn) ?? '';
-    const last = d.stage + 1 >= d.stages.length;
-    const distance = (r: BrojPlayerResult) => (r.value === null ? null : Math.abs(data.target - r.value));
-    const tie = distance(res.p1) !== null && distance(res.p1) === distance(res.p2);
-    const host = hostSide(d.stage);
-    const hostLabel = host === me ? 'tebi' : `igraču ${(host === 'p1' ? d.p1Name : d.p2Name) ?? ''}`;
+    const solDiff = Math.abs(data.target - sol.value);
 
+    // Poredak: ko ima bodove je prvi; inače bliži cilju; bez rješenja zadnji; jednako → domaćin.
+    const rank = (side: Side) => {
+      const dist = distance(res[side]);
+      return [-res[side].points, dist === null ? Infinity : dist, side === host ? 0 : 1];
+    };
+    const order = (['p1', 'p2'] as Side[]).sort((x, y) => {
+      const a = rank(x);
+      const b = rank(y);
+      return a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+    });
+
+    const row = (side: Side, place: number) => {
+      const r = res[side];
+      const text = r.rpn ? rpnToText(data.numbers, r.rpn) : null;
+      const dist = distance(r);
+      const name = side === me ? 'Ti' : this.playerName(d, side, me);
+      const solved = text !== null && r.value !== null;
+      return `
+        <div class="sb-brl-row sb-side-${side} ${r.points > 0 ? 'win' : ''}" data-side="${side}" style="--d:${place * 120 + 150 - elapsed}ms">
+          <span class="sb-brl-place">${place}.</span>
+          <div class="sb-brl-main">
+            <div><b class="sb-brl-name">${esc(name)}</b>${host === side ? ' <span class="sb-brl-host" title="Domaćin runde">👑</span>' : ''}
+              <span class="sb-brl-pts">+${r.points}</span></div>
+            <div class="sb-brl-expr">${solved ? esc(text) : 'bez rješenja'}</div>
+          </div>
+          <div class="sb-brl-val">
+            <b>${solved ? r.value : '–'}</b>
+            <small>${dist === null ? '' : dist === 0 ? '🎯 tačno' : `±${dist}`}</small>
+          </div>
+        </div>`;
+    };
+
+    const tie = distance(res.p1) !== null && distance(res.p1) === distance(res.p2);
+    const last = d.stage + 1 >= d.stages.length;
+    // Ulazak redova samo pri prvom prikazu (kašnjenja od updated_at, da ponovni prikaz ne krene ispočetka).
+    const elapsed = Math.max(0, this.serverNow() - d.updatedAt);
+    const enter = elapsed < 1500;
     return `
       <div class="sb-broj">
         <div class="sb-target-label">Ciljni broj</div>
         <div class="sb-target sb-target-small">${data.target}</div>
-        ${row('Ti', me)}
-        ${row(oppName, opp)}
-        ${tie ? `<p class="sb-msg sb-small">Isti rezultat — bodovi idu domaćinu runde (${esc(hostLabel)}) 👑</p>` : ''}
-        <div class="sb-res sb-res-cpu">
-          <div class="sb-res-head"><b>🤖 Računar</b></div>
-          <div class="sb-res-expr">${esc(solText)} = <b>${sol.value}</b>${sol.value === data.target ? ' 🎯' : ''}</div>
+        <div class="sb-brl ${enter ? 'enter' : ''}">
+          <div class="sb-brl-row sb-brl-cpu" style="--d:${-elapsed}ms">
+            <span class="sb-brl-place" aria-hidden="true">🤖</span>
+            <div class="sb-brl-main">
+              <div><b class="sb-brl-name">Računar</b></div>
+              <div class="sb-brl-expr">${esc(solText)}</div>
+            </div>
+            <div class="sb-brl-val">
+              <b>${sol.value}</b>
+              <small>${solDiff === 0 ? '🎯 tačno' : `±${solDiff}`}</small>
+            </div>
+          </div>
+          ${order.map((side, i) => row(side, i + 1)).join('')}
         </div>
+        <p class="sb-center sb-muted sb-small">${
+          tie ? 'Isti rezultat — bodove dobija domaćin runde 👑' : 'Bliže cilju je bolje · isti rezultat → domaćin 👑'
+        }</p>
         <p class="sb-center sb-muted">${last ? 'Kraj partije' : 'Sljedeća runda'} za <b data-timer-plain>–</b></p>
       </div>`;
   }

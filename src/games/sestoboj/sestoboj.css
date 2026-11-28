@@ -207,6 +207,29 @@
 .sb-res-expr { font-size: 1.1rem; font-weight: 600; word-break: break-word; }
 .sb-res-cpu { background: var(--soft); box-shadow: none; }
 
+/* --- Moj broj: pregled kao ljestvica po blizini cilju -------------------- */
+.sb-brl { display: flex; flex-direction: column; gap: 8px; }
+.sb-brl-row {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 18px;
+  background: var(--surface); box-shadow: inset 5px 0 0 var(--pc, transparent), 0 4px 0 var(--shadow-soft);
+}
+.sb-brl.enter .sb-brl-row { animation: sb-brl-in 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) var(--d, 0ms) both; }
+.sb-brl-row.win { box-shadow: inset 5px 0 0 var(--pc), inset 0 0 0 2px var(--sb-good), 0 4px 0 var(--shadow-soft); }
+.sb-brl-cpu { background: var(--soft); box-shadow: none; outline: 2px dashed color-mix(in srgb, var(--ink) 18%, transparent); outline-offset: -2px; }
+.sb-brl-place { width: 26px; flex: none; text-align: center; font-weight: 800; font-size: 1.1rem; opacity: 0.55; }
+.sb-brl-row.win .sb-brl-place { color: var(--sb-gold); opacity: 1; }
+.sb-brl-main { flex: 1; min-width: 0; }
+.sb-brl-name { color: var(--pc, inherit); }
+.sb-brl-host { font-size: 0.85em; }
+.sb-brl-pts { font-weight: 800; margin-left: 4px; opacity: 0.5; }
+.sb-brl-row.win .sb-brl-pts { color: var(--sb-good); opacity: 1; }
+.sb-brl-expr { font-size: 0.95rem; font-weight: 600; opacity: 0.75; word-break: break-word; }
+.sb-brl-val { text-align: right; flex: none; display: flex; flex-direction: column; line-height: 1.1; }
+.sb-brl-val b { font-size: 1.5rem; font-weight: 800; }
+.sb-brl-val small { font-size: 0.75rem; opacity: 0.6; }
+@keyframes sb-brl-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sb-brl.enter .sb-brl-row { animation: none; } }
+
 /* --- Kraj ---------------------------------------------------------------- */
 .sb-final h1 { margin: 6px 0 0; font-size: 2.2rem; }
 .sb-final.won h1 { color: var(--sb-gold); }

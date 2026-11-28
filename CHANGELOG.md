@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.18.1] – 2026-11-28
+
+- Moj broj: novi ekran rezultata „ljestvica“ — računar kao mjera na vrhu, ispod igrači poredani
+  po blizini cilju (mjesto, izraz, rezultat, razlika ±, bodovi; domaćin označen krunom).
+
 ## [0.18.0] – 2026-11-28
 
 - Šestoboj: Parovi, Asocijacije i Ko ne zna, ne zna kreću sami nakon 5 s (nema dugmeta „Generiši“
