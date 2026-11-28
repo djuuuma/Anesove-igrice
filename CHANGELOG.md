@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.16.1] – 2026-11-28
+
+- Asocijacije: migracija 0013 i 40 asocijacija primijenjeni na bazu (Asocijacije još nisu u
+  partiji — to radi 0014 nakon objave).
+
 ## [0.16.0] – 2026-11-28
 
 - Asocijacije: ekran igre — tabla s četiri kolone i konačnim rješenjem u sredini, otvaranje

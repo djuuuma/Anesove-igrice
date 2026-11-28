@@ -154,7 +154,7 @@ u istom UPDATE-u `phase = 'reveal'` i `stage_result`. Zastarjeli `move` → samo
    Testovi: otvaranje, tačna/netačna kolona, nastavak nakon tačnog, „Dalje“, konačno s
    neriješenim kolonama, sva polja otvorena → pokušaji, istek s/bez otvorenog polja, zastarjeli
    `move`, bodovanje na rubnim slučajevima. *(patch)*
-3. ✅ **Migracija `0013_asocijacije.sql`** (0.15.2; PGlite test `scripts/sql-tests/asocijacije.mjs` — sve prolazi, `_asoc_match` = TS na 47 810 slučajeva; **nije primijenjena na bazu**) + seed: tabela, `_asoc_norm`/`_asoc_match`, `_asoc_new`,
+3. ✅ **Migracija `0013_asocijacije.sql`** (0.15.2; PGlite test `scripts/sql-tests/asocijacije.mjs` — sve prolazi, `_asoc_match` = TS na 47 810 slučajeva; **primijenjena na projekat Anesove-igrice 2026-11-28** sa seedom od 40 asocijacija, provjereno kontrolnim zbirovima funkcija i podataka) + seed: tabela, `_asoc_norm`/`_asoc_match`, `_asoc_new`,
    `_asoc_step`, `_asoc_commit`, `_asoc_timeout`, RPC-ovi iz §3.2, grane u `_duel_generate`,
    `_duel_tick`, `_duel_play_seconds`, `duel_submit` odbija Asocijacije. Testirana u **PGlite**
    (kao 0010): cijela runda za oba igrača, svaki RPC i svaka greška, istek i sustizanje, dupli i
@@ -165,7 +165,7 @@ u istom UPDATE-u `phase = 'reveal'` i `stage_result`. Zastarjeli `move` → samo
    idu neforsiranim putem): otvaranje, tačna kolona (+5 leti), pogrešno konačno, protivnikovi
    potezi uživo, istek dok je unos otvoren, kucanje preživi ponovno crtanje, sva polja otvorena →
    2 + 2 pokušaja, kraj s konačnim i bez njega, ekran prije generisanja.
-   **Nije probano preko pravog servera** (0013 još nije primijenjena).
+   **Nije probano preko pravog servera** — sljedeći korak: dva prozora, dva naloga.
 5. **Objava**: push na `main` (kad kažeš), pa `0014_asocijacije_on.sql`:
    `_duel_stages()` = `{rijec, rijec, broj, broj, parovi, parovi, asocijacije, asocijacije}`.
 6. `CODEBASE.md`: sekcija Šestoboj → Asocijacije.

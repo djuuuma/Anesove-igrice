@@ -263,7 +263,7 @@ mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica),
   (no diacritics needed, stem of 5+ letter answers + up to 3 letters), `applyOpen`/`applyGuess`/
   `applyPass`/`applyTimeout`, scoring (column 2 + closed fields, final 5 + unsolved columns).
   Turn: open one field, then guess (hit → keep guessing, 20 s; miss/„Dalje“ → opponent, 30 s); when all
-  fields are open each player has 2 more turns. DB `0013_asocijacije.sql` (NOT applied yet):
+  fields are open each player has 2 more turns. DB `0013_asocijacije.sql` (applied with the 40-set seed, 2026-11-28):
   `asocijacije_sets`, secret board in `duel_secrets`, RPC `duel_asoc_open/guess/pass(id, stage, move, …)`,
   `_asoc_timeout` in `_duel_tick` (opens a random field if the player did not). PGlite test:
   `scripts/sql-tests/asocijacije.mjs` (also compares `_asoc_match` with the TS). UI in `SestobojApp.ts`:
