@@ -27,10 +27,10 @@ const note = (semi: number) => A4 * Math.pow(2, semi / 12);
 const PENTA = [0, 2, 4, 7, 9];
 const pentaStep = (i: number) => Math.floor(i / PENTA.length) * 12 + PENTA[i % PENTA.length];
 
-/** Osnova combo ljestvice: G4. */
-const COMBO_ROOT = -2;
+/** Osnova combo ljestvice: G3 (oktavu niže nego ranije — prije je bilo previsoko). */
+const COMBO_ROOT = -14;
 /** Nakon ovoga combo i dalje zvuči uzbudljivo, ali ne odlazi u piskutave visine. */
-const COMBO_MAX_STEP = 11;
+const COMBO_MAX_STEP = 7;
 
 export class SloziSound {
   private ac: AudioContext | null = null;
@@ -175,13 +175,14 @@ export class SloziSound {
     for (let i = 0; i < count; i++) {
       const f = note(base + pentaStep(i));
       const at = 0.03 + i * 0.06;
-      this.tone({ freq: f, at, dur: 0.22, vol: 0.13, type: 'square', attack: 0.004 });
-      this.bell(f * 2, at, 0.4, 0.1);
+      // Trokutasti talas je mekši od kvadratnog; zvonce u istoj oktavi, ne oktavu više
+      this.tone({ freq: f, at, dur: 0.24, vol: 0.16, type: 'triangle', attack: 0.004 });
+      this.bell(f, at, 0.4, 0.09);
     }
-    // Završni "šuš" prema gore — što veći combo, to viši
+    // Završni "šuš" prema gore — što veći combo, to viši (ali ne piskav)
     const end = 0.03 + count * 0.06;
-    this.noise(end - 0.05, 0.3, 0.08, 1200 + step * 250, 1.2, 7000 + step * 400);
-    this.bell(note(base + 12 + pentaStep(2)), end, 0.6, 0.14);
+    this.noise(end - 0.05, 0.3, 0.06, 900 + step * 150, 1.2, 3500 + step * 250);
+    this.bell(note(base + 12), end, 0.6, 0.12);
   }
 
   /** Combo izgubljen — kratko "uuh" prema dolje. */
@@ -201,6 +202,12 @@ export class SloziSound {
     this.tone({ freq: 150, slideTo: 45, dur: 0.45, vol: 0.4, type: 'sine', attack: 0.003 });
     this.noise(0, 0.6, 0.22, 900, 0.6, 180);
     [0, 4, 7, 12].forEach((s, i) => this.bell(note(15 + s), 0.08 + i * 0.05, 0.5, 0.1));
+  }
+
+  /** Novi stil blokova — svjetlucavo „vuuš“ prema gore. */
+  skinChange() {
+    this.noise(0, 0.7, 0.05, 1500, 1.4, 6000);
+    [0, 7, 12, 16, 19].forEach((s, i) => this.bell(note(3 + s), 0.05 + i * 0.07, 0.5, 0.08));
   }
 
   /** Čista tabla — mala fanfara. */

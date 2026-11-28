@@ -119,6 +119,10 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
 - `logic/` — pure, tested, deterministic:
   - `game.ts`: 8×8 board (`Board` = flat number[64], 0 empty, 1..7 color; `idx(r,c)=r*8+c`),
     tray of 3 pieces (`null` = used), new tray when all 3 used; `generateTray(board, rng, moves)`
+    Perfect-clear gift: if the board (≤45 % full) can be fully cleared with ≤3 pieces
+    (`findPerfectClears` for 1–2 pieces, `tiledClear` for up to 3 that exactly fill chosen
+    rows/cols), the tray contains them with `PERFECT_TRAY_CHANCE` (0.5). Search work is capped
+    deterministically (no time limits — runs stay replayable from the seed).
     always guarantees ≥1 piece fits (20 rerolls, then fallback) and adapts to difficulty (below). Scoring: placement = cells; clears `lineBonus(n)=10·n(n+1)/2`
     × combo; perfect clear bonus `300 + 3×clearPoints`. Combo survives `COMBO_GRACE_MOVES=3`
     moves without clearing (lost on 3rd). `placePiece(state, trayIndex, row, col)` → `MoveResult|null`
@@ -142,6 +146,9 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
   - Intro „Veliki prasak“ on mount (`startIntro`, ~2.1 s): DOM `.slozi-fx` layer (logo img,
     ring, sparks via WAAPI) + canvas cells popping radially from the centre in `drawBoard`;
     HUD via `.slozi-intro` CSS class; tray uses `trayAnimT0`. Tap skips; off with reduced motion.
+  - Block skins (`SKINS` + `drawBlock` in draw.ts: bombone, žele, kristali, pikseli); current
+    skin in localStorage `slozi.skin`. Perfect clear → `changeSkin`: diagonal sweep + per-block
+    flip (`skinAt`/`block`). All block drawing goes through `this.block(...)`.
   - Game over sequence: `stuck` (750 ms) → blocks `fall` (950 ms) → `card` with score count-up,
     record/confetti, "Igraj ponovo"; tap skips.
   - Persistence (localStorage, per player, guest = `gost`): `slozi.best.<id>` local best,

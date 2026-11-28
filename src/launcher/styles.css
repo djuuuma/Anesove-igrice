@@ -333,6 +333,9 @@ body { background: var(--bg); overscroll-behavior: none; }
 }
 .play-title { flex: 1; }
 .play-area { flex: 1; min-height: 0; }
+/* „Učitavam…“ se pojavi tek ako čekanje potraje duže od 1 s (obično se ne vidi). */
+.play-loading { animation: play-loading-in 0.3s ease-out 1s both; }
+@keyframes play-loading-in { from { opacity: 0; } }
 
 .toast-host {
   position: absolute; left: 0; right: 0; top: calc(max(8px, env(safe-area-inset-top)) + 56px);

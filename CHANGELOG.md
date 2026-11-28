@@ -11,6 +11,19 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.9.4] – 2026-11-28
+
+- Eksplozija Blokova: combo zvuk je oktavu niži i mekši (trokutasti umjesto kvadratnog tona),
+  a i najveći combo više ne ide u piskave visine.
+- Eksplozija Blokova: mala šansa za čistu tablu. Kad se tabla može potpuno očistiti s najviše
+  tri komada, nova trojka u pola slučajeva sadrži baš te komade (ostatak je običan, pa priliku
+  i redoslijed i dalje treba sam vidjeti). U simulaciji: oko 8 takvih prilika na 1000 poteza.
+- Eksplozija Blokova: čista tabla mijenja stil blokova — Bombone 🍬 → Žele 🍮 → Kristali 💎 →
+  Pikseli 👾 → … Preko table pređe sjajni talas koji pokaže novi stil, blokovi u ladici se
+  okrenu kao karte, uz natpis „Novi stil“, zvuk i vibraciju. Stil se pamti na uređaju.
+- Natpis „Učitavam… 🍬“ na vrhu igre više se ne vidi dok igra kreće; pojavi se samo ako
+  učitavanje rekorda potraje duže od sekunde.
+
 ## [0.9.3] – 2026-11-28
 
 - Slagalica (priprema): baza je spremna za mini-igru. Migracija 0007_slagalica.sql dodaje

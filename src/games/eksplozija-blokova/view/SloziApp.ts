@@ -18,7 +18,7 @@ import {
   type SavedRun,
   type Shape,
 } from '../logic';
-import { CANDY, canvasTheme, drawCandy, roundRect } from './draw';
+import { CANDY, SKINS, canvasTheme, drawBlock, roundRect } from './draw';
 import { SloziSound } from './sounds';
 import logoUrl from '../logo.svg';
 
@@ -99,6 +99,35 @@ function writeLocalBest(key: string, v: number) {
 
 /** Nedovršena partija se pamti posebno za svakog igrača (i za gosta). */
 const runKey = (playerId: string | null) => `slozi.run.${playerId ?? 'gost'}`;
+/** Trenutni stil blokova se pamti na uređaju (zarađuje se čistom tablom). */
+const SKIN_KEY = 'slozi.skin';
+
+function readSkin(): number {
+  try {
+    const v = Number(localStorage.getItem(SKIN_KEY));
+    return Number.isInteger(v) && v >= 0 && v < SKINS.length ? v : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeSkin(v: number) {
+  try {
+    localStorage.setItem(SKIN_KEY, String(v));
+  } catch {
+    // privatni režim / pun disk — stil samo neće ostati zapamćen
+  }
+}
+
+/** Promjena stila: blokovi se „okrenu“ (kao karta) jedan za drugim, a preko table pređe sjaj. */
+interface SkinFx {
+  from: number;
+  to: number;
+  t0: number;
+}
+/** Trajanje okretanja jednog bloka i sjaja preko table (ms). */
+const SKIN_FLIP_MS = 320;
+const SKIN_SWEEP_MS = 900;
 
 function readRun(key: string): SavedRun | null {
   try {
@@ -252,6 +281,10 @@ export class SloziApp {
   private countDone: (() => void) | null = null;
   private sound: SloziSound;
   private intro: Intro | null = null;
+  private skin = readSkin();
+  private skinFx: SkinFx | null = null;
+  /** Vrijeme trenutnog kadra (za crtanje blokova usred promjene stila). */
+  private now = 0;
   private fx: HTMLDivElement;
 
   constructor(
@@ -429,6 +462,7 @@ export class SloziApp {
     if (res.perfectClear) {
       this.floats.push({ x: 4, y: 4.6, text: `Čista tabla! +${res.perfectBonus}`, t0: now + 200, size: 0.9, color: CANDY[4] });
       this.sound.perfect();
+      this.changeSkin(now + 450);
     }
     if (res.comboLost) {
       this.floats.push({ x: 4, y: 3.6, text: 'Combo izgubljen', t0: now, size: 0.7, color: '#b08a98' });
@@ -947,6 +981,89 @@ export class SloziApp {
     this.root.removeEventListener('pointerdown', this.onIntroSkip, true);
   }
 
+  // ---------- Stil blokova ----------
+
+  /** Pređi na sljedeći stil (nagrada za čistu tablu). */
+  private changeSkin(t0: number) {
+    const from = this.skin;
+    const to = (from + 1) % SKINS.length;
+    this.skin = to;
+    writeSkin(to);
+    this.skinFx = prefersReducedMotion() ? null : { from, to, t0 };
+    const sk = SKINS[to];
+    this.floats.push({ x: 4, y: 5.8, text: `Novi stil: ${sk.name} ${sk.emoji}`, t0: t0 + 250, size: 0.75, color: '#ffd23f' });
+    window.setTimeout(() => {
+      this.sound.skinChange();
+      vibrate([15, 40, 15, 40, 30]);
+    }, Math.max(0, t0 - performance.now()));
+  }
+
+  /** Stil i horizontalno „okretanje“ bloka u ovom kadru; delay = kašnjenje ovog bloka (ms). */
+  private skinAt(delay: number): { skin: number; sx: number } {
+    const fx = this.skinFx;
+    if (!fx) return { skin: this.skin, sx: 1 };
+    const p = (this.now - fx.t0 - delay) / SKIN_FLIP_MS;
+    if (p <= 0) return { skin: fx.from, sx: 1 };
+    if (p >= 1) return { skin: fx.to, sx: 1 };
+    return { skin: p < 0.5 ? fx.from : fx.to, sx: Math.max(0.04, Math.abs(Math.cos(p * Math.PI))) };
+  }
+
+  /** Nacrtaj jedan blok u trenutnom stilu (uz okretanje dok se stil mijenja). */
+  private block(x: number, y: number, size: number, color: string, delay = 0) {
+    const { skin, sx } = this.skinAt(delay);
+    if (sx === 1) {
+      drawBlock(this.g, x, y, size, color, skin);
+      return;
+    }
+    const g = this.g;
+    g.save();
+    g.translate(x + size / 2, y);
+    g.scale(sx, 1);
+    drawBlock(g, -size / 2, 0, size, color, skin);
+    g.restore();
+  }
+
+  /** Sjaj koji pređe preko table i usput pokaže novi stil na praznim poljima. */
+  private drawSkinSweep(now: number) {
+    const fx = this.skinFx;
+    if (!fx) return;
+    const t = (now - fx.t0) / SKIN_SWEEP_MS;
+    if (t < 0) return;
+    const last = (BOARD_SIZE * 2 - 2) * 45 + SKIN_FLIP_MS + 300 * 2;
+    if (t >= 1 && now - fx.t0 > last + 600) {
+      this.skinFx = null;
+      return;
+    }
+    if (t >= 1) return;
+    const g = this.g;
+    const { cell, boardX: bx, boardY: by, boardPx } = this.layout;
+    // Dijagonalni talas: položaj u jedinicama (red + kolona)
+    const front = t * (BOARD_SIZE * 2 + 2) - 1;
+    for (let r = 0; r < BOARD_SIZE; r++) {
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        if (this.state.board[idx(r, c)] !== 0) continue;
+        const d = Math.abs(r + c - front);
+        if (d > 1.6) continue;
+        g.globalAlpha = (1 - d / 1.6) * 0.75;
+        drawBlock(g, bx + c * cell, by + r * cell, cell, CANDY[1 + ((r * 3 + c * 5) % (CANDY.length - 1))], fx.to);
+      }
+    }
+    g.globalAlpha = 1;
+    // Bijela traka sjaja
+    g.save();
+    g.beginPath();
+    g.rect(bx, by, boardPx, boardPx);
+    g.clip();
+    const pos = bx - boardPx + t * boardPx * 3;
+    const grad = g.createLinearGradient(pos, by, pos + boardPx * 0.5, by + boardPx * 0.5);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.35)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(bx, by, boardPx, boardPx);
+    g.restore();
+  }
+
   // ---------- Crtanje ----------
 
   private frame = (now: number) => {
@@ -972,12 +1089,14 @@ export class SloziApp {
     const L = this.layout;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.clearRect(0, 0, L.w, L.h);
+    this.now = now;
 
     // Drmanje table (combo i kraj igre); ladica ostaje mirna
     const { x: sx, y: sy } = this.shakeOffset(now);
     g.save();
     g.translate(sx, sy);
     this.drawBoard(now);
+    this.drawSkinSweep(now);
     g.restore();
 
     this.drawTray(now);
@@ -1085,7 +1204,7 @@ export class SloziApp {
         if (v > 0) {
           // Polja koja će se obrisati poprime boju komada koji se vuče
           const color = d?.clearing.has(i) && dragPiece ? CANDY[dragPiece.color] : CANDY[v];
-          drawCandy(g, x, y, cell, color);
+          this.block(x, y, cell, color, (r + c) * 45);
           if (d?.clearing.has(i)) {
             g.fillStyle = `rgba(255,255,255,${0.15 + 0.2 * pulse})`;
             roundRect(g, x + cell * 0.05, y + cell * 0.05, cell * 0.9, cell * 0.9, cell * 0.27);
@@ -1093,14 +1212,14 @@ export class SloziApp {
           }
         } else if (ghost.has(i) && dragPiece) {
           g.globalAlpha = 0.45;
-          drawCandy(g, x, y, cell, CANDY[dragPiece.color]);
+          this.block(x, y, cell, CANDY[dragPiece.color]);
           g.globalAlpha = 1;
         }
 
         if (flash > 0) {
           const a = g.globalAlpha;
           g.globalAlpha = a * flash;
-          drawCandy(g, x, y, cell, CANDY[1 + ((r * 3 + c * 5) % (CANDY.length - 1))]);
+          this.block(x, y, cell, CANDY[1 + ((r * 3 + c * 5) % (CANDY.length - 1))]);
           g.globalAlpha = a;
           g.restore();
         }
@@ -1118,7 +1237,7 @@ export class SloziApp {
       const sec = (now - ov.fallT0 - f.delay) / 1000;
       const x = bx + f.x * cell;
       if (sec < 0) {
-        drawCandy(g, x, by + f.y * cell, cell, CANDY[f.color]);
+        this.block(x, by + f.y * cell, cell, CANDY[f.color]);
         return true;
       }
       const px = bx + (f.x + f.vx * sec) * cell;
@@ -1127,14 +1246,14 @@ export class SloziApp {
       g.save();
       g.translate(px + cell / 2, py + cell / 2);
       g.rotate(f.vr * sec);
-      drawCandy(g, -cell / 2, -cell / 2, cell, CANDY[f.color]);
+      this.block(-cell / 2, -cell / 2, cell, CANDY[f.color]);
       g.restore();
       return true;
     });
   }
 
-  private drawPiece(shape: Shape, color: number, x: number, y: number, cell: number) {
-    for (const [r, c] of shape.cells) drawCandy(this.g, x + c * cell, y + r * cell, cell, CANDY[color]);
+  private drawPiece(shape: Shape, color: number, x: number, y: number, cell: number, delay = 0) {
+    for (const [r, c] of shape.cells) this.block(x + c * cell, y + r * cell, cell, CANDY[color], delay + (r + c) * 25);
   }
 
   private drawTray(now: number) {
@@ -1177,10 +1296,10 @@ export class SloziApp {
       const x0 = cx - (shape.width * cell) / 2 + ox;
       const y0 = cy - (shape.height * cell) / 2 + oy;
       g.globalAlpha = alpha;
-      this.drawPiece(shape, piece.color, x0, y0, cell);
+      this.drawPiece(shape, piece.color, x0, y0, cell, 250 + i * 90);
       if (red > 0) {
         g.globalAlpha = alpha * red;
-        for (const [r, c] of shape.cells) drawCandy(g, x0 + c * cell, y0 + r * cell, cell, '#ff1f3d');
+        for (const [r, c] of shape.cells) this.block(x0 + c * cell, y0 + r * cell, cell, '#ff1f3d');
       }
       g.globalAlpha = 1;
     });
@@ -1220,13 +1339,13 @@ export class SloziApp {
       const x = bx + p.col * cell;
       const y = by + p.row * cell;
       if (t < 0) {
-        drawCandy(g, x, y, cell, CANDY[p.color]);
+        this.block(x, y, cell, CANDY[p.color]);
         return true;
       }
       const s = t < 0.35 ? 1 + t * 0.6 : (1.21 * (1 - t)) / 0.65;
       const size = cell * s;
       g.globalAlpha = 1 - Math.max(0, t - 0.5) * 2;
-      drawCandy(g, x + (cell - size) / 2, y + (cell - size) / 2, size, CANDY[p.color]);
+      this.block(x + (cell - size) / 2, y + (cell - size) / 2, size, CANDY[p.color]);
       g.globalAlpha = 1;
       return true;
     });

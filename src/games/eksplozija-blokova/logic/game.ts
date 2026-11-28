@@ -196,6 +196,230 @@ function pickHelperShape(board: Board, rng: Rng, pool: readonly Weighted[]): Sha
   return candidates.length > 0 ? pickWeighted(rng, candidates) : null;
 }
 
+// ---------- Šansa za čistu tablu ----------
+
+/**
+ * Kad tabla nije prazna i postoji način da se jednim ili dva komada potpuno očisti,
+ * nova trojka s ovom vjerovatnoćom sadrži baš te komade. Ostatak trojke je običan,
+ * pa igrač i dalje mora sam vidjeti priliku (i redoslijed).
+ */
+export const PERFECT_TRAY_CHANCE = 0.5;
+/** Iznad ove popunjenosti se ne traži (tada čista tabla s 1–2 komada ionako nije moguća). */
+export const PERFECT_MAX_FILL = 0.45;
+/** Najviše rješenja koje skupljamo prije izbora (dovoljno za raznolikost, a brzo). */
+const PERFECT_MAX_SOLUTIONS = 60;
+
+const isEmptyBoard = (b: Board) => b.every((v) => v === 0);
+
+/** Najveća širina/visina oblika (najviše polja koje jedan komad doda u red ili kolonu). */
+const MAX_SPAN = Math.max(...SHAPES.map((s) => Math.max(s.width, s.height)));
+
+/** Popunjena polja i broj popunjenih po redu/koloni — računa se jednom po tabli. */
+interface Counts {
+  filled: number[];
+  rowCnt: number[];
+  colCnt: number[];
+}
+
+function countBoard(board: Board): Counts {
+  const filled: number[] = [];
+  const rowCnt = new Array<number>(BOARD_SIZE).fill(0);
+  const colCnt = new Array<number>(BOARD_SIZE).fill(0);
+  for (let i = 0; i < board.length; i++) {
+    if (board[i] === 0) continue;
+    filled.push(i);
+    rowCnt[Math.floor(i / BOARD_SIZE)]++;
+    colCnt[i % BOARD_SIZE]++;
+  }
+  return { filled, rowCnt, colCnt };
+}
+
+/**
+ * Da li jedan komad datog oblika može potpuno očistiti tablu.
+ * Brzo: ne pravi nove table, nego broji popunjenost redova i kolona.
+ */
+export function clearsWith(board: Board, shape: Shape, counts: Counts = countBoard(board)): boolean {
+  const { filled, rowCnt, colCnt } = counts;
+  if (filled.length === 0 || filled.length + shape.cells.length < BOARD_SIZE) return false;
+  const gone = (row: number, col: number) => rowCnt[row] === BOARD_SIZE || colCnt[col] === BOARD_SIZE;
+  for (let r = 0; r <= BOARD_SIZE - shape.height; r++) {
+    for (let c = 0; c <= BOARD_SIZE - shape.width; c++) {
+      if (!canPlace(board, shape, r, c)) continue;
+      for (const [dr, dc] of shape.cells) {
+        rowCnt[r + dr]++;
+        colCnt[c + dc]++;
+      }
+      let ok = true;
+      for (let k = 0; ok && k < filled.length; k++) {
+        const i = filled[k];
+        ok = gone(Math.floor(i / BOARD_SIZE), i % BOARD_SIZE);
+      }
+      for (let k = 0; ok && k < shape.cells.length; k++) {
+        ok = gone(r + shape.cells[k][0], c + shape.cells[k][1]);
+      }
+      for (const [dr, dc] of shape.cells) {
+        rowCnt[r + dr]--;
+        colCnt[c + dc]--;
+      }
+      if (ok) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Brza provjera: svako popunjeno polje mora biti u redu ili koloni kojoj fali
+ * najviše MAX_SPAN polja — inače ga jedan komad ne može obrisati.
+ */
+function mightClearWithOne({ filled, rowCnt, colCnt }: Counts): boolean {
+  if (filled.length === 0) return false;
+  return filled.every(
+    (i) =>
+      BOARD_SIZE - rowCnt[Math.floor(i / BOARD_SIZE)] <= MAX_SPAN ||
+      BOARD_SIZE - colCnt[i % BOARD_SIZE] <= MAX_SPAN,
+  );
+}
+
+/** Gornja granica provjera „može li ovaj oblik očistiti tablu“ po jednoj pretrazi. */
+const PERFECT_MAX_CHECKS = 2500;
+
+/**
+ * Nizovi od jednog ili dva oblika kojima se tabla može potpuno očistiti
+ * (komadi se postavljaju tim redoslijedom). Prazan niz ako ih nema.
+ * Pretraga ima fiksnu gornju granicu posla (deterministički — ne zavisi od brzine uređaja).
+ */
+export function findPerfectClears(board: Board, limit: number = PERFECT_MAX_SOLUTIONS): Shape[][] {
+  const found: Shape[][] = [];
+  if (isEmptyBoard(board)) return found;
+  const counts0 = countBoard(board);
+  // Jedan komad
+  for (const s of SHAPES) if (clearsWith(board, s, counts0)) found.push([s]);
+  // Dva komada (svaki par oblika samo jednom)
+  const pairs = new Set<string>();
+  let checks = 0;
+  for (const s1 of SHAPES) {
+    for (let r = 0; r <= BOARD_SIZE - s1.height; r++) {
+      for (let c = 0; c <= BOARD_SIZE - s1.width; c++) {
+        if (!canPlace(board, s1, r, c)) continue;
+        const [b1] = placeAndClear(board, s1, r, c);
+        const counts1 = countBoard(b1);
+        if (!mightClearWithOne(counts1)) continue;
+        for (const s2 of SHAPES) {
+          const key = `${s1.id}+${s2.id}`;
+          if (pairs.has(key)) continue;
+          if (++checks > PERFECT_MAX_CHECKS) return found;
+          if (!clearsWith(b1, s2, counts1)) continue;
+          pairs.add(key);
+          found.push([s1, s2]);
+          if (found.length >= limit) return found;
+        }
+      }
+    }
+  }
+  return found;
+}
+
+/**
+ * Popuni tačno zadana prazna polja s najviše `left` komada (bilo kojeg oblika).
+ * Backtracking: prvo nepokriveno polje mora biti prvo polje nekog komada.
+ */
+function tileCells(cells: Set<number>, left: number, out: Shape[]): boolean {
+  if (cells.size === 0) return true;
+  if (left === 0) return false;
+  let first = Infinity;
+  for (const i of cells) if (i < first) first = i;
+  const fr = Math.floor(first / BOARD_SIZE);
+  const fc = first % BOARD_SIZE;
+  for (const shape of SHAPES) {
+    if (shape.cells.length > cells.size) continue;
+    // Prvo polje oblika (redoslijed čitanja) ide na `first`
+    const [ar, ac] = shape.cells[0];
+    const r0 = fr - ar;
+    const c0 = fc - ac;
+    if (r0 < 0 || c0 < 0 || r0 + shape.height > BOARD_SIZE || c0 + shape.width > BOARD_SIZE) continue;
+    const covered = shape.cells.map(([r, c]) => idx(r0 + r, c0 + c));
+    if (!covered.every((i) => cells.has(i))) continue;
+    for (const i of covered) cells.delete(i);
+    out.push(shape);
+    if (tileCells(cells, left - 1, out)) return true;
+    out.pop();
+    for (const i of covered) cells.add(i);
+  }
+  return false;
+}
+
+/** Svi redoslijedi niza (za ≤ 3 elementa). */
+function permutations<T>(xs: readonly T[]): T[][] {
+  if (xs.length <= 1) return [[...xs]];
+  return xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest]));
+}
+
+/** Da li se oblici, nekim redoslijedom i na nekim mjestima, mogu postaviti tako da tabla bude čista. */
+function clearsInSomeOrder(board: Board, shapes: readonly Shape[]): boolean {
+  const go = (b: Board, rest: readonly Shape[]): boolean => {
+    if (rest.length === 1) return clearsWith(b, rest[0]);
+    const [s0, ...more] = rest;
+    for (let r = 0; r <= BOARD_SIZE - s0.height; r++) {
+      for (let c = 0; c <= BOARD_SIZE - s0.width; c++) {
+        if (!canPlace(b, s0, r, c)) continue;
+        const [nb] = placeAndClear(b, s0, r, c);
+        if (!isEmptyBoard(nb) && go(nb, more)) return true;
+      }
+    }
+    return false;
+  };
+  return permutations(shapes).some((order) => go(board, order));
+}
+
+/**
+ * „Sastavljeno“ rješenje sa do TRAY_SIZE komada: biraju se redovi i kolone tako da je
+ * svako popunjeno polje u nekom od njih, a prazna polja u njima se tačno popune komadima.
+ * Kad su sve te linije pune, brišu se i tabla je čista. Rješenje se još provjeri pravim
+ * postavljanjem (linije se brišu čim se napune, pa redoslijed može biti bitan).
+ * Vraća oblike ili null.
+ */
+export function tiledClear(board: Board): Shape[] | null {
+  const { filled } = countBoard(board);
+  if (filled.length === 0) return null;
+  const rows = [...new Set(filled.map((i) => Math.floor(i / BOARD_SIZE)))];
+  // Svaki podskup redova; kolone su one koje trebaju za polja van tih redova
+  for (let mask = 0; mask < 1 << rows.length; mask++) {
+    const R = new Set(rows.filter((_, k) => mask & (1 << k)));
+    const C = new Set(filled.filter((i) => !R.has(Math.floor(i / BOARD_SIZE))).map((i) => i % BOARD_SIZE));
+    const empty = new Set<number>();
+    for (let i = 0; i < board.length; i++) {
+      if (board[i] !== 0) continue;
+      if (R.has(Math.floor(i / BOARD_SIZE)) || C.has(i % BOARD_SIZE)) empty.add(i);
+    }
+    if (empty.size === 0 || empty.size > TRAY_SIZE * 9) continue;
+    const shapes: Shape[] = [];
+    if (tileCells(empty, TRAY_SIZE, shapes) && clearsInSomeOrder(board, shapes)) return shapes;
+  }
+  return null;
+}
+
+/**
+ * Trojka „prilike za čistu tablu“: komadi jednog rješenja + nasumični ostatak,
+ * izmiješani. null ako se ne desi (šansa) ili rješenja nema.
+ */
+function perfectTray(board: Board, rng: Rng, pool: readonly Weighted[]): Piece[] | null {
+  if (isEmptyBoard(board) || boardFill(board) > PERFECT_MAX_FILL) return null;
+  if (rng.next() >= PERFECT_TRAY_CHANCE) return null;
+  const solutions = findPerfectClears(board);
+  const tiled = tiledClear(board);
+  if (tiled) solutions.push(tiled);
+  if (solutions.length === 0) return null;
+  const pick = solutions[rng.int(solutions.length)];
+  const tray = pick.map((shape) => makePiece(rng, shape));
+  while (tray.length < TRAY_SIZE) tray.push(makePiece(rng, pickWeighted(rng, pool)));
+  // Izmiješaj da rješenje ne bude uvijek na istom mjestu
+  for (let i = tray.length - 1; i > 0; i--) {
+    const j = rng.int(i + 1);
+    [tray[i], tray[j]] = [tray[j], tray[i]];
+  }
+  return tray;
+}
+
 const MAX_REROLLS = 20;
 
 /**
@@ -208,6 +432,10 @@ export function generateTray(board: Board, rng: Rng, moves: number = 0): Piece[]
   const d = difficultyAt(moves, boardFill(board));
   const pool: Weighted[] = SHAPES.map((shape) => ({ shape, weight: scaledWeight(shape, d) }));
   const randomTray = () => Array.from({ length: TRAY_SIZE }, () => makePiece(rng, pickWeighted(rng, pool)));
+
+  // Ponekad: prilika za čistu tablu (vidi PERFECT_TRAY_CHANCE)
+  const perfect = perfectTray(board, rng, pool);
+  if (perfect) return perfect;
 
   const helper = rng.next() < d.helpChance ? pickHelperShape(board, rng, pool) : null;
   const withHelper = (tray: Piece[]) => {

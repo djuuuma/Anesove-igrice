@@ -8,7 +8,10 @@ import {
   canPlace,
   comboMovesLeft,
   emptyBoard,
+  findPerfectClears,
+  tiledClear,
   generateTray,
+  PERFECT_TRAY_CHANCE,
   idx,
   isStuck,
   lineBonus,
@@ -320,5 +323,115 @@ describe('težina', () => {
     }
     expect(early).toBeGreaterThan(late);
     expect(early / 300).toBeGreaterThan(0.6);
+  });
+});
+
+describe('prilika za čistu tablu', () => {
+  /** Red 0 pun osim zadnja dva polja → „##“ (line2h) čisti cijelu tablu. */
+  const ALMOST_ROW = (() => {
+    const b = [...emptyBoard()];
+    for (let c = 0; c < 6; c++) b[idx(0, c)] = 3;
+    return b;
+  })();
+
+  it('nalazi rješenje s jednim komadom', () => {
+    const sols = findPerfectClears(ALMOST_ROW);
+    expect(sols.some((s) => s.length === 1 && s[0].id === 'line2h')).toBe(true);
+  });
+
+  it('na praznoj tabli nema rješenja', () => {
+    expect(findPerfectClears(emptyBoard())).toEqual([]);
+  });
+
+  it('svako pronađeno rješenje stvarno očisti tablu', () => {
+    // Dva reda s rupama — treba više komada
+    const b = [...emptyBoard()];
+    for (let c = 0; c < 5; c++) b[idx(2, c)] = 1;
+    for (let c = 2; c < 8; c++) b[idx(5, c)] = 2;
+    /** Da li komadi (ovim redom) mogu dovesti do čiste table. */
+    const clears = (state: GameState, shapes: string[]): boolean => {
+      if (shapes.length === 0) return false;
+      const st: GameState = { ...state, tray: [{ shapeId: shapes[0], color: 1 }, { shapeId: 'dot', color: 1 }, null] };
+      const shape = getShape(shapes[0]);
+      for (let r = 0; r <= BOARD_SIZE - shape.height; r++) {
+        for (let c = 0; c <= BOARD_SIZE - shape.width; c++) {
+          const res = placePiece(st, 0, r, c);
+          if (!res) continue;
+          if (shapes.length === 1 ? res.perfectClear : clears(res.state, shapes.slice(1))) return true;
+        }
+      }
+      return false;
+    };
+    const sols = findPerfectClears(b);
+    expect(sols.length).toBeGreaterThan(0);
+    for (const sol of sols) {
+      expect(clears({ ...newGame(1), board: b }, sol.map((x) => x.id))).toBe(true);
+    }
+  });
+
+  it('ponekad (ali ne uvijek) da komade za čistu tablu', () => {
+    const sols = findPerfectClears(ALMOST_ROW, Infinity);
+    /** Trojka sadrži sve komade nekog rješenja. */
+    const hasSolution = (tray: Piece[]) =>
+      sols.some((sol) => {
+        const left = tray.map((p) => p.shapeId);
+        return sol.every((shape) => {
+          const k = left.indexOf(shape.id);
+          if (k < 0) return false;
+          left.splice(k, 1);
+          return true;
+        });
+      });
+    let hits = 0;
+    const N = 300;
+    for (let seed = 0; seed < N; seed++) {
+      if (hasSolution(generateTray(ALMOST_ROW, new Rng(seed), 1000))) hits++;
+    }
+    // Barem šansa za „poklon“, ali ne skoro uvijek
+    expect(hits / N).toBeGreaterThan(PERFECT_TRAY_CHANCE * 0.8);
+    expect(hits / N).toBeLessThan(0.85);
+  });
+
+  it('sastavlja do 3 komada za tablu raštrkanu po redovima i kolonama', () => {
+    // Tri reda s rupama od 5, 5 i 4 polja — treba tri komada (jedan ili dva nisu dovoljni)
+    const b = [...emptyBoard()];
+    for (let c = 0; c < 3; c++) b[idx(0, c)] = 2;
+    for (let c = 0; c < 3; c++) b[idx(3, c)] = 4;
+    for (let c = 0; c < 4; c++) b[idx(6, c)] = 5;
+    expect(findPerfectClears(b)).toEqual([]);
+    const shapes = tiledClear(b);
+    expect(shapes).not.toBeNull();
+    expect(shapes!.length).toBeLessThanOrEqual(3);
+    // Provjera pravim potezima, svim redoslijedima
+    const tryOrder = (state: GameState, ids: string[]): boolean => {
+      if (ids.length === 0) return false;
+      const st: GameState = { ...state, tray: [{ shapeId: ids[0], color: 1 }, { shapeId: 'dot', color: 1 }, null] };
+      const sh = getShape(ids[0]);
+      for (let r = 0; r <= BOARD_SIZE - sh.height; r++)
+        for (let c = 0; c <= BOARD_SIZE - sh.width; c++) {
+          const res = placePiece(st, 0, r, c);
+          if (res && (ids.length === 1 ? res.perfectClear : tryOrder(res.state, ids.slice(1)))) return true;
+        }
+      return false;
+    };
+    const ids = shapes!.map((x) => x.id);
+    const orders = ids.length === 3
+      ? [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]].map((o) => o.map((i) => ids[i]))
+      : ids.length === 2 ? [ids, [ids[1], ids[0]]] : [ids];
+    expect(orders.some((o) => tryOrder({ ...newGame(1), board: b }, o))).toBe(true);
+  });
+
+  it('ne nudi nemoguće: puna šahovnica nema sastavljeno rješenje', () => {
+    const b = [...emptyBoard()];
+    for (let i = 0; i < 64; i++) if ((Math.floor(i / 8) + (i % 8)) % 2 === 0) b[i] = 1;
+    expect(tiledClear(b)).toBeNull();
+  });
+
+  it('brzo radi i na neugodnoj tabli', () => {
+    const b = [...emptyBoard()];
+    for (let i = 0; i < 64; i += 3) b[i] = 1;
+    const t = performance.now();
+    for (let seed = 0; seed < 20; seed++) generateTray(b, new Rng(seed), 500);
+    expect(performance.now() - t).toBeLessThan(500);
   });
 });

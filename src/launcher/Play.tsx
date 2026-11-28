@@ -135,7 +135,8 @@ function PlayGame({ slug }: { slug: string }) {
           </Link>
         )}
       </header>
-      {!bestLoaded && <p className="muted center">Učitavam… 🍬</p>}
+      {/* Natpis samo ako učitavanje rekorda potraje — inače odmah kreće uvod igre. */}
+      {!bestLoaded && <p className="muted center play-loading">Učitavam… 🍬</p>}
       {/* Ovaj element pripada igri — React u njega ništa ne renderuje. */}
       <div ref={ref} className="play-area" />
       <Toast toast={toast} />
