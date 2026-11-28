@@ -203,7 +203,9 @@ numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Require
   + rule from `MINI_GAME_INTRO` in `names.ts`, on ready→generate / next game; next round of the
   same game gets the short `playHostSwap` banner instead) and `flyPoints`
   (gold „+N“ flies to `[data-score]`, `scoreShow` holds the old score meanwhile). Rijec spin is a
-  slot machine: `renderSlotLetters` + `data-stop` (server time) in `startSpin`.
+  slot machine: `renderSlotLetters` + `data-stop` (server time) in `startSpin`; broj spin does the
+  same in `renderBrojPlay` (target stops last). Scoreboard = player halves in p1/p2 colours +
+  ring timer (`[data-clock]`, arc `pathLength=100`, set in `updateTimer`).
 - **Colors: `colorway.css`** holds every `--sb-*` color (accent, good/hurry/gold, tiles 1–3 with
   -edge/-ink, keys, players p1/p2, confetti). New mini-games use only these tokens; no hex in
   `sestoboj.css` or new CSS. Imported in `index.ts` before `sestoboj.css`.

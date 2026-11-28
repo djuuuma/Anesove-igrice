@@ -11,6 +11,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.13.0] – 2026-11-28
+
+- Lagalica: novi gornji panel „Dvoboj u bojama“ — svaki igrač u svojoj boji (ti uvijek lijevo),
+  iznad je igra i runda, a vrijeme je krug u sredini koji se prazni (plav pri generisanju,
+  crven pred kraj, zlatan na pregledu).
+- Moj broj: nakon „Generiši“ brojevi se vrte kao slot mašina i staju jedan po jedan, a ciljni
+  broj staje zadnji uz veći poskok.
+
 ## [0.12.1] – 2026-11-28
 
 - Slagalica: slova se nakon „Generiši“ prvo vrte ~1,5 s, pa tek onda staju jedno po jedno.

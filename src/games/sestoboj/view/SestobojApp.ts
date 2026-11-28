@@ -53,6 +53,9 @@ const REVEAL_MS = 10_000;
  */
 const SLOT_FIRST_MS = 1500;
 const SLOT_STEP_MS = 110;
+/** Moj broj: 6 brojeva staje svakih NUM_STEP ms (od SLOT_FIRST), ciljni broj zadnji. */
+const NUM_STEP_MS = 180;
+const TARGET_STOP_BEFORE_MS = 300;
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const reducedMotion = () =>
@@ -372,7 +375,7 @@ export class SestobojApp {
         if (el.dataset.stop && now >= Number(el.dataset.stop)) {
           // Slot mašina: ovo slovo je stalo — pokaži pravo slovo uz mali „poskok“.
           el.removeAttribute('data-spin');
-          el.classList.remove('spin');
+          el.classList.remove('spin', 'sb-target-spin');
           el.classList.add('stop');
           if (el.dataset.vowel) el.classList.add('sb-tile-big');
           el.textContent = el.dataset.label ?? '';
@@ -846,24 +849,29 @@ export class SestobojApp {
       const online = isMe ? this.realtimeOk : id !== null && this.online.has(id);
       const host = hostSide(d.stage) === side;
       return `
-        <div class="sb-player ${isMe ? 'sb-me' : 'sb-opp'}">
+        <div class="sb-player ${isMe ? 'sb-me' : 'sb-opp'} sb-side-${side}">
           <span class="sb-pname"><i class="sb-dot ${online ? 'on' : ''}" title="${online ? 'na vezi' : 'nije na vezi'}"></i>${esc(isMe ? 'Ti' : name)}${host ? '<span class="sb-host" title="Domaćin runde">👑</span>' : ''}</span>
           <span class="sb-pscore" data-score="${side}">${score}</span>
           <span class="sb-pstate">${submitted ? '✓ predao' : '&nbsp;'}</span>
         </div>`;
     };
     const type = d.stages[d.stage] ?? '';
+    // Dizajn „Dvoboj u bojama“: svaki igrač u svojoj boji (p1/p2), vrijeme je krug u sredini.
     return `
       <div class="sb-scoreboard">
-        ${player(me, true)}
-        <div class="sb-round">
-          <span class="sb-round-name">${esc(miniGameName(type))}</span>
-          <span class="sb-small">Runda ${d.stage + 1}/${d.stages.length}</span>
-          <span class="sb-timer" data-timer>–</span>
+        <div class="sb-round-pill">${esc(miniGameName(type))} · runda ${d.stage + 1}/${d.stages.length}</div>
+        <div class="sb-duel">
+          ${player(me, true)}
+          <div class="sb-clock" data-clock>
+            <svg viewBox="0 0 44 44" aria-hidden="true">
+              <circle class="sb-clock-track" cx="22" cy="22" r="18" />
+              <circle class="sb-clock-arc" cx="22" cy="22" r="18" pathLength="100" data-clock-arc />
+            </svg>
+            <span class="sb-timer" data-timer>–</span>
+          </div>
+          ${player(opp, false)}
         </div>
-        ${player(opp, false)}
-      </div>
-      <div class="sb-bar"><i data-timer-bar></i></div>`;
+      </div>`;
   }
 
   private renderGenerate(d: Duel) {
@@ -1073,18 +1081,37 @@ export class SestobojApp {
   private renderBrojPlay(d: Duel) {
     const data = d.stageData;
     if (data?.type !== 'broj') return `<p class="sb-center sb-muted">Učitavam rundu…</p>`;
+    const key = `${d.id}:${d.stage}`;
     if (this.isSpinning(d)) {
+      // Slot mašina: brojevi staju jedan po jedan, ciljni broj zadnji.
+      this.slotKey = key;
+      const now = this.serverNow();
+      const first = d.playFrom! - SLOT_FIRST_MS;
+      const kinds = ['small', 'small', 'small', 'small', 'mid', 'big'];
+      const tiles = data.numbers
+        .map((n, i) => {
+          const stop = first + i * NUM_STEP_MS;
+          const big = i >= 4 ? 'sb-tile-big' : '';
+          return now >= stop
+            ? `<button class="sb-tile ${big}" disabled>${n}</button>`
+            : `<button class="sb-tile ${big} spin" disabled data-spin="${kinds[i]}" data-stop="${stop}" data-label="${n}"></button>`;
+        })
+        .join('');
+      const tStop = d.playFrom! - TARGET_STOP_BEFORE_MS;
+      const target =
+        now >= tStop
+          ? `<div class="sb-target">${data.target}</div>`
+          : `<div class="sb-target sb-target-spin" data-spin="target" data-stop="${tStop}" data-label="${data.target}"></div>`;
       return `
         <div class="sb-broj">
           <div class="sb-target-label">Ciljni broj</div>
-          <div class="sb-target sb-target-spin" data-spin="target"></div>
+          ${target}
           <div class="sb-expr"><div class="sb-expr-text sb-muted">Izvlačim brojeve…</div></div>
-          <div class="sb-tiles">${this.renderIdleTiles(true)}</div>
+          <div class="sb-tiles">${tiles}</div>
         </div>`;
     }
-    // Prvi prikaz nakon vrtnje → "sletanje" brojeva (animacija samo jednom po rundi).
-    const key = `${d.id}:${d.stage}`;
-    const land = this.landKey !== key;
+    // Prvi prikaz nakon vrtnje → "sletanje" brojeva (samo ako slot mašina nije viđena).
+    const land = this.landKey !== key && this.slotKey !== key;
     this.landKey = key;
     const submitted = this.mySubmitted();
     const value = evaluateTokens(data.numbers, this.tokens);
@@ -1476,18 +1503,21 @@ export class SestobojApp {
     const playing = d.phase === 'play' && !spinning;
     const t = this.root.querySelector<HTMLElement>('[data-timer]');
     if (t) {
-      t.textContent = playing ? `${secs}s` : d.phase === 'generate' || spinning ? '🎲' : '⏸';
+      t.textContent = playing ? String(secs) : d.phase === 'generate' || spinning ? '🎲' : '⏸';
       t.classList.toggle('hurry', playing && secs <= 10);
     }
     const plain = this.root.querySelector<HTMLElement>('[data-timer-plain]');
     if (plain) plain.textContent = `${secs}s`;
-    const bar = this.root.querySelector<HTMLElement>('[data-timer-bar]');
-    if (bar) {
+    const clock = this.root.querySelector<HTMLElement>('[data-clock]');
+    const arc = this.root.querySelector<SVGElement>('[data-clock-arc]');
+    if (clock && arc) {
       const total =
         d.phase === 'play' ? playMs(d.stages[d.stage] ?? '') : d.phase === 'generate' ? GENERATE_MS : REVEAL_MS;
-      bar.style.width = `${spinning ? 100 : Math.min(100, (leftMs / total) * 100)}%`;
-      bar.classList.toggle('reveal', d.phase === 'reveal');
-      bar.classList.toggle('generate', d.phase === 'generate');
+      const pct = spinning ? 100 : Math.min(100, (leftMs / total) * 100);
+      arc.style.strokeDashoffset = String(100 - pct);
+      clock.classList.toggle('reveal', d.phase === 'reveal');
+      clock.classList.toggle('generate', d.phase === 'generate');
+      clock.classList.toggle('hurry', playing && secs <= 10);
     }
   }
 }
