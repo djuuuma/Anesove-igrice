@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.18.2] – 2026-11-28
+
+- `0017_auto_start.sql` primijenjena na bazu: Parovi, Asocijacije i Ko ne zna, ne zna kreću sami
+  nakon 5 s, a kviz poslije zadnjeg pitanja odmah prelazi na sljedeću igru.
+
 ## [0.18.1] – 2026-11-28
 
 - Moj broj: novi ekran rezultata „ljestvica“ — računar kao mjera na vrhu, ispod igrači poredani
