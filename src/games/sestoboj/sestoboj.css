@@ -502,3 +502,71 @@ s.sb-res-word { opacity: 0.6; }
   .sb-par-lines line.snap { display: none; }
   .sb-par-lines line.fresh { animation: none; stroke-dashoffset: 0; }
 }
+
+/* --- Asocijacije ---------------------------------------------------------- */
+/* 4 kvadranta + konačno u sredini. Boja igrača iz .sb-side-p1/.sb-side-p2 (--pc). */
+.sb-asoc-board { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+.sb-asoc-q { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sb-asoc-f, .sb-asoc-sol, .sb-asoc-final {
+  position: relative; border: 0; border-radius: 10px; padding: 4px 6px; min-height: 34px;
+  display: flex; align-items: center; justify-content: center; gap: 4px; text-align: center;
+  font: inherit; font-weight: 700; font-size: 0.82rem; line-height: 1.1; overflow-wrap: anywhere;
+  background: var(--surface); color: var(--ink); box-shadow: 0 3px 0 var(--shadow-soft);
+}
+.sb-asoc-f.closed { background: var(--sb-tile-2); color: var(--sb-tile-2-ink); box-shadow: 0 3px 0 var(--sb-tile-2-edge); }
+.sb-asoc-f.closed .sb-asoc-lbl { opacity: 0.85; letter-spacing: 0.04em; }
+.sb-asoc-f.pickable { cursor: pointer; animation: sb-asoc-wiggle 1.6s ease-in-out infinite; }
+.sb-asoc-f.pickable:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--sb-tile-2-edge); }
+.sb-asoc-f.ghost { opacity: 0.5; }
+.sb-asoc-sol { min-height: 40px; font-size: 0.9rem; background: var(--soft); box-shadow: inset 0 0 0 2px var(--sb-tile-1), 0 3px 0 var(--shadow-soft); }
+.sb-asoc-final {
+  grid-column: 1 / -1; min-height: 50px; font-size: 1.05rem; margin: 2px 12%;
+  background: var(--soft); box-shadow: inset 0 0 0 3px var(--sb-gold), 0 4px 0 var(--shadow-soft);
+}
+.sb-asoc-lbl { font-weight: 700; opacity: 0.6; }
+.sb-asoc-sol.pickable, .sb-asoc-final.pickable { cursor: pointer; box-shadow: inset 0 0 0 3px var(--sb-accent), 0 3px 0 var(--sb-accent-edge); }
+.sb-asoc-sol.active, .sb-asoc-final.active { background: var(--sb-accent); color: var(--sb-accent-ink); }
+.sb-asoc-sol.active .sb-asoc-lbl, .sb-asoc-final.active .sb-asoc-lbl { opacity: 1; }
+.sb-asoc-sol.solved, .sb-asoc-final.solved { background: var(--pc); color: var(--sb-p-ink); box-shadow: 0 3px 0 var(--shadow-soft); }
+.sb-asoc-sol.missed, .sb-asoc-final.missed { opacity: 0.6; box-shadow: inset 0 0 0 2px var(--sb-offline); }
+.sb-asoc-pts {
+  font-style: normal; font-size: 0.7rem; padding: 1px 5px; border-radius: 8px;
+  background: color-mix(in srgb, var(--sb-p-ink) 25%, transparent);
+}
+/* Prije generisanja: sitna, blijeda tabla, da dugme „Generiši“ stane na ekran. */
+.sb-asoc-board.idle { gap: 3px 6px; }
+.sb-asoc-board.idle .sb-asoc-q { gap: 3px; }
+.sb-asoc-board.idle .sb-asoc-f, .sb-asoc-board.idle .sb-asoc-sol, .sb-asoc-board.idle .sb-asoc-final {
+  opacity: 0.35; min-height: 18px; padding: 1px 6px; font-size: 0.7rem;
+}
+
+.sb-asoc-last { text-align: center; font-size: 0.85rem; min-height: 1.3em; margin: 0; }
+.sb-asoc-last.good { color: var(--sb-good); font-weight: 700; }
+.sb-asoc-last.bad { color: var(--sb-hurry); font-weight: 700; }
+/* Unos ostaje pri dnu ekrana (iznad tastature) i dok je tabla duža od ekrana. */
+.sb-asoc-input {
+  display: flex; flex-direction: column; gap: 6px; position: sticky; bottom: 8px; z-index: 5;
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.25), 0 4px 0 var(--shadow-soft);
+}
+.sb-asoc-text {
+  font: inherit; font-size: 1.1rem; font-weight: 700; padding: 10px 12px; border-radius: 12px;
+  border: 2px solid var(--sb-accent); background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box;
+}
+.sb-asoc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sb-asoc-pass { align-self: center; }
+
+/* Animacije: otvaranje polja (okretanje), pogodak (poskok), promašaj (crveno tresenje), ulaz. */
+.sb-asoc-f.turn { animation: sb-asoc-turn 0.45s ease-out var(--d, 0ms) both; }
+@keyframes sb-asoc-turn {
+  from { transform: perspective(300px) rotateY(90deg); }
+  to { transform: perspective(300px) rotateY(0); }
+}
+.sb-asoc-sol.hit, .sb-asoc-final.hit { animation: sb-par-hit 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.sb-asoc-sol.miss, .sb-asoc-final.miss { box-shadow: inset 0 0 0 3px var(--sb-hurry), 0 3px 0 var(--shadow-soft); animation: sb-par-miss 0.5s ease-in-out; }
+.sb-asoc-board .drop { animation: sb-par-drop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) var(--d, 0ms) both; }
+@keyframes sb-asoc-wiggle { 50% { transform: scale(1.03); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-asoc-f.turn, .sb-asoc-f.pickable, .sb-asoc-sol.hit, .sb-asoc-final.hit,
+  .sb-asoc-sol.miss, .sb-asoc-final.miss, .sb-asoc-board .drop { animation: none; }
+}

@@ -33,6 +33,18 @@ import {
   type Side,
 } from '../logic/duel';
 import { MOVE_SECONDS, type ParoviLink } from '../logic/parovi';
+import {
+  allOpen,
+  canGuessTarget,
+  COLUMN_LETTERS,
+  FINAL,
+  HIT_SECONDS,
+  MAX_GUESS,
+  mayGuess,
+  mayOpen,
+  TURN_SECONDS,
+  type AsocLast,
+} from '../logic/asocijacije';
 import { ALPHABET, MIN_WORD, scoreRijec, tileLabel, VOWELS, wordFromIdx } from '../logic/slagalica';
 import { MINI_GAME_ORDER, miniGameIntro, miniGameName, NAMES, READY_MINI_GAMES } from '../names';
 import { DuelApi, duelErrorMessage, type DuelSnapshot } from '../net/api';
@@ -44,7 +56,13 @@ const GRACE_MS = 2000;
 const SYNC_THROTTLE_MS = 1500;
 /** Trajanja faza za traku vremena (moraju odgovarati SQL-u: _duel_play_seconds itd.). */
 /** Parovi: `deadline` u fazi play je rok tekućeg poteza (12 s), ne cijele runde. */
-const PLAY_MS: Record<string, number> = { broj: 90_000, rijec: 60_000, parovi: MOVE_SECONDS * 1000 };
+/** Asocijacije: isto — rok poteza (30 s, nakon tačnog odgovora 20 s). */
+const PLAY_MS: Record<string, number> = {
+  broj: 90_000,
+  rijec: 60_000,
+  parovi: MOVE_SECONDS * 1000,
+  asocijacije: TURN_SECONDS * 1000,
+};
 const playMs = (type: string) => PLAY_MS[type] ?? 90_000;
 const GENERATE_MS = 30_000;
 const REVEAL_MS = 10_000;
@@ -66,6 +84,10 @@ const reducedMotion = () =>
 
 type Screen = 'loading' | 'signin' | 'lobby' | 'duel';
 
+/** „a“, „a i b“, „a, b i c“. */
+const listBs = (items: string[]) =>
+  items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} i ${items.at(-1)}`;
+
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -74,7 +96,8 @@ export class SestobojApp {
   private readonly host: HTMLDivElement;
   private readonly root: HTMLDivElement;
   private readonly fx: HTMLDivElement;
-  private readonly api: DuelApi | null;
+  /** Mijenja se samo u razvojnom __sestoboj.debugAsocSim (lažni server). */
+  private api: DuelApi | null;
   /** Prijavljeni igrač (mijenja se samo u razvojnom __sestoboj.debugDuel). */
   private userId: string | null;
 
@@ -114,6 +137,15 @@ export class SestobojApp {
   /** Parovi, pregled: bodovi runde koji se upravo odbrojavaju u redovima ispod table. */
   private parTally = new Map<Side, number>();
   private paroviFxTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // Runda "Asocijacije": potez koji upravo šaljem, otvoreni unos odgovora i animacija poteza.
+  private asocPending = false;
+  /** Šta igrač pogađa (0..3 kolona, 4 konačno) — otvoren unos; null = zatvoren. */
+  private asocTarget: number | null = null;
+  private asocText = '';
+  /** Zadnji potez za animaciju: nova polja (okreću se), pogođen / promašen cilj. */
+  private asocFx: { move: number; opened: number[]; hit: number | null; miss: number | null } | null = null;
+  private asocFxTimer: ReturnType<typeof setTimeout> | undefined;
 
   private playStartedAt: number | null = null;
   /** Ja sam pokrenuo izlazak (da otkazivanje ne prijavimo kao protivnikovo). */
@@ -183,6 +215,50 @@ export class SestobojApp {
           this.applyDuel(d);
           return 'ok';
         },
+        /**
+         * Asocijacije bez baze: lažni server (view/asocSim.ts) s istom logikom kao SQL.
+         * follow = ekran prati igrača na potezu (igraš obje strane). Vidi komentar u asocSim.ts.
+         */
+        debugAsocSim: async (opts: { set?: string; follow?: boolean; host?: Side } = {}) => {
+          const [{ AsocSim }, raw] = await Promise.all([
+            import('./asocSim'),
+            import('../../../../scripts/data/asocijacije.json?raw'),
+          ]);
+          const sets = JSON.parse(raw.default) as import('./asocSim').AsocSetRaw[];
+          const set = sets.find((x) => x.id === opts.set) ?? sets[Math.floor(Math.random() * sets.length)];
+          const sim = new AsocSim(set, opts.host ?? 'p1');
+          const follow = opts.follow ?? true;
+          const view = (snap: DuelSnapshot) => {
+            if (follow) this.userId = sim.turn === 'p1' ? 'u1' : 'u2';
+            this.applySnapshot(snap);
+            this.render();
+            return 'ok';
+          };
+          const fakeApi = {
+            asocOpen: async (...a: [string, number, number, number]) => snapAfter(await sim.asocOpen(...a)),
+            asocGuess: async (...a: [string, number, number, number, string]) => snapAfter(await sim.asocGuess(...a)),
+            asocPass: async (...a: [string, number, number]) => snapAfter(await sim.asocPass(...a)),
+            sync: async () => snapAfter(await sim.sync()),
+          };
+          // Kad ekran prati potez, poslije poteza prebaci gledaoca na igrača koji je sad na redu.
+          const snapAfter = (snap: DuelSnapshot) => {
+            if (follow) setTimeout(() => view(sim.snapshot()), 900);
+            return snap;
+          };
+          this.api = fakeApi as unknown as DuelApi;
+          this.userId = 'u1';
+          this.screen = 'duel';
+          this.clockOffset = 0;
+          this.applyDuel(sim.snapshot().duel, true);
+          (window as unknown as { __sestoboj: Record<string, unknown> }).__sestoboj.sim = {
+            open: (f: number) => view(sim.open(f)),
+            guess: (t: number, x: string) => view(sim.guess(t, x)),
+            pass: () => view(sim.pass()),
+            expire: () => view(sim.expire()),
+            set: set.id,
+          };
+          return `asocijacija: ${set.id}`;
+        },
         /** Lažni odgovori provjere riječi (bez servera), npr. {kuća: true, kuat: false}. */
         debugWords: (words: Record<string, boolean>) => {
           for (const [w, ok] of Object.entries(words)) this.wordCheck.set(w, ok);
@@ -207,6 +283,7 @@ export class SestobojApp {
     this.stopSpin();
     clearTimeout(this.checkTimer);
     clearTimeout(this.paroviFxTimer);
+    clearTimeout(this.asocFxTimer);
     document.removeEventListener('visibilitychange', this.onVisibility);
     document.removeEventListener('keydown', this.onDocKey);
     window.removeEventListener('resize', this.onResize);
@@ -303,10 +380,24 @@ export class SestobojApp {
       this.submitting = false;
       this.paroviPending = null;
       this.paroviFx = null;
+      this.asocPending = false;
+      this.asocTarget = null;
+      this.asocText = '';
+      this.asocFx = null;
     }
     // Stiglo je novo stanje Parova → moj poslani potez je obrađen (ili zastario).
     if (d.stageData?.type === 'parovi' && cur?.stageData?.type === 'parovi' && d.stageData.move !== cur.stageData.move) {
       this.paroviPending = null;
+    }
+    // Asocijacije: novo stanje → moj potez je obrađen; unos se zatvori kad više nije moj red.
+    if (d.stageData?.type === 'asocijacije') {
+      const a = d.stageData;
+      if (cur?.stageData?.type === 'asocijacije' && a.move !== cur.stageData.move) this.asocPending = false;
+      const mine = this.userId ? sideOf(d, this.userId) : null;
+      if (this.asocTarget !== null && (d.phase !== 'play' || a.turn !== mine || !canGuessTarget(a, this.asocTarget))) {
+        this.asocTarget = null;
+        this.asocText = '';
+      }
     }
     if (d.status === 'playing' && d.phase !== 'ready' && this.playStartedAt === null) {
       this.playStartedAt = Date.now();
@@ -317,7 +408,8 @@ export class SestobojApp {
     const intro =
       live && d.phase === 'generate' && (cur.phase === 'ready' || cur.stage !== d.stage) && this.introKey !== stageKey;
     // Parovi bodove dobijaju potez po potez (vidi paroviMoves), ne na kraju runde.
-    const paroviRound = d.stageData?.type === 'parovi';
+    // Isto i Asocijacije (asocMoves).
+    const paroviRound = d.stageData?.type === 'parovi' || d.stageData?.type === 'asocijacije';
     const points =
       live && !paroviRound && d.phase === 'reveal' && cur.phase !== 'reveal' && cur.stage === d.stage && this.pointsKey !== stageKey;
     // Partija nastavljena (npr. ponovno učitavanje) tek na početku pregleda → i dalje pokaži bodove.
@@ -354,9 +446,10 @@ export class SestobojApp {
       return;
     }
     const paroviFly = live && cur.stage === d.stage ? this.paroviMoves(cur, d) : [];
+    const asocFly = live && cur.stage === d.stage ? this.asocMoves(cur, d) : [];
     // Parovi: prvi prikaz pregleda uživo → tačni parovi se slože, pa bodovi runde (playParoviSort).
     const sortParovi =
-      live && paroviRound && d.phase === 'reveal' && cur.phase !== 'reveal' && cur.stage === d.stage && this.parSortKey !== stageKey;
+      live && d.stageData?.type === 'parovi' && d.phase === 'reveal' && cur.phase !== 'reveal' && cur.stage === d.stage && this.parSortKey !== stageKey;
     if (sortParovi) {
       this.parSortKey = stageKey;
       // Bodovi runde kreću od +0 i odbroje se kad se parovi poslože.
@@ -364,6 +457,7 @@ export class SestobojApp {
     }
     this.render();
     for (const f of paroviFly) void this.flyPair(d, f.side, f.l, f.from, f.to);
+    for (const f of asocFly) void this.flyAsoc(d, f.side, f.target, f.from, f.to);
     if (intro) {
       this.introKey = stageKey;
       // Nova runda iste igre → samo kratko „novi domaćin“; nova igra → puna zavjesa.
@@ -734,6 +828,111 @@ export class SestobojApp {
     svg.innerHTML = html;
   }
 
+  // -------------------------------------------------------------------------
+  // Asocijacije
+  // -------------------------------------------------------------------------
+
+  /**
+   * Šta se promijenilo između dva stanja iste runde Asocijacija: polja koja su se upravo
+   * otvorila, pogođen / promašen cilj i bodovi koji lete na tablu. Postavlja scoreShow, pa se
+   * mora zvati PRIJE render().
+   */
+  private asocMoves(cur: Duel, d: Duel): { side: Side; target: number; from: number; to: number }[] {
+    const a = cur.stageData;
+    const b = d.stageData;
+    if (a?.type !== 'asocijacije' || b?.type !== 'asocijacije' || b.move <= a.move) return [];
+    const opened = b.fields.flatMap((f, i) => (f !== null && a.fields[i] === null ? [i] : []));
+    const guess = b.last?.kind === 'guess' ? b.last : null;
+    this.asocFx = {
+      move: b.move,
+      opened,
+      hit: guess?.ok ? guess.target : null,
+      miss: guess && !guess.ok ? guess.target : null,
+    };
+    clearTimeout(this.asocFxTimer);
+    // Animacija se pusti jednom; kasniji prikazi je ne ponavljaju.
+    this.asocFxTimer = setTimeout(() => (this.asocFx = null), 1600);
+    const out: { side: Side; target: number; from: number; to: number }[] = [];
+    for (const side of ['p1', 'p2'] as Side[]) {
+      const from = side === 'p1' ? cur.p1Score : cur.p2Score;
+      const to = side === 'p1' ? d.p1Score : d.p2Score;
+      if (to > from && guess?.ok && guess.by === side) {
+        if (!reducedMotion()) this.scoreShow.set(side, this.scoreShow.get(side) ?? from);
+        out.push({ side, target: guess.target, from: this.scoreShow.get(side) ?? from, to });
+      }
+    }
+    return out;
+  }
+
+  /** Bodovi za pogođenu kolonu / konačno: „+N“ odleti od rješenja do rezultata na tabli. */
+  private async flyAsoc(d: Duel, side: Side, target: number, from: number, to: number) {
+    const key = `${d.id}:${d.stage}`;
+    const stale = () => this.destroyed || this.roundKey !== key;
+    const done = () => {
+      this.scoreShow.delete(side);
+      const now = this.duel;
+      const el = this.root.querySelector(`[data-score="${side}"]`);
+      if (el && now) el.textContent = String(side === 'p1' ? now.p1Score : now.p2Score);
+    };
+    if (reducedMotion()) return done();
+    try {
+      await wait(350);
+      const src = this.root.querySelector(`[data-asoc-t="${target}"]`);
+      if (!stale()) await this.flyOne(side, to - from, from, to, stale, '', src, true);
+    } finally {
+      if ((this.scoreShow.get(side) ?? to) >= to) done();
+    }
+  }
+
+  /** Potez u Asocijacijama (otvori / pogodi / dalje); dugmad su zaključana dok ne stigne odgovor. */
+  private async asocAct(kind: 'open' | 'guess' | 'pass', arg = 0) {
+    const d = this.duel;
+    const data = d?.stageData;
+    if (!d || !this.api || data?.type !== 'asocijacije' || d.phase !== 'play') return;
+    if (this.asocPending || this.isSpinning(d) || data.turn !== this.mySide()) return;
+    if (kind === 'open' && (!mayOpen(data) || data.fields[arg] !== null)) return;
+    if (kind === 'pass' && !mayGuess(data)) return;
+    const text = this.asocText.trim();
+    if (kind === 'guess' && (!canGuessTarget(data, arg) || !text)) return;
+    this.asocPending = true;
+    this.error = '';
+    this.render();
+    try {
+      const s =
+        kind === 'open'
+          ? await this.api.asocOpen(d.id, d.stage, data.move, arg)
+          : kind === 'guess'
+            ? await this.api.asocGuess(d.id, d.stage, data.move, arg, text)
+            : await this.api.asocPass(d.id, d.stage, data.move);
+      this.asocPending = false;
+      if (kind === 'guess') {
+        this.asocTarget = null;
+        this.asocText = '';
+      }
+      this.applySnapshot(s);
+      this.render();
+    } catch (e) {
+      this.asocPending = false;
+      this.error = duelErrorMessage(e);
+      this.render();
+      void this.sync(true);
+    }
+  }
+
+  /** Otvori unos odgovora za cilj (kolona 0..3 ili konačno). */
+  private asocPick(target: number) {
+    const d = this.duel;
+    const data = d?.stageData;
+    if (!d || data?.type !== 'asocijacije' || d.phase !== 'play' || this.isSpinning(d)) return;
+    if (data.turn !== this.mySide() || !canGuessTarget(data, target) || this.asocPending) return;
+    if (this.asocTarget !== target) this.asocText = '';
+    this.asocTarget = target;
+    this.render();
+    const input = this.root.querySelector<HTMLInputElement>('[data-field="asoc"]');
+    input?.focus();
+    input?.scrollIntoView({ block: 'nearest' });
+  }
+
   private onClick = (ev: MouseEvent) => {
     const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-act]');
     if (!el || (el as HTMLButtonElement).disabled) return;
@@ -831,6 +1030,23 @@ export class SestobojApp {
       case 'pair':
         void this.pickPair(Number(el.dataset.r));
         break;
+      case 'asoc-open':
+        void this.asocAct('open', Number(el.dataset.f));
+        break;
+      case 'asoc-pick':
+        this.asocPick(Number(el.dataset.t));
+        break;
+      case 'asoc-guess':
+        if (this.asocTarget !== null) void this.asocAct('guess', this.asocTarget);
+        break;
+      case 'asoc-cancel':
+        this.asocTarget = null;
+        this.asocText = '';
+        this.render();
+        break;
+      case 'asoc-pass':
+        void this.asocAct('pass');
+        break;
     }
   };
 
@@ -841,6 +1057,11 @@ export class SestobojApp {
       if (v !== el.value) el.value = v;
       this.codeInput = v;
     }
+    if (el.dataset.field === 'asoc') {
+      this.asocText = el.value;
+      const btn = this.root.querySelector<HTMLButtonElement>('[data-act="asoc-guess"]');
+      if (btn) btn.disabled = this.asocPending || !el.value.trim();
+    }
   };
 
   private onKeyDown = (ev: KeyboardEvent) => {
@@ -848,6 +1069,12 @@ export class SestobojApp {
     if (el.dataset.field === 'code' && ev.key === 'Enter') {
       ev.preventDefault();
       this.root.querySelector<HTMLButtonElement>('[data-act="join"]')?.click();
+    }
+    if (el.dataset.field === 'asoc' && ev.key === 'Enter') {
+      ev.preventDefault();
+      this.root.querySelector<HTMLButtonElement>('[data-act="asoc-guess"]')?.click();
+    } else if (el.dataset.field === 'asoc' && ev.key === 'Escape') {
+      this.root.querySelector<HTMLButtonElement>('[data-act="asoc-cancel"]')?.click();
     }
   };
 
@@ -899,7 +1126,21 @@ export class SestobojApp {
     else if (this.screen === 'signin') html = this.renderSignin();
     else if (this.screen === 'lobby') html = this.renderLobby();
     else html = this.renderDuel();
+    // Asocijacije: ponovno crtanje ne smije izgubiti ono što igrač kuca (ni fokus/tastaturu).
+    const typing = document.activeElement as HTMLInputElement | null;
+    const keep =
+      typing?.dataset?.field === 'asoc' && this.root.contains(typing)
+        ? { start: typing.selectionStart, end: typing.selectionEnd }
+        : null;
     this.root.innerHTML = html;
+    const asocInput = this.root.querySelector<HTMLInputElement>('[data-field="asoc"]');
+    if (asocInput) {
+      asocInput.value = this.asocText;
+      if (keep) {
+        asocInput.focus({ preventScroll: true });
+        asocInput.setSelectionRange(keep.start, keep.end);
+      }
+    }
     const input = this.root.querySelector<HTMLInputElement>('[data-field="code"]');
     if (input) input.value = this.codeInput;
     const spinning = this.screen === 'duel' && !!this.duel && this.isSpinning(this.duel);
@@ -960,11 +1201,9 @@ export class SestobojApp {
         <div class="sb-card">
           <h2>Igre u partiji</h2>
           <ol class="sb-list">${list}</ol>
-          <p class="sb-muted sb-small">Za sada se igra po dvije runde igara ${MINI_GAME_ORDER.filter((id) =>
-            READY_MINI_GAMES.has(id),
-          )
-            .map((id) => `„${esc(miniGameName(id))}“`)
-            .join(' i ')}. Ostale igre stižu uskoro.</p>
+          <p class="sb-muted sb-small">Za sada se igra po dvije runde igara ${listBs(
+            MINI_GAME_ORDER.filter((id) => READY_MINI_GAMES.has(id)).map((id) => `„${esc(miniGameName(id))}“`),
+          )}. Ostale igre stižu uskoro.</p>
         </div>
       </div>`;
   }
@@ -982,6 +1221,10 @@ export class SestobojApp {
           ? d.phase === 'play'
             ? this.renderParoviPlay(d)
             : this.renderParoviReveal(d)
+          : type === 'asocijacije'
+            ? d.phase === 'play'
+              ? this.renderAsocPlay(d)
+              : this.renderAsocReveal(d)
           : type === 'rijec'
             ? d.phase === 'play'
               ? this.renderRijecPlay(d)
@@ -1059,7 +1302,8 @@ export class SestobojApp {
       const submitted = d.phase === 'play' && (side === 'p1' ? d.p1Submitted : d.p2Submitted);
       // Parovi: umjesto „predao“ pokaži ko je na redu.
       const sd = d.stageData;
-      const onTurn = d.phase === 'play' && sd?.type === 'parovi' && sd.turn === side && !this.isSpinning(d);
+      const onTurn =
+        d.phase === 'play' && (sd?.type === 'parovi' || sd?.type === 'asocijacije') && sd.turn === side && !this.isSpinning(d);
       const online = isMe ? this.realtimeOk : id !== null && this.online.has(id);
       const host = hostSide(d.stage) === side;
       return `
@@ -1096,15 +1340,21 @@ export class SestobojApp {
     const type = d.stages[d.stage];
     const rijec = type === 'rijec';
     const parovi = type === 'parovi';
+    const asoc = type === 'asocijacije';
     // akuzativ: „generiše brojeve“; nominativ: „brojevi se izvlače“
-    const what = parovi ? 'pojmove' : rijec ? 'slova' : 'brojeve';
-    const whatNom = parovi ? 'pojmovi' : rijec ? 'slova' : 'brojevi';
-    const tieRule = parovi
+    const what = asoc ? 'asocijaciju' : parovi ? 'pojmove' : rijec ? 'slova' : 'brojeve';
+    const whatNom = asoc ? 'polja' : parovi ? 'pojmovi' : rijec ? 'slova' : 'brojevi';
+    const tieRule = asoc
+      ? `Ti otvaraš prvi. Tačan odgovor — igraš dalje; promašaj ili „Dalje“ — red je na protivniku. ${TURN_SECONDS} s po potezu.`
+      : parovi
       ? `Ti spajaš prvi; kad promašiš, taj par odmah pokušava protivnik. ${MOVE_SECONDS} s po potezu.`
       : rijec
         ? 'Ako složite riječi iste dužine, dodatne bodove dobija domaćin.'
         : 'Ako imate isti rezultat, bodove dobija domaćin.';
-    const top = parovi
+    const top = asoc
+      ? `<div class="sb-target-label">Otkrij konačno rješenje</div>
+         ${this.renderAsocBoard(d, null)}`
+      : parovi
       ? `<div class="sb-target-label">Spoji parove</div>
          <div class="sb-par-q sb-muted">Pitanje čeka…</div>
          ${this.renderIdleParovi()}`
@@ -1312,6 +1562,170 @@ export class SestobojApp {
           <div class="sb-res-head"><b>🤖 Računar</b><span class="sb-muted sb-small">${res.computer.len} slova</span></div>
           <div class="sb-res-expr">${res.computer.word ? `<b class="sb-res-word">${upper(res.computer.word)}</b>` : '<span class="sb-muted">—</span>'}</div>
         </div>
+        <p class="sb-center sb-muted">${last ? 'Kraj partije' : 'Sljedeća runda'} za <b data-timer-plain>–</b></p>
+      </div>`;
+  }
+
+  /**
+   * Tabla Asocijacija: četiri kvadranta (A gore lijevo, B gore desno, C dolje lijevo, D dolje
+   * desno), u svakom 4 polja i rješenje kolone okrenuto ka sredini; u sredini konačno rješenje.
+   * Bez stanja runde → prazna tabla (prije generisanja). U pregledu se pokaže sve.
+   */
+  private renderAsocBoard(d: Duel, opts: { play: boolean } | null) {
+    const data = d.stageData?.type === 'asocijacije' ? d.stageData : null;
+    const res = d.stageResult?.type === 'asocijacije' ? d.stageResult : null;
+    const reveal = !!res && d.phase === 'reveal';
+    const me = this.mySide() ?? 'p1';
+    const spinning = this.isSpinning(d);
+    const myTurn = !!opts?.play && !!data && !spinning && data.turn === me && !this.asocPending && !!this.api;
+    const canOpen = myTurn && !!data && mayOpen(data);
+    const fx = this.asocFx && data && this.asocFx.move === data.move ? this.asocFx : null;
+    // Ulaz tokom vrtnje: polja padnu kvadrant po kvadrant (kašnjenje od početka vrtnje).
+    const elapsed = spinning ? Math.max(0, this.serverNow() - d.updatedAt) : 0;
+    const dropAt = (i: number) => Math.round(250 + (i % 4) * 90 + Math.floor(i / 4) * 360 - elapsed);
+    const many = (fx?.opened.length ?? 0) > 1;
+
+    const field = (i: number) => {
+      const label = `${COLUMN_LETTERS[Math.floor(i / 4)]}${(i % 4) + 1}`;
+      const text = data?.fields[i] ?? (reveal ? res!.fields[i] : null);
+      const openedNow = !!fx?.opened.includes(i);
+      const order = fx?.opened.indexOf(i) ?? 0;
+      const pick = canOpen && text === null;
+      const cls = [
+        'sb-asoc-f',
+        text !== null ? 'open' : 'closed',
+        reveal && data?.fields[i] === null ? 'ghost' : '',
+        openedNow ? 'turn' : '',
+        pick ? 'pickable' : '',
+        spinning ? 'drop' : '',
+      ].join(' ');
+      const delay = spinning ? `--d:${dropAt(i)}ms` : openedNow && many ? `--d:${order * 70}ms` : '';
+      const inner = text !== null ? `<span>${esc(text)}</span>` : `<span class="sb-asoc-lbl">${label}</span>`;
+      return pick
+        ? `<button class="${cls}" style="${delay}" data-act="asoc-open" data-f="${i}" aria-label="Otvori ${label}">${inner}</button>`
+        : `<div class="${cls}" style="${delay}" data-f="${i}">${inner}</div>`;
+    };
+    const solution = (t: number) => {
+      const solved = t === FINAL ? data?.final : data?.cols[t];
+      const word = solved?.word ?? (reveal ? (t === FINAL ? res!.final : res!.cols[t]) : null);
+      const can = myTurn && !!data && canGuessTarget(data, t);
+      const cls = [
+        t === FINAL ? 'sb-asoc-final' : 'sb-asoc-sol',
+        solved ? `solved sb-side-${solved.by}` : word ? 'missed' : '',
+        can ? 'pickable' : '',
+        this.asocTarget === t ? 'active' : '',
+        fx?.hit === t ? 'hit' : '',
+        fx?.miss === t ? 'miss' : '',
+        spinning ? 'drop' : '',
+      ].join(' ');
+      const empty = t === FINAL ? 'Konačno rješenje' : `${COLUMN_LETTERS[t]} ?`;
+      const pts = solved ? `<i class="sb-asoc-pts">+${solved.pts}</i>` : '';
+      const inner = word ? `<span>${esc(word)}</span>${pts}` : `<span class="sb-asoc-lbl">${empty}</span>`;
+      const delay = spinning ? `style="--d:${Math.round((t === FINAL ? 1900 : 1650) - elapsed)}ms"` : '';
+      return can
+        ? `<button class="${cls}" ${delay} data-act="asoc-pick" data-t="${t}" data-asoc-t="${t}">${inner}</button>`
+        : `<div class="${cls}" ${delay} data-asoc-t="${t}">${inner}</div>`;
+    };
+    const quad = (c: number) => {
+      const fields = [0, 1, 2, 3].map((r) => field(c * 4 + r));
+      // Gornji kvadranti: polja odozgo, rješenje dolje (ka sredini); donji obrnuto.
+      const body = c < 2 ? fields.join('') + solution(c) : solution(c) + fields.reverse().join('');
+      return `<div class="sb-asoc-q sb-asoc-q${c}">${body}</div>`;
+    };
+    return `
+      <div class="sb-asoc-board ${data || reveal ? '' : 'idle'}">
+        ${quad(0)}${quad(1)}
+        ${solution(FINAL)}
+        ${quad(2)}${quad(3)}
+      </div>`;
+  }
+
+  /** Tekst zadnjeg poteza (da oba igrača vide šta je ukucano). */
+  private asocLastLine(d: Duel, last: AsocLast | null, me: Side): string {
+    if (!last || last.kind === 'open') return '';
+    const who = esc(this.playerName(d, last.by, me));
+    if (last.kind === 'pass') return `${who}: dalje ▶`;
+    if (last.kind === 'timeout') return `${who}: isteklo vrijeme ⏱`;
+    const where = last.target === FINAL ? 'konačno' : `kolona ${COLUMN_LETTERS[last.target] ?? '?'}`;
+    return `${who} (${where}): „${esc(last.text ?? '')}“ ${last.ok ? '✓' : '✗'}`;
+  }
+
+  private renderAsocPlay(d: Duel) {
+    const data = d.stageData;
+    if (data?.type !== 'asocijacije') return `<p class="sb-center sb-muted">Učitavam rundu…</p>`;
+    const me = this.mySide() ?? 'p1';
+    const spinning = this.isSpinning(d);
+    const myTurn = !spinning && data.turn === me;
+    const oppName = esc(this.playerName(d, other(me), me));
+    const tries = allOpen(data) ? data.left[data.turn] : null;
+    const triesTxt = tries === null ? '' : ` · još ${tries} ${tries === 1 ? 'pokušaj' : 'pokušaja'}`;
+
+    let banner: string;
+    if (spinning) banner = `<span class="sb-muted">Spremi se…</span>`;
+    else if (myTurn && mayOpen(data)) banner = `<b>Tvoj red</b> — otvori jedno polje`;
+    else if (myTurn) banner = `<b>Tvoj red</b> — pogađaj ili idi dalje${triesTxt}`;
+    else if (mayOpen(data)) banner = `${oppName} otvara polje…`;
+    else banner = `${oppName} pogađa…${triesTxt}`;
+
+    const target = this.asocTarget;
+    const showInput = myTurn && target !== null && canGuessTarget(data, target);
+    const what = target === FINAL ? 'Konačno rješenje' : `Rješenje kolone ${COLUMN_LETTERS[target ?? 0]}`;
+    const input = showInput
+      ? `<div class="sb-asoc-input sb-card">
+          <label class="sb-small sb-muted" for="sb-asoc-in">${what}</label>
+          <input id="sb-asoc-in" data-field="asoc" class="sb-asoc-text" type="text" maxlength="${MAX_GUESS}"
+            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"
+            placeholder="Upiši odgovor" ${this.asocPending ? 'disabled' : ''}>
+          <div class="sb-asoc-btns">
+            <button class="sb-btn" data-act="asoc-cancel">Odustani</button>
+            <button class="sb-btn sb-btn-main" data-act="asoc-guess" ${this.asocPending || !this.asocText.trim() ? 'disabled' : ''}>Pogodi</button>
+          </div>
+        </div>`
+      : '';
+    const canPass = myTurn && mayGuess(data) && !showInput;
+    const pass = canPass
+      ? `<button class="sb-btn sb-asoc-pass" data-act="asoc-pass" ${this.asocPending ? 'disabled' : ''}>Dalje ▶</button>
+         <p class="sb-center sb-muted sb-small">Tapni rješenje kolone ili konačno rješenje da pogađaš.</p>`
+      : '';
+    const lastLine = this.asocLastLine(d, data.last, me);
+    const tone = data.last?.kind === 'guess' ? (data.last.ok ? 'good' : 'bad') : '';
+    return `
+      <div class="sb-broj sb-asoc">
+        <div class="sb-par-banner ${myTurn ? 'mine' : ''} sb-side-${data.turn}">${banner}</div>
+        ${this.renderAsocBoard(d, { play: true })}
+        <p class="sb-asoc-last ${tone}">${lastLine || '&nbsp;'}</p>
+        ${input}${pass}
+        ${this.asocPending ? `<p class="sb-center sb-muted sb-small">Šaljem…</p>` : ''}
+      </div>`;
+  }
+
+  private renderAsocReveal(d: Duel) {
+    const data = d.stageData;
+    const res = d.stageResult;
+    if (data?.type !== 'asocijacije' || res?.type !== 'asocijacije') {
+      return `<p class="sb-center sb-muted">Računam bodove…</p>`;
+    }
+    const me = this.mySide() ?? 'p1';
+    const opp = other(me);
+    const row = (side: Side) => {
+      const n = data.cols.filter((c) => c?.by === side).length;
+      const parts = [n ? `${n} ${n === 1 ? 'kolona' : 'kolone'}` : '', data.final?.by === side ? 'konačno' : ''];
+      const txt = parts.filter(Boolean).join(' + ') || 'ništa pogođeno';
+      return `
+        <div class="sb-res ${res[side].points > 0 ? 'win' : ''}" data-side="${side}">
+          <div class="sb-res-head"><b>${esc(this.playerName(d, side, me))}</b><span class="sb-points">+${res[side].points}</span></div>
+          <div class="sb-res-expr sb-small">${txt}</div>
+        </div>`;
+    };
+    const last = d.stage + 1 >= d.stages.length;
+    const banner = data.final
+      ? `<b>${esc(this.playerName(d, data.final.by, me))}</b>&nbsp;— konačno rješenje pogođeno!`
+      : `<span class="sb-muted">Konačno rješenje niko nije pogodio</span>`;
+    return `
+      <div class="sb-broj sb-asoc">
+        <div class="sb-par-banner">${banner}</div>
+        ${this.renderAsocBoard(d, null)}
+        <div class="sb-par-res">${row(me)}${row(opp)}</div>
         <p class="sb-center sb-muted">${last ? 'Kraj partije' : 'Sljedeća runda'} za <b data-timer-plain>–</b></p>
       </div>`;
   }
@@ -2023,7 +2437,8 @@ export class SestobojApp {
     const spinning = this.isSpinning(d);
     const playing = d.phase === 'play' && !spinning;
     // Parovi imaju kratak rok po potezu, pa „žuri“ tek pred sam kraj.
-    const hurry = playing && secs <= (d.stages[d.stage] === 'parovi' ? 4 : 10);
+    const type = d.stages[d.stage];
+    const hurry = playing && secs <= (type === 'parovi' ? 4 : type === 'asocijacije' ? 5 : 10);
     const t = this.root.querySelector<HTMLElement>('[data-timer]');
     if (t) {
       t.textContent = playing ? String(secs) : d.phase === 'generate' || spinning ? '🎲' : '⏸';
@@ -2034,8 +2449,17 @@ export class SestobojApp {
     const clock = this.root.querySelector<HTMLElement>('[data-clock]');
     const arc = this.root.querySelector<SVGElement>('[data-clock-arc]');
     if (clock && arc) {
+      // Asocijacije: nakon tačnog odgovora rok je kraći (HIT_SECONDS).
+      const sd = d.stageData;
+      const afterHit = sd?.type === 'asocijacije' && sd.last?.kind === 'guess' && sd.last.ok === true;
       const total =
-        d.phase === 'play' ? playMs(d.stages[d.stage] ?? '') : d.phase === 'generate' ? GENERATE_MS : REVEAL_MS;
+        d.phase === 'play'
+          ? afterHit
+            ? HIT_SECONDS * 1000
+            : playMs(type ?? '')
+          : d.phase === 'generate'
+            ? GENERATE_MS
+            : REVEAL_MS;
       const pct = spinning ? 100 : Math.min(100, (leftMs / total) * 100);
       arc.style.strokeDashoffset = String(100 - pct);
       clock.classList.toggle('reveal', d.phase === 'reveal');

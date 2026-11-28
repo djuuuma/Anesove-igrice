@@ -256,6 +256,22 @@ mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica),
   lines (dashed `none` for unmatched), then tallies round points into `[data-tally]` (`parTally`,
   `flyTally`) — the main score is not re-animated (already flown per move). In the duel since
   `0012_parovi_on.sql` (applied 2026-11-28, after the 0.14.1 release).
+- **Asocijacije (`asocijacije`)** — turn-based: 4 columns × 4 fields + final answer. Plan/status:
+  `docs/plan-asocijacije.md`. Content: `scripts/data/asocijacije.json` (40 sets, accepted forms in
+  `prihvata`) → `node scripts/build_asocijacije.mjs` → `supabase/seed/asocijacije_sets.sql` +
+  `docs/asocijacije-pregled.md`. `logic/asocijacije.ts` mirrors SQL: `normalizeAnswer`/`matchesAnswer`
+  (no diacritics needed, stem of 5+ letter answers + up to 3 letters), `applyOpen`/`applyGuess`/
+  `applyPass`/`applyTimeout`, scoring (column 2 + closed fields, final 5 + unsolved columns).
+  Turn: open one field, then guess (hit → keep guessing, 20 s; miss/„Dalje“ → opponent, 30 s); when all
+  fields are open each player has 2 more turns. DB `0013_asocijacije.sql` (NOT applied yet):
+  `asocijacije_sets`, secret board in `duel_secrets`, RPC `duel_asoc_open/guess/pass(id, stage, move, …)`,
+  `_asoc_timeout` in `_duel_tick` (opens a random field if the player did not). PGlite test:
+  `scripts/sql-tests/asocijacije.mjs` (also compares `_asoc_match` with the TS). UI in `SestobojApp.ts`:
+  `renderAsocBoard` (2×2 quadrants, final in the middle), `renderAsocPlay`/`renderAsocReveal`,
+  `asocMoves` (flip / hit / miss fx + „+N“ via `flyAsoc`), `asocAct`, typed answer kept across
+  re-renders (`asocText`, focus restored in `render`). Dev: `__sestoboj.debugAsocSim({set, follow})`
+  (`view/asocSim.ts`, a fake server using the TS logic; messages go through the non-forced path).
+  Enters the duel only via `0014_asocijacije_on.sql` after release.
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in
   TS, mark it in `READY_MINI_GAMES`.

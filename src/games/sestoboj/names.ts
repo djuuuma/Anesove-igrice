@@ -37,7 +37,7 @@ export const MINI_GAME_ORDER: readonly MiniGameId[] = [
 ];
 
 /** Mini-igre koje su već napravljene (ostale se prikazuju kao „uskoro“). */
-export const READY_MINI_GAMES: ReadonlySet<MiniGameId> = new Set<MiniGameId>(['rijec', 'broj', 'parovi']);
+export const READY_MINI_GAMES: ReadonlySet<MiniGameId> = new Set<MiniGameId>(['rijec', 'broj', 'parovi', 'asocijacije']);
 
 export function miniGameName(id: string): string {
   return (NAMES.miniGames as Record<string, string>)[id] ?? id;

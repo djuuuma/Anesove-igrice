@@ -11,6 +11,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.16.0] – 2026-11-28
+
+- Asocijacije: ekran igre — tabla s četiri kolone i konačnim rješenjem u sredini, otvaranje
+  polja (okretanje), unos odgovora (ostaje pri dnu ekrana, ne gubi se dok kucaš), „Dalje ▶“,
+  pogođena kolona u boji igrača s „+N“ koji odleti na tablu, promašaj se trese i vidi se šta je
+  ukucano, pokušaji kad su sva polja otvorena, otkrivanje cijele table na kraju.
+- Asocijacije još nisu u partiji: čekaju migraciju 0013 na bazi i objavu.
+- Lobby: spisak igara se piše „A, B, C i D“.
+
 ## [0.15.2] – 2026-11-28
 
 - Asocijacije (u izradi): migracija `0013_asocijacije.sql` — tabela asocijacija, skrivena

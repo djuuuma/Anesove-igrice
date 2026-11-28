@@ -160,7 +160,12 @@ u istom UPDATE-u `phase = 'reveal'` i `stage_result`. Zastarjeli `move` → samo
    (kao 0010): cijela runda za oba igrača, svaki RPC i svaka greška, istek i sustizanje, dupli i
    zakasnio potez, RLS (klijent ne može čitati `asocijacije_sets` ni `duel_secrets`), ista
    tabela primjera za `_asoc_match` kao TS test. Primjena na bazu tek uz tvoje odobrenje. *(patch)*
-4. **Ekran** iz §3.5. *(minor)*
+4. ✅ **Ekran** iz §3.5 (0.16.0). Provjereno u pregledniku (gost, 375 px, tamna i svijetla
+   tema) s lažnim serverom `__sestoboj.debugAsocSim` (`view/asocSim.ts`, ista TS logika, poruke
+   idu neforsiranim putem): otvaranje, tačna kolona (+5 leti), pogrešno konačno, protivnikovi
+   potezi uživo, istek dok je unos otvoren, kucanje preživi ponovno crtanje, sva polja otvorena →
+   2 + 2 pokušaja, kraj s konačnim i bez njega, ekran prije generisanja.
+   **Nije probano preko pravog servera** (0013 još nije primijenjena).
 5. **Objava**: push na `main` (kad kažeš), pa `0014_asocijacije_on.sql`:
    `_duel_stages()` = `{rijec, rijec, broj, broj, parovi, parovi, asocijacije, asocijacije}`.
 6. `CODEBASE.md`: sekcija Šestoboj → Asocijacije.
