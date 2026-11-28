@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { games } from '../games/registry';
 import { useAuth } from '../auth/useAuth';
 import { fetchPersonalBests } from '../lib/scores';
@@ -7,6 +7,8 @@ import { UserBar } from './UserBar';
 
 export function Home() {
   const { user, status, profile } = useAuth();
+  // Upravo se prijavio → pozdrav i kartice „ulete“ jedno za drugim.
+  const entered = (useLocation().state as { entered?: boolean } | null)?.entered === true;
   const userId = user?.id ?? null;
   const [bests, setBests] = useState<Record<string, number> | null>(null);
 
@@ -26,7 +28,7 @@ export function Home() {
   const name = signedIn ? profile?.username : null;
 
   return (
-    <main className="home">
+    <main className={entered ? 'home home-enter' : 'home'}>
       {/* Bombone koje plutaju u pozadini (samo ukras) */}
       <div className="bubbles" aria-hidden="true">
         <span className="b1" />

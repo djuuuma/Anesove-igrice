@@ -11,6 +11,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.9.0] – 2026-11-28
+
+- Prijava: kad se prebacuješ između „Prijava“ i „Novi nalog“, žuta pilula klizne na drugi tab,
+  kockice se „bace“ (skok i okret), a polja forme ulete jedno za drugim.
+- Animacija ulaska nakon prijave: ladica s formom klizne dole, kockice se zavrte i uvećaju, a na
+  početnom ekranu pozdrav i kartice igara ulete jedna za drugom.
+- Lagalica ima opis na početnom ekranu: „Izazovi nekoga na 1v1 dvoboj u šest mini-igara.“
+
 ## [0.8.0] – 2026-11-28
 
 - Novi izgled ekrana za prijavu: velike kockice koje lebde, šareni naslov i forma u „ladici“

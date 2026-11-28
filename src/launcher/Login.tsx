@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { USERNAME_MAX } from '../lib/username';
@@ -18,8 +18,15 @@ export function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Broji prelaske Prijava ↔ Novi nalog; svaki prelazak „baci“ kockice i animira formu. */
+  const [switches, setSwitches] = useState(0);
+  /** true dok traje animacija ulaska nakon uspješne prijave */
+  const [entering, setEntering] = useState(false);
+  /** Ova forma je poslala prijavu — tada ne preusmjeravamo odmah, nego poslije animacije. */
+  const submittedRef = useRef(false);
 
-  if (status === 'signedIn') return <Navigate to={from} replace />;
+  // Već prijavljen (npr. otvorio /prijava ručno) → odmah dalje, bez animacije.
+  if (status === 'signedIn' && !submittedRef.current) return <Navigate to={from} replace />;
 
   if (status === 'unconfigured') {
     return (
@@ -54,13 +61,26 @@ export function Login() {
       return;
     }
     setBusy(true);
+    submittedRef.current = true;
     const err = isRegister ? await signUp(username, password) : await signIn(username, password);
-    setBusy(false);
-    if (err) setError(err);
-    else navigate(from, { replace: true });
+    if (err) {
+      submittedRef.current = false;
+      setBusy(false);
+      setError(err);
+      return;
+    }
+    // Animacija ulaska: ladica klizne dole, kockice se zavrte i uvećaju, pa početni ekran.
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setEntering(true);
+    window.setTimeout(
+      () => navigate(from, { replace: true, state: { entered: true } }),
+      reduced ? 0 : 750,
+    );
   }
 
   function switchMode(m: Mode) {
+    if (m === mode) return;
+    setSwitches((n) => n + 1);
     setMode(m);
     setError(null);
     setPassword('');
@@ -71,11 +91,17 @@ export function Login() {
   const passwordType = showPassword ? 'text' : 'password';
 
   return (
-    <main className="auth login">
-      <LoginHero />
+    <main className={entering ? 'auth login entering' : 'auth login'}>
+      <LoginHero roll={switches} />
 
       <div className="login-sheet">
-        <div className="tabs" role="tablist" aria-label="Prijava ili registracija">
+        <div
+          className={isRegister ? 'tabs tabs-slide right' : 'tabs tabs-slide'}
+          role="tablist"
+          aria-label="Prijava ili registracija"
+        >
+          {/* Žuta „pilula“ koja klizi ispod aktivnog taba */}
+          <span className="tab-pill" aria-hidden="true" />
           <button
             type="button"
             role="tab"
@@ -96,7 +122,15 @@ export function Login() {
           </button>
         </div>
 
-        <form className="form" onSubmit={onSubmit} noValidate>
+        {/* key: forma se ponovo „pojavi“ (animacija) pri svakom prelasku; polja čuvaju vrijednosti. */}
+        <form
+          key={switches}
+          className={
+            switches === 0 ? 'form' : `form form-anim ${isRegister ? 'from-right' : 'from-left'}`
+          }
+          onSubmit={onSubmit}
+          noValidate
+        >
           <label className="field">
             <span>Korisničko ime</span>
             <span className="input-wrap">
@@ -197,7 +231,7 @@ function Die({ pips, className }: { pips: number[]; className: string }) {
 const WORDMARK = ['A', 'n', 'e', 's', 'o', 'v', 'e'];
 
 /** Gornji dio ekrana: kockice koje lebde, iskrice i šareni naslov. */
-function LoginHero() {
+function LoginHero({ roll = 0 }: { roll?: number }) {
   return (
     <div className="login-hero">
       <span className="spark s1" aria-hidden="true">
@@ -210,8 +244,11 @@ function LoginHero() {
         ✦
       </span>
       <span className="dice" aria-hidden="true">
-        <Die pips={FIVE} className="die-red" />
-        <Die pips={THREE} className="die-yellow" />
+        {/* key: svaka promjena broja ponovo pokrene animaciju bacanja */}
+        <span key={roll} className={roll > 0 ? 'dice-roll rolling' : 'dice-roll'}>
+          <Die pips={FIVE} className="die-red" />
+          <Die pips={THREE} className="die-yellow" />
+        </span>
       </span>
       <h1 className="wordmark" aria-label="Anesove igrice">
         {WORDMARK.map((l, i) => (

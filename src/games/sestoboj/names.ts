@@ -11,7 +11,7 @@ export const NAMES = {
   /** Ime cijele igre. */
   game: 'Lagalica',
   /** Kratki podnaslov ispod imena. */
-  tagline: '',
+  tagline: 'Izazovi nekoga na 1v1 dvoboj u šest mini-igara.',
 
   /** Imena mini-igara. Redoslijed igranja je u MINI_GAME_ORDER ispod. */
   miniGames: {

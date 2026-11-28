@@ -203,6 +203,71 @@ body { background: var(--bg); overscroll-behavior: none; }
   width: 44px; height: 5px; border-radius: 9px; background: var(--soft);
 }
 .input-wrap { position: relative; display: flex; }
+.dice-roll { position: absolute; inset: 0; }
+/* Prelazak Prijava ↔ Novi nalog: kockice se „bace“ (skok i okret) */
+.dice-roll.rolling .die-red { animation: die-roll-red 0.7s cubic-bezier(0.34, 1.4, 0.64, 1), die-float 4s ease-in-out 0.7s infinite; }
+.dice-roll.rolling .die-yellow { animation: die-roll-yellow 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) 0.06s both, die-float 4s ease-in-out 0.76s infinite; }
+@keyframes die-roll-red {
+  0% { transform: translateY(0) rotate(var(--r)); }
+  45% { transform: translateY(-46px) rotate(calc(var(--r) - 200deg)) scale(1.08); }
+  100% { transform: translateY(0) rotate(calc(var(--r) - 360deg)); }
+}
+@keyframes die-roll-yellow {
+  0% { transform: translateY(0) rotate(var(--r)); }
+  45% { transform: translateY(-40px) rotate(calc(var(--r) + 200deg)) scale(1.08); }
+  100% { transform: translateY(0) rotate(calc(var(--r) + 360deg)); }
+}
+
+/* Tabovi Prijava / Novi nalog: pilula klizi ispod aktivnog taba */
+.tabs-slide { position: relative; }
+.tab-pill {
+  position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc(50% - 9px);
+  border-radius: 999px; background: var(--mint);
+  transition: transform 0.38s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+.tabs-slide.right .tab-pill { transform: translateX(calc(100% + 6px)); }
+.tabs-slide .tab { position: relative; z-index: 1; transition: color 0.25s ease; }
+.tabs-slide .tab.active { background: transparent; }
+
+/* Polja forme ulete jedno za drugim, sa strane na koju je otišla pilula */
+.form-anim > * { animation: form-in 0.36s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.form-anim.from-left > * { --dx: -28px; }
+.form-anim.from-right > * { --dx: 28px; }
+.form-anim > :nth-child(2) { animation-delay: 0.05s; }
+.form-anim > :nth-child(3) { animation-delay: 0.1s; }
+.form-anim > :nth-child(4) { animation-delay: 0.15s; }
+.form-anim > :nth-child(5) { animation-delay: 0.2s; }
+@keyframes form-in { from { opacity: 0; transform: translateX(var(--dx)); } }
+@media (prefers-reduced-motion: reduce) {
+  .dice-roll.rolling .die-red, .dice-roll.rolling .die-yellow, .form-anim > * { animation: none; }
+  .tab-pill { transition: none; }
+}
+/* Ulazak nakon uspješne prijave */
+.login.entering { pointer-events: none; }
+.login.entering .login-sheet { animation: sheet-out 0.5s cubic-bezier(0.5, 0, 0.75, 0) forwards; }
+.login.entering .wordmark { animation: fade-out 0.35s ease-in forwards; }
+.login.entering .spark { animation: fade-out 0.3s ease-in forwards; }
+.login.entering .dice-roll { animation: dice-enter 0.75s cubic-bezier(0.6, -0.2, 0.7, 0.4) forwards; }
+@keyframes sheet-out { to { transform: translateY(105%); } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes dice-enter {
+  30% { transform: scale(0.9) rotate(-10deg); }
+  100% { transform: translateY(120px) scale(6) rotate(200deg); opacity: 0; }
+}
+
+/* Početni ekran odmah poslije prijave: pozdrav i kartice ulete */
+.home-enter .userbar, .home-enter .hello, .home-enter .card {
+  animation: home-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+.home-enter .hello { animation-delay: 0.08s; }
+.home-enter .card:nth-child(1) { animation-delay: 0.18s; }
+.home-enter .card:nth-child(2) { animation-delay: 0.28s; }
+.home-enter .card:nth-child(3) { animation-delay: 0.38s; }
+.home-enter .card:nth-child(n + 4) { animation-delay: 0.45s; }
+@keyframes home-in { from { opacity: 0; transform: translateY(30px) scale(0.94); } }
+@media (prefers-reduced-motion: reduce) {
+  .home-enter .userbar, .home-enter .hello, .home-enter .card { animation: none; }
+}
 .field .input-wrap input { flex: 1; min-width: 0; padding-left: 48px; }
 .input-icon {
   position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
