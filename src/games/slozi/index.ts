@@ -4,7 +4,7 @@ import './slozi.css';
 
 export const sloziGame: GameModule = {
   slug: 'slozi',
-  name: 'Složi!',
+  name: 'Eksplozija Blokova',
   description: 'Slaži komade na tablu 8×8 i briši pune redove i kolone.',
   accent: '#ff8fb1',
   mount(container, ctx) {

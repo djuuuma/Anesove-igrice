@@ -4,6 +4,7 @@ import { findGame } from '../games/registry';
 import type { GameContext, GameResult } from '../games/types';
 import { useAuth } from '../auth/useAuth';
 import { fetchPersonalBest, saveScore } from '../lib/scores';
+import { getSoundOn } from '../lib/sound';
 import { isNewRecord, scoreSaveErrorMessage } from '../lib/scoreUtils';
 import { Toast, type ToastMessage } from './Toast';
 
@@ -101,6 +102,7 @@ function PlayGame({ slug }: { slug: string }) {
     const ctx: GameContext = {
       bestScore: bestRef.current,
       playerId: userIdRef.current,
+      soundOn: getSoundOn(),
       onGameOver: (r) => gameOverRef.current(r),
       onExit: () => navigate('/'),
     };

@@ -10,6 +10,8 @@ export interface GameContext {
   bestScore: number | null;
   /** ID prijavljenog igrača (null = gost). Igra ga koristi za lokalno pamćenje po igraču. */
   playerId: string | null;
+  /** Da li je zvuk uključen (postavka launchera). */
+  soundOn: boolean;
   /** Igra ovo pozove kad partija završi. */
   onGameOver(result: GameResult): void;
   /** Igra traži povratak na početni ekran launchera. */

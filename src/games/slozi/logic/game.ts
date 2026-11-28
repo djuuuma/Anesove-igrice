@@ -18,8 +18,18 @@ export function lineBonus(lines: number): number {
   return (10 * lines * (lines + 1)) / 2;
 }
 
-/** Bonus kad je tabla nakon brisanja potpuno prazna. */
-export const PERFECT_CLEAR_BONUS = 300;
+/** Osnovni bonus kad je tabla nakon brisanja potpuno prazna. */
+export const PERFECT_CLEAR_BASE = 300;
+/** Čista tabla dodatno donosi ovoliko puta bodove za brisanje iz tog poteza. */
+export const PERFECT_CLEAR_MULTIPLIER = 3;
+
+/**
+ * Srazmjerni bonus za čistu tablu: što je potez kojim je tabla očišćena
+ * vrijedniji (više linija odjednom, veći combo), to je veći i bonus.
+ */
+export function perfectClearBonus(linePoints: number): number {
+  return PERFECT_CLEAR_BASE + PERFECT_CLEAR_MULTIPLIER * linePoints;
+}
 
 // ---------- Tipovi ----------
 
@@ -55,6 +65,8 @@ export interface MoveResult {
   placementPoints: number;
   clearPoints: number;
   perfectClear: boolean;
+  /** Bonus za čistu tablu (uključen u clearPoints), 0 ako tabla nije očišćena. */
+  perfectBonus: number;
   /** true ako je ovim potezom izgubljen combo. */
   comboLost: boolean;
   /** true ako je ovaj potez donio novu trojku komada. */
@@ -201,13 +213,17 @@ export function placePiece(
   let comboLost = false;
   let clearPoints = 0;
   let perfectClear = false;
+  let perfectBonus = 0;
 
   if (lines > 0) {
     combo += 1;
     movesWithoutClear = 0;
     clearPoints = lineBonus(lines) * combo;
     perfectClear = board.every((v) => v === 0);
-    if (perfectClear) clearPoints += PERFECT_CLEAR_BONUS;
+    if (perfectClear) {
+      perfectBonus = perfectClearBonus(clearPoints);
+      clearPoints += perfectBonus;
+    }
   } else if (combo > 0) {
     movesWithoutClear += 1;
     if (movesWithoutClear >= COMBO_GRACE_MOVES) {
@@ -249,6 +265,7 @@ export function placePiece(
     placementPoints,
     clearPoints,
     perfectClear,
+    perfectBonus,
     comboLost,
     refilled,
   };

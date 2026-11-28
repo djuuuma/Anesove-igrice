@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getSoundOn, setSoundOn } from '../lib/sound';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
 
 const THEMES: { value: Theme; label: string }[] = [
@@ -9,10 +10,16 @@ const THEMES: { value: Theme; label: string }[] = [
 
 export function Settings() {
   const [theme, setThemeState] = useState<Theme>(getTheme);
+  const [soundOn, setSoundState] = useState(getSoundOn);
 
   const choose = (t: Theme) => {
     setTheme(t);
     setThemeState(t);
+  };
+
+  const chooseSound = (on: boolean) => {
+    setSoundOn(on);
+    setSoundState(on);
   };
 
   return (
@@ -37,6 +44,27 @@ export function Settings() {
               onClick={() => choose(t.value)}
             >
               {t.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2>Zvuk</h2>
+        <div className="tabs" role="radiogroup" aria-label="Zvuk">
+          {[
+            { on: true, label: '🔊 Uključen' },
+            { on: false, label: '🔇 Isključen' },
+          ].map((o) => (
+            <button
+              key={o.label}
+              type="button"
+              role="radio"
+              aria-checked={soundOn === o.on}
+              className={`tab${soundOn === o.on ? ' active' : ''}`}
+              onClick={() => chooseSound(o.on)}
+            >
+              {o.label}
             </button>
           ))}
         </div>

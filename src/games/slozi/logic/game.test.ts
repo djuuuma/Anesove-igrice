@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   BOARD_SIZE,
   COMBO_GRACE_MOVES,
-  PERFECT_CLEAR_BONUS,
+  PERFECT_CLEAR_BASE,
+  PERFECT_CLEAR_MULTIPLIER,
+  perfectClearBonus,
   canPlace,
   comboMovesLeft,
   emptyBoard,
@@ -108,8 +110,34 @@ describe('brisanje linija', () => {
 
   it('dodaje bonus za potpuno praznu tablu', () => {
     const res = placePiece(stateWith(ALMOST_ROW, [p('dot'), p('dot'), p('dot')]), 0, 0, 7)!;
+    const linePoints = lineBonus(1) * 1;
+    const bonus = PERFECT_CLEAR_BASE + PERFECT_CLEAR_MULTIPLIER * linePoints;
     expect(res.perfectClear).toBe(true);
-    expect(res.points).toBe(1 + lineBonus(1) * 1 + PERFECT_CLEAR_BONUS);
+    expect(res.perfectBonus).toBe(bonus);
+    expect(res.points).toBe(1 + linePoints + bonus);
+  });
+
+  it('bonus za čistu tablu raste srazmjerno vrijednosti poteza (linije i combo)', () => {
+    // Red 0 i kolona 0 pune osim (0,0): 'dot' briše 2 linije i čisti tablu.
+    const rows = ['.#######'];
+    for (let i = 1; i < 8; i++) rows.push('#.......');
+    const board = boardFrom(...rows);
+    const tray = [p('dot'), p('dot'), p('dot')];
+
+    const plain = placePiece(stateWith(board, tray), 0, 0, 0)!;
+    const withCombo = placePiece(stateWith(board, tray, { combo: 3 }), 0, 0, 0)!;
+
+    expect(plain.perfectBonus).toBe(perfectClearBonus(lineBonus(2) * 1));
+    expect(withCombo.perfectBonus).toBe(perfectClearBonus(lineBonus(2) * 4));
+    expect(withCombo.perfectBonus).toBeGreaterThan(plain.perfectBonus);
+    expect(withCombo.points).toBe(1 + lineBonus(2) * 4 + withCombo.perfectBonus);
+  });
+
+  it('nema bonusa kad tabla ostane djelimično popunjena', () => {
+    const board = boardFrom('#######.', '........', '#.......');
+    const res = placePiece(stateWith(board, [p('dot'), p('dot'), p('dot')]), 0, 0, 7)!;
+    expect(res.perfectClear).toBe(false);
+    expect(res.perfectBonus).toBe(0);
   });
 });
 

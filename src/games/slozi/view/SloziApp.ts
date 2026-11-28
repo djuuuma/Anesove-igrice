@@ -16,6 +16,7 @@ import {
   type Shape,
 } from '../logic';
 import { CANDY, canvasTheme, drawCandy, roundRect } from './draw';
+import { SloziSound } from './sounds';
 
 const PAD = 16;
 
@@ -134,12 +135,14 @@ export class SloziApp {
   private raf = 0;
   private ro: ResizeObserver;
   private gameOverTimer = 0;
+  private sound: SloziSound;
 
   constructor(
     container: HTMLElement,
     private ctx: GameContext,
   ) {
     this.bestKey = bestKey(ctx.playerId);
+    this.sound = new SloziSound(ctx.soundOn);
     this.best = Math.max(ctx.bestScore ?? 0, readLocalBest(this.bestKey));
 
     this.root = document.createElement('div');
@@ -188,6 +191,7 @@ export class SloziApp {
     cancelAnimationFrame(this.raf);
     clearTimeout(this.gameOverTimer);
     this.ro.disconnect();
+    this.sound.destroy();
     this.root.remove();
   }
 
@@ -256,16 +260,24 @@ export class SloziApp {
         res.state.combo >= 2 ? `Combo ×${res.state.combo}!` : lines >= 3 ? 'Super!' : lines === 2 ? 'Bravo!' : '';
       if (msg) this.floats.push({ x: 4, y: 3.4, text: msg, t0: now + 80, size: 1.1, color: CANDY[1] });
       vibrate(lines >= 2 ? [20, 30, 30] : 25);
+      if (res.state.combo >= 2) this.sound.combo(res.state.combo, lines);
+      else this.sound.clear(lines);
     } else {
       vibrate(8);
+      this.sound.place();
     }
     if (res.perfectClear) {
-      this.floats.push({ x: 4, y: 4.6, text: 'Čista tabla! +300', t0: now + 200, size: 0.9, color: CANDY[4] });
+      this.floats.push({ x: 4, y: 4.6, text: `Čista tabla! +${res.perfectBonus}`, t0: now + 200, size: 0.9, color: CANDY[4] });
+      this.sound.perfect();
     }
     if (res.comboLost) {
       this.floats.push({ x: 4, y: 3.6, text: 'Combo izgubljen', t0: now, size: 0.7, color: '#b08a98' });
+      this.sound.comboLost();
     }
-    if (res.refilled) this.trayAnimT0 = now;
+    if (res.refilled) {
+      this.trayAnimT0 = now;
+      if (!this.state.gameOver) this.sound.refill();
+    }
 
     if (this.state.score > this.best) {
       this.best = this.state.score;
@@ -283,6 +295,7 @@ export class SloziApp {
     const score = this.state.score;
     const durationMs = Math.round(performance.now() - this.startedAt);
     const isRecord = score > this.bestAtStart && score > 0;
+    this.sound.gameOver(isRecord);
 
     this.gameOverTimer = window.setTimeout(() => {
       this.overlay.innerHTML = `
@@ -373,6 +386,7 @@ export class SloziApp {
   }
 
   private onDown = (e: PointerEvent) => {
+    this.sound.unlock();
     if (this.ended || this.drag) return;
     const { x, y } = this.point(e);
     const i = this.slotAt(x, y);
@@ -391,6 +405,7 @@ export class SloziApp {
     };
     this.updateTarget();
     vibrate(5);
+    this.sound.pickUp();
   };
 
   private onMove = (e: PointerEvent) => {
@@ -405,7 +420,10 @@ export class SloziApp {
     const d = this.drag;
     if (!d || e.pointerId !== d.pointerId) return;
     this.drag = null;
-    if (!d.target) return;
+    if (!d.target) {
+      this.sound.dropBack();
+      return;
+    }
     const piece = this.state.tray[d.trayIndex]!;
     const shape = getShape(piece.shapeId);
     const res = placePiece(this.state, d.trayIndex, d.target.row, d.target.col);
@@ -640,11 +658,13 @@ export class SloziApp {
       const t = (now - f.t0) / 1100;
       if (t >= 1) return false;
       if (t < 0) return true;
-      const x = bx + f.x * cell;
       const y = by + (f.y - t * 1.2) * cell;
       const pop = t < 0.15 ? easeOutBack(t / 0.15) : 1;
       g.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1;
       g.font = `900 ${Math.round(f.size * cell * pop)}px 'Nunito', system-ui, sans-serif`;
+      // Tekst ostaje unutar ekrana i kad je komad uz ivicu table
+      const half = g.measureText(f.text).width / 2 + cell * 0.1;
+      const x = Math.min(Math.max(bx + f.x * cell, half), L.w - half);
       g.lineWidth = cell * 0.14;
       g.strokeStyle = stroke;
       g.strokeText(f.text, x, y);
