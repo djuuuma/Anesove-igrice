@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.7.1] – 2026-11-28
+
+- Dvoboj, mini-igra s brojevima: pobjednik runde dobija 10 bodova, drugi 0. Pobjeđuje onaj ko je
+  bliži traženom broju; ako su jednako blizu (isti broj), pobjeđuje domaćin runde. Tačan pogodak
+  više ne donosi 20. Treba pokrenuti migraciju 0006_duel_broj_10_points.sql u Supabase.
+
 ## [0.7.0] – 2026-11-28
 
 - Novi izgled početnog ekrana: pozdrav „Zdravo, ime! Šta igramo?“, veće kartice igara s logom koji

@@ -155,7 +155,7 @@ mini-game names) — never hard-code them elsewhere. Only `broj` (reach a target
 numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Requires sign-in.
 
 - DB `supabase/migrations/0002_duels.sql` + `0003_duel_ready_fix.sql` +
-  `0004_duel_host_generate.sql` + `0005_duel_play_90s.sql` (run manually, in order). Phases: `ready` → (`generate` →
+  `0004_duel_host_generate.sql` + `0005_duel_play_90s.sql` + `0006_duel_broj_10_points.sql` (run manually, in order). Phases: `ready` → (`generate` →
   `play` → `reveal`) per round. After join the duel waits in `ready` until both call
   `duel_ready(id)`. Each round has a **host** (`_duel_host` / TS `hostSide`: even stage = p1,
   odd = p2); round starts in `generate` (no numbers, `deadline` = auto-generate after 30 s)
@@ -172,7 +172,7 @@ numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Require
   `duel_sync(id)` (advances when deadline passed, idempotent, row-locked), `duel_submit(id,
   stage, answer)`, `duel_leave(id)` (cancel waiting / forfeit), `duel_my_active()`. Each returns
   `{duel, now}`; client derives clock offset from `now`. Private helpers `_duel_*`, `_broj_eval`.
-  Play 90 s, reveal 10 s, 2 s grace for late submits. Broj scoring: exact 20, else closest 10.
+  Play 90 s, reveal 10 s, 2 s grace for late submits. Broj scoring (0006): round winner = closer to target (tie → host) gets 10, other 0.
 - `logic/broj.ts` — tokens ↔ RPN, rules (each number once, exact integer division), `solve()`
   (shown as "Računar" in reveal). **`_broj_eval` in SQL must match `evalRpn`.** Answer = `{rpn}`
   with number indices 0..5 and op strings.
