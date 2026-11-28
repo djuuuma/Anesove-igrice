@@ -11,6 +11,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.16.2] – 2026-11-28
+
+- Ko ne zna, ne zna: plan (`docs/plan-kviz.md`), 315 pitanja u 10 kategorija
+  (`scripts/data/kviz.json` → seed + `docs/kviz-pregled.md`), logika bodovanja (+6 brži tačan,
+  0 sporiji tačan, −3 netačan) s testovima.
+- Migracija `0015_kviz.sql`: pitanja i odgovori na serveru, brzinu mjeri server, svaki prelaz
+  jedan UPDATE, sustizanje kad niko nije tu; testirano u PGlite (79 provjera). Još nije
+  primijenjena na bazu i kviz još nije u partiji.
+
 ## [0.16.1] – 2026-11-28
 
 - Asocijacije: migracija 0013 i 40 asocijacija primijenjeni na bazu (Asocijacije još nisu u
