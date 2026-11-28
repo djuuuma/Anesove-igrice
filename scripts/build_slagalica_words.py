@@ -13,6 +13,7 @@ Izlaz:
                                           oblike iz rječnika i sve oblike iz hunspella (kuće, kući…).
   scripts/data/slagalica-tezine.json    — učestalost svake od 30 pločica (za generator slova)
   scripts/data/slagalica-izvjestaj.md   — šta je izbačeno / popravljeno, s uzorcima
+  supabase/seed/slagalica_words.csv    — isto za uvoz kroz Table Editor (word, computer)
   supabase/seed/slagalica_words_N.sql  — insert u public.slagalica_words, u dijelovima
 
 Pokretanje:  python -I scripts/build_slagalica_words.py
@@ -281,6 +282,10 @@ def write_seed(words, computer):
             f.write('insert into public.slagalica_words (word, computer) values\n')
             f.write(',\n'.join(f"('{w}', {'true' if w in computer else 'false'})" for w in part))
             f.write('\non conflict (word) do nothing;\n')
+    # Isto kao CSV za Table Editor → Import data from CSV (kolone word, computer).
+    with open(os.path.join(SEED_DIR, 'slagalica_words.csv'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('word,computer\n')
+        f.write(''.join(f"{w},{'true' if w in computer else 'false'}\n" for w in words))
 
 
 def write_report(words, kept, dropped, repaired, rejected_chars):

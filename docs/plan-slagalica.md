@@ -174,13 +174,17 @@ Server je sudija. Rječnik je u Postgresu, a klijent nikad ne odlučuje o bodovi
    izvještaj. Pregledaš uzorak izbačenih i popravljenih riječi. *(patch)*
 2. **Logika i testovi**: `slagalica.ts` + testovi + simulacija generatora (u skripti), da se
    potvrdi raspodjela iz tačke 2. *(patch)*
-3. **Migracija `0007_slagalica.sql`** + seed; ti je pokreneš ručno u SQL editoru. Provjerim
-   `duel_*` tok kroz SQL (generiši → predaj → resolve). *(patch)*
-4. **UI** runde, otkrivanje rezultata, live indikator, uključivanje u `READY_MINI_GAMES` i
-   `_duel_stages()`. Testiram u pregledniku s dva taba (dva naloga). *(minor → 0.7.0)*
-5. Ažurirati `CODEBASE.md` (sekcija Šestoboj/Slagalica), README i CHANGELOG.
+3. ✅ **Migracija `0007_slagalica.sql`**: testirana lokalno u PGlite (migracije 0001–0007 i
+   cijeli seed, generator, računar, sve grane bodovanja) i primijenjena na projekat
+   Anesove-igrice. Rječnik se puni CSV uvozom (`supabase/seed/slagalica_words.csv`) kroz
+   Table Editor. `_duel_stages()` se još ne mijenja. *(patch)*
+4. **UI** runde, otkrivanje rezultata, live indikator, uključivanje u `READY_MINI_GAMES`, nova
+   migracija `0008` koja mijenja `_duel_stages()` u `{rijec,rijec,broj,broj}`. Klijent mora
+   znati da Slagalica traje 60 s. Testiram u pregledniku s dva taba (dva naloga). *(minor)*
+5. ✅ `CODEBASE.md` ažuriran (sekcija Šestoboj → Slagalica).
 
 ## 6. Otvorena pitanja
 
-- Hunspell `bs_BA`: ako ga ne nađem pod slobodnom licencom, rezerva su samo heuristike plus
-  tvoj ručni pregled izvještaja.
+- Hunspell `bs_BA`: riješeno. Licenca je GPL/LGPL/MPL i koristi se samo pri izgradnji.
+- Live indikator „✓ riječ postoji“: spisak je sad ~281 000 riječi (~3,3 MB, gzip ~800 KB).
+  Treba odlučiti da li ga vrijedi učitavati na telefonu ili da provjera ostane samo na serveru.

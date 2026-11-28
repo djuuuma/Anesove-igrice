@@ -11,6 +11,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.9.3] – 2026-11-28
+
+- Slagalica (priprema): baza je spremna za mini-igru. Migracija 0007_slagalica.sql dodaje
+  rječnik (tabela slagalica_words), generisanje 12 slova, riječ računara i bodovanje. Već je
+  primijenjena na Supabase, a rječnik je uvezen (281 278 riječi, od toga 19 677 za računar).
+  Partije i dalje igraju samo Moj broj dok ne bude gotov ekran za Slagalicu.
+- Rječnik se može uvesti i jednim CSV fajlom (supabase/seed/slagalica_words.csv).
+
 ## [0.9.2] – 2026-11-28
 
 - Eksplozija Blokova: animacija ulaska „Veliki prasak“. Logo igre se pojavi, nadima i trese, pa

@@ -1,7 +1,7 @@
 # CODEBASE.md — project map for agents
 
 Read this first. It replaces exploring the repo from scratch. Rules for commits/branches are in
-`CLAUDE.md` (mandatory). Last synced with code at **v0.5.1** (2026-11-28) — if `package.json`
+`CLAUDE.md` (mandatory). Last synced with code at **v0.9.3** (2026-11-28) — if `package.json`
 is much newer, verify details before relying on them, and update this file when you change
 architecture.
 
@@ -34,6 +34,9 @@ vite.config.ts              PWA manifest (autoUpdate, offline font cache), __APP
 vercel.json                 SPA rewrite to index.html; sw.js no-cache; /assets immutable
 supabase/migrations/0001_init.sql   whole DB schema (run manually in SQL editor)
 scripts/check-version.mjs   pre-commit rules
+scripts/build_slagalica_words.py  Slagalica dictionary builder (see Šestoboj → Slagalica)
+scripts/data/               slagalica-rijeci.txt (+ weights, report, blocklist); PDF/JSON/hunspell sources gitignored
+supabase/seed/              slagalica_words.csv / _1..12.sql (generated, load after 0007)
 public/                     icon.svg, icon-192/512.png, apple-touch-icon.png
 src/
   main.tsx                  routes + AuthProvider + applyTheme + registerSW
@@ -158,7 +161,8 @@ mini-game names) — never hard-code them elsewhere. Only `broj` (reach a target
 numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Requires sign-in.
 
 - DB `supabase/migrations/0002_duels.sql` + `0003_duel_ready_fix.sql` +
-  `0004_duel_host_generate.sql` + `0005_duel_play_90s.sql` + `0006_duel_broj_10_points.sql` (run manually, in order). Phases: `ready` → (`generate` →
+  `0004_duel_host_generate.sql` + `0005_duel_play_90s.sql` + `0006_duel_broj_10_points.sql` +
+  `0007_slagalica.sql` (run manually, in order; 0007 is already applied to the Anesove-igrice project). Phases: `ready` → (`generate` →
   `play` → `reveal`) per round. After join the duel waits in `ready` until both call
   `duel_ready(id)`. Each round has a **host** (`_duel_host` / TS `hostSide`: even stage = p1,
   odd = p2); round starts in `generate` (no numbers, `deadline` = auto-generate after 30 s)
@@ -188,6 +192,19 @@ numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Require
 - **Colors: `colorway.css`** holds every `--sb-*` color (accent, good/hurry/gold, tiles 1–3 with
   -edge/-ink, keys, players p1/p2, confetti). New mini-games use only these tokens; no hex in
   `sestoboj.css` or new CSS. Imported in `index.ts` before `sestoboj.css`.
+- **Slagalica (`rijec`)** — longest word from 12 tiles. Plan/status: `docs/plan-slagalica.md`.
+  Server side is done (0007), but the UI is not yet, so `_duel_stages()` still = `{broj,broj}`.
+  - Tiles: 30-letter alphabet, `dž`/`lj`/`nj` = one tile; word length = number of tiles.
+  - Dictionary `public.slagalica_words(word, computer, len, mask, counts)`, RLS on, no client
+    access; a trigger fills len/mask/counts. Players may use any row (base forms plus inflected
+    forms from hunspell); the computer uses only `computer = true` rows (hunspell-confirmed base forms).
+    Rebuild: `python -I scripts/build_slagalica_words.py` → txt (`*` = computer), CSV/SQL seed.
+  - Letters: `_slagalica_letters()` (4–6 vowels, frequency weights, max 2 of the same tile, rare tiles at most 1,
+    reroll until best ≥ 7). Answer = `{idx: [tile indices]}`; `_slagalica_word` builds the word.
+    The computer (`_slagalica_computer`) gives the longest word in 45 % of rounds, 1 shorter in 35 %, 2 shorter in 20 % (min 5).
+  - Scoring: letters + 6 for the longer word (tie → host) + 3/6 if winner = / > computer; the loser
+    gets their own letters. Play 60 s. `logic/slagalica.ts` mirrors all of this (`scoreRijec`,
+    `computerTargetLen`, `drawLetters`) — **keep the SQL and the TS in sync**.
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in
   TS, mark it in `READY_MINI_GAMES`.
