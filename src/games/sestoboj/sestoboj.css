@@ -457,27 +457,48 @@ s.sb-res-word { opacity: 0.6; }
 .sb-par-board-idle .sb-par-item { min-height: 24px; padding: 2px 8px; }
 .sb-par-r.pending { animation: sb-blink 0.9s infinite; }
 
-.sb-par-item.in { animation: sb-par-in 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both; animation-delay: calc(var(--i) * 0.28s + 0.2s); }
-.sb-par-r.in { animation-delay: calc(var(--i) * 0.28s + 0.34s); }
-@keyframes sb-par-in { from { opacity: 0; transform: translateY(10px) scale(0.85); } }
+/* Ulaz runde (1B): pitanje se otkuca, lijeva kolona padne kao domine, desna se okrene.
+   --d = kašnjenje od početka vrtnje (može biti negativno kad se ekran ponovo nacrta). */
+.sb-par-ghost { visibility: hidden; }
+.sb-par-l.drop { animation: sb-par-drop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) var(--d, 0ms) both; }
+.sb-par-r.flip { animation: sb-par-flip 0.36s ease-out var(--d, 0ms) both; }
+@keyframes sb-par-drop {
+  from { opacity: 0; transform: translateY(-60px) rotate(-8deg); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sb-par-flip {
+  from { transform: perspective(300px) rotateX(90deg); }
+  to { transform: perspective(300px) rotateX(0); }
+}
+
+/* Promašaj (2A): crvena linija do pogrešnog pojma se nacrta, pukne i padne. */
+.sb-par-lines line.snap {
+  stroke: var(--sb-hurry); stroke-dasharray: 1; stroke-dashoffset: 1;
+  transform-box: fill-box; transform-origin: center;
+  animation: sb-par-draw 0.3s ease-out forwards, sb-par-snap 0.5s ease-in 0.4s forwards;
+}
+@keyframes sb-par-snap {
+  from { stroke-dashoffset: 0; opacity: 1; transform: none; }
+  to { stroke-dashoffset: 0; opacity: 0; transform: translateY(28px) rotate(10deg); }
+}
+
+/* Pregled (3A): linije se pokažu tek kad se desna kolona posloži; nespojeni = isprekidano. */
+.sb-par-board-sum.sorting .sb-par-lines { opacity: 0; }
+.sb-par-lines line.none { stroke: var(--sb-offline); stroke-dasharray: 0.05 0.05; }
+.sb-par-lines line.none.fresh { stroke-dashoffset: 0; opacity: 0; animation: sb-par-fade 0.4s ease-out forwards; }
+@keyframes sb-par-fade { to { opacity: 1; } }
+.sb-par-board-sum .sb-par-r { justify-content: space-between; }
+.sb-par-board-sum .sb-par-item.missed { opacity: 0.45; }
+.sb-fly.sb-fly-small { font-size: 1.2rem; padding: 2px 10px; border-radius: 10px; }
 .sb-par-item.hit { animation: sb-par-hit 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes sb-par-hit { 40% { transform: scale(1.12); } }
 .sb-par-r.miss { box-shadow: inset 0 0 0 3px var(--sb-hurry), 0 3px 0 var(--shadow-soft); animation: sb-par-miss 0.5s ease-in-out; }
 @keyframes sb-par-miss { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
-/* Otkrivanje: svi tačni parovi i ko ih je spojio */
-.sb-par-sum { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
-.sb-par-sum li {
-  display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px;
-  border-radius: 12px; background: var(--surface); font-size: 0.88rem; box-shadow: 0 2px 0 var(--shadow-soft);
-}
-.sb-par-sum li.linked { box-shadow: inset 4px 0 0 var(--pc), 0 2px 0 var(--shadow-soft); }
-.sb-par-sum li.missed { background: var(--soft); box-shadow: none; }
-.sb-par-pair { overflow-wrap: anywhere; }
-.sb-par-who { flex: none; font-size: 0.8rem; color: var(--pc); }
 .sb-par-res { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sb-par-banner.mine, .sb-par-item.in, .sb-par-item.hit, .sb-par-r.miss, .sb-par-r.pending { animation: none; }
+  .sb-par-banner.mine, .sb-par-l.drop, .sb-par-r.flip, .sb-par-item.hit, .sb-par-r.miss, .sb-par-r.pending { animation: none; }
+  .sb-par-lines line.snap { display: none; }
   .sb-par-lines line.fresh { animation: none; stroke-dashoffset: 0; }
 }

@@ -9,7 +9,7 @@
  */
 export const NAMES = {
   /** Ime cijele igre. */
-  game: 'Lagalica',
+  game: 'Slagalica',
   /** Kratki podnaslov ispod imena. */
   tagline: 'Izazovi nekoga na 1v1 dvoboj u šest mini-igara.',
 

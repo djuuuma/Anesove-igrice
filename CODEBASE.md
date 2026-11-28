@@ -197,7 +197,9 @@ mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica),
 - `net/api.ts` — `DuelApi` (RPC wrappers, `watch()` = postgres_changes on the row + presence),
   `duelErrorMessage`.
 - `view/SestobojApp.ts` — DOM screens: lobby → waiting (code, share) → round → reveal → final.
-  Resumes active duel on mount, polls `duel_sync` every 5 s as Realtime fallback, auto-submits
+  Dev console: `__sestoboj.debugDuel(raw, side)` (forced, sets the viewer) and
+  `__sestoboj.debugMessage(raw)` (unforced — same path as a Realtime message; use it to test
+  message ordering, duplicate skipping and transition animations). Resumes active duel on mount, polls `duel_sync` every 5 s as Realtime fallback, auto-submits
   at deadline. On finish calls `onGameOver({score: my points})` once per duel (localStorage key).
   Root `.sb` sits in `.sb-wrap` next to an overlay `.sb-fx` (re-renders replace only root's
   innerHTML), used for transitions seen live in `applyDuel`: `playIntro` (curtain „Igra N od M“
@@ -246,8 +248,13 @@ mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica),
   UI in `SestobojApp.ts`: `renderParoviPlay` / `renderParoviReveal` / `renderIdleParovi`, tap →
   `pickPair` (`paroviPending` blocks double taps), `paroviMoves(cur, d)` (called before render)
   picks the hit/miss animation and the per-move „+2“ flights (`flyPair` → `flyOne` with a source
-  element); `drawParoviLines` draws SVG lines between linked pairs (on render and resize). Reveal
-  points are NOT animated at round end for parovi (already flown per move). In the duel since
+  element, `fast`); `drawParoviLines` draws SVG lines between linked pairs (on render and resize),
+  plus a red `snap` line for the last miss. Entrance during the spin: question typed via
+  `[data-type]` in the spin interval, `.drop`/`.flip` with `--d` delays relative to spin start
+  (`updatedAt`), so re-renders don't restart it. Reveal = same board with the right column in key
+  order; `playParoviSort` (live only, `parSortKey`) slides right terms from their play rows, draws
+  lines (dashed `none` for unmatched), then tallies round points into `[data-tally]` (`parTally`,
+  `flyTally`) — the main score is not re-animated (already flown per move). In the duel since
   `0012_parovi_on.sql` (applied 2026-11-28, after the 0.14.1 release).
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in

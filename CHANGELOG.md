@@ -11,6 +11,17 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.15.0] – 2026-11-28
+
+- Igra se sada zove „Slagalica“ (ime u `names.ts`).
+- Parovi, početak runde: pitanje se otkuca, lijeva kolona padne kao domine, desna se okrene.
+- Parovi, promašaj: crvena linija do pogrešnog pojma se nacrta, pukne i padne.
+- Parovi, kraj runde: desna kolona klizne tako da je svaki tačan pojam u redu svog para, pa se
+  nacrtaju linije (u boji igrača, isprekidano sivo za nespojene); zatim svaki spojen par pošalje
+  „+2“ u bodove runde.
+- Parovi: let „+2“ za svaki potez je brži, da ne kasni za igrom.
+- Za razvoj: `__sestoboj.debugMessage(…)` šalje stanje istim putem kao prave poruke.
+
 ## [0.14.3] – 2026-11-28
 
 - Popravljeno: igrač koji je prvi predao ponekad nije prešao na rezultate kad preda drugi.
