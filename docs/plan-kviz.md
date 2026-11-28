@@ -281,6 +281,14 @@ pretapanje. ⭐ = moja preporuka; ti biraš prije koraka ekrana.
    tanke kuke u `SestobojApp.ts`, tipovi/parsiranje u `duel.ts`, `api.kvizAnswer`, `Math.max(0, score)`.
    Lažni server za razvoj `view/kvizSim.ts` (prati SQL, bot protivnik; `__sestoboj.debugKvizSim()`),
    s testom `kvizSim.test.ts`. Odigrana cijela runda klikovima u pregledniku. *(minor)*
+   ✅ **Pravi dvoboj preko servera** (2026-11-28, 0.17.3): dva prozora (5173 / 5174), dva naloga,
+   sobi 7H8C u bazi ručno `stages = {kviz}`. Provjereno: intro bez teksta pitanja u bazi, svih 10
+   pitanja s prelazima bez klika, oba tačno skoro istovremeno (brži dobija 6), brz netačan + spor
+   tačan, „Ne znam“, niko ne odgovori, odgovor samo jednog, ponovno učitavanje usred pitanja
+   (vraćen izbor „C“, dugmad zaključana), kraj 12 : 15 isti u oba prozora i u bazi.
+   🐞 Nađeno: kopija kartice koja izleti (i „−3“, konfete) ostajala je na ekranu u skrivenoj
+   kartici preglednika, jer animacija tamo ne završi. Popravka: `removeAfter` (najkasnije trajanje
+   + 400 ms) i bez izlaska kartice kad je stranica skrivena. Razlika brzine ispod 0,1 s u ms.
 5. **Objava**: push na `main`, pa `0016_asocijacije_kviz_on.sql` (✅ napisana, 0.17.2 — kviz i
    Asocijacije zajedno, 9 rundi; PGlite: cijela partija prolazi do kraja). Ranije planirano: `_duel_stages()` dobija
    `kviz` jednom, na mjestu iz `MINI_GAME_ORDER` (poslije Parova, prije Asocijacija). Starije

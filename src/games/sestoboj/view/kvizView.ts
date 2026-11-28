@@ -36,10 +36,22 @@ const TYPE_MS = 18;
 const TYPE_TOTAL_MS = 600;
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/**
+ * Ukloni element kad animacija završi — ali najkasnije njeno trajanje + 400 ms. U skrivenoj
+ * kartici animacije stoje, pa bi kopija kartice / „−3“ / konfete ostali zauvijek na ekranu.
+ */
+const removeAfter = (el: Element, anim: Animation) => {
+  const ms = (Number(anim.effect?.getTiming().duration) || 0) + (Number(anim.effect?.getTiming().delay) || 0);
+  void Promise.race([anim.finished, wait(ms + 400)])
+    .catch(() => {})
+    .finally(() => el.remove());
+};
 const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+/** Razlika u brzini: ispod 0,1 s u milisekundama (inače bi pisalo „0,0 s“). */
+const gap = (ms: number) => (ms < 100 ? `${ms} ms` : formatMs(ms));
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 /** Vibracija tek kad je igrač već dodirnuo stranicu (inače je preglednik blokira uz grešku). */
 const buzz = (ms: number) => {
@@ -216,7 +228,7 @@ export class KvizPart {
     }
 
     // Novo pitanje → stara kartica izleti ulijevo (kopija u fx sloju).
-    if (b.step === 'ask' && (a.q !== b.q || a.step !== 'ask') && !reducedMotion()) {
+    if (b.step === 'ask' && (a.q !== b.q || a.step !== 'ask') && !reducedMotion() && !document.hidden) {
       const old = this.host.root.querySelector<HTMLElement>('.sb-kviz-card');
       if (old) {
         const w = this.host.wrap.getBoundingClientRect();
@@ -232,15 +244,16 @@ export class KvizPart {
             margin: '0',
           });
           this.host.fx.appendChild(clone);
-          clone
-            .animate(
+          removeAfter(
+            clone,
+            clone.animate(
               [
                 { transform: 'none', opacity: 1 },
                 { transform: 'translateX(-110%) rotate(-6deg)', opacity: 0 },
               ],
               { duration: 380, easing: 'ease-in', fill: 'forwards' },
-            )
-            .finished.finally(() => clone.remove());
+            ),
+          );
         });
       }
     }
@@ -295,13 +308,13 @@ export class KvizPart {
       const ang = (i / 16) * Math.PI * 2;
       const dist = 36 + Math.random() * 34;
       this.host.fx.appendChild(c);
-      c.animate(
+      removeAfter(c, c.animate(
         [
           { transform: `translate(${x}px, ${y}px)`, opacity: 1 },
           { transform: `translate(${x + Math.cos(ang) * dist}px, ${y + Math.sin(ang) * dist}px) rotate(220deg)`, opacity: 0 },
         ],
         { duration: 700, easing: 'ease-out' },
-      ).finished.finally(() => c.remove());
+      ));
     }
   }
 
@@ -343,14 +356,14 @@ export class KvizPart {
       el.textContent = signed(pts);
       this.host.fx.appendChild(el);
       const at = (dy: number, sc: number) => `translate(${x}px, ${y + dy}px) translate(-50%, -50%) scale(${sc})`;
-      el.animate(
+      removeAfter(el, el.animate(
         [
           { transform: at(0, 0.4), opacity: 0 },
           { transform: at(-14, 1.2), opacity: 1, offset: 0.25 },
           { transform: at(60, 0.9), opacity: 0 },
         ],
         { duration: 1000, easing: 'ease-in', fill: 'forwards' },
-      ).finished.finally(() => el.remove());
+      ));
     }
     score?.animate(
       [
@@ -602,7 +615,7 @@ export class KvizPart {
     };
     const both = last.p1.c === last.correct && last.p2.c === last.correct;
     const fast = both && last.p1.ms !== null && last.p2.ms !== null
-      ? `<span class="sb-small sb-muted">⚡ brži za ${formatMs(Math.abs(last.p1.ms - last.p2.ms))}</span>`
+      ? `<span class="sb-small sb-muted">⚡ brži za ${gap(Math.abs(last.p1.ms - last.p2.ms))}</span>`
       : '';
     return `${part(me)}${part(opp)}${fast}`;
   }

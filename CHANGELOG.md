@@ -11,6 +11,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.17.3] – 2026-11-28
+
+- Ko ne zna, ne zna: odigran pravi dvoboj preko servera u dva prozora (svih 10 pitanja, oba
+  tačna skoro istovremeno, „Ne znam“, bez odgovora, ponovno učitavanje usred pitanja) — sve
+  isto u oba prozora i u bazi.
+- Popravljeno: kad je kartica preglednika skrivena, stara kartica pitanja, „−3“ i konfete više ne
+  ostaju zaglavljeni na ekranu. Razlika u brzini ispod 0,1 s piše se u ms, a pravilo „−3“ s
+  pravim minusom.
+
 ## [0.17.2] – 2026-11-28
 
 - Ko ne zna, ne zna i Asocijacije spremni za partiju: u lobiju više nisu „uskoro“, a

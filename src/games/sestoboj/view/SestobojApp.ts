@@ -1449,7 +1449,7 @@ export class SestobojApp {
     const what = kviz ? 'pitanja' : asoc ? 'asocijaciju' : parovi ? 'pojmove' : rijec ? 'slova' : 'brojeve';
     const whatNom = kviz ? 'pitanja' : asoc ? 'polja' : parovi ? 'pojmovi' : rijec ? 'slova' : 'brojevi';
     const tieRule = kviz
-      ? `Odgovarate istovremeno: prvi tačan +${KVIZ_FAST}, netačan ${KVIZ_WRONG}, „Ne znam“ 0. ${KVIZ_ANSWER_SECONDS} s po pitanju; ako odgovorite u istoj milisekundi, prednost ima domaćin.`
+      ? `Odgovarate istovremeno: prvi tačan +${KVIZ_FAST}, netačan −${-KVIZ_WRONG}, „Ne znam“ 0. ${KVIZ_ANSWER_SECONDS} s po pitanju; ako odgovorite u istoj milisekundi, prednost ima domaćin.`
       : asoc
       ? `Ti otvaraš prvi. Tačan odgovor — igraš dalje; promašaj ili „Dalje“ — red je na protivniku. ${TURN_SECONDS} s po potezu.`
       : parovi
