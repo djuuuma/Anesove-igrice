@@ -22,9 +22,10 @@ export interface GameContext {
 export interface GameModule {
   slug: string;
   name: string;
+  /** Kratki opis (ne prikazuje se na početnom ekranu). */
   description: string;
   /** Boja kartice u launcheru. */
-  accent: string;
+  accent: string; // CSS background: boja ili gradijent, dovoljno taman za bijeli tekst
   /** URL logoa igre (kvadratna slika, prikazuje se na kartici). */
   logo: string;
   /** Pokreni igru u zadatom elementu; vraća funkciju za gašenje. */

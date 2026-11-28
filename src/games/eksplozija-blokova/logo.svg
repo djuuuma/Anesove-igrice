@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
   <!-- Eksplozija Blokova: tri bombon-kockice ispred žute "eksplozije" -->
   <rect width="96" height="96" rx="26" fill="#2a2431"/>
-  <path fill="#ffd66b" d="M48 8l8 17 17-9-5 19 19 4-15 12 13 14-19 1 1 19-15-11-9 17-6-18-18 7 7-18-18-6 16-11-11-15 19 2-1-19 16 10z" opacity="0.95"/>
+  <path fill="#ffc21a" d="M48 8l8 17 17-9-5 19 19 4-15 12 13 14-19 1 1 19-15-11-9 17-6-18-18 7 7-18-18-6 16-11-11-15 19 2-1-19 16 10z" opacity="0.95"/>
   <circle cx="48" cy="48" r="20" fill="#fff3c9"/>
   <g stroke="#2a2431" stroke-width="2">
-    <rect x="26" y="40" width="22" height="22" rx="7" fill="#ff8fb1"/>
-    <rect x="48" y="40" width="22" height="22" rx="7" fill="#7fd8b0"/>
-    <rect x="48" y="18" width="22" height="22" rx="7" fill="#8fb8ff"/>
+    <rect x="26" y="40" width="22" height="22" rx="7" fill="#ff2e63"/>
+    <rect x="48" y="40" width="22" height="22" rx="7" fill="#1fdc8a"/>
+    <rect x="48" y="18" width="22" height="22" rx="7" fill="#2f7bff"/>
   </g>
   <g fill="#ffffff" opacity="0.7">
     <rect x="30" y="44" width="8" height="3" rx="1.5"/>

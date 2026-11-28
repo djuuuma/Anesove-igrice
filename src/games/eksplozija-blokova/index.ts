@@ -3,11 +3,12 @@ import { SloziApp } from './view/SloziApp';
 import './slozi.css';
 import logo from './logo.svg';
 
-export const sloziGame: GameModule = {
+export const eksplozijaBlokova: GameModule = {
+  /** Ostaje 'slozi': na njega su vezani adresa /slozi, rezultati u bazi i lokalni rekordi. */
   slug: 'slozi',
   name: 'Eksplozija Blokova',
   description: 'Slaži komade na tablu 8×8 i briši pune redove i kolone.',
-  accent: '#ff8fb1',
+  accent: 'linear-gradient(135deg, #2549c4 0%, #16287a 100%)',
   logo,
   mount(container, ctx) {
     const app = new SloziApp(container, ctx);

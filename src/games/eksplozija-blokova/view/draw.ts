@@ -1,13 +1,13 @@
 /** Boje bombončića; indeks odgovara broju boje u logici (0 = prazno). */
 export const CANDY = [
   '#000000',
-  '#ff8fb1', // jagoda
-  '#7fd8b0', // menta
-  '#ffd66b', // limun
-  '#8fb8ff', // borovnica
-  '#ffb38a', // breskva
-  '#c4a3ff', // lavanda
-  '#7fdcea', // akva
+  '#ff2e63', // jagoda
+  '#1fdc8a', // menta
+  '#ffc21a', // limun
+  '#2f7bff', // borovnica
+  '#ff7417', // narandža
+  '#a43dff', // grožđe
+  '#00c8f0', // akva
 ] as const;
 
 export interface CanvasTheme {
