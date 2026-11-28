@@ -1,0 +1,442 @@
+[
+  {
+    "id": "more",
+    "tema": "Priroda",
+    "konacno": "More", "prihvata": ["mora", "morski", "morska"],
+    "kolone": [
+      { "polja": ["Biber", "Tuzla", "Kuhinjska", "Slano"], "rjesenje": "So", "prihvata": ["sol"] },
+      { "polja": ["Novi", "Toplotni", "Cunami", "Surfanje"], "rjesenje": "Val", "prihvata": ["valovi", "talas", "talasi"] },
+      { "polja": ["Uho", "Dagnja", "Kamenica", "Biser"], "rjesenje": "Školjka", "prihvata": ["školjke", "školjkica"] },
+      { "polja": ["Kofer", "Apartman", "Suncobran", "Neum"], "rjesenje": "Ljetovanje", "prihvata": ["ljeto", "ljetovanja", "ljetovati"] }
+    ]
+  },
+  {
+    "id": "knjiga",
+    "tema": "Kultura",
+    "konacno": "Knjiga", "prihvata": ["knjige", "knjižni"],
+    "kolone": [
+      { "polja": ["Tišina", "Polica", "Članska karta", "Posudba"], "rjesenje": "Biblioteka", "prihvata": ["knjižnica", "biblioteke"] },
+      { "polja": ["Nobel", "Rukopis", "Meša", "Andrić"], "rjesenje": "Pisac", "prihvata": ["književnik", "pisci", "spisatelj"] },
+      { "polja": ["Prazna", "Internet", "Naslovna", "Okretati"], "rjesenje": "Stranica", "prihvata": ["strana", "stranice"] },
+      { "polja": ["Obavezna", "Dnevnik čitanja", "Prepričavanje", "Školska"], "rjesenje": "Lektira", "prihvata": ["lektire"] }
+    ]
+  },
+  {
+    "id": "zima",
+    "tema": "Priroda",
+    "konacno": "Zima", "prihvata": ["zimi", "zimski", "zimska"],
+    "kolone": [
+      { "polja": ["Lopata", "Bijelo", "Grudanje", "Pahulja"], "rjesenje": "Snijeg", "prihvata": ["snjegovi", "snježni"] },
+      { "polja": ["Baklja", "Medalja", "Vučko", "Sarajevo 1984"], "rjesenje": "Olimpijada", "prihvata": ["olimpijske igre", "olimpijske"] },
+      { "polja": ["Štapovi", "Žičara", "Pancerice", "Bjelašnica"], "rjesenje": "Skijanje", "prihvata": ["skije", "skijaš", "skijati"] },
+      { "polja": ["Brada", "Jelka", "Sobovi", "Poklon"], "rjesenje": "Djed Mraz", "prihvata": ["deda mraz", "djeda mraza", "mraz"] }
+    ]
+  },
+  {
+    "id": "sarajevo",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Sarajevo", "prihvata": ["sarajevski", "sarajevu"],
+    "kolone": [
+      { "polja": ["Kazandžiluk", "Golubovi", "Sebilj", "Ćevapi"], "rjesenje": "Baščaršija", "prihvata": ["čaršija"] },
+      { "polja": ["Kej", "Inat kuća", "Rijeka", "Latinska ćuprija"], "rjesenje": "Miljacka", "prihvata": [] },
+      { "polja": ["Vidikovac", "Bob staza", "Planina", "Žičara"], "rjesenje": "Trebević", "prihvata": [] },
+      { "polja": ["Ulaznica", "Srce", "Bioskop", "Crveni tepih"], "rjesenje": "Festival", "prihvata": ["filmski festival", "sff", "festivali"] }
+    ]
+  },
+  {
+    "id": "kafa",
+    "tema": "Hrana",
+    "konacno": "Kafa", "prihvata": ["kahva", "kava", "kafica", "kafe"],
+    "kolone": [
+      { "polja": ["Bakar", "Ručka", "Šporet", "Kuhati"], "rjesenje": "Džezva", "prihvata": ["džezve", "ibrik"] },
+      { "polja": ["Mali", "Gatanje", "Porcelan", "Tacna"], "rjesenje": "Fildžan", "prihvata": ["fildžani", "šoljica", "šolja"] },
+      { "polja": ["Kola", "Nesanica", "Energija", "Budnost"], "rjesenje": "Kofein", "prihvata": [] },
+      { "polja": ["Dijabetes", "Kristal", "Kocka", "Slatko"], "rjesenje": "Šećer", "prihvata": ["šećera"] }
+    ]
+  },
+  {
+    "id": "fudbal",
+    "tema": "Sport",
+    "konacno": "Fudbal", "prihvata": ["nogomet", "fudbaler", "fudbalski"],
+    "kolone": [
+      { "polja": ["Prečka", "Pogodak", "Stativa", "Mreža"], "rjesenje": "Gol", "prihvata": ["golovi"] },
+      { "polja": ["VAR", "Ofsajd", "Karton", "Zviždaljka"], "rjesenje": "Sudija", "prihvata": ["sudac", "sudije"] },
+      { "polja": ["Dijamant", "Roma", "Kapiten", "Edin"], "rjesenje": "Džeko", "prihvata": ["edin džeko"] },
+      { "polja": ["Pumpa", "Kožna", "Okrugla", "Šutnuti"], "rjesenje": "Lopta", "prihvata": ["lopte"] }
+    ]
+  },
+  {
+    "id": "svemir",
+    "tema": "Nauka",
+    "konacno": "Svemir", "prihvata": ["kosmos", "svemirski", "univerzum", "vasiona"],
+    "kolone": [
+      { "polja": ["Danica", "Filmska", "Sjevernjača", "Padalica"], "rjesenje": "Zvijezda", "prihvata": ["zvijezde", "zvjezdica"] },
+      { "polja": ["Vatromet", "Gorivo", "Lansiranje", "Odbrojavanje"], "rjesenje": "Raketa", "prihvata": ["rakete"] },
+      { "polja": ["Kalendar", "Mladi", "Armstrong", "Pun"], "rjesenje": "Mjesec", "prihvata": ["mjeseci"] },
+      { "polja": ["Kaciga", "Bestežinsko", "Gagarin", "Skafander"], "rjesenje": "Astronaut", "prihvata": ["kosmonaut", "astronauti"] }
+    ]
+  },
+  {
+    "id": "muzika",
+    "tema": "Kultura",
+    "konacno": "Muzika", "prihvata": ["glazba", "muzičar", "muzički", "pjesma"],
+    "kolone": [
+      { "polja": ["Trzalica", "Električna", "Akordi", "Žice"], "rjesenje": "Gitara", "prihvata": ["gitarista"] },
+      { "polja": ["Emina", "Saz", "Tuga", "Safet Isović"], "rjesenje": "Sevdalinka", "prihvata": ["sevdah", "sevdalinke"] },
+      { "polja": ["Bis", "Publika", "Bina", "Ulaznica"], "rjesenje": "Koncert", "prihvata": ["koncerti"] },
+      { "polja": ["Osminka", "Linije", "Ključ", "Do re mi"], "rjesenje": "Nota", "prihvata": ["note", "notni"] }
+    ]
+  },
+  {
+    "id": "voda",
+    "tema": "Priroda",
+    "konacno": "Voda", "prihvata": ["vode", "vodeni"],
+    "kolone": [
+      { "polja": ["Duga", "Oblak", "Kap", "Kišobran"], "rjesenje": "Kiša", "prihvata": ["kiše", "pljusak"] },
+      { "polja": ["Ušće", "Most", "Obala", "Neretva"], "rjesenje": "Rijeka", "prihvata": ["rijeke"] },
+      { "polja": ["Titanik", "Santa", "Klizalište", "Kocka"], "rjesenje": "Led", "prihvata": ["ledeni", "leda"] },
+      { "polja": ["Mahala", "Avlija", "Kamena", "Žeđ"], "rjesenje": "Česma", "prihvata": ["česme", "fontana", "šadrvan"] }
+    ]
+  },
+  {
+    "id": "skola",
+    "tema": "Svakodnevica",
+    "konacno": "Škola", "prihvata": ["škole", "školski", "školska"],
+    "kolone": [
+      { "polja": ["Katedra", "Kreda", "Razrednik", "Dnevnik"], "rjesenje": "Učitelj", "prihvata": ["učiteljica", "nastavnik", "nastavnica", "profesor"] },
+      { "polja": ["Spašen", "Bicikl", "Vrata", "Mali odmor"], "rjesenje": "Zvono", "prihvata": ["zvona", "zvonce"] },
+      { "polja": ["Putna", "Ručna", "Leđa", "Ranac"], "rjesenje": "Torba", "prihvata": ["torbe", "ruksak"] },
+      { "polja": ["Prosjek", "Jedinica", "Knjižica", "Petica"], "rjesenje": "Ocjena", "prihvata": ["ocjene"] }
+    ]
+  },
+  {
+    "id": "bolnica",
+    "tema": "Svakodnevica",
+    "konacno": "Bolnica", "prihvata": ["bolnice", "klinika"],
+    "kolone": [
+      { "polja": ["Recept", "Bijeli mantil", "Pregled", "Stetoskop"], "rjesenje": "Doktor", "prihvata": ["ljekar", "doktorica", "liječnik", "doktori"] },
+      { "polja": ["Rotacija", "124", "Brza", "Sirena"], "rjesenje": "Hitna", "prihvata": ["hitna pomoć", "ambulanta"] },
+      { "polja": ["Mišić", "Ubod", "Vakcina", "Igla"], "rjesenje": "Injekcija", "prihvata": ["šprica", "injekcije", "inekcija"] },
+      { "polja": ["Na sprat", "Bračni", "Pidžama", "Jastuk"], "rjesenje": "Krevet", "prihvata": ["kreveti"] }
+    ]
+  },
+  {
+    "id": "kuca",
+    "tema": "Svakodnevica",
+    "konacno": "Kuća", "prihvata": ["kuće", "kućni", "kućica"],
+    "kolone": [
+      { "polja": ["Oluk", "Tavan", "Dimnjak", "Crijep"], "rjesenje": "Krov", "prihvata": ["krovovi"] },
+      { "polja": ["Otirač", "Prag", "Brava", "Kvaka"], "rjesenje": "Vrata", "prihvata": [] },
+      { "polja": ["Vrt", "Sluz", "Rogovi", "Spor"], "rjesenje": "Puž", "prihvata": ["puževi"] },
+      { "polja": ["Studentski", "Kulture", "Zdravlja", "Dječiji"], "rjesenje": "Dom", "prihvata": ["domovi"] }
+    ]
+  },
+  {
+    "id": "auto",
+    "tema": "Svakodnevica",
+    "konacno": "Auto", "prihvata": ["automobil", "kola", "auta"],
+    "kolone": [
+      { "polja": ["Vulkanizer", "Žvakaća", "Rezervna", "Zimska"], "rjesenje": "Guma", "prihvata": ["gume"] },
+      { "polja": ["Haljina", "Servo", "Okretati", "Vozač"], "rjesenje": "Volan", "prihvata": ["upravljač"] },
+      { "polja": ["Bezolovni", "Litar", "Rezervoar", "Pumpa"], "rjesenje": "Benzin", "prihvata": ["gorivo", "nafta", "dizel"] },
+      { "polja": ["Rasprodaja", "Bend", "Daljinski", "Podzemna"], "rjesenje": "Garaža", "prihvata": ["garaže"] }
+    ]
+  },
+  {
+    "id": "cokolada",
+    "tema": "Hrana",
+    "konacno": "Čokolada", "prihvata": ["čokolade", "čokoladni"],
+    "kolone": [
+      { "polja": ["Gana", "Zrno", "Topli", "Prah"], "rjesenje": "Kakao", "prihvata": [] },
+      { "polja": ["Kozje", "Tetrapak", "Jogurt", "Krava"], "rjesenje": "Mlijeko", "prihvata": ["mlijeka", "mliječni"] },
+      { "polja": ["Vjeverica", "Ljuska", "Grm", "Orašasto"], "rjesenje": "Lješnjak", "prihvata": ["lješnjaci"] },
+      { "polja": ["Plomba", "Kutnjak", "Četkica", "Karijes"], "rjesenje": "Zub", "prihvata": ["zubi", "zubar"] }
+    ]
+  },
+  {
+    "id": "vatra",
+    "tema": "Priroda",
+    "konacno": "Vatra", "prihvata": ["vatre", "plamen", "oganj"],
+    "kolone": [
+      { "polja": ["Andersen", "Kresati", "Glavica", "Kutija"], "rjesenje": "Šibica", "prihvata": ["šibice"] },
+      { "polja": ["Indijanci", "Alarm", "Roštilj", "Cigareta"], "rjesenje": "Dim", "prihvata": ["dima"] },
+      { "polja": ["Gradaščević", "Kineski", "Bajka", "Krila"], "rjesenje": "Zmaj", "prihvata": ["zmajevi"] },
+      { "polja": ["Čarapa", "Rešetka", "Dnevni boravak", "Drva"], "rjesenje": "Kamin", "prihvata": ["kamini"] }
+    ]
+  },
+  {
+    "id": "kralj",
+    "tema": "Historija",
+    "konacno": "Kralj", "prihvata": ["kralja", "kraljevi", "vladar"],
+    "kolone": [
+      { "polja": ["Trnova", "Zub", "Dragulj", "Zlatna"], "rjesenje": "Kruna", "prihvata": ["krune"] },
+      { "polja": ["Top", "Lovac", "Ploča", "Mat"], "rjesenje": "Šah", "prihvata": ["šahovski"] },
+      { "polja": ["Zodijak", "Rika", "Savana", "Griva"], "rjesenje": "Lav", "prihvata": ["lavovi"] },
+      { "polja": ["Remi", "Joker", "Pik", "Špil"], "rjesenje": "Karte", "prihvata": ["karta"] }
+    ]
+  },
+  {
+    "id": "zlato",
+    "tema": "Nauka",
+    "konacno": "Zlato", "prihvata": ["zlatni", "zlatna", "zlatno"],
+    "kolone": [
+      { "polja": ["Vrpca", "Odlikovanje", "Bronza", "Postolje"], "rjesenje": "Medalja", "prihvata": ["medalje"] },
+      { "polja": ["Gospodar", "Dijamant", "Zaruke", "Vjenčani"], "rjesenje": "Prsten", "prihvata": ["prstenje", "burma"] },
+      { "polja": ["Mala", "Peraja", "Tri želje", "Akvarijum"], "rjesenje": "Ribica", "prihvata": ["riba"] },
+      { "polja": ["Lampa", "Jama", "Okno", "Rudar"], "rjesenje": "Rudnik", "prihvata": ["rudnici"] }
+    ]
+  },
+  {
+    "id": "vrijeme",
+    "tema": "Nauka",
+    "konacno": "Vrijeme", "prihvata": ["vremena", "vremenski"],
+    "kolone": [
+      { "polja": ["Pješčani", "Budilica", "Ručni", "Kazaljka"], "rjesenje": "Sat", "prihvata": ["satovi"] },
+      { "polja": ["Temperatura", "Oblačno", "Meteorolog", "Sunčano"], "rjesenje": "Prognoza", "prihvata": ["vremenska prognoza"] },
+      { "polja": ["Plata", "Novčanik", "Kovanica", "Banka"], "rjesenje": "Novac", "prihvata": ["pare", "novci"] },
+      { "polja": ["Pisaća", "Parna", "Veš", "Šivaća"], "rjesenje": "Mašina", "prihvata": ["mašine"] }
+    ]
+  },
+  {
+    "id": "pas",
+    "tema": "Priroda",
+    "konacno": "Pas", "prihvata": ["psi", "psa", "kuče", "kuca"],
+    "kolone": [
+      { "polja": ["Glodati", "Prelom", "Rendgen", "Skelet"], "rjesenje": "Kost", "prihvata": ["kosti"] },
+      { "polja": ["Tornjak", "Mops", "Dalmatinac", "Pudlica"], "rjesenje": "Rasa", "prihvata": ["rase", "pasmina"] },
+      { "polja": ["Park", "Kaiš", "Ogrlica", "Šetnja"], "rjesenje": "Povodac", "prihvata": ["povoci", "povodnik"] },
+      { "polja": ["Brak", "Zakletva", "Prijatelj", "Hačiko"], "rjesenje": "Vjernost", "prihvata": ["vjeran", "odanost"] }
+    ]
+  },
+  {
+    "id": "macka",
+    "tema": "Priroda",
+    "konacno": "Mačka", "prihvata": ["mačak", "mače", "mačke", "maca"],
+    "kolone": [
+      { "polja": ["Zamka", "Sir", "Klik", "Kompjuter"], "rjesenje": "Miš", "prihvata": ["miševi"] },
+      { "polja": ["Gornja usna", "Djed", "Salvador Dali", "Brijač"], "rjesenje": "Brkovi", "prihvata": ["brk"] },
+      { "polja": ["Dug", "Biologija", "Osiguranje", "Devet"], "rjesenje": "Život", "prihvata": ["života", "životi"] },
+      { "polja": ["Kutija", "Rupa", "Ovca", "Gora"], "rjesenje": "Crna", "prihvata": ["crn", "crni", "crno"] }
+    ]
+  },
+  {
+    "id": "voz",
+    "tema": "Svakodnevica",
+    "konacno": "Voz", "prihvata": ["vozovi", "vlak", "željeznica"],
+    "kolone": [
+      { "polja": ["Svemirska", "Benzinska", "Autobuska", "Peron"], "rjesenje": "Stanica", "prihvata": ["stanice", "kolodvor"] },
+      { "polja": ["Prokopati", "Krtica", "Mrak", "Spasa"], "rjesenje": "Tunel", "prihvata": ["tuneli"] },
+      { "polja": ["Paralelne", "Skretnica", "Pragovi", "Tramvaj"], "rjesenje": "Šine", "prihvata": ["šina", "pruga", "tračnice"] },
+      { "polja": ["Jednosmjerna", "Bušiti", "Kondukter", "Povratna"], "rjesenje": "Karta", "prihvata": ["karte"] }
+    ]
+  },
+  {
+    "id": "pcela",
+    "tema": "Priroda",
+    "konacno": "Pčela", "prihvata": ["pčele", "pčelica"],
+    "kolone": [
+      { "polja": ["Čaj", "Kašika", "Saće", "Bagremov"], "rjesenje": "Med", "prihvata": ["meda"] },
+      { "polja": ["Vosak", "Okvir", "Drvena", "Roj"], "rjesenje": "Košnica", "prihvata": ["košnice", "ulište"] },
+      { "polja": ["Ključ", "Rijeka", "Vijak", "Kraljica"], "rjesenje": "Matica", "prihvata": ["matice"] },
+      { "polja": ["Otrov", "Škorpija", "Osa", "Ubod"], "rjesenje": "Žaoka", "prihvata": ["žalac", "žaoke"] }
+    ]
+  },
+  {
+    "id": "olovka",
+    "tema": "Svakodnevica",
+    "konacno": "Olovka", "prihvata": ["olovke", "drvena bojica"],
+    "kolone": [
+      { "polja": ["Greška", "Mrvice", "Za kosu", "Brisati"], "rjesenje": "Gumica", "prihvata": ["gumice", "guma"] },
+      { "polja": ["Origami", "Toaletni", "A4", "List"], "rjesenje": "Papir", "prihvata": ["papiri"] },
+      { "polja": ["Vrh", "Okretati", "Oštrica", "Strugotina"], "rjesenje": "Šiljilo", "prihvata": ["zarezač", "rezač", "oštrač"] },
+      { "polja": ["Dijamant", "Ugljik", "Zid", "Sprej"], "rjesenje": "Grafit", "prihvata": ["grafiti"] }
+    ]
+  },
+  {
+    "id": "pita",
+    "tema": "Hrana",
+    "konacno": "Pita", "prihvata": ["pite", "pitu"],
+    "kolone": [
+      { "polja": ["Okrugli", "Pekara", "Jogurt", "Meso"], "rjesenje": "Burek", "prihvata": ["bureka"] },
+      { "polja": ["Mijesiti", "Valjak", "Kvasac", "Brašno"], "rjesenje": "Tijesto", "prihvata": ["tijesta"] },
+      { "polja": ["Crvljiva", "Eva", "Snjeguljica", "Njutn"], "rjesenje": "Jabuka", "prihvata": ["jabuke"] },
+      { "polja": ["Okrugla", "Sač", "Bakrena", "Rerna"], "rjesenje": "Tepsija", "prihvata": ["tepsije", "pleh"] }
+    ]
+  },
+  {
+    "id": "vjencanje",
+    "tema": "Svakodnevica",
+    "konacno": "Vjenčanje", "prihvata": ["svadba", "vjenčanja", "brak", "svatovi"],
+    "kolone": [
+      { "polja": ["Haljina", "Šlep", "Buket", "Veo"], "rjesenje": "Nevjesta", "prihvata": ["mlada", "mladenka", "nevjeste"] },
+      { "polja": ["Krem", "Sloj", "Svjećice", "Rođendan"], "rjesenje": "Torta", "prihvata": ["torte"] },
+      { "polja": ["Pečat", "Svjedoci", "Potpis", "Opština"], "rjesenje": "Matičar", "prihvata": ["matičarka", "matični ured"] },
+      { "polja": ["Mladenci", "Maldivi", "Romantika", "Putovanje"], "rjesenje": "Medeni mjesec", "prihvata": [] }
+    ]
+  },
+  {
+    "id": "tenis",
+    "tema": "Sport",
+    "konacno": "Tenis", "prihvata": ["teniser", "teniski"],
+    "kolone": [
+      { "polja": ["Stoni", "Ručka", "Drška", "Badminton"], "rjesenje": "Reket", "prihvata": ["reketi"] },
+      { "polja": ["Bijelo", "London", "Jagode", "Trava"], "rjesenje": "Wimbledon", "prihvata": ["vimbldon", "vimbledon"] },
+      { "polja": ["Kec", "Pilot", "Rukav", "Servis"], "rjesenje": "As", "prihvata": ["asovi"] },
+      { "polja": ["Odbojka", "Pauk", "Wi-Fi", "Ribarska"], "rjesenje": "Mreža", "prihvata": ["mreže"] }
+    ]
+  },
+  {
+    "id": "kosarka",
+    "tema": "Sport",
+    "konacno": "Košarka", "prihvata": ["basket", "košarkaš", "košarkaški"],
+    "kolone": [
+      { "polja": ["Bačva", "Gimnastika", "Hula hop", "Zakucavanje"], "rjesenje": "Obruč", "prihvata": ["obruči"] },
+      { "polja": ["23", "Država", "Rijeka", "Bikovi"], "rjesenje": "Jordan", "prihvata": ["majkl džordan", "džordan"] },
+      { "polja": ["Nadmorska", "Strah", "Metar", "Skok u vis"], "rjesenje": "Visina", "prihvata": ["visok", "visoki"] },
+      { "polja": ["Ispadanje", "Pravde", "Tabela", "Šampiona"], "rjesenje": "Liga", "prihvata": ["lige"] }
+    ]
+  },
+  {
+    "id": "luk",
+    "tema": "Hrana",
+    "konacno": "Luk", "prihvata": ["crni luk", "bijeli luk", "lukovi"],
+    "kolone": [
+      { "polja": ["Viljem Tel", "Meta", "Tobolac", "Amor"], "rjesenje": "Strijela", "prihvata": ["strijele", "strelica"] },
+      { "polja": ["Oči", "Radosnice", "Krokodilske", "Plakati"], "rjesenje": "Suze", "prihvata": ["suza", "plač"] },
+      { "polja": ["Željo", "Kajmak", "Pet ili deset", "Somun"], "rjesenje": "Ćevapi", "prihvata": ["ćevapčići", "ćevap"] },
+      { "polja": ["Transilvanija", "Krv", "Očnjaci", "Drakula"], "rjesenje": "Vampir", "prihvata": ["vampiri"] }
+    ]
+  },
+  {
+    "id": "mostar",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Mostar", "prihvata": ["mostarski", "stari most"],
+    "kolone": [
+      { "polja": ["21 metar", "Ljeto", "Red Bull", "Hrabrost"], "rjesenje": "Skakači", "prihvata": ["skakač", "skokovi", "skok"] },
+      { "polja": ["Konjic", "Zelena", "Bitka", "Rijeka"], "rjesenje": "Neretva", "prihvata": [] },
+      { "polja": ["Čaša", "Blatina", "Grožđe", "Žilavka"], "rjesenje": "Vino", "prihvata": ["vina"] },
+      { "polja": ["Hlad", "Klima uređaj", "Znoj", "Toplomjer"], "rjesenje": "Vrućina", "prihvata": ["vrućine", "toplina", "žega"] }
+    ]
+  },
+  {
+    "id": "cirkus",
+    "tema": "Kultura",
+    "konacno": "Cirkus", "prihvata": ["cirkusi", "cirkuski"],
+    "kolone": [
+      { "polja": ["Smijeh", "Velike cipele", "Perika", "Crveni nos"], "rjesenje": "Klovn", "prihvata": ["klaun", "klovnovi"] },
+      { "polja": ["Platno", "Klinovi", "Vreća za spavanje", "Kampovanje"], "rjesenje": "Šator", "prihvata": ["šatori"] },
+      { "polja": ["Pamćenje", "Porculan", "Kljove", "Surla"], "rjesenje": "Slon", "prihvata": ["slonovi"] },
+      { "polja": ["Ravnoteža", "Konopac", "Salto", "Trapez"], "rjesenje": "Akrobata", "prihvata": ["akrobat", "akrobacije"] }
+    ]
+  },
+  {
+    "id": "racunar",
+    "tema": "Nauka",
+    "konacno": "Računar", "prihvata": ["kompjuter", "računari", "računalo", "laptop", "pc"],
+    "kolone": [
+      { "polja": ["Kucati", "QWERTZ", "Razmak", "Tipke"], "rjesenje": "Tastatura", "prihvata": ["tipkovnica", "klavijatura"] },
+      { "polja": ["Karantin", "Zaraza", "Korona", "Gripa"], "rjesenje": "Virus", "prihvata": ["virusi"] },
+      { "polja": ["Ravni", "Televizor", "Dodir", "Piksel"], "rjesenje": "Ekran", "prihvata": ["monitor", "zaslon"] },
+      { "polja": ["Surfanje", "Google", "Ruter", "Wi-Fi"], "rjesenje": "Internet", "prihvata": ["net"] }
+    ]
+  },
+  {
+    "id": "telefon",
+    "tema": "Svakodnevica",
+    "konacno": "Telefon", "prihvata": ["mobitel", "mobilni", "telefoni", "smartfon"],
+    "kolone": [
+      { "polja": ["Viber", "Glasovna", "Boca", "SMS"], "rjesenje": "Poruka", "prihvata": ["poruke"] },
+      { "polja": ["Matematika", "Lutrija", "Sretni", "Cipela"], "rjesenje": "Broj", "prihvata": ["brojevi"] },
+      { "polja": ["Bubnjevi", "Lampa", "Prazna", "Punjač"], "rjesenje": "Baterija", "prihvata": ["baterije"] },
+      { "polja": ["Uši", "Bežične", "Doktor", "Spustiti"], "rjesenje": "Slušalica", "prihvata": ["slušalice"] }
+    ]
+  },
+  {
+    "id": "beba",
+    "tema": "Svakodnevica",
+    "konacno": "Beba", "prihvata": ["bebe", "dijete", "novorođenče"],
+    "kolone": [
+      { "polja": ["Osip", "Jednokratna", "Platnena", "Mijenjati"], "rjesenje": "Pelena", "prihvata": ["pelene"] },
+      { "polja": ["Civilizacija", "Drvena", "Uspavanka", "Ljuljati"], "rjesenje": "Kolijevka", "prihvata": ["bešika", "kolijevke"] },
+      { "polja": ["Varalica", "Flašica", "Gumena", "Usta"], "rjesenje": "Cucla", "prihvata": ["duda", "cucle", "dudica"] },
+      { "polja": ["Bijela", "Kljun", "Duge noge", "Gnijezdo"], "rjesenje": "Roda", "prihvata": ["rode"] }
+    ]
+  },
+  {
+    "id": "sunce",
+    "tema": "Priroda",
+    "konacno": "Sunce", "prihvata": ["sunca", "sunčano", "sunčev"],
+    "kolone": [
+      { "polja": ["Kratkovid", "Stakla", "Okvir", "Dioptrija"], "rjesenje": "Naočale", "prihvata": ["naočare", "naočari", "naočale za sunce"] },
+      { "polja": ["Kupaći", "Ležaljka", "Peškir", "Pijesak"], "rjesenje": "Plaža", "prihvata": ["plaže"] },
+      { "polja": ["Horizont", "Večer", "Narandžasto", "Zapad"], "rjesenje": "Zalazak", "prihvata": ["zalaz", "suton"] },
+      { "polja": ["Lice", "Torta", "Tuba", "Faktor"], "rjesenje": "Krema", "prihvata": ["krem", "kreme"] }
+    ]
+  },
+  {
+    "id": "hljeb",
+    "tema": "Hrana",
+    "konacno": "Hljeb", "prihvata": ["hleb", "kruh", "hljeba"],
+    "kolone": [
+      { "polja": ["Toplo", "Miris", "Jutro", "Kifla"], "rjesenje": "Pekara", "prihvata": ["pekare", "pekar"] },
+      { "polja": ["Kesa", "Prosijati", "Pšenica", "Mlin"], "rjesenje": "Brašno", "prihvata": [] },
+      { "polja": ["Pečen", "Mekan", "Okrugli", "Ćevapi"], "rjesenje": "Somun", "prihvata": ["somuni", "lepinja"] },
+      { "polja": ["Pita", "Lubenica", "Zemljina", "Drvo"], "rjesenje": "Kora", "prihvata": ["kore", "korica"] }
+    ]
+  },
+  {
+    "id": "zemlja",
+    "tema": "Nauka",
+    "konacno": "Zemlja", "prihvata": ["zemlje", "zemljin", "tlo"],
+    "kolone": [
+      { "polja": ["Geografija", "Okretati", "Atlas", "Model"], "rjesenje": "Globus", "prihvata": [] },
+      { "polja": ["Glamoč", "Gomolj", "Pire", "Pomfrit"], "rjesenje": "Krompir", "prihvata": ["krumpir", "krompiri"] },
+      { "polja": ["Plastelin", "Lončar", "Ćup", "Grnčar"], "rjesenje": "Glina", "prihvata": [] },
+      { "polja": ["Mali princ", "Orbita", "Prsten", "Mars"], "rjesenje": "Planeta", "prihvata": ["planet", "planete"] }
+    ]
+  },
+  {
+    "id": "ljubav",
+    "tema": "Kultura",
+    "konacno": "Ljubav", "prihvata": ["ljubavi", "zaljubljenost", "voljeti"],
+    "kolone": [
+      { "polja": ["Puls", "Kucati", "Herc", "Kardiolog"], "rjesenje": "Srce", "prihvata": ["srca"] },
+      { "polja": ["Žaba", "Laku noć", "Francuski", "Usne"], "rjesenje": "Poljubac", "prihvata": ["poljupci", "puse", "pusa"] },
+      { "polja": ["Sarajevska", "Vjetrova", "Trn", "Buket"], "rjesenje": "Ruža", "prihvata": ["ruže"] },
+      { "polja": ["Verona", "Balkon", "Šekspir", "Julija"], "rjesenje": "Romeo", "prihvata": ["romeo i julija"] }
+    ]
+  },
+  {
+    "id": "film",
+    "tema": "Kultura",
+    "konacno": "Film", "prihvata": ["filmovi", "filmski"],
+    "kolone": [
+      { "polja": ["Mikrovalna", "Kesa", "Pucketanje", "Kukuruz"], "rjesenje": "Kokice", "prihvata": ["kokica"] },
+      { "polja": ["Zahvala", "Holivud", "Tanović", "Statua"], "rjesenje": "Oskar", "prihvata": ["oscar", "oskari"] },
+      { "polja": ["Statist", "Scena", "Pozorište", "Uloga"], "rjesenje": "Glumac", "prihvata": ["glumica", "glumci"] },
+      { "polja": ["Sjedište", "Mrak", "Sala", "Platno"], "rjesenje": "Bioskop", "prihvata": ["kino"] }
+    ]
+  },
+  {
+    "id": "bajka",
+    "tema": "Kultura",
+    "konacno": "Bajka", "prihvata": ["bajke", "priča"],
+    "kolone": [
+      { "polja": ["Maćeha", "Bundeva", "Ponoć", "Cipelica"], "rjesenje": "Pepeljuga", "prihvata": [] },
+      { "polja": ["Zavijanje", "Čopor", "Prasići", "Crvenkapa"], "rjesenje": "Vuk", "prihvata": ["vukovi"] },
+      { "polja": ["Bazen", "Krila", "Zubić", "Štapić"], "rjesenje": "Vila", "prihvata": ["vile"] },
+      { "polja": ["Mali", "Dvorac", "Žaba", "Bijeli konj"], "rjesenje": "Princ", "prihvata": ["prinčevi", "kraljević"] }
+    ]
+  },
+  {
+    "id": "planina",
+    "tema": "Priroda",
+    "konacno": "Planina", "prihvata": ["planine", "planinski", "brdo"],
+    "kolone": [
+      { "polja": ["Šiljat", "Samit", "Ledeni brijeg", "Olovka"], "rjesenje": "Vrh", "prihvata": ["vrhovi"] },
+      { "polja": ["Let", "Grb", "Albanija", "Kandže"], "rjesenje": "Orao", "prihvata": ["orlovi", "orla"] },
+      { "polja": ["Ribolov", "Čamac", "Labuđe", "Boračko"], "rjesenje": "Jezero", "prihvata": ["jezera"] },
+      { "polja": ["Ponavljanje", "Pećina", "Zvuk", "Vikati"], "rjesenje": "Odjek", "prihvata": ["eho", "jeka"] }
+    ]
+  }
+]

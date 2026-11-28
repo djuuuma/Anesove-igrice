@@ -6,6 +6,13 @@
 import type { RpnItem } from './broj';
 import { isTile, TILE_COUNT } from './slagalica';
 import { isValidKey, PAIR_COUNT, type ParoviLink, type ParoviState } from './parovi';
+import {
+  COLS,
+  FIELD_COUNT,
+  type AsocLast,
+  type AsocSolved,
+  type AsocState,
+} from './asocijacije';
 
 export type DuelStatus = 'waiting' | 'playing' | 'finished' | 'cancelled';
 /**
@@ -36,7 +43,11 @@ export interface ParoviStageData extends ParoviState {
   /** 8 desnih pojmova, promiješano. */
   right: string[];
 }
-export type StageData = BrojStageData | RijecStageData | ParoviStageData;
+/** Asocijacije: javno stanje runde; mijenja se nakon svakog poteza (vidi logic/asocijacije.ts). */
+export interface AsocStageData extends AsocState {
+  type: 'asocijacije';
+}
+export type StageData = BrojStageData | RijecStageData | ParoviStageData | AsocStageData;
 
 export interface BrojPlayerResult {
   rpn: RpnItem[] | null;
@@ -71,7 +82,17 @@ export interface ParoviStageResult {
   p1: { points: number };
   p2: { points: number };
 }
-export type StageResult = BrojStageResult | RijecStageResult | ParoviStageResult;
+export interface AsocStageResult {
+  type: 'asocijacije';
+  host: Side;
+  /** Cijela tabla: 16 polja, 4 rješenja kolona i konačno rješenje. */
+  fields: string[];
+  cols: string[];
+  final: string;
+  p1: { points: number };
+  p2: { points: number };
+}
+export type StageResult = BrojStageResult | RijecStageResult | ParoviStageResult | AsocStageResult;
 
 export interface Duel {
   id: string;
@@ -221,8 +242,52 @@ function parseParoviData(x: Raw): ParoviStageData | null {
   };
 }
 
+function parseSolved(x: unknown): AsocSolved | null | undefined {
+  if (x === null || x === undefined) return null;
+  if (!isObj(x)) return undefined;
+  const word = str(x.word);
+  const by = side(x.by);
+  if (word === null || !by) return undefined;
+  return { word, by, pts: int(x.pts) };
+}
+
+const LAST_KINDS = ['open', 'guess', 'pass', 'timeout'];
+
+function parseAsocLast(x: unknown): AsocLast | null {
+  if (!isObj(x)) return null;
+  const by = side(x.by);
+  if (!by || !LAST_KINDS.includes(x.kind as string)) return null;
+  const last: AsocLast = { by, kind: x.kind as AsocLast['kind'], target: int(x.target, -1) };
+  if (typeof x.text === 'string') last.text = x.text;
+  if (typeof x.ok === 'boolean') last.ok = x.ok;
+  return last;
+}
+
+function parseAsocData(x: Raw): AsocStageData | null {
+  if (!Array.isArray(x.fields) || x.fields.length !== FIELD_COUNT) return null;
+  const fields = x.fields.map((f) => (typeof f === 'string' ? f : null));
+  if (!Array.isArray(x.cols) || x.cols.length !== COLS) return null;
+  const cols = x.cols.map(parseSolved);
+  const final = parseSolved(x.final);
+  const turn = side(x.turn);
+  if (cols.some((c) => c === undefined) || final === undefined || !turn) return null;
+  const left = isObj(x.left) ? x.left : {};
+  return {
+    type: 'asocijacije',
+    fields,
+    cols: cols as (AsocSolved | null)[],
+    final,
+    turn,
+    opened: x.opened === true,
+    move: int(x.move),
+    left: { p1: int(left.p1), p2: int(left.p2) },
+    last: parseAsocLast(x.last),
+  };
+}
+
 function parseStageData(x: unknown): StageData | null {
   if (isObj(x) && x.type === 'parovi') return parseParoviData(x);
+  if (isObj(x) && x.type === 'asocijacije') return parseAsocData(x);
   if (isObj(x) && x.type === 'rijec') {
     const letters = Array.isArray(x.letters) ? x.letters.filter(isTile) : [];
     return letters.length === TILE_COUNT ? { type: 'rijec', letters } : null;
@@ -249,6 +314,14 @@ function parseRijecPlayer(x: unknown): RijecPlayerResult {
 }
 
 function parseStageResult(x: unknown): StageResult | null {
+  if (isObj(x) && x.type === 'asocijacije') {
+    const fields = strArray(x.fields);
+    const cols = strArray(x.cols);
+    const final = str(x.final);
+    if (fields.length !== FIELD_COUNT || cols.length !== COLS || final === null) return null;
+    const pts = (p: unknown) => ({ points: isObj(p) ? int(p.points) : 0 });
+    return { type: 'asocijacije', host: x.host === 'p2' ? 'p2' : 'p1', fields, cols, final, p1: pts(x.p1), p2: pts(x.p2) };
+  }
   if (isObj(x) && x.type === 'parovi') {
     const key = Array.isArray(x.key) ? x.key.map((v) => int(v, -1)) : [];
     if (!isValidKey(key)) return null;

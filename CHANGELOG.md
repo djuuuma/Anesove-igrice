@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.15.1] – 2026-11-28
+
+- Asocijacije (u izradi, još nisu u partiji): plan (`docs/plan-asocijacije.md`), prvih 40
+  asocijacija (`scripts/data/asocijacije.json`, pregled u `docs/asocijacije-pregled.md`),
+  provjera odgovora (bez kukica, oblici riječi) i logika runde s testovima.
+
 ## [0.15.0] – 2026-11-28
 
 - Igra se sada zove „Slagalica“ (ime u `names.ts`).
