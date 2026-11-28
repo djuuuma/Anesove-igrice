@@ -299,7 +299,7 @@ export class SloziApp {
 
     this.gameOverTimer = window.setTimeout(() => {
       this.overlay.innerHTML = `
-        <div class="slozi-over-card">
+        <div class="slozi-over-card${isRecord ? ' is-record' : ''}">
           <h2>${isRecord ? 'Novi rekord! 🎉' : 'Kraj igre'}</h2>
           <div class="slozi-over-score">${score}</div>
           <p>Rekord: ${this.best}</p>

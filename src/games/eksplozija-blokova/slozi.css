@@ -8,17 +8,27 @@
   --s-btn: #f6e6da;
   --s-btn-edge: #e6cbb9;
   --s-btn-ink: #5a3d4a;
+  --s-card-border: transparent;
+  --s-score: #ff6f9c;
+  --s-main: #ff8fb1;
+  --s-main-edge: #e0688f;
+  --s-record: #e0a100;
 }
 :root[data-theme='dark'] .slozi {
   --s-ink: #f3e6ee;
   --s-pip: #3a3143;
-  --s-veil: rgba(28, 24, 34, 0.75);
-  --s-card: #2a2431;
-  --s-card-edge: #17131c;
-  --s-card-shadow: rgba(0, 0, 0, 0.4);
-  --s-btn: #3a3143;
-  --s-btn-edge: #221c29;
-  --s-btn-ink: #f3e6ee;
+  --s-veil: rgba(10, 8, 16, 0.82);
+  --s-card: linear-gradient(180deg, #2b2440 0%, #1a1626 100%);
+  --s-card-edge: #0d0b14;
+  --s-card-shadow: rgba(0, 0, 0, 0.6);
+  --s-card-border: rgba(255, 255, 255, 0.08);
+  --s-btn: #2f2840;
+  --s-btn-edge: #15121d;
+  --s-btn-ink: #e6dcf2;
+  --s-score: linear-gradient(180deg, #ffd23f 0%, #ff7417 100%);
+  --s-main: linear-gradient(180deg, #ff4f7b 0%, #ff2e63 100%);
+  --s-main-edge: #a8173f;
+  --s-record: #ffd23f;
 }
 .slozi {
   position: relative;
@@ -109,13 +119,32 @@
   padding: 24px 20px;
   border-radius: 28px;
   background: var(--s-card);
+  border: 1px solid var(--s-card-border);
   text-align: center;
   box-shadow: 0 10px 0 var(--s-card-edge), 0 18px 40px var(--s-card-shadow);
   animation: slozi-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.slozi-over-card h2 { margin: 0 0 4px; font-size: 1.5rem; }
-.slozi-over-score { font-size: 3.4rem; font-weight: 900; color: #ff6f9c; }
-.slozi-over-card p { margin: 0 0 18px; font-weight: 700; opacity: 0.7; }
+.slozi-over-card h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  opacity: 0.75;
+}
+.slozi-over-card.is-record h2 { color: var(--s-record); opacity: 1; }
+.slozi-over-score {
+  font-size: 4rem;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  background: var(--s-score);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.slozi-over-card p { margin: 4px 0 18px; font-weight: 700; opacity: 0.7; }
+.slozi-over-card p::before { content: '👑 '; }
 .slozi-btn {
   display: block;
   width: 100%;
@@ -131,8 +160,9 @@
   box-shadow: 0 4px 0 var(--s-btn-edge);
   cursor: pointer;
 }
-.slozi-btn-main { background: #ff8fb1; color: #fff; box-shadow: 0 4px 0 #e0688f; }
+.slozi-btn-main { background: var(--s-main); color: #fff; box-shadow: 0 4px 0 var(--s-main-edge); }
 .slozi-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--s-btn-edge); }
+.slozi-btn-main:active { box-shadow: 0 1px 0 var(--s-main-edge); }
 
 @keyframes slozi-fade { from { opacity: 0; } }
 @keyframes slozi-pop { from { transform: scale(0.7); opacity: 0; } }

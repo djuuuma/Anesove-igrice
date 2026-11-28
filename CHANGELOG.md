@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.2.1] – 2026-11-28
+
+- Eksplozija Blokova: popup za kraj igre u tamnom stilu (tamna kartica, žuto-narandžasti rezultat,
+  crveno dugme „Igraj ponovo“, zlatni naslov za novi rekord) umjesto pastelnih boja.
+
 ## [0.2.0] – 2026-11-28
 
 - Nova ikona aplikacije: dvije kockice za igru na tamnoj pozadini.
