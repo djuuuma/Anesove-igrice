@@ -124,6 +124,63 @@ function vibrate(pattern: number | number[]) {
   }
 }
 
+/** Combo vibracija: više i jačih trzaja što je combo veći. */
+function comboVibration(combo: number): number[] {
+  const pulses = Math.min(combo, 5);
+  const len = Math.min(25 + combo * 5, 60);
+  const pattern: number[] = [];
+  for (let i = 0; i < pulses; i++) pattern.push(len, 35);
+  pattern.pop();
+  return pattern;
+}
+
+const prefersReducedMotion = () => {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+};
+
+/** Kockica koja otpada s table na kraju igre (jedinice polja, relativno od table). */
+interface Falling {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  vr: number;
+  color: number;
+  delay: number;
+}
+
+/** Tok kraja igre: ladica „ne staje“ → blokovi padaju → kartica s brojanjem. */
+interface Over {
+  t0: number;
+  phase: 'stuck' | 'fall' | 'card';
+  fallT0: number;
+  score: number;
+  isRecord: boolean;
+  /** Rekord prije ove partije. */
+  prevBest: number;
+}
+
+/** Trajanje faza kraja igre (ms). */
+const STUCK_MS = 750;
+const FALL_MS = 950;
+const COUNT_MS = 900;
+const BUTTON_LOCK_MS = 600;
+/** Gravitacija za blokove koji padaju (polja/s²). */
+const FALL_G = 38;
+
+interface Shake {
+  t0: number;
+  dur: number;
+  /** Najveći pomak u pikselima. */
+  amp: number;
+  /** 'x' = lijevo-desno (kraj igre), 'xy' = kratki udar u svim smjerovima (combo). */
+  mode: 'x' | 'xy';
+}
+
 const easeOutBack = (t: number) => {
   const c = 1.7;
   return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
@@ -158,11 +215,15 @@ export class SloziApp {
   private particles: Particle[] = [];
   private floats: FloatText[] = [];
   private trayAnimT0 = 0;
-  private shakeT0 = -1;
+  private shake: Shake | null = null;
 
   private raf = 0;
   private ro: ResizeObserver;
-  private gameOverTimer = 0;
+  private over: Over | null = null;
+  private falling: Falling[] = [];
+  private overTimers: number[] = [];
+  private countRaf = 0;
+  private countDone: (() => void) | null = null;
   private sound: SloziSound;
 
   constructor(
@@ -229,7 +290,7 @@ export class SloziApp {
     this.saveRun(); // zapamti i vrijeme odigrano od zadnjeg poteza
     document.removeEventListener('visibilitychange', this.onVisibility);
     cancelAnimationFrame(this.raf);
-    clearTimeout(this.gameOverTimer);
+    this.clearOverTimers();
     this.ro.disconnect();
     this.sound.destroy();
     this.root.remove();
@@ -258,7 +319,10 @@ export class SloziApp {
     this.bestAtStart = bestAtStart;
     this.shownScore = 0;
     this.scoreEl.textContent = '0';
-    this.shakeT0 = -1;
+    this.shake = null;
+    this.clearOverTimers();
+    this.over = null;
+    this.falling = [];
     this.pops = [];
     this.particles = [];
     this.floats = [];
@@ -313,9 +377,19 @@ export class SloziApp {
       const msg =
         res.state.combo >= 2 ? `Combo ×${res.state.combo}!` : lines >= 3 ? 'Super!' : lines === 2 ? 'Bravo!' : '';
       if (msg) this.floats.push({ x: 4, y: 3.4, text: msg, t0: now + 80, size: 1.1, color: CANDY[1] });
-      vibrate(lines >= 2 ? [20, 30, 30] : 25);
-      if (res.state.combo >= 2) this.sound.combo(res.state.combo, lines);
-      else this.sound.clear(lines);
+      if (res.state.combo >= 2) {
+        vibrate(comboVibration(res.state.combo));
+        this.startShake({
+          t0: now,
+          dur: 260 + Math.min(res.state.combo, 8) * 15,
+          amp: Math.min(2 + res.state.combo * 0.8 + (lines - 1) * 0.8, 8),
+          mode: 'xy',
+        });
+        this.sound.combo(res.state.combo, lines);
+      } else {
+        vibrate(lines >= 2 ? [20, 30, 30] : 25);
+        this.sound.clear(lines);
+      }
     } else {
       vibrate(8);
       this.sound.place();
@@ -408,25 +482,168 @@ export class SloziApp {
     return { score, isRecord };
   }
 
+  /**
+   * Kraj igre u tri faze (dodir bilo gdje preskače na karticu):
+   * 1) komadi u ladici trepere crveno — „ovi ne stanu“,
+   * 2) blokovi otpadaju s table,
+   * 3) kartica: rezultat se izbroji, rekord dobije pečat i konfete.
+   */
   private endRound() {
-    this.shakeT0 = performance.now();
-    vibrate([40, 60, 40]);
+    const prevBest = this.bestAtStart;
     const { score, isRecord } = this.finishRound();
-    this.sound.gameOver(isRecord);
+    this.over = { t0: performance.now(), phase: 'stuck', fallT0: 0, score, isRecord, prevBest };
+    this.drag = null;
+    vibrate([30, 50, 30]);
+    this.sound.stuck();
+    this.overTimers.push(
+      window.setTimeout(() => this.startFall(), STUCK_MS),
+      window.setTimeout(() => this.showOverCard(), STUCK_MS + FALL_MS),
+    );
+    this.root.addEventListener('pointerdown', this.onOverSkip);
+  }
 
-    this.gameOverTimer = window.setTimeout(() => {
-      this.overlay.innerHTML = `
-        <div class="slozi-over-card${isRecord ? ' is-record' : ''}">
-          <h2>${isRecord ? 'Novi rekord! 🎉' : 'Kraj igre'}</h2>
-          <div class="slozi-over-score">${score}</div>
-          <p>Rekord: ${this.best}</p>
-          <button type="button" class="slozi-btn slozi-btn-main" data-act="again">Igraj ponovo</button>
-          <button type="button" class="slozi-btn" data-act="exit">Nazad</button>
-        </div>`;
-      this.overlay.hidden = false;
-      this.overlay.querySelector('[data-act="again"]')!.addEventListener('click', () => this.startRound());
-      this.overlay.querySelector('[data-act="exit"]')!.addEventListener('click', () => this.ctx.onExit());
-    }, 900);
+  private clearOverTimers() {
+    this.overTimers.forEach((t) => clearTimeout(t));
+    this.overTimers = [];
+    cancelAnimationFrame(this.countRaf);
+    this.countDone = null;
+    this.root.removeEventListener('pointerdown', this.onOverSkip);
+  }
+
+  /** Dodir tokom animacije: preskoči na karticu, odnosno odmah završi brojanje. */
+  private onOverSkip = (e: PointerEvent) => {
+    const ov = this.over;
+    if (!ov) return;
+    if (ov.phase !== 'card') {
+      e.preventDefault();
+      this.overTimers.forEach((t) => clearTimeout(t));
+      this.overTimers = [];
+      if (!ov.fallT0) this.startFall(true);
+      this.showOverCard();
+    } else if (this.countDone && !(e.target as HTMLElement).closest('button')) {
+      this.countDone();
+    }
+  };
+
+  private startFall(quiet = false) {
+    const ov = this.over;
+    if (!ov || ov.fallT0) return;
+    const now = performance.now();
+    ov.phase = 'fall';
+    ov.fallT0 = now;
+    for (let r = 0; r < BOARD_SIZE; r++) {
+      for (let c = 0; c < BOARD_SIZE; c++) {
+        const v = this.state.board[idx(r, c)];
+        if (!v) continue;
+        this.falling.push({
+          x: c,
+          y: r,
+          vx: (Math.random() - 0.5) * 3,
+          vy: -2 - Math.random() * 3,
+          vr: (Math.random() - 0.5) * 8,
+          color: v,
+          // Donji redovi krenu prvi, uz malo slučajnosti
+          delay: (BOARD_SIZE - 1 - r) * 45 + Math.random() * 140,
+        });
+      }
+    }
+    if (!quiet) {
+      this.sound.fall();
+      vibrate(35);
+      this.startShake({ t0: now, dur: 300, amp: 4, mode: 'xy' }, true);
+    }
+  }
+
+  private showOverCard() {
+    const ov = this.over;
+    if (!ov || ov.phase === 'card') return;
+    ov.phase = 'card';
+    const { score, isRecord, prevBest } = ov;
+
+    const gap = prevBest - score;
+    const note = isRecord
+      ? prevBest > 0
+        ? `Stari rekord: ${prevBest}`
+        : 'Prvi rekord!'
+      : prevBest > 0 && score >= prevBest * 0.6
+        ? `Još samo ${gap} do rekorda!`
+        : `Rekord: ${this.best}`;
+    const close = !isRecord && prevBest > 0 && score >= prevBest * 0.6;
+
+    this.overlay.innerHTML = `
+      <div class="slozi-over-card">
+        <h2>Kraj igre</h2>
+        <div class="slozi-over-score">0</div>
+        <div class="slozi-stamp" hidden>Novi rekord! 🎉</div>
+        <p class="${close ? 'slozi-over-close' : ''}" data-note hidden>${note}</p>
+        <button type="button" class="slozi-btn slozi-btn-main" data-act="again" disabled>Igraj ponovo</button>
+        <button type="button" class="slozi-btn" data-act="exit" disabled>Nazad</button>
+      </div>`;
+    this.overlay.hidden = false;
+    const card = this.overlay.querySelector<HTMLElement>('.slozi-over-card')!;
+    const scoreEl = card.querySelector<HTMLElement>('.slozi-over-score')!;
+    const stamp = card.querySelector<HTMLElement>('.slozi-stamp')!;
+    const noteEl = card.querySelector<HTMLElement>('[data-note]')!;
+    const buttons = card.querySelectorAll<HTMLButtonElement>('button');
+    card.querySelector('[data-act="again"]')!.addEventListener('click', () => this.startRound());
+    card.querySelector('[data-act="exit"]')!.addEventListener('click', () => this.ctx.onExit());
+
+    // Zaštita od slučajnog dodira: dugmad rade tek malo kasnije
+    this.overTimers.push(window.setTimeout(() => buttons.forEach((b) => (b.disabled = false)), BUTTON_LOCK_MS));
+
+    const finish = () => {
+      cancelAnimationFrame(this.countRaf);
+      this.countDone = null;
+      scoreEl.textContent = String(score);
+      noteEl.hidden = false;
+      if (isRecord) {
+        card.classList.add('is-record');
+        stamp.hidden = false;
+        this.confetti(card);
+        this.sound.gameOver(true);
+        vibrate([30, 40, 30, 40, 60]);
+      } else {
+        this.sound.gameOver(false);
+      }
+    };
+    this.countDone = finish;
+
+    if (score <= 0) {
+      finish();
+      return;
+    }
+    const t0 = performance.now();
+    let lastTick = 0;
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / COUNT_MS);
+      const eased = 1 - Math.pow(1 - p, 3);
+      scoreEl.textContent = String(Math.round(score * eased));
+      if (now - lastTick > 75 && p < 1) {
+        lastTick = now;
+        this.sound.tick(eased);
+      }
+      if (p < 1) this.countRaf = requestAnimationFrame(step);
+      else finish();
+    };
+    this.countRaf = requestAnimationFrame(step);
+  }
+
+  /** Konfete iz kartice (DOM, da budu iznad zamućene pozadine). */
+  private confetti(card: HTMLElement) {
+    const box = document.createElement('div');
+    box.className = 'slozi-confetti';
+    for (let i = 0; i < 36; i++) {
+      const bit = document.createElement('i');
+      const a = Math.random() * Math.PI * 2;
+      const d = 90 + Math.random() * 130;
+      bit.style.setProperty('--dx', `${Math.cos(a) * d}px`);
+      bit.style.setProperty('--dy', `${Math.sin(a) * d - 60}px`);
+      bit.style.setProperty('--rot', `${(Math.random() - 0.5) * 720}deg`);
+      bit.style.background = CANDY[1 + (i % (CANDY.length - 1))];
+      bit.style.animationDelay = `${Math.random() * 120}ms`;
+      box.appendChild(bit);
+    }
+    card.appendChild(box);
   }
 
   private updateHud() {
@@ -607,21 +824,47 @@ export class SloziApp {
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.clearRect(0, 0, L.w, L.h);
 
-    // Blago drmanje na kraju igre
-    let sx = 0;
-    if (this.shakeT0 > 0) {
-      const t = (now - this.shakeT0) / 400;
-      if (t < 1) sx = Math.sin(t * 30) * 6 * (1 - t);
-      else this.shakeT0 = -1;
-    }
+    // Drmanje table (combo i kraj igre); ladica ostaje mirna
+    const { x: sx, y: sy } = this.shakeOffset(now);
     g.save();
-    g.translate(sx, 0);
+    g.translate(sx, sy);
     this.drawBoard(now);
     g.restore();
 
     this.drawTray(now);
+    g.save();
+    g.translate(sx, sy);
     this.drawEffects(now);
+    this.drawFalling(now);
+    g.restore();
     if (this.drag) this.drawDragged(now);
+  }
+
+  /** force = drmaj i kad je uključeno smanjeno kretanje (kraj igre je ionako blag). */
+  private startShake(shake: Shake, force = false) {
+    if (!force && prefersReducedMotion()) return;
+    // Jači tekući udar se ne prekida slabijim
+    if (this.shake && performance.now() - this.shake.t0 < this.shake.dur && this.shake.amp > shake.amp) return;
+    this.shake = shake;
+  }
+
+  private shakeOffset(now: number): { x: number; y: number } {
+    const sh = this.shake;
+    if (!sh) return { x: 0, y: 0 };
+    const t = (now - sh.t0) / sh.dur;
+    if (t >= 1) {
+      this.shake = null;
+      return { x: 0, y: 0 };
+    }
+    if (t < 0) return { x: 0, y: 0 };
+    const decay = (1 - t) * (1 - t);
+    if (sh.mode === 'x') return { x: Math.sin(t * 30) * sh.amp * (1 - t), y: 0 };
+    // Combo: kratak "udar" prema dolje + nemirno drmanje koje brzo utihne
+    const k = (now - sh.t0) / 1000;
+    return {
+      x: Math.sin(k * 90) * sh.amp * decay,
+      y: (Math.cos(k * 77) * 0.7 + 0.5) * sh.amp * decay,
+    };
   }
 
   private drawBoard(now: number) {
@@ -651,7 +894,8 @@ export class SloziApp {
         const i = idx(r, c);
         const x = bx + c * cell;
         const y = by + r * cell;
-        const v = this.state.board[i];
+        // Kad blokovi otpadnu, tabla ostaje prazna
+        const v = this.over?.fallT0 ? 0 : this.state.board[i];
 
         g.fillStyle = theme.cell;
         roundRect(g, x + cell * 0.06, y + cell * 0.06, cell * 0.88, cell * 0.88, cell * 0.22);
@@ -675,6 +919,30 @@ export class SloziApp {
     }
   }
 
+  private drawFalling(now: number) {
+    const ov = this.over;
+    if (!ov?.fallT0 || this.falling.length === 0) return;
+    const g = this.g;
+    const { cell, boardX: bx, boardY: by, h } = this.layout;
+    this.falling = this.falling.filter((f) => {
+      const sec = (now - ov.fallT0 - f.delay) / 1000;
+      const x = bx + f.x * cell;
+      if (sec < 0) {
+        drawCandy(g, x, by + f.y * cell, cell, CANDY[f.color]);
+        return true;
+      }
+      const px = bx + (f.x + f.vx * sec) * cell;
+      const py = by + (f.y + f.vy * sec + 0.5 * FALL_G * sec * sec) * cell;
+      if (py > h + cell) return false;
+      g.save();
+      g.translate(px + cell / 2, py + cell / 2);
+      g.rotate(f.vr * sec);
+      drawCandy(g, -cell / 2, -cell / 2, cell, CANDY[f.color]);
+      g.restore();
+      return true;
+    });
+  }
+
   private drawPiece(shape: Shape, color: number, x: number, y: number, cell: number) {
     for (const [r, c] of shape.cells) drawCandy(this.g, x + c * cell, y + r * cell, cell, CANDY[color]);
   }
@@ -694,8 +962,36 @@ export class SloziApp {
       if (s <= 0) return;
       const cell = L.trayCell * s;
       const fits = this.ended || fitsAnywhere(this.state.board, shape);
-      g.globalAlpha = fits ? 1 : 0.35;
-      this.drawPiece(shape, piece.color, cx - (shape.width * cell) / 2, cy - (shape.height * cell) / 2, cell);
+      let alpha = fits ? 1 : 0.35;
+      let ox = 0;
+      let oy = 0;
+      let red = 0;
+      const ov = this.over;
+      if (ov) {
+        // „Ovi ne stanu“: crveno treperenje i drmanje, pa nestajanje
+        const t = now - ov.t0;
+        if (t < STUCK_MS) {
+          const k = t / STUCK_MS;
+          red = (0.5 + 0.5 * Math.sin(k * Math.PI * 2 * 3 - Math.PI / 2)) * 0.75;
+          ox = Math.sin(t / 22 + i * 1.7) * L.trayCell * 0.25 * (1 - k);
+        } else {
+          red = 0.4;
+        }
+        if (ov.fallT0) {
+          const f = Math.min(1, (now - ov.fallT0) / 450);
+          alpha = 1 - f;
+          oy = f * f * L.trayCell * 3;
+        }
+        if (alpha <= 0) return;
+      }
+      const x0 = cx - (shape.width * cell) / 2 + ox;
+      const y0 = cy - (shape.height * cell) / 2 + oy;
+      g.globalAlpha = alpha;
+      this.drawPiece(shape, piece.color, x0, y0, cell);
+      if (red > 0) {
+        g.globalAlpha = alpha * red;
+        for (const [r, c] of shape.cells) drawCandy(g, x0 + c * cell, y0 + r * cell, cell, '#ff1f3d');
+      }
       g.globalAlpha = 1;
     });
   }

@@ -204,6 +204,27 @@ export class SloziSound {
     );
   }
 
+  /** Komadi iz ladice nemaju gdje stati — dvostruko „ne-ne“. */
+  stuck() {
+    [0, 0.16].forEach((at) =>
+      this.tone({ freq: 196, slideTo: 165, at, dur: 0.13, vol: 0.09, type: 'square' }),
+    );
+  }
+
+  /** Blokovi otpadaju s table. */
+  fall() {
+    this.noise(0, 0.9, 0.07, 2600, 0.9, 260);
+    this.tone({ freq: 330, slideTo: 70, dur: 0.9, vol: 0.14, type: 'triangle' });
+    [0.18, 0.36, 0.55].forEach((at, i) =>
+      this.tone({ freq: 150 - i * 25, slideTo: 90 - i * 15, at, dur: 0.1, vol: 0.12, type: 'triangle' }),
+    );
+  }
+
+  /** Kucanje dok se rezultat broji; p = 0..1 napredak (ton raste). */
+  tick(p: number) {
+    this.tone({ freq: 620 + p * 760, dur: 0.045, vol: 0.06, type: 'sine' });
+  }
+
   /** Kraj partije: tužna silazna melodija ili fanfara za rekord. */
   gameOver(record: boolean) {
     if (record) {

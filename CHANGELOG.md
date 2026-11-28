@@ -11,6 +11,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.4.0] – 2026-11-28
+
+- Eksplozija Blokova: combo ×2 i više sada vibrira (više trzaja za veći combo) i blago drma tablu.
+- Animirani kraj igre: komadi koji ne stanu trepere crveno, blokovi otpadaju s table, a rezultat se
+  izbroji na kartici. Novi rekord dobija pečat, konfete i fanfaru; blizu rekorda piše
+  „Još samo X do rekorda!“. Dodir preskače animaciju.
+- Dugmad „Igraj ponovo“ i „Nazad“ rade tek nakon 0,6 s, da se nova partija ne pokrene slučajno.
+- Novi zvukovi za kraj igre: „ne stanu“, padanje blokova i kucanje dok se rezultat broji.
+
 ## [0.3.1] – 2026-11-28
 
 - Login stranica u bojama „Kockice“ (tamna tema): ljubičasta pozadina kao na ikoni, ikona iznad
