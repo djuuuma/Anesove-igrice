@@ -1302,9 +1302,9 @@ export class SestobojApp {
         <div class="sb-card">
           <h2>Igre u partiji</h2>
           <ol class="sb-list">${list}</ol>
-          <p class="sb-muted sb-small">Za sada se igra po dvije runde igara ${listBs(
+          <p class="sb-muted sb-small">Za sada se igraju ${listBs(
             MINI_GAME_ORDER.filter((id) => READY_MINI_GAMES.has(id)).map((id) => `„${esc(miniGameName(id))}“`),
-          )}. Ostale igre stižu uskoro.</p>
+          )} — svaka po dvije runde (svaki igrač je jednom domaćin), osim „${esc(miniGameName('kviz'))}“ koji ima jednu rundu od 10 pitanja. Ostale igre stižu uskoro.</p>
         </div>
       </div>`;
   }

@@ -281,7 +281,8 @@ pretapanje. ⭐ = moja preporuka; ti biraš prije koraka ekrana.
    tanke kuke u `SestobojApp.ts`, tipovi/parsiranje u `duel.ts`, `api.kvizAnswer`, `Math.max(0, score)`.
    Lažni server za razvoj `view/kvizSim.ts` (prati SQL, bot protivnik; `__sestoboj.debugKvizSim()`),
    s testom `kvizSim.test.ts`. Odigrana cijela runda klikovima u pregledniku. *(minor)*
-5. **Objava**: push na `main` (kad kažeš), pa `00NN_kviz_on.sql`: `_duel_stages()` dobija
+5. **Objava**: push na `main`, pa `0016_asocijacije_kviz_on.sql` (✅ napisana, 0.17.2 — kviz i
+   Asocijacije zajedno, 9 rundi; PGlite: cijela partija prolazi do kraja). Ranije planirano: `_duel_stages()` dobija
    `kviz` jednom, na mjestu iz `MINI_GAME_ORDER` (poslije Parova, prije Asocijacija). Starije
    verzije aplikacije ne znaju prikazati `kviz`, zato tek nakon objave.
 6. `CODEBASE.md`: sekcija Šestoboj → Ko ne zna, ne zna; `README.md` i `CHANGELOG.md` uz svaki

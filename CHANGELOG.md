@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.17.2] – 2026-11-28
+
+- Ko ne zna, ne zna i Asocijacije spremni za partiju: u lobiju više nisu „uskoro“, a
+  `0016_asocijacije_kviz_on.sql` (primjenjuje se tek nakon objave) pravi partiju od 9 rundi:
+  Slagalica × 2, Moj broj × 2, Parovi × 2, Ko ne zna, ne zna × 1, Asocijacije × 2.
+
 ## [0.17.1] – 2026-11-28
 
 - Ko ne zna, ne zna: migracija `0015_kviz.sql` i 315 pitanja primijenjeni na bazu (provjereno:

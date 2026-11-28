@@ -179,7 +179,8 @@ u istom UPDATE-u `phase = 'reveal'` i `stage_result`. Zastarjeli `move` → samo
    tačkice/konfete se brišu tajmerom.
    🎨 Na tvoj zahtjev: polja pogođene kolone u boji igrača; konačno otvara ostatak table u boji
    onoga ko ga je pogodio (kaskada); zatvorena polja mentol-zelena.
-5. **Objava**: push na `main` (kad kažeš), pa `0014_asocijacije_on.sql`:
+5. **Objava**: push na `main`, pa `0016_asocijacije_kviz_on.sql` (zamjenjuje 0014; uključuje i
+   Ko ne zna, ne zna). Ranije planirano:
    `_duel_stages()` = `{rijec, rijec, broj, broj, parovi, parovi, asocijacije, asocijacije}`.
 6. `CODEBASE.md`: sekcija Šestoboj → Asocijacije.
 
