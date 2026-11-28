@@ -175,7 +175,7 @@ numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Require
   `play` → `reveal`) per round. After join the duel waits in `ready` until both call
   `duel_ready(id)`. Each round has a **host** (`_duel_host` / TS `hostSide`: even stage = p1,
   odd = p2); round starts in `generate` (no numbers, `deadline` = auto-generate after 30 s)
-  until the host calls `duel_generate(id)`; then `play_from` = now+`_duel_spin_seconds()` (3 s; 5 s after `0011_duel_spin_5s.sql`, not yet applied — clients spin numbers)
+  until the host calls `duel_generate(id)`; then `play_from` = now+`_duel_spin_seconds()` (3 s; 5 s since `0011_duel_spin_5s.sql`, applied to the Anesove-igrice project — clients spin numbers)
   and `deadline` = play_from+90 s (0005). Ties (same distance) → only the host scores; `stage_result.host`.
   Leaving in `ready` cancels (no winner). Every state
   transition must be a **single UPDATE** (Realtime sends each one; intermediate rows confuse

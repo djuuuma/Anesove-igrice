@@ -11,6 +11,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.13.6] – 2026-11-28
+
+- Migracija `0011_duel_spin_5s.sql` je pokrenuta na bazi: vrtnja slova i brojeva traje 5 sekundi.
+
 ## [0.13.5] – 2026-11-28
 
 - Slot mašina (slova i brojevi) je sporija: sve se vrti oko trećine vrtnje, pa pločice staju jedna
