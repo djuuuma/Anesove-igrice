@@ -1,5 +1,8 @@
 # Anesove igrice — upute za rad na projektu
 
+**Prije rada pročitaj [`CODEBASE.md`](CODEBASE.md)** — sažeta mapa koda, arhitekture i baze,
+da ne moraš istraživati repozitorij ispočetka. Ažuriraj je kad mijenjaš arhitekturu.
+
 ## Verzija i CHANGELOG (obavezno za svaki commit)
 
 Svaki commit mora povećati verziju u `package.json` za tačno jedan korak i upisati promjene

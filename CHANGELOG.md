@@ -11,6 +11,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.4.1] – 2026-11-28
+
+- Novi fajl CODEBASE.md: sažeta mapa koda, arhitekture i baze za AI agente; CLAUDE.md upućuje na njega.
+
 ## [0.4.0] – 2026-11-28
 
 - Eksplozija Blokova: combo ×2 i više sada vibrira (više trzaja za veći combo) i blago drma tablu.

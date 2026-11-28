@@ -1,0 +1,150 @@
+# CODEBASE.md — project map for agents
+
+Read this first. It replaces exploring the repo from scratch. Rules for commits/branches are in
+`CLAUDE.md` (mandatory). Last synced with code at **v0.4.1** (2026-11-28) — if `package.json`
+is much newer, verify details before relying on them, and update this file when you change
+architecture.
+
+## What it is
+
+**Anesove igrice** — a mobile-first PWA launcher of small games for family/friends.
+Vite 8 + React 19 + TypeScript 7 + react-router 7, Supabase (auth + Postgres + RLS), hosted on
+Vercel. Font: Baloo 2 (bundled via `@fontsource-variable`, works offline). Default theme dark.
+
+- **All user-facing text is Bosnian** (latinica). Code comments are Bosnian too. Keep that.
+- Visual style "šareni bombončići": candy colors, rounded blocks, soft animations.
+- Games must be original (own name/art), even if in a known genre.
+
+## Commands
+
+```
+npm run dev      # vite --host (port 5173); .claude/launch.json has "dev" and "dev-alt" (5174)
+npm test         # vitest run — tests are src/**/*.test.ts (pure logic only, no DOM)
+npm run build    # tsc -b && vite build
+```
+
+`npm install` sets `core.hooksPath=.githooks` → pre-commit runs `scripts/check-version.mjs`
+(version +1 step, lockfile in sync, CHANGELOG entry, no direct commits on `main`).
+
+## Layout
+
+```
+index.html                  data-theme="dark", theme-color meta, apple icons
+vite.config.ts              PWA manifest (autoUpdate, offline font cache), __APP_VERSION__ define, vitest config
+vercel.json                 SPA rewrite to index.html; sw.js no-cache; /assets immutable
+supabase/migrations/0001_init.sql   whole DB schema (run manually in SQL editor)
+scripts/check-version.mjs   pre-commit rules
+public/                     icon.svg, icon-192/512.png, apple-touch-icon.png
+src/
+  main.tsx                  routes + AuthProvider + applyTheme + registerSW
+  env.d.ts / lib/env.d.ts   __APP_VERSION__, VITE_* env types
+  auth/                     AuthProvider.tsx, context.ts (AuthState), useAuth.ts, errors.ts (→ Bosnian msgs)
+  lib/
+    supabase.ts             client or null (guest mode if env missing/invalid); authEmailDomain
+    username.ts             validation + usernameToEmail (username → `<lower>@anesove-igrice.local`)
+    scores.ts               fetchPersonalBests / fetchPersonalBest / fetchLeaderboard (rpc) / saveScore; 6 s timeout
+    scoreUtils.ts           sanitizeResult (limits must match SQL checks), isNewRecord, save error msgs
+    async.ts                withTimeout
+    theme.ts                'dark'|'light', localStorage `igrice.theme`, sets <html data-theme>
+    sound.ts                localStorage `igrice.sound` ('off' = muted; default on)
+  launcher/                 React screens + styles.css (CSS tokens on :root / :root[data-theme='dark'])
+  games/
+    types.ts                GameModule / GameContext / GameResult contract
+    registry.ts             `games` array + findGame(slug)
+    eksplozija-blokova/     the only game so far (slug `slozi`)
+```
+
+## Routes (`src/main.tsx`)
+
+| Path | Screen | Auth |
+|------|--------|------|
+| `/prijava` | `Login.tsx` — tabs Prijava / Novi nalog, username+password | public |
+| `/postavke` | `Settings.tsx` — theme, sound, version | public |
+| `/` | `Home.tsx` — `UserBar` + game cards (logo, accent bg, personal best, rang-lista link) | RequireAuth |
+| `/:slug` | `Play.tsx` — mounts the game | RequireAuth |
+| `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 | RequireAuth |
+
+`RequireAuth`: `loading` → spinner text, `signedOut` → redirect `/prijava`; `unconfigured`
+(no Supabase env) lets the user in as **guest** (nothing saved).
+
+## Game plug-in contract (`src/games/types.ts`)
+
+```ts
+GameModule { slug, name, description, accent /*CSS bg, dark enough for white text*/, logo /*url*/,
+             mount(container, ctx: GameContext): () => void /*cleanup*/ }
+GameContext { bestScore: number|null, playerId: string|null /*null = guest*/, soundOn: boolean,
+              onGameOver(r: {score, durationMs}), onExit() }
+```
+
+`Play.tsx` flow: load personal best → `game.mount()` once per slug (refs avoid remounts) →
+on `onGameOver` saves score in background (guest: skip); success is silent, failure shows a
+`Toast`. Games are framework-agnostic (plain DOM/canvas); React renders nothing inside the container.
+
+**Adding a game:** folder `src/games/<name>/` with `index.ts` exporting a `GameModule`, add it to
+`registry.ts`, add a row to the README games table, and the DB needs
+`insert into public.games (id, name) values ('<slug>', '<Name>');` (scores FK to `games.id`;
+slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
+
+## Supabase / DB (`supabase/migrations/0001_init.sql`)
+
+- Env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, optional `VITE_AUTH_EMAIL_DOMAIN`
+  (in `.env.local`, never commit; never use service_role). "Confirm email" must be OFF.
+- Tables: `profiles(id→auth.users, username)` (unique on lower(username), regex
+  `^[A-Za-z0-9_]{3,20}$`), `games(id text, name)`, `scores(user_id default auth.uid(), game_id,
+  score 0..10M, duration_ms 0..24h, created_at)`.
+- Trigger `handle_new_user` creates profile from `raw_user_meta_data.username`; rejects if
+  username ≠ email local part. Trigger `scores_before_insert` forces user_id/created_at and
+  rate-limits **10 scores/min/user** (`rate_limited` error).
+- RLS: scores select/insert own only; no update/delete. Column-level insert grant
+  (game_id, score, duration_ms).
+- View `personal_bests` (security_invoker): user_id, game_id, best_score, games_played, last_played_at.
+- RPC `get_leaderboard(p_game_id, p_limit=50)` security definer, best per user, max 100,
+  authenticated only.
+- Any schema change → new migration file `0002_...sql`; keep `scoreUtils.ts` limits in sync.
+- Password reset is manual SQL (see README). Note: DB row for `slozi` still has name 'Složi!'.
+
+## Game: Eksplozija Blokova (`src/games/eksplozija-blokova/`)
+
+Original Block-Blast-genre puzzle. **Slug stays `slozi`** (URL, DB scores, localStorage keys
+depend on it) even though it was renamed from "Složi!"; class names use `slozi-` prefix.
+
+- `index.ts` — GameModule; mounts `SloziApp`.
+- `logic/` — pure, tested, deterministic:
+  - `game.ts`: 8×8 board (`Board` = flat number[64], 0 empty, 1..7 color; `idx(r,c)=r*8+c`),
+    tray of 3 pieces (`null` = used), new tray when all 3 used; `generateTray` guarantees ≥1 piece
+    fits (20 rerolls, then fallback). Scoring: placement = cells; clears `lineBonus(n)=10·n(n+1)/2`
+    × combo; perfect clear bonus `300 + 3×clearPoints`. Combo survives `COMBO_GRACE_MOVES=3`
+    moves without clearing (lost on 3rd). `placePiece(state, trayIndex, row, col)` → `MoveResult|null`
+    (immutable). `isStuck` → game over.
+  - `shapes.ts`: `SHAPES` from ASCII art with weights, no rotation (each orientation separate);
+    `getShape(id)`.
+  - `rng.ts`: seeded `Rng` (state stored in `GameState.rngState`).
+  - `run.ts`: `SavedRun {v, state, activeMs, bestAtStart}`, `serializeRun`/`parseRun` (strict
+    validation; returns null for old version/corrupt/finished). Bump `RUN_VERSION` if format changes.
+  - Tests: `game.test.ts`, `run.test.ts`.
+- `view/SloziApp.ts` (~1000+ lines) — canvas renderer + DOM HUD/overlay:
+  - HUD: Rekord, score, combo, "↻ Nova igra" button (confirm; current score is recorded as finished).
+  - Pointer drag from tray to board with target preview & to-be-cleared highlight; pops,
+    particles, float texts, screen shake, vibration (`navigator.vibrate`), reduced-motion aware.
+  - Game over sequence: `stuck` (750 ms) → blocks `fall` (950 ms) → `card` with score count-up,
+    record/confetti, "Igraj ponovo"; tap skips.
+  - Persistence (localStorage, per player, guest = `gost`): `slozi.best.<id>` local best,
+    `slozi.run.<id>` unfinished run (saved on moves, visibility change, destroy → resumes exactly).
+    Duration counts only active (visible) time.
+  - Dev only: `window.__slozi.debugSetState({...})` in console.
+- `view/draw.ts` — `CANDY` colors, `canvasTheme()` (reads theme), `drawCandy`, `roundRect`, `shade`.
+- `view/sounds.ts` — `SloziSound`, Web Audio synthesized (no audio files); combo pitch climbs a
+  pentatonic scale; `unlock()` on first gesture.
+- `slozi.css` — game CSS tokens `--s-*`, light defaults + `:root[data-theme='dark'] .slozi` overrides.
+
+## Conventions / gotchas
+
+- Always wrap `localStorage` in try/catch (private mode); app must work offline and as guest.
+- Supabase calls go through `withTimeout`; errors map to Bosnian messages (`auth/errors.ts`,
+  `scoreUtils.scoreSaveErrorMessage`).
+- Theme: add colors as CSS variables for both themes; canvas reads theme via `canvasTheme()`.
+- Mobile: safe-area insets, portrait, no zoom, `overscroll-behavior: none`.
+- Version shown in Settings comes from `package.json` via `__APP_VERSION__`.
+- Every commit: version bump + CHANGELOG + README "Trenutna verzija" (see `CLAUDE.md`).
+  Work on `development`; push to `main` = production release, only when asked.
+- Files are LF in the working copy (git warns about CRLF conversion; harmless).
