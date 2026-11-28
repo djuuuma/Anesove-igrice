@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.17.4] – 2026-11-28
+
+- Objavljeno (0.17.3 na `main`) i `0016_asocijacije_kviz_on.sql` primijenjena na bazu: nove
+  partije imaju 9 rundi — Slagalica × 2, Moj broj × 2, Parovi × 2, Ko ne zna, ne zna,
+  Asocijacije × 2.
+
 ## [0.17.3] – 2026-11-28
 
 - Ko ne zna, ne zna: odigran pravi dvoboj preko servera u dva prozora (svih 10 pitanja, oba

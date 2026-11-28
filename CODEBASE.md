@@ -285,8 +285,7 @@ mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica),
   `logic/kviz.ts` = `kvizPoints` (mirror of `_kviz_points`) + parsing. UI: `view/kvizView.ts`
   (`KvizPart`; App calls `onDuel` before render, `afterRender`, `tick` — the client calls
   `duel_sync` when a step expires), `kviz.css`; dev fake server `view/kvizSim.ts`
-  (`__sestoboj.debugKvizSim({bot})`). In `READY_MINI_GAMES`; `0016_asocijacije_kviz_on.sql` (apply only after the release to main)
-  sets `_duel_stages()` = rijec×2, broj×2, parovi×2, kviz×1, asocijacije×2.
+  (`__sestoboj.debugKvizSim({bot})`). In the duel since `0016_asocijacije_kviz_on.sql` (applied 2026-11-28 after the 0.17.3 release): `_duel_stages()` = rijec×2, broj×2, parovi×2, kviz×1, asocijacije×2.
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in
   TS, mark it in `READY_MINI_GAMES`.

@@ -289,7 +289,7 @@ pretapanje. ⭐ = moja preporuka; ti biraš prije koraka ekrana.
    🐞 Nađeno: kopija kartice koja izleti (i „−3“, konfete) ostajala je na ekranu u skrivenoj
    kartici preglednika, jer animacija tamo ne završi. Popravka: `removeAfter` (najkasnije trajanje
    + 400 ms) i bez izlaska kartice kad je stranica skrivena. Razlika brzine ispod 0,1 s u ms.
-5. **Objava**: push na `main`, pa `0016_asocijacije_kviz_on.sql` (✅ napisana, 0.17.2 — kviz i
+5. ✅ **Objava** (2026-11-28): push na `main` (0.17.3), pa `0016_asocijacije_kviz_on.sql` primijenjena na bazu (napisana u 0.17.2 — kviz i
    Asocijacije zajedno, 9 rundi; PGlite: cijela partija prolazi do kraja). Ranije planirano: `_duel_stages()` dobija
    `kviz` jednom, na mjestu iz `MINI_GAME_ORDER` (poslije Parova, prije Asocijacija). Starije
    verzije aplikacije ne znaju prikazati `kviz`, zato tek nakon objave.
