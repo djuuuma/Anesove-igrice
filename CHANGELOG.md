@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.4.2] – 2026-11-28
+
+- Eksplozija Blokova: ekran se više ne pomjeri dole kad se ispod rekorda pojavi dugme
+  „↻ Nova igra“ — mjesto za dugme je uvijek rezervisano.
+
 ## [0.4.1] – 2026-11-28
 
 - Novi fajl CODEBASE.md: sažeta mapa koda, arhitekture i baze za AI agente; CLAUDE.md upućuje na njega.

@@ -46,6 +46,7 @@
   align-items: center;
   padding: 4px 16px 0;
   min-height: 72px;
+  flex-shrink: 0;
 }
 .slozi-stat {
   display: flex;
@@ -182,7 +183,8 @@
   box-shadow: 0 2px 0 var(--s-btn-edge);
   cursor: pointer;
 }
-.slozi-new[hidden] { display: none; }
+/* Mjesto za dugme je uvijek rezervisano, da se ploča ne pomjeri kad se ono pojavi. */
+.slozi-new[hidden] { display: block; visibility: hidden; pointer-events: none; }
 .slozi-new:active { transform: translateY(2px); box-shadow: none; }
 .slozi-over-card p.slozi-over-note::before { content: none; }
 
