@@ -177,9 +177,16 @@ Bodovi su već upisani tokom poteza, pa se ovdje ne dodaju ponovo.
    (`logic/parovi.test.ts`, 41 test prolazi). Čeka tvoj pregled kompleta. *(patch)*
 2. ✅ **Logika i testovi**: `logic/parovi.ts` (`applyPick`, `roundPoints`, `shuffleRound`…),
    tipovi i parsiranje `ParoviStageData` / `ParoviStageResult` u `duel.ts`. *(patch)*
-3. **Migracija `0010_parovi.sql`**: `parovi_sets`, `duel_secrets`, `_duel_new_stage_data`,
-   `duel_parovi_pick`, tajmer u `_duel_tick`, grana u `_duel_resolve`. Testirana lokalno u
-   PGlite (kao 0007), pa primijenjena. `_duel_stages()` se još ne mijenja. *(patch)*
+3. ✅ **Migracija `0010_parovi.sql`** (napisana i testirana, **još nije primijenjena** na
+   Supabase): tabele `parovi_sets` i `duel_secrets`, `_parovi_new` (izbor kompleta i
+   miješanje, poziva ga redefinisani `_duel_generate`), `_parovi_step` (isto kao `applyPick`),
+   `_parovi_commit` (jedan UPDATE; na kraju runde odmah `reveal` sa `stage_result.key`),
+   `_parovi_timeout` (u `_duel_tick`; sustiže više isteklih poteza odjednom), RPC
+   `duel_parovi_pick(id, stage, move, right)` (greške `not_your_turn`, `invalid_answer`,
+   `round_closed`), a `duel_submit` odbija Parove. `_duel_resolve` se ne mijenja.
+   Testirana u PGlite 0.5.16: migracije 0001–0010, seed (dvaput), cijela runda, preuzimanje,
+   istek, zakasnio i dupli potez, sustizanje, druga runda s drugim kompletom, RLS — 39/39.
+   `_duel_stages()` se još ne mijenja. *(patch)*
 4. **UI** u `SestobojApp.ts` + `sestoboj.css`, provjera u pregledniku kroz `debugDuel`. *(minor)*
 5. **Objava**: push na `main`, pa `0011_parovi_on.sql`
    (npr. `{rijec, rijec, broj, broj, parovi, parovi}`), pa proba na dva telefona.

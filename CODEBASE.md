@@ -230,6 +230,16 @@ numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Require
   - Scoring: letters + 6 for the longer word (tie → host) + 3/6 if winner = / > computer; the loser
     gets their own letters. Play 60 s. `logic/slagalica.ts` mirrors all of this (`scoreRijec`,
     `computerTargetLen`, `drawLetters`) — **keep the SQL and the TS in sync**.
+- **Parovi (`parovi`)** — turn-based: match 8 left terms (fixed order) to shuffled right terms.
+  Plan/status: `docs/plan-parovi.md`. Content: `scripts/data/parovi.json` (40 sets) →
+  `node scripts/build_parovi.mjs` → `supabase/seed/parovi_sets.sql` + `docs/parovi-pregled.md`.
+  `logic/parovi.ts` (`applyPick`, `roundPoints`, `shuffleRound`) mirrors SQL. DB `0010_parovi.sql`
+  (written + PGlite-tested, NOT yet applied): `parovi_sets` and `duel_secrets` (hidden key, RLS no
+  policies); moves via RPC `duel_parovi_pick(id, stage, move, right)` — each move one UPDATE, points
+  added immediately; in `play` the `deadline` is the current move's deadline (12 s), `_duel_tick`
+  → `_parovi_timeout` (counts as a miss, catches up several). Host misses → opponent tries the same
+  term at once; next term starts with host again. Stage data: `{pitanje,left,right,cur,turn,steal,
+  move,links,misses}`; result `{key, p1/p2 points}`. `duel_submit` rejects parovi. UI not built yet.
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in
   TS, mark it in `READY_MINI_GAMES`.

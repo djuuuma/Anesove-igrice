@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.13.3] – 2026-11-28
+
+- Parovi (Lagalica): migracija baze `0010_parovi.sql` — kompleti parova i skriveni ključ,
+  potez po potez na serveru (12 s po potezu, istek = promašaj), bodovi odmah nakon poteza.
+  Parovi još nisu u partiji.
+
 ## [0.13.2] – 2026-11-28
 
 - Parovi (Lagalica): logika runde — domaćin spaja redom odozgo, promašaj odmah preuzima
