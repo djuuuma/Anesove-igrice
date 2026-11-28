@@ -165,7 +165,20 @@ u istom UPDATE-u `phase = 'reveal'` i `stage_result`. Zastarjeli `move` → samo
    idu neforsiranim putem): otvaranje, tačna kolona (+5 leti), pogrešno konačno, protivnikovi
    potezi uživo, istek dok je unos otvoren, kucanje preživi ponovno crtanje, sva polja otvorena →
    2 + 2 pokušaja, kraj s konačnim i bez njega, ekran prije generisanja.
-   **Nije probano preko pravog servera** — sljedeći korak: dva prozora, dva naloga.
+   ✅ **Pravi dvoboj preko servera** (2026-11-28, 0.16.3): dva prozora (5173 / 5174), dva naloga,
+   sobi je u bazi ručno postavljeno `stages = {asocijacije, asocijacije}`. Provjereno: generisanje,
+   otvaranje i pogađanje uživo u oba prozora, „Sol“ → kolona A +5, pogrešno konačno → potez prelazi,
+   dupli tap otvara samo jedno polje, „skoljke“ bez kukica prihvaćeno, istek roka (server otvori
+   nasumično polje), ponovno učitavanje usred poteza, sustizanje dva isteka, „djed mraz“ (razmak,
+   mala slova), igrač ode s ekrana igre pa se vrati i pogodi konačno, kraj 23 : 25 isti u oba
+   prozora i u bazi.
+   🐞 Nađeno: kod igrača koji je pogodio konačno rezultat na tabli je ostao star. Uzrok: u skrivenoj
+   kartici animacije i requestAnimationFrame stoje, pa let „+N“ nikad ne završi, a `scoreShow` ostane.
+   Popravka: `played()` (animacija leta traje najduže svoje trajanje), rezervni tajmer za
+   odbrojavanje, `flyGuard` (pravi rezultat najkasnije za 4 s), `scoreShow.clear()` na novoj rundi,
+   tačkice/konfete se brišu tajmerom.
+   🎨 Na tvoj zahtjev: polja pogođene kolone u boji igrača; konačno otvara ostatak table u boji
+   onoga ko ga je pogodio (kaskada); zatvorena polja mentol-zelena.
 5. **Objava**: push na `main` (kad kažeš), pa `0014_asocijacije_on.sql`:
    `_duel_stages()` = `{rijec, rijec, broj, broj, parovi, parovi, asocijacije, asocijacije}`.
 6. `CODEBASE.md`: sekcija Šestoboj → Asocijacije.

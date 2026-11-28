@@ -79,6 +79,15 @@ const SPIN_FALLBACK_MS = 5000;
 const PAR_TYPE_MS = 28;
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/**
+ * Sačekaj kraj animacije, ali najduže njeno trajanje + 400 ms. U skrivenoj kartici (igrač je
+ * izašao iz aplikacije) animacije skoro stoje — let bodova bi zapeo; ovako se samo završi.
+ */
+const played = async (anim: Animation) => {
+  const ms = Number(anim.effect?.getTiming().duration) || 0;
+  await Promise.race([anim.finished, wait(ms + 400)]);
+  if (anim.playState !== 'finished') anim.finish();
+};
 const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -144,7 +153,14 @@ export class SestobojApp {
   private asocTarget: number | null = null;
   private asocText = '';
   /** Zadnji potez za animaciju: nova polja (okreću se), pogođen / promašen cilj. */
-  private asocFx: { move: number; opened: number[]; hit: number | null; miss: number | null } | null = null;
+  private asocFx: {
+    move: number;
+    opened: number[];
+    /** Rješenja kolona koja je otkrilo konačno rješenje (okreću se poslije svojih polja). */
+    cols: number[];
+    hit: number | null;
+    miss: number | null;
+  } | null = null;
   private asocFxTimer: ReturnType<typeof setTimeout> | undefined;
 
   private playStartedAt: number | null = null;
@@ -161,6 +177,8 @@ export class SestobojApp {
   private pointsKey = '';
   /** Dok bodovi lete, tabla pokazuje stari rezultat (pa ga odbroji do novog). */
   private scoreShow = new Map<Side, number>();
+  /** Broj zadnjeg leta „+N“ po igraču — samo zadnji let smije vratiti pravi rezultat na tablu. */
+  private flyTok = new Map<Side, number>();
   private lastSyncAt = 0;
   private syncing = false;
   private tickTimer: ReturnType<typeof setInterval>;
@@ -384,6 +402,8 @@ export class SestobojApp {
       this.asocTarget = null;
       this.asocText = '';
       this.asocFx = null;
+      // Let bodova prethodne runde koji nije stigao do kraja ne smije ostaviti stari rezultat.
+      this.scoreShow.clear();
     }
     // Stiglo je novo stanje Parova → moj poslani potez je obrađen (ili zastario).
     if (d.stageData?.type === 'parovi' && cur?.stageData?.type === 'parovi' && d.stageData.move !== cur.stageData.move) {
@@ -750,22 +770,37 @@ export class SestobojApp {
   private async flyPair(d: Duel, side: Side, l: number, from: number, to: number) {
     const key = `${d.id}:${d.stage}`;
     const stale = () => this.destroyed || this.roundKey !== key;
-    const done = () => {
-      this.scoreShow.delete(side);
-      const now = this.duel;
-      const el = this.root.querySelector(`[data-score="${side}"]`);
-      if (el && now) el.textContent = String(side === 'p1' ? now.p1Score : now.p2Score);
-    };
+    // Na kraju (i kad let zapne) pravi rezultat — osim ako je krenuo noviji let za istog igrača.
+    const done = this.flyGuard(side);
     if (reducedMotion()) return done();
     try {
       await wait(250);
       const src = this.root.querySelector(`[data-pair="${l}"]`);
       if (!stale()) await this.flyOne(side, to - from, from, to, stale, '', src, true);
     } finally {
-      // Samo ako u međuvremenu nije krenuo novi let za istog igrača (on će završiti).
-      if ((this.scoreShow.get(side) ?? to) >= to) done();
+      done();
     }
   }
+
+  /**
+   * Let „+N“ za igrača: vrati funkciju koja na kraju (ili ako let zapne, najkasnije za 4 s)
+   * pokaže pravi rezultat iz baze — ali samo ako u međuvremenu nije krenuo noviji let.
+   */
+  private flyGuard(side: Side) {
+    const tok = (this.flyTok.get(side) ?? 0) + 1;
+    this.flyTok.set(side, tok);
+    const settle = () => {
+      clearTimeout(timer);
+      if (this.flyTok.get(side) !== tok) return;
+      this.scoreShow.delete(side);
+      const now = this.duel;
+      const el = this.root.querySelector(`[data-score="${side}"]`);
+      if (el && now) el.textContent = String(side === 'p1' ? now.p1Score : now.p2Score);
+    };
+    const timer = setTimeout(settle, 4000);
+    return settle;
+  }
+
 
   /** Igrač na redu tapne desni pojam. */
   private async pickPair(r: number) {
@@ -841,11 +876,15 @@ export class SestobojApp {
     const a = cur.stageData;
     const b = d.stageData;
     if (a?.type !== 'asocijacije' || b?.type !== 'asocijacije' || b.move <= a.move) return [];
-    const opened = b.fields.flatMap((f, i) => (f !== null && a.fields[i] === null ? [i] : []));
+    // Konačno rješenje otvara sva preostala polja (njihov tekst stiže u stage_result).
+    const finalNow = b.final !== null && a.final === null;
+    const opened = b.fields.flatMap((f, i) => ((f !== null || finalNow) && a.fields[i] === null ? [i] : []));
+    const cols = finalNow ? [0, 1, 2, 3].filter((c) => a.cols[c] === null) : [];
     const guess = b.last?.kind === 'guess' ? b.last : null;
     this.asocFx = {
       move: b.move,
       opened,
+      cols,
       hit: guess?.ok ? guess.target : null,
       miss: guess && !guess.ok ? guess.target : null,
     };
@@ -868,19 +907,14 @@ export class SestobojApp {
   private async flyAsoc(d: Duel, side: Side, target: number, from: number, to: number) {
     const key = `${d.id}:${d.stage}`;
     const stale = () => this.destroyed || this.roundKey !== key;
-    const done = () => {
-      this.scoreShow.delete(side);
-      const now = this.duel;
-      const el = this.root.querySelector(`[data-score="${side}"]`);
-      if (el && now) el.textContent = String(side === 'p1' ? now.p1Score : now.p2Score);
-    };
+    const done = this.flyGuard(side);
     if (reducedMotion()) return done();
     try {
       await wait(350);
       const src = this.root.querySelector(`[data-asoc-t="${target}"]`);
       if (!stale()) await this.flyOne(side, to - from, from, to, stale, '', src, true);
     } finally {
-      if ((this.scoreShow.get(side) ?? to) >= to) done();
+      done();
     }
   }
 
@@ -1584,6 +1618,8 @@ export class SestobojApp {
     const elapsed = spinning ? Math.max(0, this.serverNow() - d.updatedAt) : 0;
     const dropAt = (i: number) => Math.round(250 + (i % 4) * 90 + Math.floor(i / 4) * 360 - elapsed);
     const many = (fx?.opened.length ?? 0) > 1;
+    // Čija je kolona: ko ju je pogodio, a kad je pogođeno konačno — sve ostale su tog igrača.
+    const owner = (c: number) => data?.cols[c]?.by ?? data?.final?.by ?? null;
 
     const field = (i: number) => {
       const label = `${COLUMN_LETTERS[Math.floor(i / 4)]}${(i % 4) + 1}`;
@@ -1591,10 +1627,12 @@ export class SestobojApp {
       const openedNow = !!fx?.opened.includes(i);
       const order = fx?.opened.indexOf(i) ?? 0;
       const pick = canOpen && text === null;
+      const own = text !== null ? owner(Math.floor(i / 4)) : null;
       const cls = [
         'sb-asoc-f',
         text !== null ? 'open' : 'closed',
-        reveal && data?.fields[i] === null ? 'ghost' : '',
+        own ? `owned sb-side-${own}` : '',
+        reveal && !own && data?.fields[i] === null ? 'ghost' : '',
         openedNow ? 'turn' : '',
         pick ? 'pickable' : '',
         spinning ? 'drop' : '',
@@ -1609,9 +1647,13 @@ export class SestobojApp {
       const solved = t === FINAL ? data?.final : data?.cols[t];
       const word = solved?.word ?? (reveal ? (t === FINAL ? res!.final : res!.cols[t]) : null);
       const can = myTurn && !!data && canGuessTarget(data, t);
+      // Kolona koju je otkrilo konačno rješenje: boja onoga ko je pogodio konačno.
+      const byFinal = !solved && t !== FINAL && word ? (data?.final?.by ?? null) : null;
+      const flipNow = t !== FINAL && !!fx?.cols.includes(t);
       const cls = [
         t === FINAL ? 'sb-asoc-final' : 'sb-asoc-sol',
-        solved ? `solved sb-side-${solved.by}` : word ? 'missed' : '',
+        solved ? `solved sb-side-${solved.by}` : byFinal ? `solved sb-side-${byFinal}` : word ? 'missed' : '',
+        flipNow ? 'turn' : '',
         can ? 'pickable' : '',
         this.asocTarget === t ? 'active' : '',
         fx?.hit === t ? 'hit' : '',
@@ -1621,7 +1663,11 @@ export class SestobojApp {
       const empty = t === FINAL ? 'Konačno rješenje' : `${COLUMN_LETTERS[t]} ?`;
       const pts = solved ? `<i class="sb-asoc-pts">+${solved.pts}</i>` : '';
       const inner = word ? `<span>${esc(word)}</span>${pts}` : `<span class="sb-asoc-lbl">${empty}</span>`;
-      const delay = spinning ? `style="--d:${Math.round((t === FINAL ? 1900 : 1650) - elapsed)}ms"` : '';
+      const delay = spinning
+        ? `style="--d:${Math.round((t === FINAL ? 1900 : 1650) - elapsed)}ms"`
+        : flipNow
+          ? `style="--d:${(fx?.opened.length ?? 0) * 70 + fx!.cols.indexOf(t) * 120}ms"`
+          : '';
       return can
         ? `<button class="${cls}" ${delay} data-act="asoc-pick" data-t="${t}" data-asoc-t="${t}">${inner}</button>`
         : `<div class="${cls}" ${delay} data-asoc-t="${t}">${inner}</div>`;
@@ -1949,16 +1995,16 @@ export class SestobojApp {
     this.fx.appendChild(pill);
     const at = (x: number, y: number, sc: number) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${sc})`;
     try {
-      await pill.animate([{ transform: at(a.x, a.y, 0) }, { transform: at(a.x, a.y - 8, 1.15) }], {
+      await played(pill.animate([{ transform: at(a.x, a.y, 0) }, { transform: at(a.x, a.y - 8, 1.15) }], {
         duration: 220,
         easing: 'cubic-bezier(.3,1.6,.5,1)',
         fill: 'forwards',
-      }).finished;
-      await pill.animate([{ transform: at(a.x, a.y - 8, 1.15) }, { transform: at(b.x, b.y, 0.5) }], {
+      }));
+      await played(pill.animate([{ transform: at(a.x, a.y - 8, 1.15) }, { transform: at(b.x, b.y, 0.5) }], {
         duration: 480,
         easing: 'ease-in',
         fill: 'forwards',
-      }).finished;
+      }));
     } finally {
       pill.remove();
     }
@@ -2331,7 +2377,10 @@ export class SestobojApp {
     const T = fast ? { pop: 300, hold: 250, fly: 600, count: 400 } : { pop: 380, hold: 750, fly: 950, count: 800 };
     const src = srcEl ?? this.root.querySelector(`.sb-res[data-side="${side}"] .sb-points`);
     const dst = this.root.querySelector(`[data-score="${side}"]`);
-    if (!src || !dst) return;
+    if (!src || !dst) {
+      if (import.meta.env.DEV) console.warn('flyOne: nema elementa', { side, src: !!src, dst: !!dst });
+      return;
+    }
     src.closest('.sb-res')?.classList.add('sb-res-hit');
     const a = this.centerOf(src);
     const b = this.centerOf(dst);
@@ -2346,11 +2395,11 @@ export class SestobojApp {
     const at = (x: number, y: number, sc: number) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${sc})`;
     let trail: ReturnType<typeof setInterval> | undefined;
     try {
-      await pill.animate([{ transform: at(a.x, a.y, 0) }, { transform: at(a.x, a.y - 10, 1.4) }], {
+      await played(pill.animate([{ transform: at(a.x, a.y, 0) }, { transform: at(a.x, a.y - 10, 1.4) }], {
         duration: T.pop,
         easing: 'cubic-bezier(.3,1.6,.5,1)',
         fill: 'forwards',
-      }).finished;
+      }));
       await wait(T.hold);
       if (stale()) return;
       trail = setInterval(() => {
@@ -2360,21 +2409,21 @@ export class SestobojApp {
         dot.className = 'sb-fly-dot';
         dot.style.transform = `translate(${r.left - h.left + r.width / 2}px, ${r.top - h.top + r.height / 2}px)`;
         this.fx.appendChild(dot);
-        dot.animate([{ opacity: 0.9, scale: '1' }, { opacity: 0, scale: '0.2' }], { duration: 400 }).finished.then(
-          () => dot.remove(),
-          () => dot.remove(),
-        );
+        dot.animate([{ opacity: 0.9, scale: '1' }, { opacity: 0, scale: '0.2' }], { duration: 400 });
+        // Tajmer, ne `finished`: u skrivenoj kartici animacija stoji, a tačkice bi se gomilale.
+        setTimeout(() => dot.remove(), 450);
       }, 30);
       const mid = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 50 };
-      await pill.animate(
+      await played(pill.animate(
         [
           { transform: at(a.x, a.y - 10, 1.4) },
           { transform: at(mid.x, mid.y, 1.1), offset: 0.5 },
           { transform: at(b.x, b.y, 0.35) },
         ],
         { duration: T.fly, easing: 'ease-in-out', fill: 'forwards' },
-      ).finished;
-    } catch {
+      ));
+    } catch (e) {
+      if (import.meta.env.DEV) console.warn('flyOne: animacija prekinuta', e);
       return;
     } finally {
       clearInterval(trail);
@@ -2398,16 +2447,18 @@ export class SestobojApp {
           },
         ],
         { duration: 650, easing: 'ease-out' },
-      ).finished.then(
-        () => c.remove(),
-        () => c.remove(),
       );
+      setTimeout(() => c.remove(), 700);
     }
     // Rezultat poskoči, nakratko pozeleni i odbroji do nove vrijednosti
     const t0 = performance.now();
     let firstFrame = true;
     await new Promise<void>((resolve) => {
+      let over = false;
+      // Rezerva: u skrivenoj kartici requestAnimationFrame ne radi — skoči na konačan rezultat.
+      const backup = setTimeout(() => step(t0 + T.count), T.count + 300);
       const step = (t: number) => {
+        if (over) return;
         const p = Math.max(0, Math.min(1, (t - t0) / T.count));
         const v = Math.round(from + (to - from) * p);
         this.scoreShow.set(side, v);
@@ -2423,7 +2474,11 @@ export class SestobojApp {
           firstFrame = false;
         }
         if (p < 1 && !stale()) requestAnimationFrame(step);
-        else resolve();
+        else {
+          over = true;
+          clearTimeout(backup);
+          resolve();
+        }
       };
       requestAnimationFrame(step);
     });

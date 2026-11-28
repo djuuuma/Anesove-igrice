@@ -513,10 +513,17 @@ s.sb-res-word { opacity: 0.6; }
   font: inherit; font-weight: 700; font-size: 0.82rem; line-height: 1.1; overflow-wrap: anywhere;
   background: var(--surface); color: var(--ink); box-shadow: 0 3px 0 var(--shadow-soft);
 }
-.sb-asoc-f.closed { background: var(--sb-tile-2); color: var(--sb-tile-2-ink); box-shadow: 0 3px 0 var(--sb-tile-2-edge); }
+/* Polja pogođene kolone (i sva polja kad je pogođeno konačno) dobiju boju igrača. */
+.sb-asoc-f { transition: background-color 0.35s ease, color 0.35s ease, box-shadow 0.35s ease; }
+.sb-asoc-f.owned {
+  background: var(--pc); color: var(--sb-p-ink);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--pc) 60%, black);
+}
+/* Zatvorena polja su mentol-zelena (ne plava: plava je boja drugog igrača). */
+.sb-asoc-f.closed { background: var(--sb-tile-1); color: var(--sb-tile-1-ink); box-shadow: 0 3px 0 var(--sb-tile-1-edge); }
 .sb-asoc-f.closed .sb-asoc-lbl { opacity: 0.85; letter-spacing: 0.04em; }
 .sb-asoc-f.pickable { cursor: pointer; animation: sb-asoc-wiggle 1.6s ease-in-out infinite; }
-.sb-asoc-f.pickable:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--sb-tile-2-edge); }
+.sb-asoc-f.pickable:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--sb-tile-1-edge); }
 .sb-asoc-f.ghost { opacity: 0.5; }
 .sb-asoc-sol { min-height: 40px; font-size: 0.9rem; background: var(--soft); box-shadow: inset 0 0 0 2px var(--sb-tile-1), 0 3px 0 var(--shadow-soft); }
 .sb-asoc-final {
@@ -556,7 +563,7 @@ s.sb-res-word { opacity: 0.6; }
 .sb-asoc-pass { align-self: center; }
 
 /* Animacije: otvaranje polja (okretanje), pogodak (poskok), promašaj (crveno tresenje), ulaz. */
-.sb-asoc-f.turn { animation: sb-asoc-turn 0.45s ease-out var(--d, 0ms) both; }
+.sb-asoc-f.turn, .sb-asoc-sol.turn { animation: sb-asoc-turn 0.45s ease-out var(--d, 0ms) both; }
 @keyframes sb-asoc-turn {
   from { transform: perspective(300px) rotateY(90deg); }
   to { transform: perspective(300px) rotateY(0); }
@@ -567,6 +574,6 @@ s.sb-res-word { opacity: 0.6; }
 @keyframes sb-asoc-wiggle { 50% { transform: scale(1.03); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .sb-asoc-f.turn, .sb-asoc-f.pickable, .sb-asoc-sol.hit, .sb-asoc-final.hit,
+  .sb-asoc-f.turn, .sb-asoc-sol.turn, .sb-asoc-f.pickable, .sb-asoc-sol.hit, .sb-asoc-final.hit,
   .sb-asoc-sol.miss, .sb-asoc-final.miss, .sb-asoc-board .drop { animation: none; }
 }

@@ -11,6 +11,17 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.16.3] – 2026-11-28
+
+- Asocijacije: polja pogođene kolone dobiju boju igrača koji ju je pogodio; kad igrač pogodi
+  konačno rješenje, sva preostala polja i rješenja kolona se jedno po jedno otvore u njegovoj boji.
+- Asocijacije: zatvorena polja su mentol-zelena (plava je boja drugog igrača).
+- Popravka (sve igre s letom bodova): kad je aplikacija u pozadini, animacije stoje, pa je let
+  „+N“ zapinjao i rezultat na tabli ostajao star. Sad se let završi najkasnije poslije svog
+  trajanja, rezultat se uvijek vrati na pravi (najkasnije za 4 s), nova runda kreće od pravog
+  rezultata, a tragovi leta i konfete se ne gomilaju.
+- Asocijacije: odigran pravi dvoboj preko servera u dva prozora (dvije runde).
+
 ## [0.16.2] – 2026-11-28
 
 - Ko ne zna, ne zna: plan (`docs/plan-kviz.md`), 315 pitanja u 10 kategorija
