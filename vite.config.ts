@@ -14,6 +14,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      // Font (Baloo 2) mora biti u kešu da radi bez interneta; dovoljni su latinični podskupovi (š, č, ć, ž, đ).
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png}', '**/*latin*.woff2'],
+      },
       manifest: {
         name: 'Anesove igrice',
         short_name: 'Igrice',

@@ -10,6 +10,7 @@ import { Play } from './launcher/Play';
 import { RequireAuth } from './launcher/RequireAuth';
 import { Settings } from './launcher/Settings';
 import { applyTheme, getTheme } from './lib/theme';
+import '@fontsource-variable/baloo-2';
 import './launcher/styles.css';
 
 applyTheme(getTheme());

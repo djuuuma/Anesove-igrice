@@ -11,6 +11,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.2.2] – 2026-11-28
+
+- Novi font **Baloo 2** u cijeloj aplikaciji i u tekstovima unutar igre; dio je aplikacije
+  (bez Google servera) i radi i bez interneta.
+- Nakon partije više ne izlazi obavijest „Rezultat sačuvan“ (greška pri čuvanju se i dalje prikazuje).
+- Naslov „Anesove igrice“ na glavnom meniju ravnomjerno odmaknut od gornje trake.
+
 ## [0.2.1] – 2026-11-28
 
 - Eksplozija Blokova: popup za kraj igre u tamnom stilu (tamna kartica, žuto-narandžasti rezultat,

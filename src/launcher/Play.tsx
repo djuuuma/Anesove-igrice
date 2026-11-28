@@ -74,7 +74,7 @@ function PlayGame({ slug }: { slug: string }) {
       if (record) bestRef.current = Math.round(result.score);
       saveScore(game.slug, result).then(
         () => {
-          showToast(record ? 'Novi rekord! 🎉' : 'Rezultat sačuvan ✓', 'success');
+          // Uspješno čuvanje je tiho — igra sama prikazuje rezultat i rekord.
           fetchPersonalBest(uid, game.slug).then(
             (b) => {
               if (b !== null && userIdRef.current === uid) {

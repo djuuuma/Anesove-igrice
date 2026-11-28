@@ -661,7 +661,7 @@ export class SloziApp {
       const y = by + (f.y - t * 1.2) * cell;
       const pop = t < 0.15 ? easeOutBack(t / 0.15) : 1;
       g.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1;
-      g.font = `900 ${Math.round(f.size * cell * pop)}px 'Nunito', system-ui, sans-serif`;
+      g.font = `800 ${Math.round(f.size * cell * pop)}px 'Baloo 2 Variable', system-ui, sans-serif`;
       // Tekst ostaje unutar ekrana i kad je komad uz ivicu table
       const half = g.measureText(f.text).width / 2 + cell * 0.1;
       const x = Math.min(Math.max(bx + f.x * cell, half), L.w - half);
