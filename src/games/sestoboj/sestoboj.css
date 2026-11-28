@@ -319,7 +319,7 @@ s.sb-res-word { opacity: 0.6; }
 }
 
 /* --- Animacije prelaza (sloj .sb-fx iznad igre) ------------------------- */
-.sb-host { position: relative; height: 100%; }
+.sb-wrap { position: relative; height: 100%; }
 .sb.sb-fx { position: absolute; inset: 0; height: auto; overflow: hidden; pointer-events: none; z-index: 5; }
 
 /* Zavjesa prije svake igre: „Igra N od M · ime · pravilo“ */
@@ -372,3 +372,13 @@ s.sb-res-word { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) {
   .sb-tile.stop, .sb-pscore.hit, .sb-res-hit { animation: none; }
 }
+
+/* Nova runda iste igre: kratka traka s novim domaćinom */
+.sb-hostswap {
+  position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px;
+  background: var(--sb-accent); color: var(--sb-accent-ink); box-shadow: 0 4px 0 var(--sb-accent-edge);
+  font-weight: 700;
+}
+.sb-hostswap b { font-weight: 800; }
+.sb-hostswap-round { opacity: 0.8; font-size: 0.85rem; margin-left: 4px; }

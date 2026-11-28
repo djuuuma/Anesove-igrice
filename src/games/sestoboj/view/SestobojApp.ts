@@ -47,11 +47,12 @@ const playMs = (type: string) => PLAY_MS[type] ?? 90_000;
 const GENERATE_MS = 30_000;
 const REVEAL_MS = 10_000;
 /**
- * Slot mašina slova (vrtnja traje 3 s: play_from = generisanje + 3 s u SQL-u): prvo slovo
- * staje ovoliko prije play_from, svako sljedeće STEP kasnije (zadnje ~0,4 s prije igre).
+ * Slot mašina slova (vrtnja traje 3 s: play_from = generisanje + 3 s u SQL-u): sva slova se
+ * prvo vrte ~1,5 s, pa prvo staje FIRST ms prije play_from i svako sljedeće STEP kasnije
+ * (zadnje ~0,3 s prije igre).
  */
-const SLOT_FIRST_MS = 2300;
-const SLOT_STEP_MS = 170;
+const SLOT_FIRST_MS = 1500;
+const SLOT_STEP_MS = 110;
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const reducedMotion = () =>
@@ -123,7 +124,7 @@ export class SestobojApp {
     supabase: SupabaseClient | null,
   ) {
     this.host = document.createElement('div');
-    this.host.className = 'sb-host';
+    this.host.className = 'sb-wrap';
     this.root = document.createElement('div');
     this.root.className = 'sb';
     this.fx = document.createElement('div');
@@ -293,7 +294,9 @@ export class SestobojApp {
     this.render();
     if (intro) {
       this.introKey = stageKey;
-      void this.playIntro(d);
+      // Nova runda iste igre → samo kratko „novi domaćin“; nova igra → puna zavjesa.
+      const sameGame = cur.phase !== 'ready' && cur.stages[cur.stage] === d.stages[d.stage];
+      void (sameGame ? this.playHostSwap(d) : this.playIntro(d));
     }
     if (this.pointsKey === stageKey && this.scoreShow.size && points) void this.flyPoints(d, gained);
   }
@@ -1232,11 +1235,15 @@ export class SestobojApp {
   private async playIntro(d: Duel) {
     const type = d.stages[d.stage] ?? '';
     const { icon, rule } = miniGameIntro(type);
+    // Igre, ne runde: uzastopne runde iste igre (npr. dvije Slagalice) su jedna igra.
+    const starts = d.stages.map((t, i) => i === 0 || t !== d.stages[i - 1]);
+    const games = starts.filter(Boolean).length;
+    const gameNo = starts.slice(0, d.stage + 1).filter(Boolean).length;
     const el = document.createElement('div');
     el.className = 'sb-curtain';
     el.innerHTML = `
       <div class="sb-curtain-icon" aria-hidden="true">${icon}</div>
-      <div class="sb-curtain-count">Igra ${d.stage + 1} od ${d.stages.length}</div>
+      <div class="sb-curtain-count">Igra ${gameNo} od ${games}</div>
       <div class="sb-curtain-name">${esc(miniGameName(type))}</div>
       ${rule ? `<div class="sb-curtain-rule">${esc(rule)}</div>` : ''}`;
     this.fx.replaceChildren(el);
@@ -1275,6 +1282,56 @@ export class SestobojApp {
       }).finished;
     } catch {
       // animacija prekinuta (igra zatvorena) — samo ukloni
+    } finally {
+      el.remove();
+    }
+  }
+
+  /**
+   * Nova runda iste igre: kratka traka „👑 Domaćin: ime · Runda N/M“ spusti se ispod table,
+   * a kruna na tabli poskoči kod novog domaćina.
+   */
+  private async playHostSwap(d: Duel) {
+    const host = hostSide(d.stage);
+    const name = host === this.mySide() ? 'ti' : ((host === 'p1' ? d.p1Name : d.p2Name) ?? 'protivnik');
+    const el = document.createElement('div');
+    el.className = 'sb-hostswap';
+    el.innerHTML = `<span aria-hidden="true">👑</span> Domaćin: <b>${esc(name)}</b>
+      <span class="sb-hostswap-round">Runda ${d.stage + 1}/${d.stages.length}</span>`;
+    const board = this.root.querySelector('.sb-scoreboard');
+    const top = board ? board.getBoundingClientRect().bottom - this.host.getBoundingClientRect().top + 8 : 12;
+    el.style.top = `${top}px`;
+    this.fx.replaceChildren(el);
+    const still = reducedMotion();
+    try {
+      this.root
+        .querySelector('.sb-host')
+        ?.animate(
+          [
+            { transform: 'translateY(-14px) scale(1.8) rotate(-20deg)' },
+            { transform: 'none' },
+          ],
+          { duration: still ? 0 : 600, easing: 'cubic-bezier(.3,1.6,.5,1)' },
+        );
+      await el.animate(
+        still
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [
+              { opacity: 0, transform: 'translate(-50%, -16px) scale(.9)' },
+              { opacity: 1, transform: 'translate(-50%, 0) scale(1)' },
+            ],
+        { duration: 300, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards' },
+      ).finished;
+      await wait(1300);
+      await el.animate(
+        [
+          { opacity: 1, transform: 'translate(-50%, 0)' },
+          { opacity: 0, transform: still ? 'translate(-50%, 0)' : 'translate(-50%, -10px)' },
+        ],
+        { duration: 250, fill: 'forwards' },
+      ).finished;
+    } catch {
+      // prekinuto
     } finally {
       el.remove();
     }

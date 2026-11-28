@@ -11,6 +11,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.12.1] – 2026-11-28
+
+- Slagalica: slova se nakon „Generiši“ prvo vrte ~1,5 s, pa tek onda staju jedno po jedno.
+- Nova runda iste igre: umjesto zavjese kratka traka „👑 Domaćin: ime · Runda N/M“, a kruna
+  na tabli poskoči kod novog domaćina.
+- Zavjesa broji igre, a ne runde (dvije Slagalice su „Igra 1“, Moj broj je „Igra 2 od 2“).
+- Popravljeno: omotač animacija je dijelio ime klase s krunom domaćina.
+
 ## [0.12.0] – 2026-11-28
 
 - Lagalica: prije svake igre ljubičasta „zavjesa“ s brojem igre, imenom i kratkim pravilom
