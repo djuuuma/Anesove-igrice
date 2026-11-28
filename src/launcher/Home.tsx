@@ -34,8 +34,11 @@ export function Home() {
           return (
             <li key={g.slug} className="card" style={{ background: g.accent }}>
               <Link to={`/${g.slug}`} className="card-main">
-                <span className="card-name">{g.name}</span>
-                <span className="card-desc">{g.description}</span>
+                <img src={g.logo} alt="" className="card-logo" width={72} height={72} />
+                <span className="card-text">
+                  <span className="card-name">{g.name}</span>
+                  <span className="card-desc">{g.description}</span>
+                </span>
               </Link>
               {signedIn && (
                 <div className="card-foot">

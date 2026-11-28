@@ -25,6 +25,8 @@ export interface GameModule {
   description: string;
   /** Boja kartice u launcheru. */
   accent: string;
+  /** URL logoa igre (kvadratna slika, prikazuje se na kartici). */
+  logo: string;
   /** Pokreni igru u zadatom elementu; vraća funkciju za gašenje. */
   mount(container: HTMLElement, ctx: GameContext): () => void;
 }

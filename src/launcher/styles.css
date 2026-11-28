@@ -76,20 +76,26 @@ body { background: var(--bg); overscroll-behavior: none; }
 .btn-icon { padding: 0; width: 44px; font-size: 1.2rem; }
 
 .cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+/* Kartica ima svijetlu pastelnu pozadinu u obje teme, pa tekst mora biti taman. */
 .card {
-  display: flex; flex-direction: column; border-radius: 24px; color: var(--card-ink);
+  display: flex; flex-direction: column; border-radius: 24px; color: #3b1f2c;
   box-shadow: 0 6px 0 rgba(0, 0, 0, 0.12); overflow: hidden;
 }
 .card-main {
-  display: flex; flex-direction: column; gap: 6px; padding: 20px;
+  display: flex; align-items: center; gap: 16px; padding: 18px 20px;
   color: inherit; text-decoration: none;
 }
-.card-main:active { background: rgba(255, 255, 255, 0.15); }
-.card-name { font-size: 1.6rem; font-weight: 800; }
-.card-desc { opacity: 0.95; }
+.card-main:active { background: rgba(255, 255, 255, 0.2); }
+.card-logo {
+  flex: none; width: 72px; height: 72px; border-radius: 20px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+}
+.card-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.card-name { font-size: 1.45rem; font-weight: 900; line-height: 1.15; }
+.card-desc { font-weight: 600; line-height: 1.35; }
 .card-foot {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 10px 12px 12px 20px; background: rgba(255, 255, 255, 0.18);
+  padding: 10px 12px 12px 20px; background: rgba(255, 255, 255, 0.35);
 }
 .card-best { font-weight: 800; }
 .pill {
