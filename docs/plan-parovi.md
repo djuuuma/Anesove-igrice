@@ -175,7 +175,8 @@ Bodovi su već upisani tokom poteza, pa se ovdje ne dodaju ponovo.
 1. ✅ **Sadržaj** (nacrt): `scripts/data/parovi.json` s 40 kompleta, `scripts/build_parovi.mjs`
    → `supabase/seed/parovi_sets.sql` + `docs/parovi-pregled.md`, test sadržaja
    (`logic/parovi.test.ts`, 41 test prolazi). Čeka tvoj pregled kompleta. *(patch)*
-2. **Logika i testovi**: `logic/parovi.ts`, tipovi u `duel.ts`. *(patch)*
+2. ✅ **Logika i testovi**: `logic/parovi.ts` (`applyPick`, `roundPoints`, `shuffleRound`…),
+   tipovi i parsiranje `ParoviStageData` / `ParoviStageResult` u `duel.ts`. *(patch)*
 3. **Migracija `0010_parovi.sql`**: `parovi_sets`, `duel_secrets`, `_duel_new_stage_data`,
    `duel_parovi_pick`, tajmer u `_duel_tick`, grana u `_duel_resolve`. Testirana lokalno u
    PGlite (kao 0007), pa primijenjena. `_duel_stages()` se još ne mijenja. *(patch)*

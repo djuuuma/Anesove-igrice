@@ -5,6 +5,7 @@
  */
 import type { RpnItem } from './broj';
 import { isTile, TILE_COUNT } from './slagalica';
+import { isValidKey, PAIR_COUNT, type ParoviLink, type ParoviState } from './parovi';
 
 export type DuelStatus = 'waiting' | 'playing' | 'finished' | 'cancelled';
 /**
@@ -26,7 +27,16 @@ export interface RijecStageData {
   /** 12 pločica (mala slova; dž/lj/nj kao jedna pločica). */
   letters: string[];
 }
-export type StageData = BrojStageData | RijecStageData;
+/** Parovi: javno stanje runde; mijenja se nakon svakog poteza (vidi logic/parovi.ts). */
+export interface ParoviStageData extends ParoviState {
+  type: 'parovi';
+  pitanje: string;
+  /** 8 lijevih pojmova, redom kojim se spajaju. */
+  left: string[];
+  /** 8 desnih pojmova, promiješano. */
+  right: string[];
+}
+export type StageData = BrojStageData | RijecStageData | ParoviStageData;
 
 export interface BrojPlayerResult {
   rpn: RpnItem[] | null;
@@ -53,7 +63,15 @@ export interface RijecStageResult {
   p1: RijecPlayerResult;
   p2: RijecPlayerResult;
 }
-export type StageResult = BrojStageResult | RijecStageResult;
+export interface ParoviStageResult {
+  type: 'parovi';
+  host: Side;
+  /** Tačan raspored: key[l] = indeks desnog pojma za lijevi pojam l. */
+  key: number[];
+  p1: { points: number };
+  p2: { points: number };
+}
+export type StageResult = BrojStageResult | RijecStageResult | ParoviStageResult;
 
 export interface Duel {
   id: string;
@@ -163,7 +181,48 @@ function strArray(x: unknown): string[] {
   return [];
 }
 
+const side = (x: unknown): Side | null => (x === 'p1' || x === 'p2' ? x : null);
+const pairIdx = (x: unknown): x is number =>
+  typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < PAIR_COUNT;
+
+function parseLinks(x: unknown, allowTimeout: boolean): ParoviLink[] | null {
+  if (!Array.isArray(x)) return null;
+  const out: ParoviLink[] = [];
+  for (const it of x) {
+    if (!isObj(it)) return null;
+    const by = side(it.by);
+    const okR = pairIdx(it.r) || (allowTimeout && it.r === -1);
+    if (!by || !pairIdx(it.l) || !okR) return null;
+    out.push({ l: it.l, r: it.r as number, by });
+  }
+  return out;
+}
+
+function parseParoviData(x: Raw): ParoviStageData | null {
+  const left = strArray(x.left);
+  const right = strArray(x.right);
+  const turn = side(x.turn);
+  const links = parseLinks(x.links, false);
+  const misses = parseLinks(x.misses, true);
+  const cur = int(x.cur, -1);
+  if (left.length !== PAIR_COUNT || right.length !== PAIR_COUNT) return null;
+  if (!turn || !links || !misses || cur < 0 || cur > PAIR_COUNT) return null;
+  return {
+    type: 'parovi',
+    pitanje: str(x.pitanje) ?? '',
+    left,
+    right,
+    cur,
+    turn,
+    steal: x.steal === true,
+    move: int(x.move),
+    links,
+    misses,
+  };
+}
+
 function parseStageData(x: unknown): StageData | null {
+  if (isObj(x) && x.type === 'parovi') return parseParoviData(x);
   if (isObj(x) && x.type === 'rijec') {
     const letters = Array.isArray(x.letters) ? x.letters.filter(isTile) : [];
     return letters.length === TILE_COUNT ? { type: 'rijec', letters } : null;
@@ -190,6 +249,12 @@ function parseRijecPlayer(x: unknown): RijecPlayerResult {
 }
 
 function parseStageResult(x: unknown): StageResult | null {
+  if (isObj(x) && x.type === 'parovi') {
+    const key = Array.isArray(x.key) ? x.key.map((v) => int(v, -1)) : [];
+    if (!isValidKey(key)) return null;
+    const pts = (p: unknown) => ({ points: isObj(p) ? int(p.points) : 0 });
+    return { type: 'parovi', host: x.host === 'p2' ? 'p2' : 'p1', key, p1: pts(x.p1), p2: pts(x.p2) };
+  }
   if (isObj(x) && x.type === 'rijec') {
     const c = isObj(x.computer) ? x.computer : {};
     return {

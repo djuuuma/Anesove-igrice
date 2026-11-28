@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.13.2] – 2026-11-28
+
+- Parovi (Lagalica): logika runde — domaćin spaja redom odozgo, promašaj odmah preuzima
+  protivnik, 2 boda po paru, 12 s po potezu; tipovi stanja runde i testovi.
+
 ## [0.13.1] – 2026-11-28
 
 - Parovi (Lagalica): plan igre (`docs/plan-parovi.md`) i prvih 40 kompleta parova na 10 tema
