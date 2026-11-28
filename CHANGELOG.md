@@ -11,6 +11,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.3.0] – 2026-11-28
+
+- Eksplozija Blokova pamti nedovršenu partiju na uređaju (posebno za svakog igrača): nakon izlaska
+  ili zatvaranja aplikacije igra nastavlja tačno gdje je stala — ista tabla, komadi, bodovi i combo.
+- Novo dugme „↻ Nova igra“ usred partije, uz potvrdu; trenutni rezultat se tad upisuje kao
+  završena partija.
+- Trajanje partije broji samo vrijeme stvarnog igranja (pauza dok je aplikacija u pozadini).
+
 ## [0.2.2] – 2026-11-28
 
 - Novi font **Baloo 2** u cijeloj aplikaciji i u tekstovima unutar igre; dio je aplikacije

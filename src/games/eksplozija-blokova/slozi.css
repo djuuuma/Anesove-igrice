@@ -166,3 +166,22 @@
 
 @keyframes slozi-fade { from { opacity: 0; } }
 @keyframes slozi-pop { from { transform: scale(0.7); opacity: 0; } }
+
+/* „Nova igra“ usred partije (partija u toku se inače pamti i nastavlja) */
+.slozi-new {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--s-btn-ink);
+  background: var(--s-btn);
+  box-shadow: 0 2px 0 var(--s-btn-edge);
+  cursor: pointer;
+}
+.slozi-new[hidden] { display: none; }
+.slozi-new:active { transform: translateY(2px); box-shadow: none; }
+.slozi-over-card p.slozi-over-note::before { content: none; }

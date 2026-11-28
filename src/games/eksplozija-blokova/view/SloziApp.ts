@@ -9,10 +9,13 @@ import {
   getShape,
   idx,
   newGame,
+  parseRun,
   placePiece,
+  serializeRun,
   COMBO_GRACE_MOVES,
   type GameState,
   type MoveResult,
+  type SavedRun,
   type Shape,
 } from '../logic';
 import { CANDY, canvasTheme, drawCandy, roundRect } from './draw';
@@ -93,6 +96,26 @@ function writeLocalBest(key: string, v: number) {
   }
 }
 
+/** Nedovršena partija se pamti posebno za svakog igrača (i za gosta). */
+const runKey = (playerId: string | null) => `slozi.run.${playerId ?? 'gost'}`;
+
+function readRun(key: string): SavedRun | null {
+  try {
+    return parseRun(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function writeRun(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    /* privatni prozor, puna memorija i sl. — partija se tad samo ne pamti */
+  }
+}
+
 function vibrate(pattern: number | number[]) {
   try {
     navigator.vibrate?.(pattern);
@@ -113,12 +136,17 @@ export class SloziApp {
   private scoreEl: HTMLElement;
   private bestEl: HTMLElement;
   private comboEl: HTMLElement;
+  private newGameBtn: HTMLButtonElement;
   private overlay: HTMLElement;
 
   private state!: GameState;
-  private startedAt = 0;
+  /** Odigrano vrijeme prije trenutnog otvaranja (iz sačuvane partije). */
+  private activeMs = 0;
+  /** Kad je počelo trenutno neprekinuto igranje; null dok je aplikacija u pozadini. */
+  private activeSince: number | null = null;
   private best: number;
   private bestKey: string;
+  private runKey: string;
   private bestAtStart = 0;
   private ended = false;
   private shownScore = 0;
@@ -142,6 +170,7 @@ export class SloziApp {
     private ctx: GameContext,
   ) {
     this.bestKey = bestKey(ctx.playerId);
+    this.runKey = runKey(ctx.playerId);
     this.sound = new SloziSound(ctx.soundOn);
     this.best = Math.max(ctx.bestScore ?? 0, readLocalBest(this.bestKey));
 
@@ -149,7 +178,10 @@ export class SloziApp {
     this.root.className = 'slozi';
     this.root.innerHTML = `
       <div class="slozi-hud">
-        <div class="slozi-stat"><span class="slozi-label">Rekord</span><span class="slozi-best">0</span></div>
+        <div class="slozi-stat">
+          <span class="slozi-label">Rekord</span><span class="slozi-best">0</span>
+          <button type="button" class="slozi-new" hidden>↻ Nova igra</button>
+        </div>
         <div class="slozi-score">0</div>
         <div class="slozi-combo" aria-live="polite"></div>
       </div>
@@ -163,6 +195,8 @@ export class SloziApp {
     this.scoreEl = this.root.querySelector('.slozi-score')!;
     this.bestEl = this.root.querySelector('.slozi-best')!;
     this.comboEl = this.root.querySelector('.slozi-combo')!;
+    this.newGameBtn = this.root.querySelector('.slozi-new')!;
+    this.newGameBtn.addEventListener('click', () => this.confirmNewGame());
     this.overlay = this.root.querySelector('.slozi-over')!;
 
     this.canvas.addEventListener('pointerdown', this.onDown);
@@ -174,7 +208,11 @@ export class SloziApp {
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(this.root.querySelector('.slozi-stage')!);
 
-    this.startRound();
+    document.addEventListener('visibilitychange', this.onVisibility);
+
+    const saved = readRun(this.runKey);
+    if (saved) this.resumeRound(saved);
+    else this.startRound();
     this.resize();
     // Samo u razvoju: pristup iz konzole radi testiranja (window.__slozi.debugSetState(...)).
     if (import.meta.env.DEV) (window as unknown as { __slozi?: SloziApp }).__slozi = this;
@@ -188,6 +226,8 @@ export class SloziApp {
   }
 
   destroy() {
+    this.saveRun(); // zapamti i vrijeme odigrano od zadnjeg poteza
+    document.removeEventListener('visibilitychange', this.onVisibility);
     cancelAnimationFrame(this.raf);
     clearTimeout(this.gameOverTimer);
     this.ro.disconnect();
@@ -198,10 +238,24 @@ export class SloziApp {
   // ---------- Partija ----------
 
   private startRound() {
-    this.state = newGame();
-    this.startedAt = performance.now();
+    writeRun(this.runKey, null);
+    this.beginRound(newGame(), 0, this.best);
+  }
+
+  /** Nastavi partiju sačuvanu na uređaju, tačno tamo gdje je stala. */
+  private resumeRound(run: SavedRun) {
+    this.beginRound(run.state, run.activeMs, Math.min(run.bestAtStart, this.best));
+    // Bez „punjenja“ brojača od nule — rezultat se odmah vidi.
+    this.shownScore = run.state.score;
+    this.scoreEl.textContent = String(run.state.score);
+  }
+
+  private beginRound(state: GameState, activeMs: number, bestAtStart: number) {
+    this.state = state;
+    this.activeMs = activeMs;
+    this.activeSince = document.hidden ? null : performance.now();
     this.ended = false;
-    this.bestAtStart = this.best;
+    this.bestAtStart = bestAtStart;
     this.shownScore = 0;
     this.scoreEl.textContent = '0';
     this.shakeT0 = -1;
@@ -286,15 +340,78 @@ export class SloziApp {
     this.updateHud();
 
     if (this.state.gameOver) this.endRound();
+    else this.saveRun();
+  }
+
+  /** Ukupno vrijeme stvarnog igranja ove partije. */
+  private playedMs(): number {
+    const running = this.activeSince === null ? 0 : performance.now() - this.activeSince;
+    return Math.round(this.activeMs + running);
+  }
+
+  /** Upiši partiju u toku na uređaj (prazna partija se ne pamti). */
+  private saveRun() {
+    if (this.ended || this.state.moves === 0) return;
+    writeRun(
+      this.runKey,
+      serializeRun({ state: this.state, activeMs: this.playedMs(), bestAtStart: this.bestAtStart }),
+    );
+  }
+
+  /** Dok je aplikacija u pozadini, vrijeme igranja stoji. */
+  private onVisibility = () => {
+    if (document.hidden) {
+      if (this.activeSince !== null) {
+        this.activeMs += performance.now() - this.activeSince;
+        this.activeSince = null;
+      }
+      this.saveRun(); // iOS može ugasiti aplikaciju bez upozorenja
+    } else if (this.activeSince === null) {
+      this.activeSince = performance.now();
+    }
+  };
+
+  /** „Nova igra“ usred partije: trenutni rezultat se računa kao završena partija. */
+  private confirmNewGame() {
+    if (this.ended || this.state.moves === 0) return;
+    this.drag = null;
+    this.overlay.innerHTML = `
+      <div class="slozi-over-card">
+        <h2>Nova igra?</h2>
+        <div class="slozi-over-score">${this.state.score}</div>
+        <p class="slozi-over-note">${this.ctx.playerId ? 'Ova partija se završava i rezultat se upisuje na rang-listu.' : 'Ova partija se završava.'}</p>
+        <button type="button" class="slozi-btn slozi-btn-main" data-act="new">Nova igra</button>
+        <button type="button" class="slozi-btn" data-act="keep">Nastavi ovu</button>
+      </div>`;
+    this.overlay.hidden = false;
+    this.overlay.querySelector('[data-act="keep"]')!.addEventListener('click', () => {
+      this.overlay.hidden = true;
+      this.overlay.innerHTML = '';
+    });
+    this.overlay.querySelector('[data-act="new"]')!.addEventListener('click', () => {
+      this.finishRound();
+      this.startRound();
+    });
+  }
+
+  /** Zaključi partiju: obriši je s uređaja i javi rezultat launcheru. */
+  private finishRound(): { score: number; isRecord: boolean } {
+    this.ended = true;
+    writeRun(this.runKey, null);
+    const score = this.state.score;
+    const isRecord = score > this.bestAtStart && score > 0;
+    try {
+      this.ctx.onGameOver({ score, durationMs: this.playedMs() });
+    } catch (e) {
+      console.error(e);
+    }
+    return { score, isRecord };
   }
 
   private endRound() {
-    this.ended = true;
     this.shakeT0 = performance.now();
     vibrate([40, 60, 40]);
-    const score = this.state.score;
-    const durationMs = Math.round(performance.now() - this.startedAt);
-    const isRecord = score > this.bestAtStart && score > 0;
+    const { score, isRecord } = this.finishRound();
     this.sound.gameOver(isRecord);
 
     this.gameOverTimer = window.setTimeout(() => {
@@ -310,16 +427,11 @@ export class SloziApp {
       this.overlay.querySelector('[data-act="again"]')!.addEventListener('click', () => this.startRound());
       this.overlay.querySelector('[data-act="exit"]')!.addEventListener('click', () => this.ctx.onExit());
     }, 900);
-
-    try {
-      this.ctx.onGameOver({ score, durationMs });
-    } catch (e) {
-      console.error(e);
-    }
   }
 
   private updateHud() {
     this.bestEl.textContent = String(this.best);
+    this.newGameBtn.hidden = this.ended || this.state.moves === 0;
     const left = comboMovesLeft(this.state);
     if (this.state.combo > 0) {
       const pips = Array.from(
