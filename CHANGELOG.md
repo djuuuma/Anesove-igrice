@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.13.1] – 2026-11-28
+
+- Parovi (Lagalica): plan igre (`docs/plan-parovi.md`) i prvih 40 kompleta parova na 10 tema
+  (`scripts/data/parovi.json`), uz test sadržaja, skriptu za SQL seed i pregled kompleta.
+
 ## [0.13.0] – 2026-11-28
 
 - Lagalica: novi gornji panel „Dvoboj u bojama“ — svaki igrač u svojoj boji (ti uvijek lijevo),
