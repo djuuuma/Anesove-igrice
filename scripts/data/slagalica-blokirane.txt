@@ -1,0 +1,25 @@
+# Slagalica: vulgarne i uvredljive riječi koje se izbacuju (publika je porodica).
+# Linija bez zvjezdice = riječ POČINJE tim nizom (npr. „jeb“ ne dira „upotrijebiti“).
+# Linija sa * na početku = riječ SADRŽI taj niz bilo gdje.
+# Nakon izmjene ponovo pokreni: python -I scripts/build_slagalica_words.py
+jeb
+najeb
+zajeb
+pojeb
+izjeb
+odjeb
+rasjeb
+sjeb
+ujeb
+dojeb
+prejeb
+*pizd
+*pičk
+*kurac
+*kurc
+*kurv
+*drolj
+peder
+govnar
+*sranj
+seronj

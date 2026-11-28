@@ -10,3 +10,8 @@ dev-dist
 .mcp.json
 skills-lock.json
 .claude/skills/
+
+# Izvorni rječnik (autorsko pravo) — ne commitati
+scripts/data/*.pdf
+scripts/data/hunspell/
+scripts/data/rjecnik.json

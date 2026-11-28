@@ -11,6 +11,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.7.2] – 2026-11-28
+
+- Slagalica (priprema): očišćen rječnik bosanskog jezika za buduću mini-igru, s ~42 000 riječi
+  od 3 do 12 slova. OCR greške su izbačene ili popravljene uz pomoć hunspell rječnika, a
+  vulgarne riječi su izbačene. Dodani su skripta, izvještaj i seed fajlovi za bazu.
+- Izvorni PDF i JSON rječnika premješteni su iz `public/` u `scripts/data/` da ne završe u objavljenoj aplikaciji, i nisu u gitu.
+
 ## [0.7.1] – 2026-11-28
 
 - Dvoboj, mini-igra s brojevima: pobjednik runde dobija 10 bodova, drugi 0. Pobjeđuje onaj ko je
