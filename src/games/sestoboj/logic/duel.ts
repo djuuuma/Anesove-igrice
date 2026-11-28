@@ -1,0 +1,201 @@
+/**
+ * Stanje dvoboja kako ga šalje baza (tabela public.duels, migracija 0002_duels.sql).
+ * Baza je „sudija“: ona generiše zadatke, prima odgovore, računa bodove i pomjera runde.
+ * Klijent samo prikazuje stanje i šalje odgovore.
+ */
+import type { RpnItem } from './broj';
+
+export type DuelStatus = 'waiting' | 'playing' | 'finished' | 'cancelled';
+/**
+ * ready    — čeka se da oba igrača pritisnu "Spreman sam!" (samo prije prve runde)
+ * generate — runda čeka da domaćin pritisne "Generiši" (rok = automatsko generisanje)
+ * play     — igra se (od playFrom do deadline; prije playFrom se vrte brojevi)
+ * reveal   — prikaz rezultata runde (do deadline)
+ */
+export type DuelPhase = 'ready' | 'generate' | 'play' | 'reveal';
+const PHASES: DuelPhase[] = ['ready', 'generate', 'play', 'reveal'];
+
+export interface BrojStageData {
+  type: 'broj';
+  numbers: number[];
+  target: number;
+}
+export type StageData = BrojStageData;
+
+export interface BrojPlayerResult {
+  rpn: RpnItem[] | null;
+  value: number | null;
+  points: number;
+}
+export interface BrojStageResult {
+  type: 'broj';
+  p1: BrojPlayerResult;
+  p2: BrojPlayerResult;
+}
+export type StageResult = BrojStageResult;
+
+export interface Duel {
+  id: string;
+  code: string;
+  status: DuelStatus;
+  p1: string;
+  p2: string | null;
+  p1Name: string;
+  p2Name: string | null;
+  stages: string[];
+  stage: number;
+  phase: DuelPhase;
+  stageData: StageData | null;
+  stageResult: StageResult | null;
+  /** Rok trenutne faze (ms, sat servera): auto-generisanje / kraj igranja / kraj prikaza. */
+  deadline: number | null;
+  /** Kad prestaje vrtnja brojeva i počinje igranje (phase play). */
+  playFrom: number | null;
+  p1Submitted: boolean;
+  p2Submitted: boolean;
+  /** Pritisnuo "Spreman sam!" (phase ready). */
+  p1Ready: boolean;
+  p2Ready: boolean;
+  p1Score: number;
+  p2Score: number;
+  winner: string | null;
+  forfeitBy: string | null;
+  /** Vrijeme zadnje izmjene reda (ms) — služi kao verzija stanja. */
+  updatedAt: number;
+}
+
+/**
+ * Da li je `next` novije (ili isto) stanje od `cur`. Poruke mogu stići izvan reda
+ * (Realtime vs. RPC odgovor), pa staro stanje ne smije pregaziti novo.
+ * Jednako vrijeme se prihvata: više izmjena u istoj transakciji ima isti updated_at,
+ * a stižu redom.
+ */
+export function isNewerOrSame(next: Duel, cur: Duel | null): boolean {
+  if (!cur || cur.id !== next.id) return true;
+  return next.updatedAt >= cur.updatedAt;
+}
+
+export type Side = 'p1' | 'p2';
+
+/**
+ * Domaćin runde (mora odgovarati public._duel_host): parne runde p1, neparne p2.
+ * Domaćin pokreće generisanje i dobija bodove kad je rezultat isti.
+ */
+export function hostSide(stage: number): Side {
+  return stage % 2 === 0 ? 'p1' : 'p2';
+}
+
+/** Kodovi soba: bez slova/brojeva koji se lako pomiješaju (0/O, 1/I/L). */
+export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const CODE_LENGTH = 4;
+
+export function normalizeCode(raw: string): string {
+  return raw
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, CODE_LENGTH);
+}
+
+export function isValidCode(code: string): boolean {
+  return code.length === CODE_LENGTH && [...code].every((c) => CODE_ALPHABET.includes(c));
+}
+
+export function sideOf(duel: Duel, userId: string): Side | null {
+  if (duel.p1 === userId) return 'p1';
+  if (duel.p2 === userId) return 'p2';
+  return null;
+}
+
+export function other(side: Side): Side {
+  return side === 'p1' ? 'p2' : 'p1';
+}
+
+// ---------------------------------------------------------------------------
+// Parsiranje (podaci dolaze iz mreže — provjeri oblik, ne vjeruj slijepo)
+// ---------------------------------------------------------------------------
+
+type Raw = Record<string, unknown>;
+
+const isObj = (x: unknown): x is Raw => typeof x === 'object' && x !== null && !Array.isArray(x);
+const str = (x: unknown): string | null => (typeof x === 'string' ? x : null);
+const int = (x: unknown, d = 0): number => (typeof x === 'number' && Number.isFinite(x) ? x : d);
+/**
+ * Postgres vrijeme ("2026-11-28 03:40:00.123456+00", "…T…+00:00") → ms.
+ * Neki preglednici (Safari) ne vole više od 3 decimale ni razmak umjesto "T".
+ */
+export function parseTime(x: unknown): number | null {
+  if (typeof x !== 'string') return null;
+  let s = x.trim().replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1');
+  if (/[+-]\d{2}$/.test(s)) s += ':00';
+  else if (!/(Z|[+-]\d{2}:?\d{2})$/.test(s)) s += 'Z';
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? t : null;
+}
+const time = parseTime;
+
+/** text[] stiže kao JSON niz (RPC) ili ponekad kao "{a,b}" string. */
+function strArray(x: unknown): string[] {
+  if (Array.isArray(x)) return x.filter((s): s is string => typeof s === 'string');
+  if (typeof x === 'string' && x.startsWith('{') && x.endsWith('}')) {
+    return x.slice(1, -1).split(',').map((s) => s.replace(/^"|"$/g, '')).filter(Boolean);
+  }
+  return [];
+}
+
+function parseStageData(x: unknown): StageData | null {
+  if (!isObj(x) || x.type !== 'broj') return null;
+  const numbers = Array.isArray(x.numbers) ? x.numbers.map((v) => int(v)) : [];
+  if (numbers.length !== 6) return null;
+  return { type: 'broj', numbers, target: int(x.target) };
+}
+
+function parseBrojPlayer(x: unknown): BrojPlayerResult {
+  if (!isObj(x)) return { rpn: null, value: null, points: 0 };
+  const rpn = Array.isArray(x.rpn) ? (x.rpn as RpnItem[]) : null;
+  return {
+    rpn,
+    value: typeof x.value === 'number' ? x.value : null,
+    points: int(x.points),
+  };
+}
+
+function parseStageResult(x: unknown): StageResult | null {
+  if (!isObj(x) || x.type !== 'broj') return null;
+  return { type: 'broj', p1: parseBrojPlayer(x.p1), p2: parseBrojPlayer(x.p2) };
+}
+
+const STATUSES: DuelStatus[] = ['waiting', 'playing', 'finished', 'cancelled'];
+
+/** Red iz baze (snake_case JSON) → Duel. null ako oblik nije ispravan. */
+export function parseDuel(x: unknown): Duel | null {
+  if (!isObj(x)) return null;
+  const id = str(x.id);
+  const p1 = str(x.p1);
+  const status = str(x.status) as DuelStatus | null;
+  if (!id || !p1 || !status || !STATUSES.includes(status)) return null;
+  return {
+    id,
+    code: str(x.code) ?? '',
+    status,
+    p1,
+    p2: str(x.p2),
+    p1Name: str(x.p1_name) ?? '?',
+    p2Name: str(x.p2_name),
+    stages: strArray(x.stages),
+    stage: int(x.stage),
+    phase: PHASES.includes(x.phase as DuelPhase) ? (x.phase as DuelPhase) : 'play',
+    stageData: parseStageData(x.stage_data),
+    stageResult: parseStageResult(x.stage_result),
+    deadline: time(x.deadline),
+    playFrom: time(x.play_from),
+    p1Submitted: x.p1_submitted === true,
+    p2Submitted: x.p2_submitted === true,
+    p1Ready: x.p1_ready === true,
+    p2Ready: x.p2_ready === true,
+    p1Score: int(x.p1_score),
+    p2Score: int(x.p2_score),
+    winner: str(x.winner),
+    forfeitBy: str(x.forfeit_by),
+    updatedAt: time(x.updated_at) ?? 0,
+  };
+}

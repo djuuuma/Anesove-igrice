@@ -11,6 +11,17 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.6.0] – 2026-11-28
+
+- Nova igra: dvoboj uživo za dva igrača na dva telefona, u šest mini-igara (za sada je gotova
+  mini-igra s brojevima, dvije runde). Soba se pravi s kodom od 4 znaka; igra počinje kad oba
+  igrača pritisnu „Spreman sam!“. Bodove računa server, a odgovor protivnika se ne vidi do kraja runde.
+- Svaka runda ima domaćina 👑 (runda 1 onaj ko je napravio sobu, runda 2 drugi igrač): domaćin
+  pritisne „Generiši“, brojevi se 3 s vrte, pa kreće 90 s. Isti rezultat → bodove dobija domaćin.
+- Animacija pobjednika (pehar, konfete), nastavak partije nakon osvježavanja stranice.
+- Sva imena igre i mini-igara su u jednom fajlu (names.ts), sve boje mini-igara u colorway.css.
+- Baza: nove migracije 0002–0005 (pokreću se ručno u Supabase SQL editoru, redom).
+
 ## [0.5.1] – 2026-11-28
 
 - Postavke: nova sekcija „Nalog“ gdje prijavljeni igrač vidi svoje ime i može sam promijeniti

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Lagalica: ružičasti mozak odozgo -->
+  <rect width="96" height="96" rx="26" fill="#2a2431"/>
+  <circle cx="48" cy="48" r="30" fill="#ffd23f" opacity="0.18"/>
+
+  <!-- dvije hemisfere -->
+  <path d="M47 26 C40 22 31 25 30 31 C23 32 19 40 22 46 C17 51 19 60 25 62 C25 69 33 73 39 70 C42 74 47 73 47 70 Z" fill="#ff8fb1"/>
+  <path d="M49 26 C56 22 65 25 66 31 C73 32 77 40 74 46 C79 51 77 60 71 62 C71 69 63 73 57 70 C54 74 49 73 49 70 Z" fill="#ff8fb1"/>
+  <!-- vijuge -->
+  <g fill="none" stroke="#e0567f" stroke-width="2.6" stroke-linecap="round">
+    <path d="M30 31 C34 34 33 38 37 40"/>
+    <path d="M22 46 C27 46 30 50 34 49"/>
+    <path d="M25 62 C29 59 33 61 35 58"/>
+    <path d="M42 33 C38 40 44 44 40 50 C37 54 42 58 39 64"/>
+    <path d="M66 31 C62 34 63 38 59 40"/>
+    <path d="M74 46 C69 46 66 50 62 49"/>
+    <path d="M71 62 C67 59 63 61 61 58"/>
+    <path d="M54 33 C58 40 52 44 56 50 C59 54 54 58 57 64"/>
+  </g>
+  <!-- odsjaji -->
+  <rect x="28" y="35" width="7" height="3" rx="1.5" fill="#fff" opacity="0.7" transform="rotate(-50 31.5 36.5)"/>
+  <rect x="61" y="35" width="7" height="3" rx="1.5" fill="#fff" opacity="0.7" transform="rotate(50 64.5 36.5)"/>
+</svg>

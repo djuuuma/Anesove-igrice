@@ -1,0 +1,44 @@
+/**
+ * SVA IMENA IGRE NA JEDNOM MJESTU.
+ *
+ * Promijeni ime ovdje i ono se promijeni svugdje u aplikaciji (kartica na početnom ekranu,
+ * naslov, lobby, tabla s rezultatom, kraj partije…).
+ *
+ * Ne mijenjaj ključeve (rijec, broj, sifra…) — na njih je vezana baza. Mijenjaj samo tekst
+ * desno od dvotačke. Adresa igre (/sestoboj) se namjerno ne mijenja s imenom.
+ */
+export const NAMES = {
+  /** Ime cijele igre. */
+  game: 'Lagalica',
+  /** Kratki podnaslov ispod imena. */
+  tagline: '',
+
+  /** Imena mini-igara. Redoslijed igranja je u MINI_GAME_ORDER ispod. */
+  miniGames: {
+    rijec: 'Slagalica',
+    broj: 'Moj broj',
+    sifra: 'Skocko',
+    parovi: 'Parovi',
+    kviz: 'Ko ne zna, ne zna',
+    asocijacije: 'Asocijacije',
+  },
+} as const;
+
+export type MiniGameId = keyof typeof NAMES.miniGames;
+
+/** Redoslijed mini-igara u punoj partiji. */
+export const MINI_GAME_ORDER: readonly MiniGameId[] = [
+  'rijec',
+  'broj',
+  'sifra',
+  'parovi',
+  'kviz',
+  'asocijacije',
+];
+
+/** Mini-igre koje su već napravljene (ostale se prikazuju kao „uskoro“). */
+export const READY_MINI_GAMES: ReadonlySet<MiniGameId> = new Set<MiniGameId>(['broj']);
+
+export function miniGameName(id: string): string {
+  return (NAMES.miniGames as Record<string, string>)[id] ?? id;
+}

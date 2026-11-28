@@ -53,7 +53,8 @@ src/
   games/
     types.ts                GameModule / GameContext / GameResult contract
     registry.ts             `games` array + findGame(slug)
-    eksplozija-blokova/     the only game so far (slug `slozi`)
+    eksplozija-blokova/     block puzzle (slug `slozi`)
+    sestoboj/               live 1v1 duel of mini-games (slug `sestoboj`)
 ```
 
 ## Routes (`src/main.tsx`)
@@ -145,6 +146,48 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
 - `view/sounds.ts` — `SloziSound`, Web Audio synthesized (no audio files); combo pitch climbs a
   pentatonic scale; `unlock()` on first gesture.
 - `slozi.css` — game CSS tokens `--s-*`, light defaults + `:root[data-theme='dark'] .slozi` overrides.
+
+## Game: Šestoboj (`src/games/sestoboj/`)
+
+Live 1v1 duel (two phones, Supabase Realtime) through six mini-games in order: rijec, broj,
+sifra, parovi, kviz, asocijacije. **All display names live in `names.ts`** (game name, tagline,
+mini-game names) — never hard-code them elsewhere. Only `broj` (reach a target number from 6
+numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Requires sign-in.
+
+- DB `supabase/migrations/0002_duels.sql` + `0003_duel_ready_fix.sql` +
+  `0004_duel_host_generate.sql` + `0005_duel_play_90s.sql` (run manually, in order). Phases: `ready` → (`generate` →
+  `play` → `reveal`) per round. After join the duel waits in `ready` until both call
+  `duel_ready(id)`. Each round has a **host** (`_duel_host` / TS `hostSide`: even stage = p1,
+  odd = p2); round starts in `generate` (no numbers, `deadline` = auto-generate after 30 s)
+  until the host calls `duel_generate(id)`; then `play_from` = now+3 s (clients spin numbers)
+  and `deadline` = play_from+90 s (0005). Ties (same distance) → only the host scores; `stage_result.host`.
+  Leaving in `ready` cancels (no winner). Every state
+  transition must be a **single UPDATE** (Realtime sends each one; intermediate rows confuse
+  clients). Client orders messages by `updated_at` (`isNewerOrSame`). The DB is the referee:
+  `duels` (one row per match: code, status waiting/playing/finished/cancelled, p1/p2 + names,
+  `stages[]`, `stage`, `phase` ready/generate/play/reveal, `play_from`, public `stage_data`, `stage_result`, `deadline`,
+  submitted flags, scores, winner, forfeit_by) — RLS select for the two players only, in the
+  `supabase_realtime` publication. `duel_answers` is not client-readable (answers hidden until
+  the round resolves). All writes via RPC (security definer): `duel_create`, `duel_join(code)`,
+  `duel_sync(id)` (advances when deadline passed, idempotent, row-locked), `duel_submit(id,
+  stage, answer)`, `duel_leave(id)` (cancel waiting / forfeit), `duel_my_active()`. Each returns
+  `{duel, now}`; client derives clock offset from `now`. Private helpers `_duel_*`, `_broj_eval`.
+  Play 90 s, reveal 10 s, 2 s grace for late submits. Broj scoring: exact 20, else closest 10.
+- `logic/broj.ts` — tokens ↔ RPN, rules (each number once, exact integer division), `solve()`
+  (shown as "Računar" in reveal). **`_broj_eval` in SQL must match `evalRpn`.** Answer = `{rpn}`
+  with number indices 0..5 and op strings.
+- `logic/duel.ts` — `Duel` type + `parseDuel` (snake_case row → camelCase), room codes.
+- `net/api.ts` — `DuelApi` (RPC wrappers, `watch()` = postgres_changes on the row + presence),
+  `duelErrorMessage`.
+- `view/SestobojApp.ts` — DOM screens: lobby → waiting (code, share) → round → reveal → final.
+  Resumes active duel on mount, polls `duel_sync` every 5 s as Realtime fallback, auto-submits
+  at deadline. On finish calls `onGameOver({score: my points})` once per duel (localStorage key).
+- **Colors: `colorway.css`** holds every `--sb-*` color (accent, good/hurry/gold, tiles 1–3 with
+  -edge/-ink, keys, players p1/p2, confetti). New mini-games use only these tokens; no hex in
+  `sestoboj.css` or new CSS. Imported in `index.ts` before `sestoboj.css`.
+- Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
+  (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in
+  TS, mark it in `READY_MINI_GAMES`.
 
 ## Conventions / gotchas
 

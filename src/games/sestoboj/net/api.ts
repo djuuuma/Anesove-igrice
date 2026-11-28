@@ -1,0 +1,119 @@
+/**
+ * Veza s bazom za dvoboj: RPC pozivi (sve izmjene) + Realtime (izmjene uživo i prisustvo).
+ */
+import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+import { withTimeout } from '../../../lib/async';
+import type { RpnItem } from '../logic/broj';
+import { parseDuel, type Duel } from '../logic/duel';
+
+const TIMEOUT_MS = 8000;
+
+export interface DuelSnapshot {
+  duel: Duel;
+  /** Razlika sat servera − lokalni sat (ms). */
+  clockOffset: number;
+}
+
+export class DuelApi {
+  constructor(private readonly sb: SupabaseClient) {}
+
+  private async call(fn: string, args?: Record<string, unknown>): Promise<DuelSnapshot | null> {
+    const t0 = Date.now();
+    const { data, error } = await withTimeout(this.sb.rpc(fn, args), TIMEOUT_MS);
+    const t1 = Date.now();
+    if (error) throw error;
+    if (data === null || data === undefined) return null;
+    const raw = data as { duel?: unknown; now?: unknown };
+    const duel = parseDuel(raw.duel);
+    if (!duel) throw new Error('bad_response');
+    const serverNow = typeof raw.now === 'string' ? Date.parse(raw.now) : NaN;
+    const clockOffset = Number.isFinite(serverNow) ? serverNow - (t0 + t1) / 2 : 0;
+    return { duel, clockOffset };
+  }
+
+  private async must(fn: string, args?: Record<string, unknown>): Promise<DuelSnapshot> {
+    const s = await this.call(fn, args);
+    if (!s) throw new Error('bad_response');
+    return s;
+  }
+
+  myActive() {
+    return this.call('duel_my_active');
+  }
+  create() {
+    return this.must('duel_create');
+  }
+  join(code: string) {
+    return this.must('duel_join', { p_code: code });
+  }
+  sync(id: string) {
+    return this.must('duel_sync', { p_id: id });
+  }
+  generate(id: string) {
+    return this.must('duel_generate', { p_id: id });
+  }
+  ready(id: string) {
+    return this.must('duel_ready', { p_id: id });
+  }
+  submitBroj(id: string, stage: number, rpn: RpnItem[] | null) {
+    return this.must('duel_submit', { p_id: id, p_stage: stage, p_answer: { rpn } });
+  }
+  leave(id: string) {
+    return this.must('duel_leave', { p_id: id });
+  }
+
+  /**
+   * Slušaj izmjene partije i prisustvo protivnika.
+   * Vraća funkciju za odjavu.
+   */
+  watch(
+    duelId: string,
+    userId: string,
+    handlers: {
+      onDuel(d: Duel): void;
+      onPresence(onlineUserIds: Set<string>): void;
+      onStatus(ok: boolean): void;
+    },
+  ): () => void {
+    const channel: RealtimeChannel = this.sb.channel(`duel:${duelId}`, {
+      config: { presence: { key: userId } },
+    });
+    channel
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'duels', filter: `id=eq.${duelId}` },
+        (payload) => {
+          const d = parseDuel(payload.new);
+          if (d) handlers.onDuel(d);
+        },
+      )
+      .on('presence', { event: 'sync' }, () => {
+        handlers.onPresence(new Set(Object.keys(channel.presenceState())));
+      })
+      .subscribe((status) => {
+        const ok = status === 'SUBSCRIBED';
+        handlers.onStatus(ok);
+        if (ok) void channel.track({ at: Date.now() });
+      });
+    return () => {
+      void this.sb.removeChannel(channel);
+    };
+  }
+}
+
+/** Greške iz baze → poruke na bosanskom. */
+export function duelErrorMessage(err: unknown): string {
+  const msg = (err as { message?: string } | null)?.message ?? String(err);
+  if (msg.includes('duel_not_found')) return 'Nema sobe s tim kodom (ili je već počela).';
+  if (msg.includes('own_duel')) return 'To je tvoja soba — kod pošalji protivniku.';
+  if (msg.includes('round_closed')) return 'Runda je već završila.';
+  if (msg.includes('not_host')) return 'Brojeve generiše domaćin ove runde.';
+  if (msg.includes('not_signed_in')) return 'Za dvoboj moraš biti prijavljen.';
+  if (msg.includes('timeout') || msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+    return 'Nema veze sa serverom. Provjeri internet.';
+  }
+  if (msg.includes('Could not find the function') || msg.includes('PGRST202')) {
+    return 'Baza još nije spremna za dvoboje (pokreni migraciju 0002_duels.sql).';
+  }
+  return 'Nešto nije u redu. Pokušaj ponovo.';
+}

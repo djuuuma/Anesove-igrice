@@ -1,0 +1,72 @@
+/*
+ * COLORWAY — sve boje za mini-igre Šestoboja na jednom mjestu.
+ *
+ * Svaka nova mini-igra (Slovolovac, šifra, parovi, kviz, asocijacije…) koristi SAMO ove
+ * varijable, da sve izgleda u istom stilu. Ako želiš promijeniti boju, mijenjaj je ovdje.
+ * Svjetla tema je gore, tamna (podrazumijevana) ispod. Pozadine i tekst ekrana dolaze iz
+ * launchera (--bg, --surface, --soft, --ink).
+ *
+ * Kako koristiti u novoj igri:
+ *   - glavno dugme / ciljni broj / naslov:     --sb-accent (+ --sb-accent-edge za "3D" rub)
+ *   - pločice/kockice koje igrač bira:         --sb-tile-1 (osnovne), --sb-tile-2 (posebne),
+ *                                               --sb-tile-3 (najvrjednije); svaka ima -edge i -ink
+ *   - tačno / bodovi / predao:                 --sb-good
+ *   - malo vremena / greška:                   --sb-hurry
+ *   - rekord / pobjeda / zlatno:               --sb-gold
+ *   - neutralne tipke (operacije, slova…):     --sb-key, --sb-key-soft
+ *   - igrači (oznake, strelice, kolone):       --sb-p1, --sb-p2
+ *   - konfete:                                 --sb-confetti-1 … --sb-confetti-6
+ */
+.sb {
+  /* Glavna boja igre */
+  --sb-accent: #8a2bd6;
+  --sb-accent-edge: #5c1a94;
+  --sb-accent-ink: #ffffff;
+
+  /* Značenja */
+  --sb-good: #1aa86b;
+  --sb-hurry: #e0577d;
+  --sb-gold: #e0a100;
+  --sb-info: #2f7bff;
+  --sb-gold-glow: rgba(255, 210, 63, 0.45);
+  --sb-offline: #999999; /* tačkica: igrač nije na vezi */
+
+  /* Pločice ("Mentol i limun"): 1 = osnovne, 2 = posebne, 3 = najvrjednije */
+  --sb-tile-1: #0e9a70;
+  --sb-tile-1-edge: #065a41;
+  --sb-tile-1-ink: #ffffff;
+  --sb-tile-2: #2f7bff;
+  --sb-tile-2-edge: #1a4fb0;
+  --sb-tile-2-ink: #ffffff;
+  --sb-tile-3: #ffd23f;
+  --sb-tile-3-edge: #c99a00;
+  --sb-tile-3-ink: #4a3200;
+  /* Sjenka teksta na tamnijim pločicama (čitljivost) */
+  --sb-tile-text-shadow: 0 2px 0 rgba(0, 0, 0, 0.28);
+
+  /* Neutralne tipke */
+  --sb-key: var(--surface);
+  --sb-key-soft: var(--soft);
+  --sb-key-ink: var(--ink);
+
+  /* Igrači (npr. čija je kolona u asocijacijama, čiji je potez) */
+  --sb-p1: #ff2e63;
+  --sb-p2: #2f7bff;
+
+  /* Konfete i ukrasi */
+  --sb-confetti-1: #ff2e63;
+  --sb-confetti-2: #1fdc8a;
+  --sb-confetti-3: #2f7bff;
+  --sb-confetti-4: #ffd23f;
+  --sb-confetti-5: #a84dff;
+  --sb-confetti-6: #ff9f43;
+}
+
+:root[data-theme='dark'] .sb {
+  --sb-accent: #a84dff;
+  --sb-accent-edge: #5c1a94;
+
+  --sb-good: #1fdc8a;
+  --sb-hurry: #ff8fa8;
+  --sb-gold: #ffd23f;
+}

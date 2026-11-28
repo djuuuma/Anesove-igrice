@@ -1,0 +1,870 @@
+/**
+ * Šestoboj — ekran igre (obični DOM, bez Reacta).
+ *
+ * Ekrani: lobby (napravi sobu / uđi s kodom) → čekanje protivnika → runde → kraj.
+ * Stanje partije dolazi iz baze (RPC + Realtime); ovdje se drži samo ono što igrač
+ * trenutno slaže (izraz) i lokalni tajmeri.
+ */
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { GameContext } from '../../types';
+import {
+  canAppend,
+  evaluateTokens,
+  formatTokens,
+  OP_LABEL,
+  rpnToText,
+  solve,
+  toRpn,
+  type ExprToken,
+  type Op,
+  type Solution,
+} from '../logic/broj';
+import {
+  hostSide,
+  isNewerOrSame,
+  isValidCode,
+  normalizeCode,
+  other,
+  sideOf,
+  type BrojPlayerResult,
+  type Duel,
+  type Side,
+} from '../logic/duel';
+import { MINI_GAME_ORDER, miniGameName, NAMES, READY_MINI_GAMES } from '../names';
+import { DuelApi, duelErrorMessage, type DuelSnapshot } from '../net/api';
+
+const POLL_MS = 5000;
+const TICK_MS = 250;
+/** Mora odgovarati public._duel_grace() u bazi. */
+const GRACE_MS = 2000;
+const SYNC_THROTTLE_MS = 1500;
+/** Trajanja faza za traku vremena (moraju odgovarati SQL-u: _duel_play_seconds itd.). */
+const PLAY_MS = 90_000;
+const GENERATE_MS = 30_000;
+const REVEAL_MS = 10_000;
+
+type Screen = 'loading' | 'signin' | 'lobby' | 'duel';
+
+const esc = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+export class SestobojApp {
+  private readonly root: HTMLDivElement;
+  private readonly api: DuelApi | null;
+  private readonly userId: string | null;
+
+  private screen: Screen = 'loading';
+  private busy = false;
+  private error = '';
+  private codeInput = '';
+
+  private duel: Duel | null = null;
+  private clockOffset = 0;
+  private online = new Set<string>();
+  private realtimeOk = false;
+  private unwatch: (() => void) | null = null;
+  private watchedId: string | null = null;
+
+  // Runda "Tačan broj"
+  private tokens: ExprToken[] = [];
+  private roundKey = '';
+  private submitting = false;
+  private autoSubmitted = false;
+  private solutions = new Map<string, Solution>();
+
+  private playStartedAt: number | null = null;
+  /** Ja sam pokrenuo izlazak (da otkazivanje ne prijavimo kao protivnikovo). */
+  private leaving = false;
+  /** Zadnji prikaz je bio vrtnja brojeva (da znamo kad je vrtnja stala → "sletanje"). */
+  private spinShown = false;
+  private landKey = '';
+  private spinTimer: ReturnType<typeof setInterval> | undefined;
+  private lastSyncAt = 0;
+  private syncing = false;
+  private tickTimer: ReturnType<typeof setInterval>;
+  private pollTimer: ReturnType<typeof setInterval>;
+  private destroyed = false;
+
+  constructor(
+    container: HTMLElement,
+    private readonly ctx: GameContext,
+    supabase: SupabaseClient | null,
+  ) {
+    this.root = document.createElement('div');
+    this.root.className = 'sb';
+    container.appendChild(this.root);
+    this.root.addEventListener('click', this.onClick);
+    this.root.addEventListener('input', this.onInput);
+    this.root.addEventListener('keydown', this.onKeyDown);
+
+    this.userId = ctx.playerId;
+    this.api = supabase && ctx.playerId ? new DuelApi(supabase) : null;
+
+    this.tickTimer = setInterval(() => this.tick(), TICK_MS);
+    this.pollTimer = setInterval(() => this.poll(), POLL_MS);
+    document.addEventListener('visibilitychange', this.onVisibility);
+
+    if (!this.api) {
+      this.screen = 'signin';
+      this.render();
+    } else {
+      this.render();
+      void this.loadActive();
+    }
+  }
+
+  destroy() {
+    this.destroyed = true;
+    clearInterval(this.tickTimer);
+    clearInterval(this.pollTimer);
+    this.stopSpin();
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.stopWatching();
+    this.root.remove();
+  }
+
+  // -------------------------------------------------------------------------
+  // Mreža
+  // -------------------------------------------------------------------------
+
+  private async loadActive() {
+    try {
+      const s = await this.api!.myActive();
+      if (this.destroyed) return;
+      if (s) this.enterDuel(s);
+      else this.toLobby();
+    } catch (e) {
+      if (this.destroyed) return;
+      this.error = duelErrorMessage(e);
+      this.toLobby(false);
+    }
+  }
+
+  private toLobby(clearError = true) {
+    this.stopWatching();
+    this.duel = null;
+    this.screen = 'lobby';
+    this.busy = false;
+    if (clearError) this.error = '';
+    this.render();
+  }
+
+  private enterDuel(s: DuelSnapshot) {
+    this.screen = 'duel';
+    this.error = '';
+    this.applySnapshot(s, true);
+    if (this.duel && this.watchedId !== this.duel.id) this.startWatching(this.duel.id);
+  }
+
+  private startWatching(id: string) {
+    this.stopWatching();
+    this.watchedId = id;
+    this.unwatch = this.api!.watch(id, this.userId!, {
+      onDuel: (d) => this.applyDuel(d),
+      onPresence: (ids) => {
+        this.online = ids;
+        this.render();
+      },
+      onStatus: (ok) => {
+        const was = this.realtimeOk;
+        this.realtimeOk = ok;
+        // Nakon (ponovnog) spajanja povuci svježe stanje — možda smo nešto propustili.
+        if (ok && !was) void this.sync(true);
+      },
+    });
+  }
+
+  private stopWatching() {
+    this.unwatch?.();
+    this.unwatch = null;
+    this.watchedId = null;
+    this.online = new Set();
+    this.realtimeOk = false;
+  }
+
+  private applySnapshot(s: DuelSnapshot, force = false) {
+    this.clockOffset = s.clockOffset;
+    this.applyDuel(s.duel, force);
+  }
+
+  private applyDuel(d: Duel, force = false) {
+    if (this.destroyed) return;
+    const cur = this.duel;
+    if (!force && !isNewerOrSame(d, cur)) return; // zakašnjela poruka
+    this.duel = d;
+
+    const key = `${d.id}:${d.stage}`;
+    if (key !== this.roundKey) {
+      this.roundKey = key;
+      this.tokens = [];
+      this.autoSubmitted = false;
+      this.submitting = false;
+    }
+    if (d.status === 'playing' && d.phase !== 'ready' && this.playStartedAt === null) {
+      this.playStartedAt = Date.now();
+    }
+    if (d.status === 'finished') this.reportResult(d);
+    if (d.status === 'cancelled') {
+      // Protivnik je izašao prije početka (ja sam izlazak već vidio sam).
+      const byOpponent = cur?.status === 'playing' && !this.leaving;
+      this.leaving = false;
+      this.toLobby();
+      if (byOpponent) {
+        this.error = 'Protivnik je izašao prije početka partije.';
+        this.render();
+      }
+      return;
+    }
+    this.render();
+  }
+
+  private async sync(force = false) {
+    if (!this.api || !this.duel || this.syncing) return;
+    const now = Date.now();
+    if (!force && now - this.lastSyncAt < SYNC_THROTTLE_MS) return;
+    this.lastSyncAt = now;
+    this.syncing = true;
+    try {
+      const s = await this.api.sync(this.duel.id);
+      this.applySnapshot(s);
+    } catch (e) {
+      console.warn('Sinhronizacija nije uspjela:', e);
+    } finally {
+      this.syncing = false;
+    }
+  }
+
+  private poll() {
+    if (document.hidden || !this.duel) return;
+    if (this.duel.status === 'playing' || this.duel.status === 'waiting') void this.sync();
+  }
+
+  private onVisibility = () => {
+    if (!document.hidden) void this.sync(true);
+  };
+
+  private serverNow() {
+    return Date.now() + this.clockOffset;
+  }
+
+  private tick() {
+    const d = this.duel;
+    if (!d || d.status !== 'playing' || d.deadline === null) return;
+    const now = this.serverNow();
+    if (d.phase === 'play') {
+      const spinning = this.isSpinning(d);
+      if (spinning !== this.spinShown) this.render(); // početak/kraj vrtnje → novi prikaz
+      if (now >= d.deadline && !this.mySubmitted() && !this.autoSubmitted) {
+        // Vrijeme je isteklo: predaj ono što je složeno (ako je ispravno).
+        this.autoSubmitted = true;
+        void this.submit(true);
+      }
+      if (now > d.deadline + GRACE_MS + 300) void this.sync();
+    } else if (now >= d.deadline + 300) {
+      void this.sync();
+    }
+    this.updateTimer();
+  }
+
+  /** Da li se brojevi još vrte (između "Generiši" i početka igranja). */
+  private isSpinning(d: Duel): boolean {
+    return d.phase === 'play' && d.playFrom !== null && this.serverNow() < d.playFrom;
+  }
+
+  /** Vrtnja: elementi s data-spin dobijaju nasumične vrijednosti dok traje. */
+  private startSpin() {
+    if (this.spinTimer) return;
+    const pick = (a: number[]) => a[Math.floor(Math.random() * a.length)];
+    const pools: Record<string, () => number> = {
+      small: () => 1 + Math.floor(Math.random() * 9),
+      mid: () => pick([10, 15, 20]),
+      big: () => pick([25, 50, 75, 100]),
+      target: () => 100 + Math.floor(Math.random() * 900),
+    };
+    this.spinTimer = setInterval(() => {
+      for (const el of this.root.querySelectorAll<HTMLElement>('[data-spin]')) {
+        el.textContent = String(pools[el.dataset.spin!]?.() ?? '');
+      }
+    }, 70);
+  }
+
+  private stopSpin() {
+    clearInterval(this.spinTimer);
+    this.spinTimer = undefined;
+  }
+
+  private reportResult(d: Duel) {
+    const key = `sestoboj.reported.${d.id}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch {
+      // privatni režim — prijavi svejedno (najviše jednom po učitavanju)
+      if (this.reportedInMemory.has(d.id)) return;
+    }
+    this.reportedInMemory.add(d.id);
+    const side = this.userId ? sideOf(d, this.userId) : null;
+    if (!side) return;
+    const score = side === 'p1' ? d.p1Score : d.p2Score;
+    const durationMs = this.playStartedAt ? Date.now() - this.playStartedAt : 0;
+    this.ctx.onGameOver({ score, durationMs: Math.min(durationMs, 3_600_000) });
+  }
+  private reportedInMemory = new Set<string>();
+
+  // -------------------------------------------------------------------------
+  // Akcije
+  // -------------------------------------------------------------------------
+
+  private async run(action: () => Promise<DuelSnapshot | null>) {
+    if (this.busy) return;
+    this.busy = true;
+    this.error = '';
+    this.render();
+    try {
+      const s = await action();
+      if (this.destroyed) return;
+      this.busy = false;
+      if (s) this.enterDuel(s);
+      else this.render();
+    } catch (e) {
+      if (this.destroyed) return;
+      this.busy = false;
+      this.error = duelErrorMessage(e);
+      this.render();
+    }
+  }
+
+  private mySide(): Side | null {
+    return this.duel && this.userId ? sideOf(this.duel, this.userId) : null;
+  }
+
+  private mySubmitted(): boolean {
+    const d = this.duel;
+    const side = this.mySide();
+    if (!d || !side) return false;
+    return side === 'p1' ? d.p1Submitted : d.p2Submitted;
+  }
+
+  private async submit(auto = false) {
+    const d = this.duel;
+    if (!d || !this.api || d.phase !== 'play' || this.mySubmitted() || this.submitting) return;
+    const data = d.stageData;
+    if (!data) return;
+    const rpn = toRpn(this.tokens);
+    const valid = rpn !== null && evaluateTokens(data.numbers, this.tokens) !== null;
+    if (!valid && !auto) return;
+    this.submitting = true;
+    this.render();
+    try {
+      const s = await this.api.submitBroj(d.id, d.stage, valid ? rpn : null);
+      this.submitting = false;
+      this.applySnapshot(s);
+    } catch (e) {
+      this.submitting = false;
+      if (!auto) this.error = duelErrorMessage(e);
+      this.render();
+      void this.sync(true);
+    }
+  }
+
+  private onClick = (ev: MouseEvent) => {
+    const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-act]');
+    if (!el || (el as HTMLButtonElement).disabled) return;
+    const act = el.dataset.act!;
+    const d = this.duel;
+    switch (act) {
+      case 'create':
+        void this.run(() => this.api!.create());
+        break;
+      case 'join': {
+        const code = normalizeCode(this.codeInput);
+        if (!isValidCode(code)) {
+          this.error = 'Kod ima 4 znaka (slova i brojevi).';
+          this.render();
+          return;
+        }
+        void this.run(() => this.api!.join(code));
+        break;
+      }
+      case 'share':
+        if (d) void this.shareCode(d.code);
+        break;
+      case 'cancel':
+        // Odgovor je otkazana soba → applyDuel vraća u lobby.
+        if (d) {
+          this.leaving = true;
+          void this.run(() => this.api!.leave(d.id));
+        }
+        break;
+      case 'ready':
+        if (d) void this.run(() => this.api!.ready(d.id));
+        break;
+      case 'generate':
+        if (d) void this.run(() => this.api!.generate(d.id));
+        break;
+      case 'forfeit':
+        if (d && confirm('Sigurno želiš predati partiju? Protivnik dobija pobjedu.')) {
+          void this.run(() => this.api!.leave(d.id));
+        }
+        break;
+      case 'lobby':
+        this.toLobby();
+        break;
+      case 'exit':
+        this.ctx.onExit();
+        break;
+      case 'num':
+        this.push({ k: 'num', i: Number(el.dataset.i) });
+        break;
+      case 'op':
+        this.push({ k: 'op', op: el.dataset.op as Op });
+        break;
+      case 'lp':
+        this.push({ k: 'lp' });
+        break;
+      case 'rp':
+        this.push({ k: 'rp' });
+        break;
+      case 'back':
+        this.tokens = this.tokens.slice(0, -1);
+        this.render();
+        break;
+      case 'clear':
+        this.tokens = [];
+        this.render();
+        break;
+      case 'submit':
+        void this.submit();
+        break;
+    }
+  };
+
+  private onInput = (ev: Event) => {
+    const el = ev.target as HTMLInputElement;
+    if (el.dataset.field === 'code') {
+      const v = normalizeCode(el.value);
+      if (v !== el.value) el.value = v;
+      this.codeInput = v;
+    }
+  };
+
+  private onKeyDown = (ev: KeyboardEvent) => {
+    const el = ev.target as HTMLElement;
+    if (el.dataset.field === 'code' && ev.key === 'Enter') {
+      ev.preventDefault();
+      this.root.querySelector<HTMLButtonElement>('[data-act="join"]')?.click();
+    }
+  };
+
+  private push(tok: ExprToken) {
+    if (this.mySubmitted() || !canAppend(this.tokens, tok)) return;
+    this.tokens = [...this.tokens, tok];
+    this.render();
+  }
+
+  private async shareCode(code: string) {
+    const text = `Hajde na dvoboj u igri ${NAMES.game}! Kod sobe: ${code}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ text });
+        return;
+      }
+      await navigator.clipboard.writeText(code);
+      this.error = 'Kod je kopiran.';
+    } catch {
+      // korisnik je odustao od dijeljenja
+    }
+    this.render();
+  }
+
+  // -------------------------------------------------------------------------
+  // Prikaz
+  // -------------------------------------------------------------------------
+
+  private render() {
+    if (this.destroyed) return;
+    let html = '';
+    if (this.screen === 'loading') html = `<p class="sb-center sb-muted">Učitavam… 🍬</p>`;
+    else if (this.screen === 'signin') html = this.renderSignin();
+    else if (this.screen === 'lobby') html = this.renderLobby();
+    else html = this.renderDuel();
+    this.root.innerHTML = html;
+    const input = this.root.querySelector<HTMLInputElement>('[data-field="code"]');
+    if (input) input.value = this.codeInput;
+    const spinning = this.screen === 'duel' && !!this.duel && this.isSpinning(this.duel);
+    if (spinning) this.startSpin();
+    else this.stopSpin();
+    this.spinShown = spinning;
+    this.updateTimer();
+  }
+
+  private renderSignin() {
+    return `
+      <div class="sb-page">
+        ${this.renderTitle()}
+        <div class="sb-card sb-center">
+          <p>Dvoboj se igra protiv drugog igrača uživo, pa se za njega moraš prijaviti.</p>
+          <button class="sb-btn" data-act="exit">Nazad</button>
+        </div>
+      </div>`;
+  }
+
+  private renderTitle() {
+    return `
+      <header class="sb-title">
+        <h1>${esc(NAMES.game)}</h1>
+        ${NAMES.tagline ? `<p>${esc(NAMES.tagline)}</p>` : ''}
+      </header>`;
+  }
+
+  private renderLobby() {
+    const list = MINI_GAME_ORDER.map(
+      (id, i) => `
+        <li class="${READY_MINI_GAMES.has(id) ? '' : 'sb-soon'}">
+          <span class="sb-num">${i + 1}</span>
+          <span>${esc(miniGameName(id))}</span>
+          ${READY_MINI_GAMES.has(id) ? '' : '<span class="sb-badge">uskoro</span>'}
+        </li>`,
+    ).join('');
+    return `
+      <div class="sb-page">
+        ${this.renderTitle()}
+        <div class="sb-card">
+          <button class="sb-btn sb-btn-main" data-act="create" ${this.busy ? 'disabled' : ''}>
+            ⚔️ Napravi sobu
+          </button>
+          <div class="sb-or">ili uđi s kodom</div>
+          <div class="sb-join">
+            <input data-field="code" class="sb-code-input" inputmode="text" autocomplete="off"
+              autocapitalize="characters" spellcheck="false" maxlength="4" placeholder="KOD"
+              aria-label="Kod sobe" ${this.busy ? 'disabled' : ''}>
+            <button class="sb-btn" data-act="join" ${this.busy ? 'disabled' : ''}>Uđi</button>
+          </div>
+          ${this.error ? `<p class="sb-msg">${esc(this.error)}</p>` : ''}
+        </div>
+        <div class="sb-card">
+          <h2>Igre u partiji</h2>
+          <ol class="sb-list">${list}</ol>
+          <p class="sb-muted sb-small">Za sada se igraju dvije runde igre „${esc(miniGameName('broj'))}“.
+            Ostale igre stižu uskoro.</p>
+        </div>
+      </div>`;
+  }
+
+  private renderDuel() {
+    const d = this.duel!;
+    if (d.status === 'waiting') return this.renderWaiting(d);
+    if (d.status === 'finished') return this.renderFinished(d);
+    if (d.phase === 'ready') return this.renderReady(d);
+    return `
+      <div class="sb-page sb-page-duel">
+        ${this.renderScoreboard(d)}
+        ${
+          d.phase === 'generate'
+            ? this.renderGenerate(d)
+            : d.phase === 'play'
+              ? this.renderBrojPlay(d)
+              : this.renderBrojReveal(d)
+        }
+        ${this.error ? `<p class="sb-msg">${esc(this.error)}</p>` : ''}
+        <button class="sb-link" data-act="forfeit" ${this.busy ? 'disabled' : ''}>🏳️ Predaj partiju</button>
+      </div>`;
+  }
+
+  private renderWaiting(d: Duel) {
+    const letters = [...d.code].map((c) => `<span>${esc(c)}</span>`).join('');
+    return `
+      <div class="sb-page">
+        ${this.renderTitle()}
+        <div class="sb-card sb-center">
+          <p>Soba je spremna! Pošalji ovaj kod protivniku:</p>
+          <div class="sb-code">${letters}</div>
+          <button class="sb-btn" data-act="share">📤 Pošalji kod</button>
+          <p class="sb-waiting">Čekam protivnika<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>
+          ${this.error ? `<p class="sb-msg">${esc(this.error)}</p>` : ''}
+          <button class="sb-link" data-act="cancel" ${this.busy ? 'disabled' : ''}>Otkaži sobu</button>
+        </div>
+      </div>`;
+  }
+
+  private renderReady(d: Duel) {
+    const me = this.mySide() ?? 'p1';
+    const opp = other(me);
+    const oppName = (opp === 'p1' ? d.p1Name : d.p2Name) ?? 'Protivnik';
+    const oppId = opp === 'p1' ? d.p1 : d.p2;
+    const meReady = me === 'p1' ? d.p1Ready : d.p2Ready;
+    const oppReady = opp === 'p1' ? d.p1Ready : d.p2Ready;
+    const oppOnline = oppId !== null && this.online.has(oppId);
+    const row = (name: string, ready: boolean, online: boolean) => `
+      <li class="${ready ? 'sb-ready-yes' : ''}">
+        <i class="sb-dot ${online ? 'on' : ''}"></i>
+        <span>${esc(name)}</span>
+        <b>${ready ? '✓ spreman' : 'čeka…'}</b>
+      </li>`;
+    return `
+      <div class="sb-page">
+        ${this.renderTitle()}
+        <div class="sb-card sb-center">
+          <h2>Protivnik je tu! ⚔️</h2>
+          <ul class="sb-list sb-ready-list">
+            ${row('Ti', meReady, this.realtimeOk)}
+            ${row(oppName, oppReady, oppOnline)}
+          </ul>
+          ${
+            meReady
+              ? `<p class="sb-waiting">Čekam da ${esc(oppName)} bude spreman<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
+              : `<button class="sb-btn sb-btn-main" data-act="ready" ${this.busy ? 'disabled' : ''}>✋ Spreman sam!</button>`
+          }
+          <p class="sb-muted sb-small">Prva runda počinje kad oba igrača budu spremna.</p>
+          ${this.error ? `<p class="sb-msg">${esc(this.error)}</p>` : ''}
+          <button class="sb-link" data-act="cancel" ${this.busy ? 'disabled' : ''}>Izađi</button>
+        </div>
+      </div>`;
+  }
+
+  private renderScoreboard(d: Duel) {
+    const me = this.mySide() ?? 'p1';
+    const opp = other(me);
+    const player = (side: Side, isMe: boolean) => {
+      const name = (side === 'p1' ? d.p1Name : d.p2Name) ?? '?';
+      const score = side === 'p1' ? d.p1Score : d.p2Score;
+      const id = side === 'p1' ? d.p1 : d.p2;
+      const submitted = d.phase === 'play' && (side === 'p1' ? d.p1Submitted : d.p2Submitted);
+      const online = isMe ? this.realtimeOk : id !== null && this.online.has(id);
+      const host = hostSide(d.stage) === side;
+      return `
+        <div class="sb-player ${isMe ? 'sb-me' : 'sb-opp'}">
+          <span class="sb-pname"><i class="sb-dot ${online ? 'on' : ''}" title="${online ? 'na vezi' : 'nije na vezi'}"></i>${esc(isMe ? 'Ti' : name)}${host ? '<span class="sb-host" title="Domaćin runde">👑</span>' : ''}</span>
+          <span class="sb-pscore">${score}</span>
+          <span class="sb-pstate">${submitted ? '✓ predao' : '&nbsp;'}</span>
+        </div>`;
+    };
+    const type = d.stages[d.stage] ?? '';
+    return `
+      <div class="sb-scoreboard">
+        ${player(me, true)}
+        <div class="sb-round">
+          <span class="sb-round-name">${esc(miniGameName(type))}</span>
+          <span class="sb-small">Runda ${d.stage + 1}/${d.stages.length}</span>
+          <span class="sb-timer" data-timer>–</span>
+        </div>
+        ${player(opp, false)}
+      </div>
+      <div class="sb-bar"><i data-timer-bar></i></div>`;
+  }
+
+  private renderGenerate(d: Duel) {
+    const me = this.mySide() ?? 'p1';
+    const host = hostSide(d.stage);
+    const hostName = (host === 'p1' ? d.p1Name : d.p2Name) ?? 'Protivnik';
+    const iAmHost = host === me;
+    return `
+      <div class="sb-broj">
+        <div class="sb-target-label">Ciljni broj</div>
+        <div class="sb-target sb-target-idle">???</div>
+        <div class="sb-tiles">${this.renderIdleTiles()}</div>
+        <div class="sb-card sb-center sb-gen">
+          ${
+            iAmHost
+              ? `<p><b>Ti si domaćin ove runde 👑</b><br>
+                   <span class="sb-muted sb-small">Kad pritisneš, brojevi se izvlače i kreće vrijeme.
+                   Ako imate isti rezultat, bodove dobija domaćin.</span></p>
+                 <button class="sb-btn sb-btn-main" data-act="generate" ${this.busy ? 'disabled' : ''}>🎲 Generiši</button>`
+              : `<p><b>Domaćin ove runde je ${esc(hostName)} 👑</b></p>
+                 <p class="sb-waiting">Čekam da ${esc(hostName)} generiše brojeve<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
+          }
+          <p class="sb-muted sb-small">Automatski za <b data-timer-plain>–</b></p>
+        </div>
+      </div>`;
+  }
+
+  private renderIdleTiles(spin = false) {
+    const kinds = ['small', 'small', 'small', 'small', 'mid', 'big'];
+    return kinds
+      .map(
+        (k, i) =>
+          `<button class="sb-tile ${i >= 4 ? 'sb-tile-big' : ''} ${spin ? 'spin' : 'idle'}" disabled
+             ${spin ? `data-spin="${k}"` : ''}>${spin ? '' : '?'}</button>`,
+      )
+      .join('');
+  }
+
+  private renderBrojPlay(d: Duel) {
+    const data = d.stageData;
+    if (!data) return `<p class="sb-center sb-muted">Učitavam rundu…</p>`;
+    if (this.isSpinning(d)) {
+      return `
+        <div class="sb-broj">
+          <div class="sb-target-label">Ciljni broj</div>
+          <div class="sb-target sb-target-spin" data-spin="target"></div>
+          <div class="sb-expr"><div class="sb-expr-text sb-muted">Izvlačim brojeve…</div></div>
+          <div class="sb-tiles">${this.renderIdleTiles(true)}</div>
+        </div>`;
+    }
+    // Prvi prikaz nakon vrtnje → "sletanje" brojeva (animacija samo jednom po rundi).
+    const key = `${d.id}:${d.stage}`;
+    const land = this.landKey !== key;
+    this.landKey = key;
+    const submitted = this.mySubmitted();
+    const value = evaluateTokens(data.numbers, this.tokens);
+    const expr = this.tokens.length
+      ? esc(formatTokens(data.numbers, this.tokens))
+      : '<span class="sb-muted">Složi izraz od brojeva…</span>';
+    const nums = data.numbers
+      .map((n, i) => {
+        const used = this.tokens.some((t) => t.k === 'num' && t.i === i);
+        const ok = !submitted && canAppend(this.tokens, { k: 'num', i });
+        return `<button class="sb-tile ${i >= 4 ? 'sb-tile-big' : ''} ${used ? 'used' : ''} ${land ? 'land' : ''}"
+          style="--i:${i}" data-act="num" data-i="${i}" ${ok ? '' : 'disabled'}>${n}</button>`;
+      })
+      .join('');
+    const opBtn = (op: Op) =>
+      `<button class="sb-key" data-act="op" data-op="${op}" ${!submitted && canAppend(this.tokens, { k: 'op', op }) ? '' : 'disabled'}>${OP_LABEL[op]}</button>`;
+    const can = (t: ExprToken) => !submitted && canAppend(this.tokens, t);
+    const diff = value === null ? null : Math.abs(data.target - value);
+
+    return `
+      <div class="sb-broj">
+        <div class="sb-target-label">Ciljni broj</div>
+        <div class="sb-target ${land ? 'land' : ''}">${data.target}</div>
+        <div class="sb-expr ${submitted ? 'done' : ''}">
+          <div class="sb-expr-text">${expr}</div>
+          <div class="sb-expr-value">${
+            value === null
+              ? '= ?'
+              : `= ${value}${diff === 0 ? ' <b class="sb-exact">tačno! 🎯</b>' : ''}`
+          }</div>
+        </div>
+        <div class="sb-tiles">${nums}</div>
+        <div class="sb-keys">
+          ${opBtn('+')}${opBtn('-')}${opBtn('*')}${opBtn('/')}
+          <button class="sb-key" data-act="lp" ${can({ k: 'lp' }) ? '' : 'disabled'}>(</button>
+          <button class="sb-key" data-act="rp" ${can({ k: 'rp' }) ? '' : 'disabled'}>)</button>
+          <button class="sb-key sb-key-soft" data-act="back" ${!submitted && this.tokens.length ? '' : 'disabled'} aria-label="Obriši zadnje">⌫</button>
+          <button class="sb-key sb-key-soft" data-act="clear" ${!submitted && this.tokens.length ? '' : 'disabled'}>C</button>
+        </div>
+        ${
+          submitted
+            ? `<p class="sb-center sb-waiting">Predano! Čekam protivnika<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
+            : `<button class="sb-btn sb-btn-main" data-act="submit" ${value === null || this.submitting ? 'disabled' : ''}>
+                 ${this.submitting ? 'Šaljem…' : '✔ Predaj'}</button>`
+        }
+      </div>`;
+  }
+
+  private renderBrojReveal(d: Duel) {
+    const data = d.stageData;
+    const res = d.stageResult;
+    if (!data || !res) return `<p class="sb-center sb-muted">Računam bodove…</p>`;
+    const me = this.mySide() ?? 'p1';
+    const opp = other(me);
+    const oppName = (opp === 'p1' ? d.p1Name : d.p2Name) ?? 'Protivnik';
+
+    const row = (label: string, r: BrojPlayerResult) => {
+      const text = r.rpn ? rpnToText(data.numbers, r.rpn) : null;
+      const diff = r.value === null ? null : Math.abs(data.target - r.value);
+      return `
+        <div class="sb-res ${r.points > 0 ? 'win' : ''}">
+          <div class="sb-res-head"><b>${esc(label)}</b><span class="sb-points">+${r.points}</span></div>
+          <div class="sb-res-expr">${
+            text && r.value !== null
+              ? `${esc(text)} = <b>${r.value}</b> ${diff === 0 ? '🎯' : `<span class="sb-muted">(razlika ${diff})</span>`}`
+              : '<span class="sb-muted">bez rješenja</span>'
+          }</div>
+        </div>`;
+    };
+
+    const key = `${d.id}:${d.stage}`;
+    let sol = this.solutions.get(key);
+    if (!sol) {
+      sol = solve(data.numbers, data.target);
+      this.solutions.set(key, sol);
+    }
+    const solText = rpnToText(data.numbers, sol.rpn) ?? '';
+    const last = d.stage + 1 >= d.stages.length;
+    const distance = (r: BrojPlayerResult) => (r.value === null ? null : Math.abs(data.target - r.value));
+    const tie = distance(res.p1) !== null && distance(res.p1) === distance(res.p2);
+    const host = hostSide(d.stage);
+    const hostLabel = host === me ? 'tebi' : `igraču ${(host === 'p1' ? d.p1Name : d.p2Name) ?? ''}`;
+
+    return `
+      <div class="sb-broj">
+        <div class="sb-target-label">Ciljni broj</div>
+        <div class="sb-target sb-target-small">${data.target}</div>
+        ${row('Ti', res[me])}
+        ${row(oppName, res[opp])}
+        ${tie ? `<p class="sb-msg sb-small">Isti rezultat — bodovi idu domaćinu runde (${esc(hostLabel)}) 👑</p>` : ''}
+        <div class="sb-res sb-res-cpu">
+          <div class="sb-res-head"><b>🤖 Računar</b></div>
+          <div class="sb-res-expr">${esc(solText)} = <b>${sol.value}</b>${sol.value === data.target ? ' 🎯' : ''}</div>
+        </div>
+        <p class="sb-center sb-muted">${last ? 'Kraj partije' : 'Sljedeća runda'} za <b data-timer-plain>–</b></p>
+      </div>`;
+  }
+
+  private renderFinished(d: Duel) {
+    const me = this.mySide() ?? 'p1';
+    const opp = other(me);
+    const myScore = me === 'p1' ? d.p1Score : d.p2Score;
+    const oppScore = opp === 'p1' ? d.p1Score : d.p2Score;
+    const oppName = (opp === 'p1' ? d.p1Name : d.p2Name) ?? 'Protivnik';
+    const won = d.winner !== null && d.winner === this.userId;
+    const draw = d.winner === null;
+    const title = draw ? 'Neriješeno! 🤝' : won ? 'Pobjeda! 🎉' : 'Poraz 😅';
+    let note = '';
+    if (d.forfeitBy) note = d.forfeitBy === this.userId ? 'Predao si partiju.' : `${oppName} je predao partiju.`;
+    return `
+      <div class="sb-page">
+        <div class="sb-card sb-center sb-final ${won ? 'won' : draw ? 'draw' : 'lost'}">
+          ${won ? this.confetti() : ''}
+          ${won ? '<div class="sb-trophy" aria-hidden="true">🏆</div>' : ''}
+          <h1>${title}</h1>
+          ${note ? `<p class="sb-muted">${esc(note)}</p>` : ''}
+          <div class="sb-final-score">
+            <div><span>Ti</span><b>${myScore}</b></div>
+            <i>:</i>
+            <div><span>${esc(oppName)}</span><b>${oppScore}</b></div>
+          </div>
+          <button class="sb-btn sb-btn-main" data-act="lobby">⚔️ Novi dvoboj</button>
+          <button class="sb-link" data-act="exit">Nazad na igrice</button>
+        </div>
+      </div>`;
+  }
+
+  /** Konfete za pobjednika — markup se pravi jednom, da ponovni prikaz ne mijenja raspored. */
+  private confettiHtml = '';
+  private confetti(): string {
+    if (!this.confettiHtml) {
+      const r = (a: number, b: number) => (a + Math.random() * (b - a)).toFixed(2);
+      let pieces = '';
+      for (let i = 0; i < 42; i++) {
+        pieces += `<i style="--x:${r(0, 100)}%;--d:${r(0, 2.5)}s;--t:${r(2.2, 4)}s;--r:${r(-540, 540)}deg;--s:${r(0.7, 1.3)};--c:var(--sb-confetti-${(i % 6) + 1})"></i>`;
+      }
+      this.confettiHtml = `<div class="sb-confetti" aria-hidden="true">${pieces}</div>`;
+    }
+    return this.confettiHtml;
+  }
+
+  private updateTimer() {
+    const d = this.duel;
+    if (!d || d.status !== 'playing' || d.deadline === null) return;
+    const leftMs = Math.max(0, d.deadline - this.serverNow());
+    const secs = Math.ceil(leftMs / 1000);
+    const spinning = this.isSpinning(d);
+    const playing = d.phase === 'play' && !spinning;
+    const t = this.root.querySelector<HTMLElement>('[data-timer]');
+    if (t) {
+      t.textContent = playing ? `${secs}s` : d.phase === 'generate' || spinning ? '🎲' : '⏸';
+      t.classList.toggle('hurry', playing && secs <= 10);
+    }
+    const plain = this.root.querySelector<HTMLElement>('[data-timer-plain]');
+    if (plain) plain.textContent = `${secs}s`;
+    const bar = this.root.querySelector<HTMLElement>('[data-timer-bar]');
+    if (bar) {
+      const total = d.phase === 'play' ? PLAY_MS : d.phase === 'generate' ? GENERATE_MS : REVEAL_MS;
+      bar.style.width = `${spinning ? 100 : Math.min(100, (leftMs / total) * 100)}%`;
+      bar.classList.toggle('reveal', d.phase === 'reveal');
+      bar.classList.toggle('generate', d.phase === 'generate');
+    }
+  }
+}
