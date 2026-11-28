@@ -62,6 +62,13 @@ export class DuelApi {
   submitRijec(id: string, stage: number, idx: number[] | null) {
     return this.must('duel_submit', { p_id: id, p_stage: stage, p_answer: { idx } });
   }
+  /**
+   * Parovi: potez igrača na redu — desni pojam `right` za tekući lijevi pojam.
+   * `move` = stage_data.move koji je klijent vidio (server odbaci zastario potez).
+   */
+  pickPair(id: string, stage: number, move: number, right: number) {
+    return this.must('duel_parovi_pick', { p_id: id, p_stage: stage, p_move: move, p_right: right });
+  }
   /** Slagalica: da li riječ postoji u rječniku (za oznaku dok igrač slaže). */
   async checkWord(word: string): Promise<boolean> {
     const { data, error } = await withTimeout(this.sb.rpc('slagalica_check', { p_word: word }), TIMEOUT_MS);
@@ -118,6 +125,9 @@ export function duelErrorMessage(err: unknown): string {
   if (msg.includes('own_duel')) return 'To je tvoja soba — kod pošalji protivniku.';
   if (msg.includes('round_closed')) return 'Runda je već završila.';
   if (msg.includes('not_host')) return 'Brojeve generiše domaćin ove runde.';
+  if (msg.includes('not_your_turn')) return 'Sad nije tvoj red.';
+  if (msg.includes('invalid_answer')) return 'Taj potez nije dozvoljen.';
+  if (msg.includes('no_pairs')) return 'U bazi nema kompleta parova (učitaj seed parovi_sets.sql).';
   if (msg.includes('not_signed_in')) return 'Za dvoboj moraš biti prijavljen.';
   if (msg.includes('timeout') || msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
     return 'Nema veze sa serverom. Provjeri internet.';

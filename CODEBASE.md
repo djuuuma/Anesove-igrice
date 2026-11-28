@@ -241,7 +241,14 @@ numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Require
   added immediately; in `play` the `deadline` is the current move's deadline (12 s), `_duel_tick`
   → `_parovi_timeout` (counts as a miss, catches up several). Host misses → opponent tries the same
   term at once; next term starts with host again. Stage data: `{pitanje,left,right,cur,turn,steal,
-  move,links,misses}`; result `{key, p1/p2 points}`. `duel_submit` rejects parovi. UI not built yet.
+  move,links,misses}`; result `{key, p1/p2 points}`. `duel_submit` rejects parovi.
+  UI in `SestobojApp.ts`: `renderParoviPlay` / `renderParoviReveal` / `renderIdleParovi`, tap →
+  `pickPair` (`paroviPending` blocks double taps), `paroviMoves(cur, d)` (called before render)
+  picks the hit/miss animation and the per-move „+2“ flights (`flyPair` → `flyOne` with a source
+  element); `drawParoviLines` draws SVG lines between linked pairs (on render and resize). Reveal
+  points are NOT animated at round end for parovi (already flown per move). Not in the duel yet:
+  **`0012_parovi_on.sql`** (adds `parovi, parovi` to `_duel_stages()`) is applied only AFTER the UI
+  is released to main.
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in
   TS, mark it in `READY_MINI_GAMES`.

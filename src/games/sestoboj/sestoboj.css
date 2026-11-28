@@ -415,3 +415,68 @@ s.sb-res-word { opacity: 0.6; }
 }
 .sb-hostswap b { font-weight: 800; }
 .sb-hostswap-round { opacity: 0.8; font-size: 0.85rem; margin-left: 4px; }
+
+/* --- Parovi --------------------------------------------------------------- */
+/* Boja igrača dolazi iz .sb-side-p1/.sb-side-p2 (--pc); greška = --sb-hurry. */
+.sb-par-q { text-align: center; font-weight: 800; font-size: 1.05rem; line-height: 1.25; }
+.sb-par-banner {
+  text-align: center; padding: 8px 12px; border-radius: 14px; background: var(--soft);
+  font-size: 0.95rem; min-height: 2.6em; display: flex; align-items: center; justify-content: center;
+  flex-wrap: wrap; gap: 4px;
+}
+.sb-par-banner.mine { background: var(--pc); color: var(--sb-p-ink); animation: sb-par-glow 1.4s ease-in-out infinite; }
+.sb-par-cur { font-weight: 800; }
+@keyframes sb-par-glow { 50% { transform: scale(1.02); } }
+
+.sb-par-board { position: relative; display: grid; grid-template-columns: 1fr 1fr; column-gap: 26px; row-gap: 6px; }
+.sb-par-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
+.sb-par-lines line { stroke: var(--pc); stroke-width: 3; stroke-linecap: round; }
+.sb-par-lines line.fresh { stroke-dasharray: 1; stroke-dashoffset: 1; animation: sb-par-draw 0.45s ease-out forwards; }
+@keyframes sb-par-draw { to { stroke-dashoffset: 0; } }
+
+.sb-par-item {
+  position: relative; z-index: 2; min-height: 44px; border: 0; border-radius: 12px; padding: 6px 8px;
+  display: flex; align-items: center; gap: 6px; font: inherit; font-weight: 700; font-size: 0.85rem;
+  line-height: 1.15; text-align: left; overflow-wrap: anywhere;
+  background: var(--surface); color: var(--ink); box-shadow: 0 3px 0 var(--shadow-soft);
+}
+.sb-par-r { justify-content: space-between; cursor: default; }
+.sb-par-r.pickable { cursor: pointer; box-shadow: inset 0 0 0 2px var(--sb-accent), 0 3px 0 var(--sb-accent-edge); }
+.sb-par-r.pickable:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 0 0 2px var(--sb-accent), 0 1px 0 var(--sb-accent-edge); }
+.sb-par-n {
+  font-style: normal; flex: none; width: 1.5em; height: 1.5em; border-radius: 50%;
+  display: grid; place-items: center; font-size: 0.75rem; background: var(--soft);
+}
+.sb-par-item.linked { background: var(--pc); color: var(--sb-p-ink); }
+.sb-par-item.linked .sb-par-n { background: color-mix(in srgb, var(--sb-p-ink) 25%, transparent); }
+.sb-par-l.cur { box-shadow: inset 0 0 0 3px var(--pc), 0 3px 0 var(--shadow-soft); transform: scale(1.04); }
+.sb-par-l.missed { opacity: 0.45; }
+.sb-par-item.idle { opacity: 0.35; }
+.sb-par-board-idle { row-gap: 4px; }
+.sb-par-board-idle .sb-par-item { min-height: 24px; padding: 2px 8px; }
+.sb-par-r.pending { animation: sb-blink 0.9s infinite; }
+
+.sb-par-item.in { animation: sb-par-in 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both; animation-delay: calc(var(--i) * 0.28s + 0.2s); }
+.sb-par-r.in { animation-delay: calc(var(--i) * 0.28s + 0.34s); }
+@keyframes sb-par-in { from { opacity: 0; transform: translateY(10px) scale(0.85); } }
+.sb-par-item.hit { animation: sb-par-hit 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes sb-par-hit { 40% { transform: scale(1.12); } }
+.sb-par-r.miss { box-shadow: inset 0 0 0 3px var(--sb-hurry), 0 3px 0 var(--shadow-soft); animation: sb-par-miss 0.5s ease-in-out; }
+@keyframes sb-par-miss { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+/* Otkrivanje: svi tačni parovi i ko ih je spojio */
+.sb-par-sum { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.sb-par-sum li {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px;
+  border-radius: 12px; background: var(--surface); font-size: 0.88rem; box-shadow: 0 2px 0 var(--shadow-soft);
+}
+.sb-par-sum li.linked { box-shadow: inset 4px 0 0 var(--pc), 0 2px 0 var(--shadow-soft); }
+.sb-par-sum li.missed { background: var(--soft); box-shadow: none; }
+.sb-par-pair { overflow-wrap: anywhere; }
+.sb-par-who { flex: none; font-size: 0.8rem; color: var(--pc); }
+.sb-par-res { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-par-banner.mine, .sb-par-item.in, .sb-par-item.hit, .sb-par-r.miss, .sb-par-r.pending { animation: none; }
+  .sb-par-lines line.fresh { animation: none; stroke-dashoffset: 0; }
+}

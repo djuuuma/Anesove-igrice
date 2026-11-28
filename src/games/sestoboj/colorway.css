@@ -52,6 +52,8 @@
   /* Igrači (npr. čija je kolona u asocijacijama, čiji je potez) */
   --sb-p1: #ff2e63;
   --sb-p2: #2f7bff;
+  /* Tekst na pozadini u boji igrača (npr. spojen par u Parovima) */
+  --sb-p-ink: #ffffff;
 
   /* Konfete i ukrasi */
   --sb-confetti-1: #ff2e63;

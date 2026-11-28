@@ -11,6 +11,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.14.0] – 2026-11-28
+
+- Lagalica: nova mini-igra **Parovi** — ekran za spajanje 8 pojmova. Domaćin spaja redom,
+  promašaj odmah preuzima protivnik, 12 s po potezu. Spojeni parovi dobijaju boju igrača i
+  liniju, pogodak poskoči, promašaj se trese, a „+2“ odleti na tablu nakon svakog pogotka.
+  Na kraju runde vide se svi tačni parovi i ko ih je spojio.
+- Parovi ulaze u partiju tek kad se nakon objave pokrene `0012_parovi_on.sql`.
+
 ## [0.13.6] – 2026-11-28
 
 - Migracija `0011_duel_spin_5s.sql` je pokrenuta na bazi: vrtnja slova i brojeva traje 5 sekundi.

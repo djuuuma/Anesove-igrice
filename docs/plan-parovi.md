@@ -187,10 +187,16 @@ Bodovi su već upisani tokom poteza, pa se ovdje ne dodaju ponovo.
    Testirana u PGlite 0.5.16: migracije 0001–0010, seed (dvaput), cijela runda, preuzimanje,
    istek, zakasnio i dupli potez, sustizanje, druga runda s drugim kompletom, RLS — 39/39.
    `_duel_stages()` se još ne mijenja. *(patch)*
-4. **UI** u `SestobojApp.ts` + `sestoboj.css`, provjera u pregledniku kroz `debugDuel`. *(minor)*
-5. **Objava**: push na `main`, pa `0011_parovi_on.sql`
-   (npr. `{rijec, rijec, broj, broj, parovi, parovi}`), pa proba na dva telefona.
-6. `CODEBASE.md`: sekcija Šestoboj → Parovi.
+4. ✅ **UI** (0.14.0) u `SestobojApp.ts` + `sestoboj.css`: generisanje (prazne kolone),
+   otkrivanje redova tokom vrtnje, baner „Tvoj red / Prilika za tebe! / protivnik spaja“,
+   tap na desni pojam (`api.pickPair`), linije i boje igrača za spojene parove, pogodak
+   poskoči, promašaj se trese (crveni rub), „+2“ odleti na tablu nakon svakog pogotka,
+   „🎯 na redu“ na tabli, tajmer 12 s (žuri na 4 s), otkrivanje svih parova i bodova.
+   Provjereno u pregledniku (gost, `debugDuel`): sve faze, oba igrača, svijetla i tamna tema.
+   Pravi potezi preko servera nisu probani u pregledniku (gost nema API) — proba na dva telefona.
+5. **Objava**: push na `main`, pa `0012_parovi_on.sql` (`{rijec, rijec, broj, broj, parovi,
+   parovi}`; broj 0011 je zauzela migracija za vrtnju od 5 s), pa proba na dva telefona.
+6. ✅ `CODEBASE.md`: sekcija Šestoboj → Parovi.
 
 ## 6. Odluke
 
