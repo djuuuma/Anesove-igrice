@@ -11,6 +11,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.15.2] – 2026-11-28
+
+- Asocijacije (u izradi): migracija `0013_asocijacije.sql` — tabela asocijacija, skrivena
+  tabla u `duel_secrets`, potezi na serveru (`duel_asoc_open`, `duel_asoc_guess`,
+  `duel_asoc_pass`), rok po potezu, istek, bodovanje. Testirana u PGlite
+  (`scripts/sql-tests/asocijacije.mjs`); još nije primijenjena na bazu.
+
 ## [0.15.1] – 2026-11-28
 
 - Asocijacije (u izradi, još nisu u partiji): plan (`docs/plan-asocijacije.md`), prvih 40
