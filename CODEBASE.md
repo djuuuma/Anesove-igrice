@@ -1,7 +1,7 @@
 # CODEBASE.md — project map for agents
 
 Read this first. It replaces exploring the repo from scratch. Rules for commits/branches are in
-`CLAUDE.md` (mandatory). Last synced with code at **v0.5.0** (2026-11-28) — if `package.json`
+`CLAUDE.md` (mandatory). Last synced with code at **v0.5.1** (2026-11-28) — if `package.json`
 is much newer, verify details before relying on them, and update this file when you change
 architecture.
 
@@ -45,8 +45,10 @@ src/
     scores.ts               fetchPersonalBests / fetchPersonalBest / fetchLeaderboard (rpc) / saveScore; 6 s timeout
     scoreUtils.ts           sanitizeResult (limits must match SQL checks), isNewRecord, save error msgs
     async.ts                withTimeout
-    theme.ts                'dark'|'light', localStorage `igrice.theme`, sets <html data-theme>
+    theme.ts                pref 'dark'|'light'|'auto' (localStorage `igrice.theme`, default dark); `initTheme()` sets <html data-theme> and follows the OS when auto
     sound.ts                localStorage `igrice.sound` ('off' = muted; default on)
+    vibration.ts            localStorage `igrice.vibration` ('off' = no vibration; default on)
+    pwa.ts                  install prompt (`beforeinstallprompt` captured in main.tsx), `checkForUpdate()` via SW registration
   launcher/                 React screens + styles.css (CSS tokens on :root / :root[data-theme='dark'])
   games/
     types.ts                GameModule / GameContext / GameResult contract
@@ -59,7 +61,7 @@ src/
 | Path | Screen | Auth |
 |------|--------|------|
 | `/prijava` | `Login.tsx` — tabs Prijava / Novi nalog, username+password | public |
-| `/postavke` | `Settings.tsx` — theme, sound, version | public |
+| `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + update check + install, author credits | public |
 | `/` | `Home.tsx` — `UserBar` + game cards (logo, accent bg, personal best, rang-lista link) | RequireAuth |
 | `/:slug` | `Play.tsx` — mounts the game | RequireAuth |
 | `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 | RequireAuth |
@@ -72,7 +74,7 @@ src/
 ```ts
 GameModule { slug, name, description, accent /*CSS bg, dark enough for white text*/, logo /*url*/,
              mount(container, ctx: GameContext): () => void /*cleanup*/ }
-GameContext { bestScore: number|null, playerId: string|null /*null = guest*/, soundOn: boolean,
+GameContext { bestScore: number|null, playerId: string|null /*null = guest*/, soundOn: boolean, vibrationOn: boolean,
               onGameOver(r: {score, durationMs}), onExit() }
 ```
 
@@ -101,7 +103,8 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
 - RPC `get_leaderboard(p_game_id, p_limit=50)` security definer, best per user, max 100,
   authenticated only.
 - Any schema change → new migration file `0002_...sql`; keep `scoreUtils.ts` limits in sync.
-- Password reset is manual SQL (see README). Note: DB row for `slozi` still has name 'Složi!'.
+- Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
+  password first). Reset of a forgotten password is still manual SQL (see README). Note: DB row for `slozi` still has name 'Složi!'.
 
 ## Game: Eksplozija Blokova (`src/games/eksplozija-blokova/`)
 

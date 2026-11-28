@@ -115,6 +115,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
   }, []);
 
+  const username = profile?.username ?? null;
+  const changePassword = useCallback(
+    async (oldPassword: string, newPassword: string) => {
+      if (!supabase || !username) return 'Nisi prijavljen.';
+      if (oldPassword.length === 0) return 'Upiši trenutnu lozinku.';
+      const invalid = validatePassword(newPassword);
+      if (invalid) return invalid;
+      if (newPassword === oldPassword) return 'Nova lozinka je ista kao stara.';
+      try {
+        // Prvo provjeri staru lozinku, da tuđi otključan telefon ne može promijeniti lozinku.
+        const check = await supabase.auth.signInWithPassword({
+          email: usernameToEmail(username, authEmailDomain),
+          password: oldPassword,
+        });
+        if (check.error) {
+          return /invalid login credentials/i.test(check.error.message) ||
+            check.error.code === 'invalid_credentials'
+            ? 'Trenutna lozinka nije tačna.'
+            : authErrorMessage(check.error);
+        }
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        return error ? authErrorMessage(error) : null;
+      } catch (e) {
+        return authErrorMessage(e as Error);
+      }
+    },
+    [username],
+  );
+
   const value = useMemo<AuthState>(
     () => ({
       status: !supabase ? 'unconfigured' : loading ? 'loading' : session ? 'signedIn' : 'signedOut',
@@ -124,8 +153,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       signIn,
       signOut,
+      changePassword,
     }),
-    [loading, session, profile, signUp, signIn, signOut],
+    [loading, session, profile, signUp, signIn, signOut, changePassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

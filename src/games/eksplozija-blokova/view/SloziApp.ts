@@ -116,7 +116,11 @@ function writeRun(key: string, value: string | null) {
   }
 }
 
+/** Postavka launchera; postavlja je SloziApp pri pokretanju. */
+let vibrationOn = true;
+
 function vibrate(pattern: number | number[]) {
+  if (!vibrationOn) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {
@@ -233,6 +237,7 @@ export class SloziApp {
     this.bestKey = bestKey(ctx.playerId);
     this.runKey = runKey(ctx.playerId);
     this.sound = new SloziSound(ctx.soundOn);
+    vibrationOn = ctx.vibrationOn;
     this.best = Math.max(ctx.bestScore ?? 0, readLocalBest(this.bestKey));
 
     this.root = document.createElement('div');

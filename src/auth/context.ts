@@ -21,6 +21,8 @@ export interface AuthState {
   signUp(username: string, password: string): Promise<string | null>;
   signIn(username: string, password: string): Promise<string | null>;
   signOut(): Promise<void>;
+  /** Provjeri staru lozinku pa postavi novu. Vraća poruku o grešci ili null. */
+  changePassword(oldPassword: string, newPassword: string): Promise<string | null>;
 }
 
 export const AuthContext = createContext<AuthState | null>(null);

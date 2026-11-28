@@ -21,6 +21,9 @@ export function authErrorMessage(
   if (code === 'email_address_invalid' || /email address .* is invalid/i.test(msg)) {
     return 'Server ne prihvata internu adresu za prijavu. Treba podesiti VITE_AUTH_EMAIL_DOMAIN (vidi README).';
   }
+  if (code === 'same_password' || /should be different from the old/i.test(msg)) {
+    return 'Nova lozinka je ista kao stara.';
+  }
   if (code === 'weak_password' || /password should be/i.test(msg)) {
     return 'Lozinka je preslaba. Probaj dužu lozinku.';
   }

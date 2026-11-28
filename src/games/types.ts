@@ -12,6 +12,8 @@ export interface GameContext {
   playerId: string | null;
   /** Da li je zvuk uključen (postavka launchera). */
   soundOn: boolean;
+  /** Da li je vibracija uključena (postavka launchera). */
+  vibrationOn: boolean;
   /** Igra ovo pozove kad partija završi. */
   onGameOver(result: GameResult): void;
   /** Igra traži povratak na početni ekran launchera. */

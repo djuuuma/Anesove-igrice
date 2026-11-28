@@ -11,6 +11,16 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.5.1] – 2026-11-28
+
+- Postavke: nova sekcija „Nalog“ gdje prijavljeni igrač vidi svoje ime i može sam promijeniti
+  lozinku (prvo se provjeri trenutna lozinka).
+- Postavke: tema „Auto“ koja prati tamnu ili svijetlu temu telefona.
+- Postavke: vibracija se može isključiti; Eksplozija Blokova to poštuje.
+- Postavke: „Moja statistika“ — ukupno partija, a po igri rekord, broj partija i datum zadnje igre.
+- Postavke: dugme „Provjeri ažuriranje“ i „Instaliraj na početni ekran“ (na iPhoneu uputa).
+- Postavke: na dnu piše ko je napravio aplikaciju, s linkom na anesdjumisic.online.
+
 ## [0.5.0] – 2026-11-28
 
 - Eksplozija Blokova: igra je na početku lakša i postepeno postaje teža. U početku često

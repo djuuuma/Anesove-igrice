@@ -1,15 +1,31 @@
 /** Tema launchera i igrica. Tamna je podrazumijevana. */
 export type Theme = 'dark' | 'light';
+/** Izbor u postavkama: `auto` prati temu telefona. */
+export type ThemePref = Theme | 'auto';
 
 const KEY = 'igrice.theme';
 const META_COLOR: Record<Theme, string> = { dark: '#1c1822', light: '#fff6ec' };
+const LIGHT_QUERY = '(prefers-color-scheme: light)';
 
-export function getTheme(): Theme {
+export function getThemePref(): ThemePref {
   try {
-    return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark';
+    const v = localStorage.getItem(KEY);
+    return v === 'light' || v === 'auto' ? v : 'dark';
   } catch {
     return 'dark';
   }
+}
+
+function systemTheme(): Theme {
+  try {
+    return window.matchMedia(LIGHT_QUERY).matches ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+export function resolveTheme(pref: ThemePref): Theme {
+  return pref === 'auto' ? systemTheme() : pref;
 }
 
 /** Trenutno primijenjena tema (čita se s <html data-theme>). */
@@ -22,11 +38,23 @@ export function applyTheme(theme: Theme) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', META_COLOR[theme]);
 }
 
-export function setTheme(theme: Theme) {
+export function setThemePref(pref: ThemePref) {
   try {
-    localStorage.setItem(KEY, theme);
+    localStorage.setItem(KEY, pref);
   } catch {
     // privatni prozor i sl. — tema važi samo do zatvaranja
   }
-  applyTheme(theme);
+  applyTheme(resolveTheme(pref));
+}
+
+/** Primijeni sačuvanu temu i, za `auto`, prati promjene teme telefona. Zove se jednom pri startu. */
+export function initTheme() {
+  applyTheme(resolveTheme(getThemePref()));
+  try {
+    window.matchMedia(LIGHT_QUERY).addEventListener('change', () => {
+      if (getThemePref() === 'auto') applyTheme(systemTheme());
+    });
+  } catch {
+    // stari preglednik bez matchMedia događaja
+  }
 }

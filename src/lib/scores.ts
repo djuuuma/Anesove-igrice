@@ -28,6 +28,38 @@ export async function fetchPersonalBests(userId: string): Promise<Record<string,
   return out;
 }
 
+export interface GameStats {
+  gameId: string;
+  bestScore: number;
+  gamesPlayed: number;
+  lastPlayedAt: string;
+}
+
+/** Statistika po igri za postavke (samo igre koje je korisnik igrao). */
+export async function fetchMyStats(userId: string): Promise<GameStats[]> {
+  if (!supabase) return [];
+  const { data, error } = await withTimeout(
+    supabase
+      .from('personal_bests')
+      .select('game_id, best_score, games_played, last_played_at')
+      .eq('user_id', userId),
+    TIMEOUT_MS,
+  );
+  if (error) throw error;
+  const rows = (data ?? []) as {
+    game_id: string;
+    best_score: number;
+    games_played: number | string;
+    last_played_at: string;
+  }[];
+  return rows.map((r) => ({
+    gameId: r.game_id,
+    bestScore: r.best_score,
+    gamesPlayed: Number(r.games_played),
+    lastPlayedAt: r.last_played_at,
+  }));
+}
+
 export async function fetchPersonalBest(userId: string, gameId: string): Promise<number | null> {
   if (!supabase) return null;
   const { data, error } = await withTimeout(
