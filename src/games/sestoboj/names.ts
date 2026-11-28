@@ -42,3 +42,17 @@ export const READY_MINI_GAMES: ReadonlySet<MiniGameId> = new Set<MiniGameId>(['r
 export function miniGameName(id: string): string {
   return (NAMES.miniGames as Record<string, string>)[id] ?? id;
 }
+
+/** Kratko pravilo i ikonica mini-igre — prikazuju se na „zavjesi“ prije svake igre. */
+export const MINI_GAME_INTRO: Record<MiniGameId, { icon: string; rule: string }> = {
+  rijec: { icon: '🔤', rule: 'Složi najdužu riječ od 12 slova' },
+  broj: { icon: '🔢', rule: 'Dođi što bliže ciljnom broju' },
+  sifra: { icon: '🎯', rule: 'Pogodi tajnu kombinaciju znakova' },
+  parovi: { icon: '🔗', rule: 'Spoji pojmove koji idu zajedno' },
+  kviz: { icon: '❓', rule: 'Odgovori na pitanja prije protivnika' },
+  asocijacije: { icon: '🧩', rule: 'Otkrij konačno rješenje asocijacije' },
+};
+
+export function miniGameIntro(id: string): { icon: string; rule: string } {
+  return (MINI_GAME_INTRO as Record<string, { icon: string; rule: string }>)[id] ?? { icon: '🎲', rule: '' };
+}

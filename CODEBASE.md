@@ -198,6 +198,11 @@ numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Require
 - `view/SestobojApp.ts` — DOM screens: lobby → waiting (code, share) → round → reveal → final.
   Resumes active duel on mount, polls `duel_sync` every 5 s as Realtime fallback, auto-submits
   at deadline. On finish calls `onGameOver({score: my points})` once per duel (localStorage key).
+  Root `.sb` sits in `.sb-host` next to an overlay `.sb-fx` (re-renders replace only root's
+  innerHTML), used for transitions seen live in `applyDuel`: `playIntro` (curtain „Igra N od M“
+  + rule from `MINI_GAME_INTRO` in `names.ts`, on ready→generate / next stage) and `flyPoints`
+  (gold „+N“ flies to `[data-score]`, `scoreShow` holds the old score meanwhile). Rijec spin is a
+  slot machine: `renderSlotLetters` + `data-stop` (server time) in `startSpin`.
 - **Colors: `colorway.css`** holds every `--sb-*` color (accent, good/hurry/gold, tiles 1–3 with
   -edge/-ink, keys, players p1/p2, confetti). New mini-games use only these tokens; no hex in
   `sestoboj.css` or new CSS. Imported in `index.ts` before `sestoboj.css`.

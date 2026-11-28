@@ -11,6 +11,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.12.0] – 2026-11-28
+
+- Lagalica: prije svake igre ljubičasta „zavjesa“ s brojem igre, imenom i kratkim pravilom
+  (npr. „Igra 1 od 2 · Slagalica · Složi najdužu riječ od 12 slova“).
+- Slagalica: nakon „Generiši“ slova se vrte kao slot mašina i staju jedno po jedno, slijeva nadesno.
+- Bodovi runde: zlatna pločica „+N“ iskoči kod pobjednika, leti do rezultata na tabli, prsnu
+  konfete, a rezultat se odbroji do nove vrijednosti.
+
 ## [0.11.0] – 2026-11-28
 
 - Eksplozija Blokova: 12 novih stilova blokova koji se smjenjuju nakon čiste table (ukupno 16):

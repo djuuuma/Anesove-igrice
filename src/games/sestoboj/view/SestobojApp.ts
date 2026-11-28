@@ -33,7 +33,7 @@ import {
   type Side,
 } from '../logic/duel';
 import { ALPHABET, MIN_WORD, scoreRijec, tileLabel, VOWELS, wordFromIdx } from '../logic/slagalica';
-import { MINI_GAME_ORDER, miniGameName, NAMES, READY_MINI_GAMES } from '../names';
+import { MINI_GAME_ORDER, miniGameIntro, miniGameName, NAMES, READY_MINI_GAMES } from '../names';
 import { DuelApi, duelErrorMessage, type DuelSnapshot } from '../net/api';
 
 const POLL_MS = 5000;
@@ -46,6 +46,16 @@ const PLAY_MS: Record<string, number> = { broj: 90_000, rijec: 60_000 };
 const playMs = (type: string) => PLAY_MS[type] ?? 90_000;
 const GENERATE_MS = 30_000;
 const REVEAL_MS = 10_000;
+/**
+ * Slot mašina slova (vrtnja traje 3 s: play_from = generisanje + 3 s u SQL-u): prvo slovo
+ * staje ovoliko prije play_from, svako sljedeće STEP kasnije (zadnje ~0,4 s prije igre).
+ */
+const SLOT_FIRST_MS = 2300;
+const SLOT_STEP_MS = 170;
+
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const reducedMotion = () =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 type Screen = 'loading' | 'signin' | 'lobby' | 'duel';
 
@@ -53,7 +63,10 @@ const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 export class SestobojApp {
+  /** Omotač: sadržaj (root, skrola se) + sloj za animacije (fx) preko njega. */
+  private readonly host: HTMLDivElement;
   private readonly root: HTMLDivElement;
+  private readonly fx: HTMLDivElement;
   private readonly api: DuelApi | null;
   /** Prijavljeni igrač (mijenja se samo u razvojnom __sestoboj.debugDuel). */
   private userId: string | null;
@@ -91,6 +104,13 @@ export class SestobojApp {
   private spinShown = false;
   private landKey = '';
   private spinTimer: ReturnType<typeof setInterval> | undefined;
+  /** Runda za koju je prikazana slot mašina slova (tad se ne pušta i „sletanje“). */
+  private slotKey = '';
+  /** Zavjesa / let bodova su već pušteni za ovu rundu (`id:stage`). */
+  private introKey = '';
+  private pointsKey = '';
+  /** Dok bodovi lete, tabla pokazuje stari rezultat (pa ga odbroji do novog). */
+  private scoreShow = new Map<Side, number>();
   private lastSyncAt = 0;
   private syncing = false;
   private tickTimer: ReturnType<typeof setInterval>;
@@ -102,9 +122,14 @@ export class SestobojApp {
     private readonly ctx: GameContext,
     supabase: SupabaseClient | null,
   ) {
+    this.host = document.createElement('div');
+    this.host.className = 'sb-host';
     this.root = document.createElement('div');
     this.root.className = 'sb';
-    container.appendChild(this.root);
+    this.fx = document.createElement('div');
+    this.fx.className = 'sb sb-fx';
+    this.host.append(this.root, this.fx);
+    container.appendChild(this.host);
     this.root.addEventListener('click', this.onClick);
     this.root.addEventListener('input', this.onInput);
     this.root.addEventListener('keydown', this.onKeyDown);
@@ -155,7 +180,7 @@ export class SestobojApp {
     document.removeEventListener('visibilitychange', this.onVisibility);
     document.removeEventListener('keydown', this.onDocKey);
     this.stopWatching();
-    this.root.remove();
+    this.host.remove();
   }
 
   // -------------------------------------------------------------------------
@@ -240,6 +265,19 @@ export class SestobojApp {
     if (d.status === 'playing' && d.phase !== 'ready' && this.playStartedAt === null) {
       this.playStartedAt = Date.now();
     }
+    // Animacije prelaza — samo kad prelaz vidimo uživo (ne pri nastavku partije).
+    const live = cur !== null && cur.id === d.id && d.status === 'playing';
+    const stageKey = `${d.id}:${d.stage}`;
+    const intro =
+      live && d.phase === 'generate' && (cur.phase === 'ready' || cur.stage !== d.stage) && this.introKey !== stageKey;
+    const points =
+      live && d.phase === 'reveal' && cur.phase !== 'reveal' && cur.stage === d.stage && this.pointsKey !== stageKey;
+    const gained = { p1: points ? d.p1Score - cur!.p1Score : 0, p2: points ? d.p2Score - cur!.p2Score : 0 };
+    if (points && (gained.p1 > 0 || gained.p2 > 0)) {
+      this.pointsKey = stageKey;
+      this.scoreShow.set('p1', cur!.p1Score);
+      this.scoreShow.set('p2', cur!.p2Score);
+    }
     if (d.status === 'finished') this.reportResult(d);
     if (d.status === 'cancelled') {
       // Protivnik je izašao prije početka (ja sam izlazak već vidio sam).
@@ -253,6 +291,11 @@ export class SestobojApp {
       return;
     }
     this.render();
+    if (intro) {
+      this.introKey = stageKey;
+      void this.playIntro(d);
+    }
+    if (this.pointsKey === stageKey && this.scoreShow.size && points) void this.flyPoints(d, gained);
   }
 
   private async sync(force = false) {
@@ -320,8 +363,18 @@ export class SestobojApp {
     };
     const letter = () => tileLabel(ALPHABET[Math.floor(Math.random() * ALPHABET.length)]);
     this.spinTimer = setInterval(() => {
+      const now = this.serverNow();
       for (const el of this.root.querySelectorAll<HTMLElement>('[data-spin]')) {
         const kind = el.dataset.spin!;
+        if (el.dataset.stop && now >= Number(el.dataset.stop)) {
+          // Slot mašina: ovo slovo je stalo — pokaži pravo slovo uz mali „poskok“.
+          el.removeAttribute('data-spin');
+          el.classList.remove('spin');
+          el.classList.add('stop');
+          if (el.dataset.vowel) el.classList.add('sb-tile-big');
+          el.textContent = el.dataset.label ?? '';
+          continue;
+        }
         el.textContent = kind === 'letter' ? letter() : String(pools[kind]?.() ?? '');
       }
     }, 70);
@@ -784,7 +837,7 @@ export class SestobojApp {
     const opp = other(me);
     const player = (side: Side, isMe: boolean) => {
       const name = (side === 'p1' ? d.p1Name : d.p2Name) ?? '?';
-      const score = side === 'p1' ? d.p1Score : d.p2Score;
+      const score = this.scoreShow.get(side) ?? (side === 'p1' ? d.p1Score : d.p2Score);
       const id = side === 'p1' ? d.p1 : d.p2;
       const submitted = d.phase === 'play' && (side === 'p1' ? d.p1Submitted : d.p2Submitted);
       const online = isMe ? this.realtimeOk : id !== null && this.online.has(id);
@@ -792,7 +845,7 @@ export class SestobojApp {
       return `
         <div class="sb-player ${isMe ? 'sb-me' : 'sb-opp'}">
           <span class="sb-pname"><i class="sb-dot ${online ? 'on' : ''}" title="${online ? 'na vezi' : 'nije na vezi'}"></i>${esc(isMe ? 'Ti' : name)}${host ? '<span class="sb-host" title="Domaćin runde">👑</span>' : ''}</span>
-          <span class="sb-pscore">${score}</span>
+          <span class="sb-pscore" data-score="${side}">${score}</span>
           <span class="sb-pstate">${submitted ? '✓ predao' : '&nbsp;'}</span>
         </div>`;
     };
@@ -865,6 +918,22 @@ export class SestobojApp {
     ).join('');
   }
 
+  /**
+   * Slot mašina: sva slova se vrte, pa staju jedno po jedno slijeva nadesno (po serverskom
+   * vremenu, da oba igrača vide isto). Već stala slova se pri ponovnom prikazu ne vrte.
+   */
+  private renderSlotLetters(playFrom: number, letters: string[]) {
+    const now = this.serverNow();
+    return letters
+      .map((t, i) => {
+        const stop = playFrom - SLOT_FIRST_MS + i * SLOT_STEP_MS;
+        if (now >= stop) return this.letterTile(t, 'disabled');
+        return `<button class="sb-tile spin" disabled data-spin="letter" data-stop="${stop}"
+          data-label="${esc(tileLabel(t))}" ${VOWELS.has(t) ? 'data-vowel="1"' : ''}></button>`;
+      })
+      .join('');
+  }
+
   /** Pločica slova: samoglasnici u drugoj boji (lakše se snalazi). */
   private letterTile(t: string, attrs: string, cls = '') {
     const vowel = VOWELS.has(t) ? 'sb-tile-big' : '';
@@ -874,16 +943,18 @@ export class SestobojApp {
   private renderRijecPlay(d: Duel) {
     const data = d.stageData;
     if (data?.type !== 'rijec') return `<p class="sb-center sb-muted">Učitavam rundu…</p>`;
+    const key = `${d.id}:${d.stage}`;
     if (this.isSpinning(d)) {
+      this.slotKey = key;
       return `
         <div class="sb-broj">
           <div class="sb-target-label">Složi najdužu riječ</div>
           <div class="sb-word sb-word-idle"><span class="sb-muted">Izvlačim slova…</span></div>
-          <div class="sb-tiles sb-letters">${this.renderIdleLetters(true)}</div>
+          <div class="sb-tiles sb-letters">${this.renderSlotLetters(d.playFrom!, data.letters)}</div>
         </div>`;
     }
-    const key = `${d.id}:${d.stage}`;
-    const land = this.landKey !== key;
+    // Poslije slot mašine slova su već na mjestu — bez ponovnog „sletanja“.
+    const land = this.landKey !== key && this.slotKey !== key;
     this.landKey = key;
     if (this.tileOrder.length !== data.letters.length) this.tileOrder = data.letters.map((_, i) => i);
     const submitted = this.mySubmitted();
@@ -972,7 +1043,7 @@ export class SestobojApp {
         body = '<span class="sb-muted">bez riječi</span>';
       }
       return `
-        <div class="sb-res ${won ? 'win' : ''}">
+        <div class="sb-res ${won ? 'win' : ''}" data-side="${side}">
           <div class="sb-res-head"><b>${esc(label)}</b><span class="sb-points">+${r.points}</span></div>
           <div class="sb-res-expr">${body}</div>
         </div>`;
@@ -1067,11 +1138,12 @@ export class SestobojApp {
     const opp = other(me);
     const oppName = (opp === 'p1' ? d.p1Name : d.p2Name) ?? 'Protivnik';
 
-    const row = (label: string, r: BrojPlayerResult) => {
+    const row = (label: string, side: Side) => {
+      const r = res[side];
       const text = r.rpn ? rpnToText(data.numbers, r.rpn) : null;
       const diff = r.value === null ? null : Math.abs(data.target - r.value);
       return `
-        <div class="sb-res ${r.points > 0 ? 'win' : ''}">
+        <div class="sb-res ${r.points > 0 ? 'win' : ''}" data-side="${side}">
           <div class="sb-res-head"><b>${esc(label)}</b><span class="sb-points">+${r.points}</span></div>
           <div class="sb-res-expr">${
             text && r.value !== null
@@ -1098,8 +1170,8 @@ export class SestobojApp {
       <div class="sb-broj">
         <div class="sb-target-label">Ciljni broj</div>
         <div class="sb-target sb-target-small">${data.target}</div>
-        ${row('Ti', res[me])}
-        ${row(oppName, res[opp])}
+        ${row('Ti', me)}
+        ${row(oppName, opp)}
         ${tie ? `<p class="sb-msg sb-small">Isti rezultat — bodovi idu domaćinu runde (${esc(hostLabel)}) 👑</p>` : ''}
         <div class="sb-res sb-res-cpu">
           <div class="sb-res-head"><b>🤖 Računar</b></div>
@@ -1150,6 +1222,192 @@ export class SestobojApp {
       this.confettiHtml = `<div class="sb-confetti" aria-hidden="true">${pieces}</div>`;
     }
     return this.confettiHtml;
+  }
+
+  // -------------------------------------------------------------------------
+  // Animacije prelaza (sloj fx iznad igre; ne smetaju ponovnim prikazima)
+  // -------------------------------------------------------------------------
+
+  /** Zavjesa prije svake igre: „Igra N od M · ime · pravilo“, pa se povuče udesno. */
+  private async playIntro(d: Duel) {
+    const type = d.stages[d.stage] ?? '';
+    const { icon, rule } = miniGameIntro(type);
+    const el = document.createElement('div');
+    el.className = 'sb-curtain';
+    el.innerHTML = `
+      <div class="sb-curtain-icon" aria-hidden="true">${icon}</div>
+      <div class="sb-curtain-count">Igra ${d.stage + 1} od ${d.stages.length}</div>
+      <div class="sb-curtain-name">${esc(miniGameName(type))}</div>
+      ${rule ? `<div class="sb-curtain-rule">${esc(rule)}</div>` : ''}`;
+    this.fx.replaceChildren(el);
+    const still = reducedMotion();
+    try {
+      if (still) {
+        await el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'forwards' }).finished;
+        await wait(1800);
+        await el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' }).finished;
+        return;
+      }
+      await el.animate([{ clipPath: 'circle(0% at 0% 50%)' }, { clipPath: 'circle(150% at 0% 50%)' }], {
+        duration: 600,
+        easing: 'ease-in',
+        fill: 'forwards',
+      }).finished;
+      el.querySelector('.sb-curtain-name')?.animate(
+        [
+          { letterSpacing: '0.4em', opacity: 0 },
+          { letterSpacing: '0', opacity: 1 },
+        ],
+        { duration: 450, easing: 'ease-out', fill: 'both' },
+      );
+      el.querySelector('.sb-curtain-rule')?.animate(
+        [
+          { opacity: 0, transform: 'translateY(8px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 350, delay: 350, easing: 'ease-out', fill: 'both' },
+      );
+      await wait(1700);
+      await el.animate([{ clipPath: 'circle(150% at 100% 50%)' }, { clipPath: 'circle(0% at 100% 50%)' }], {
+        duration: 550,
+        easing: 'ease-out',
+        fill: 'forwards',
+      }).finished;
+    } catch {
+      // animacija prekinuta (igra zatvorena) — samo ukloni
+    } finally {
+      el.remove();
+    }
+  }
+
+  /** Centar elementa u koordinatama omotača (fx sloja). */
+  private centerOf(el: Element) {
+    const h = this.host.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { x: r.left - h.left + r.width / 2, y: r.top - h.top + r.height / 2 };
+  }
+
+  /**
+   * Bodovi runde: zlatna pločica „+N“ iskoči kod reda igrača, leti (s tragom) do njegovog
+   * rezultata na tabli, tamo prsnu konfete i rezultat se odbroji do nove vrijednosti.
+   */
+  private async flyPoints(d: Duel, gained: Record<Side, number>) {
+    const key = `${d.id}:${d.stage}`;
+    const me = this.mySide() ?? 'p1';
+    const sides = [me, other(me)].filter((s) => gained[s] > 0);
+    const target = (s: Side) => (s === 'p1' ? d.p1Score : d.p2Score);
+    const stale = () => this.destroyed || this.roundKey !== key;
+    const done = (s: Side) => {
+      this.scoreShow.delete(s);
+      const el = this.root.querySelector(`[data-score="${s}"]`);
+      if (el) el.textContent = String(target(s));
+    };
+    for (const s of (['p1', 'p2'] as Side[]).filter((x) => !sides.includes(x))) this.scoreShow.delete(s);
+    if (reducedMotion()) {
+      sides.forEach(done);
+      return;
+    }
+    await wait(450);
+    await Promise.all(
+      sides.map(async (s, k) => {
+        await wait(k * 450);
+        try {
+          if (!stale()) await this.flyOne(s, gained[s], target(s) - gained[s], target(s), stale);
+        } finally {
+          done(s);
+        }
+      }),
+    );
+  }
+
+  private async flyOne(side: Side, gain: number, from: number, to: number, stale: () => boolean) {
+    const src = this.root.querySelector(`.sb-res[data-side="${side}"] .sb-points`);
+    const dst = this.root.querySelector(`[data-score="${side}"]`);
+    if (!src || !dst) return;
+    src.closest('.sb-res')?.classList.add('sb-res-hit');
+    const a = this.centerOf(src);
+    const b = this.centerOf(dst);
+    const pill = document.createElement('div');
+    pill.className = 'sb-fly';
+    pill.textContent = `+${gain}`;
+    this.fx.appendChild(pill);
+    const at = (x: number, y: number, sc: number) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${sc})`;
+    let trail: ReturnType<typeof setInterval> | undefined;
+    try {
+      await pill.animate([{ transform: at(a.x, a.y, 0) }, { transform: at(a.x, a.y - 10, 1.4) }], {
+        duration: 380,
+        easing: 'cubic-bezier(.3,1.6,.5,1)',
+        fill: 'forwards',
+      }).finished;
+      await wait(400);
+      if (stale()) return;
+      trail = setInterval(() => {
+        const r = pill.getBoundingClientRect();
+        const h = this.host.getBoundingClientRect();
+        const dot = document.createElement('i');
+        dot.className = 'sb-fly-dot';
+        dot.style.transform = `translate(${r.left - h.left + r.width / 2}px, ${r.top - h.top + r.height / 2}px)`;
+        this.fx.appendChild(dot);
+        dot.animate([{ opacity: 0.9, scale: '1' }, { opacity: 0, scale: '0.2' }], { duration: 400 }).finished.then(
+          () => dot.remove(),
+          () => dot.remove(),
+        );
+      }, 30);
+      const mid = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 50 };
+      await pill.animate(
+        [
+          { transform: at(a.x, a.y - 10, 1.4) },
+          { transform: at(mid.x, mid.y, 1.1), offset: 0.5 },
+          { transform: at(b.x, b.y, 0.35) },
+        ],
+        { duration: 650, easing: 'ease-in', fill: 'forwards' },
+      ).finished;
+    } catch {
+      return;
+    } finally {
+      clearInterval(trail);
+      pill.remove();
+    }
+    if (stale()) return;
+    // Prasak konfeta na rezultatu
+    for (let i = 0; i < 14; i++) {
+      const c = document.createElement('i');
+      c.className = 'sb-burst';
+      c.style.background = `var(--sb-confetti-${(i % 6) + 1})`;
+      const ang = (i / 14) * Math.PI * 2;
+      const dist = 40 + Math.random() * 30;
+      this.fx.appendChild(c);
+      c.animate(
+        [
+          { transform: `translate(${b.x}px, ${b.y}px)`, opacity: 1 },
+          {
+            transform: `translate(${b.x + Math.cos(ang) * dist}px, ${b.y + Math.sin(ang) * dist}px) rotate(200deg)`,
+            opacity: 0,
+          },
+        ],
+        { duration: 650, easing: 'ease-out' },
+      ).finished.then(
+        () => c.remove(),
+        () => c.remove(),
+      );
+    }
+    // Rezultat poskoči, nakratko pozeleni i odbroji do nove vrijednosti
+    const t0 = performance.now();
+    await new Promise<void>((resolve) => {
+      const step = (t: number) => {
+        const p = Math.min(1, (t - t0) / 500);
+        const v = Math.round(from + (to - from) * p);
+        this.scoreShow.set(side, v);
+        const el = this.root.querySelector<HTMLElement>(`[data-score="${side}"]`);
+        if (el) {
+          el.textContent = String(v);
+          if (!el.classList.contains('hit')) el.classList.add('hit');
+        }
+        if (p < 1 && !stale()) requestAnimationFrame(step);
+        else resolve();
+      };
+      requestAnimationFrame(step);
+    });
   }
 
   private updateTimer() {
