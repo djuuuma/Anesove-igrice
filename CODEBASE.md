@@ -146,7 +146,9 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
   - Intro „Veliki prasak“ on mount (`startIntro`, ~2.1 s): DOM `.slozi-fx` layer (logo img,
     ring, sparks via WAAPI) + canvas cells popping radially from the centre in `drawBoard`;
     HUD via `.slozi-intro` CSS class; tray uses `trayAnimT0`. Tap skips; off with reduced motion.
-  - Block skins (`SKINS` + `drawBlock` in draw.ts: bombone, žele, kristali, pikseli); current
+  - Block skins (`SKINS` + `drawBlock` in draw.ts; each skin = `draw` fn + optional `tint`; mono skins
+    map every color to one, e.g. zlato/led/drvo; `skinColor` for confetti; append new skins only — the
+    index is stored); current
     skin in localStorage `slozi.skin`. Perfect clear → `changeSkin`: diagonal sweep + per-block
     flip (`skinAt`/`block`). All block drawing goes through `this.block(...)`.
   - Game over sequence: `stuck` (750 ms) → blocks `fall` (950 ms) → `card` with score count-up,

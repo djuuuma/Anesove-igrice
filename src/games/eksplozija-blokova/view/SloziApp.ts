@@ -18,7 +18,7 @@ import {
   type SavedRun,
   type Shape,
 } from '../logic';
-import { CANDY, SKINS, canvasTheme, drawBlock, roundRect } from './draw';
+import { CANDY, SKINS, canvasTheme, drawBlock, roundRect, skinColor } from './draw';
 import { SloziSound } from './sounds';
 import logoUrl from '../logo.svg';
 
@@ -1009,17 +1009,17 @@ export class SloziApp {
   }
 
   /** Nacrtaj jedan blok u trenutnom stilu (uz okretanje dok se stil mijenja). */
-  private block(x: number, y: number, size: number, color: string, delay = 0) {
+  private block(x: number, y: number, size: number, color: string, delay = 0, raw = false) {
     const { skin, sx } = this.skinAt(delay);
     if (sx === 1) {
-      drawBlock(this.g, x, y, size, color, skin);
+      drawBlock(this.g, x, y, size, color, skin, raw);
       return;
     }
     const g = this.g;
     g.save();
     g.translate(x + size / 2, y);
     g.scale(sx, 1);
-    drawBlock(g, -size / 2, 0, size, color, skin);
+    drawBlock(g, -size / 2, 0, size, color, skin, raw);
     g.restore();
   }
 
@@ -1299,7 +1299,7 @@ export class SloziApp {
       this.drawPiece(shape, piece.color, x0, y0, cell, 250 + i * 90);
       if (red > 0) {
         g.globalAlpha = alpha * red;
-        for (const [r, c] of shape.cells) this.block(x0 + c * cell, y0 + r * cell, cell, '#ff1f3d');
+        for (const [r, c] of shape.cells) this.block(x0 + c * cell, y0 + r * cell, cell, '#ff1f3d', 0, true);
       }
       g.globalAlpha = 1;
     });
@@ -1359,7 +1359,7 @@ export class SloziApp {
       const x = bx + (p.x + p.vx * sec) * cell;
       const y = by + (p.y + p.vy * sec + 6 * sec * sec) * cell;
       g.globalAlpha = 1 - t;
-      g.fillStyle = CANDY[p.color];
+      g.fillStyle = skinColor(CANDY[p.color], this.skin);
       g.beginPath();
       g.arc(x, y, p.r * cell * (1 - t * 0.5), 0, Math.PI * 2);
       g.fill();

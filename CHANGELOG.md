@@ -11,6 +11,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.11.0] – 2026-11-28
+
+- Eksplozija Blokova: 12 novih stilova blokova koji se smjenjuju nakon čiste table (ukupno 16):
+  Zlato, Neon, Led, Pastel, Drvo, Mjehurići, Smaragdi, Crno-bijelo, Cigle, Lava, Srebro i Malina.
+- Jednobojni stilovi (Zlato, Led, Drvo, Smaragdi, Cigle, Lava, Srebro, Malina) — svi blokovi iste boje;
+  Pastel i Crno-bijelo preslikavaju boje, a konfete prate boju stila.
+
 ## [0.10.0] – 2026-11-28
 
 - Nova mini-igra u Lagalici: **Slagalica**. Od 12 slova složi najdužu riječ za 60 sekundi
