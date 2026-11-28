@@ -272,6 +272,20 @@ mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica),
   re-renders (`asocText`, focus restored in `render`). Dev: `__sestoboj.debugAsocSim({set, follow})`
   (`view/asocSim.ts`, a fake server using the TS logic; messages go through the non-forced path).
   Enters the duel only via `0014_asocijacije_on.sql` after release.
+- **Ko ne zna, ne zna (`kviz`)** — 10 questions × 4 answers, both answer at once; first correct
+  +6, slower correct 0, wrong −3, „Ne znam“/none 0; speed = server ms from `q_from` (tie → host).
+  Plan/status: `docs/plan-kviz.md`. Content `scripts/data/kviz.json` (315, tezina 1–3; 4/4/2 per
+  duel) → `node scripts/build_kviz.mjs` → `supabase/seed/kviz_questions.sql` + `docs/kviz-pregled.md`.
+  DB `0015_kviz.sql` (**not applied yet**; after 0013): `kviz_questions` (no client access), secret
+  `{ids, qs[{k,p,o,c}], picks, res}` in `duel_secrets`; steps in `stage_data.step`: `intro` (no
+  question text during the spin; `deadline = play_from`) → `ask` (10 s + `_kviz_grace` 0.5 s) →
+  `show` (3 s) → … → reveal. `_kviz_advance` (from `_duel_tick`) does all expired steps in one
+  UPDATE, last created step gets live time. RPC `duel_kviz_answer(id, stage, q, choice)`; picks
+  stay secret until the question closes. PGlite test `scripts/sql-tests/kviz.mjs`.
+  `logic/kviz.ts` = `kvizPoints` (mirror of `_kviz_points`) + parsing. UI: `view/kvizView.ts`
+  (`KvizPart`; App calls `onDuel` before render, `afterRender`, `tick` — the client calls
+  `duel_sync` when a step expires), `kviz.css`; dev fake server `view/kvizSim.ts`
+  (`__sestoboj.debugKvizSim({bot})`). Not in `_duel_stages()` / `READY_MINI_GAMES` yet.
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in
   TS, mark it in `READY_MINI_GAMES`.

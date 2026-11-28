@@ -13,6 +13,7 @@ import {
   type AsocSolved,
   type AsocState,
 } from './asocijacije';
+import { parseKvizData, parseKvizResult, type KvizStageData, type KvizStageResult } from './kviz';
 
 export type DuelStatus = 'waiting' | 'playing' | 'finished' | 'cancelled';
 /**
@@ -47,7 +48,8 @@ export interface ParoviStageData extends ParoviState {
 export interface AsocStageData extends AsocState {
   type: 'asocijacije';
 }
-export type StageData = BrojStageData | RijecStageData | ParoviStageData | AsocStageData;
+export type { KvizStageData, KvizStageResult } from './kviz';
+export type StageData = BrojStageData | RijecStageData | ParoviStageData | AsocStageData | KvizStageData;
 
 export interface BrojPlayerResult {
   rpn: RpnItem[] | null;
@@ -92,7 +94,7 @@ export interface AsocStageResult {
   p1: { points: number };
   p2: { points: number };
 }
-export type StageResult = BrojStageResult | RijecStageResult | ParoviStageResult | AsocStageResult;
+export type StageResult = BrojStageResult | RijecStageResult | ParoviStageResult | AsocStageResult | KvizStageResult;
 
 export interface Duel {
   id: string;
@@ -288,6 +290,7 @@ function parseAsocData(x: Raw): AsocStageData | null {
 function parseStageData(x: unknown): StageData | null {
   if (isObj(x) && x.type === 'parovi') return parseParoviData(x);
   if (isObj(x) && x.type === 'asocijacije') return parseAsocData(x);
+  if (isObj(x) && x.type === 'kviz') return parseKvizData(x, time);
   if (isObj(x) && x.type === 'rijec') {
     const letters = Array.isArray(x.letters) ? x.letters.filter(isTile) : [];
     return letters.length === TILE_COUNT ? { type: 'rijec', letters } : null;
@@ -314,6 +317,7 @@ function parseRijecPlayer(x: unknown): RijecPlayerResult {
 }
 
 function parseStageResult(x: unknown): StageResult | null {
+  if (isObj(x) && x.type === 'kviz') return parseKvizResult(x);
   if (isObj(x) && x.type === 'asocijacije') {
     const fields = strArray(x.fields);
     const cols = strArray(x.cols);

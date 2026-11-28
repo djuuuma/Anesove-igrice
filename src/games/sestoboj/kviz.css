@@ -1,0 +1,196 @@
+/* Šestoboj — Ko ne zna, ne zna (`kviz`). SVE BOJE su iz colorway.css (--sb-*) i launchera.
+   Boja igrača dolazi iz .sb-side-p1/.sb-side-p2 (--pc). --d = kašnjenje animacije od
+   serverskog početka koraka (može biti negativno kad se ekran ponovo nacrta). */
+
+.sb-kviz { gap: 10px; }
+
+/* Tačkice napretka */
+.sb-kviz-dots { display: flex; justify-content: center; gap: 7px; padding: 2px 0; }
+.sb-kviz-dot {
+  width: 14px; height: 14px; border-radius: 50%; background: var(--soft);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.sb-kviz-dot.won { background: var(--pc); box-shadow: none; }
+.sb-kviz-dot.minus { background: var(--sb-hurry); box-shadow: none; transform: scale(0.75); }
+.sb-kviz-dot.none { background: var(--sb-offline); box-shadow: none; opacity: 0.6; transform: scale(0.75); }
+.sb-kviz-dot.cur { box-shadow: inset 0 0 0 3px var(--sb-accent); animation: sb-pulse 1.2s ease-in-out infinite; }
+.sb-kviz-dot.pop { animation: sb-kviz-dot-in 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) var(--d, 0ms) both; }
+@keyframes sb-kviz-dot-in {
+  from { opacity: 0; transform: translateY(70px) scale(0.2); }
+  to { opacity: 1; transform: none; }
+}
+.sb-kviz-idle { text-align: center; font-weight: 700; padding: 18px 0 6px; }
+
+/* Kartica pitanja */
+.sb-kviz-card {
+  background: var(--surface); border-radius: 22px; padding: 14px; box-shadow: 0 4px 0 var(--shadow-soft);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.sb-kviz-card.enter { animation: sb-kviz-in 0.4s cubic-bezier(0.25, 1.3, 0.5, 1) both; }
+@keyframes sb-kviz-in {
+  from { opacity: 0; transform: translateX(60%) rotate(4deg); }
+  to { opacity: 1; transform: none; }
+}
+.sb-kviz-out { pointer-events: none; z-index: 1; }
+.sb-kviz-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sb-kviz-cat {
+  font-size: 0.75rem; font-weight: 800; padding: 3px 10px; border-radius: 999px;
+  background: var(--sb-tile-3); color: var(--sb-tile-3-ink); box-shadow: 0 2px 0 var(--sb-tile-3-edge);
+}
+.sb-kviz-no { font-size: 0.8rem; font-weight: 800; opacity: 0.6; }
+.sb-kviz-q { font-size: 1.15rem; font-weight: 800; line-height: 1.3; min-height: 2.6em; overflow-wrap: anywhere; }
+.sb-kviz-w { white-space: nowrap; }
+.sb-kviz-q.typing .sb-kviz-w > span { animation: sb-kviz-ch 1ms linear var(--d, 0ms) both; }
+@keyframes sb-kviz-ch { from { opacity: 0; } to { opacity: 1; } }
+
+/* Odgovori */
+.sb-kviz-opts { display: flex; flex-direction: column; gap: 8px; }
+.sb-kviz-opt {
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 56px;
+  padding: 8px 12px; border: 0; border-radius: 16px; text-align: left; cursor: pointer;
+  font: inherit; font-weight: 700; font-size: 1rem; line-height: 1.2;
+  background: var(--soft); color: var(--ink); box-shadow: 0 4px 0 var(--shadow);
+  transition: opacity 0.2s, filter 0.2s;
+}
+.sb-kviz-opt:disabled { cursor: default; }
+.sb-kviz-opt:active:not(:disabled) { transform: translateY(3px) scale(0.98); box-shadow: 0 1px 0 var(--shadow); }
+.sb-kviz-l {
+  flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--sb-tile-2); color: var(--sb-tile-2-ink); box-shadow: 0 2px 0 var(--sb-tile-2-edge);
+  font-weight: 800;
+}
+.sb-kviz-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sb-kviz-opt.drop { animation: sb-kviz-drop 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) var(--d, 0ms) both; }
+@keyframes sb-kviz-drop {
+  from { opacity: 0; transform: translateY(-24px); }
+  to { opacity: 1; transform: none; }
+}
+.sb-kviz-l { transition: transform 0.3s; }
+.sb-kviz-opt.drop .sb-kviz-l { animation: sb-kviz-spin 0.45s ease-out var(--d, 0ms) both; }
+@keyframes sb-kviz-spin { from { transform: rotate(-180deg) scale(0.4); } to { transform: none; } }
+
+/* Moj odabir: utisnuto, obrub u mojoj boji, kvačica se iscrta */
+.sb-kviz-opt.picked {
+  box-shadow: inset 0 0 0 3px var(--pc), 0 2px 0 var(--shadow);
+  transform: translateY(2px); animation: sb-kviz-press 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.sb-kviz-opt.picked .sb-kviz-l { background: var(--pc); color: var(--sb-p-ink); box-shadow: none; }
+@keyframes sb-kviz-press { 40% { transform: translateY(3px) scale(0.94); } }
+.sb-kviz-check {
+  font-style: normal; font-weight: 800; font-size: 1.2rem; color: var(--pc);
+  animation: sb-kviz-check 0.35s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+}
+@keyframes sb-kviz-check { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
+.sb-kviz-opt.dim { opacity: 0.45; }
+.sb-kviz-skip { padding: 6px 14px; min-height: 40px; }
+.sb-kviz-skip.picked { opacity: 1; color: var(--sb-accent); }
+
+/* Otkrivanje: sve potamni, tačan zasija zeleno (sjaj pređe preko), pogrešan se trese */
+.sb-kviz-opts.show .sb-kviz-opt { animation: sb-kviz-dark 0.3s ease-out both; }
+@keyframes sb-kviz-dark { from { filter: none; } to { filter: brightness(0.75); } }
+.sb-kviz-opts.show .sb-kviz-opt.right {
+  overflow: hidden; color: var(--sb-p-ink);
+  animation: sb-kviz-right 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) var(--d, 0ms) both;
+}
+@keyframes sb-kviz-right {
+  0% { background: var(--soft); filter: brightness(0.75); transform: none; }
+  50% { transform: scale(1.04); }
+  100% { background: var(--sb-good); filter: none; transform: none; box-shadow: 0 4px 0 var(--shadow), 0 0 18px var(--sb-good); }
+}
+.sb-kviz-opt.right .sb-kviz-l { background: var(--sb-p-ink); color: var(--sb-good); box-shadow: none; }
+.sb-kviz-opt.right::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--sb-p-ink) 55%, transparent) 50%, transparent 70%);
+  transform: translateX(-120%); animation: sb-kviz-shine 0.7s ease-out calc(var(--d, 0ms) + 250ms) both;
+}
+@keyframes sb-kviz-shine { to { transform: translateX(120%); } }
+.sb-kviz-opts.show .sb-kviz-opt.wrong {
+  box-shadow: inset 0 0 0 3px var(--sb-hurry), 0 4px 0 var(--shadow);
+  animation: sb-kviz-wrong 0.5s ease-in-out var(--d, 0ms) both;
+}
+@keyframes sb-kviz-wrong {
+  0% { filter: brightness(0.75); }
+  20%, 60% { transform: translateX(-7px); }
+  40%, 80% { transform: translateX(7px); }
+  100% { filter: brightness(0.9); transform: none; }
+}
+.sb-kviz-opts.show .sb-kviz-opt.dim { opacity: 0.4; }
+
+/* Značke igrača na odabranim odgovorima (dokližu, s vremenom) */
+.sb-kviz-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
+.sb-kviz-badge {
+  font-style: normal; font-size: 0.7rem; font-weight: 800; white-space: nowrap;
+  padding: 2px 8px; border-radius: 999px; background: var(--pc); color: var(--sb-p-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--pc) 60%, var(--shadow));
+  animation: sb-kviz-badge 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) var(--d, 0ms) both;
+}
+@keyframes sb-kviz-badge { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+
+.sb-kviz-status {
+  margin: 0; text-align: center; min-height: 1.6em; display: flex; flex-wrap: wrap;
+  justify-content: center; align-items: center; gap: 6px 12px; font-size: 0.9rem;
+}
+.sb-kviz-res { font-weight: 700; }
+.sb-kviz-neg { color: var(--sb-hurry); }
+.sb-kviz-res.good b { color: var(--sb-good); }
+.sb-kviz-res.bad b { color: var(--sb-hurry); }
+
+/* „−3“ koji padne s pogrešnog odgovora */
+.sb-kviz-minus {
+  position: absolute; left: 0; top: 0; z-index: 2; padding: 2px 12px; border-radius: 12px;
+  font-size: 1.6rem; font-weight: 800; white-space: nowrap;
+  background: var(--sb-hurry); color: var(--sb-p-ink); box-shadow: 0 3px 0 var(--shadow);
+}
+
+/* Ulaz: ❓ se okreće kao novčić, odbrojavanje */
+.sb-kviz-intro { align-items: center; text-align: center; padding: 22px 14px; }
+.sb-kviz-coin {
+  width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font-size: 3.2rem;
+  background: var(--sb-tile-3); box-shadow: 0 6px 0 var(--sb-tile-3-edge), 0 0 30px var(--sb-gold-glow);
+  animation: sb-kviz-coin 1.3s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+.sb-kviz-coin.still { animation: sb-pulse 1.4s ease-in-out infinite; }
+@keyframes sb-kviz-coin {
+  0% { transform: translateY(-80px) rotateY(0) scale(0.4); opacity: 0; }
+  35% { opacity: 1; }
+  60% { transform: translateY(6px) rotateY(720deg) scale(1.05); }
+  100% { transform: none; }
+}
+.sb-kviz-count { font-size: 2.6rem; font-weight: 800; color: var(--sb-accent); line-height: 1; }
+
+/* Kraj runde: tačni odgovori i bodovi */
+.sb-kviz-heads, .sb-kviz-row { display: grid; grid-template-columns: 22px 1fr 44px 44px; gap: 6px; align-items: center; }
+.sb-kviz-heads { font-size: 0.72rem; padding: 0 8px; }
+.sb-kviz-heads b { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-kviz-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sb-kviz-row {
+  background: var(--surface); border-radius: 12px; padding: 6px 8px; box-shadow: 0 3px 0 var(--shadow-soft);
+}
+.sb-kviz-row.drop { animation: sb-par-drop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) var(--d, 0ms) both; }
+.sb-kviz-rn {
+  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 0.72rem; font-weight: 800; background: var(--soft);
+}
+.sb-kviz-rq { display: flex; flex-direction: column; min-width: 0; font-size: 0.78rem; line-height: 1.2; }
+.sb-kviz-rq span {
+  opacity: 0.75; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.sb-kviz-rq b { color: var(--sb-good); font-size: 0.85rem; }
+.sb-kviz-pts {
+  font-style: normal; font-weight: 800; font-size: 0.85rem; text-align: center; padding: 3px 0;
+  border-radius: 8px; background: var(--soft); opacity: 0.6;
+}
+.sb-kviz-pts.won { background: var(--pc); color: var(--sb-p-ink); opacity: 1; }
+.sb-kviz-pts.minus { background: var(--sb-hurry); color: var(--sb-p-ink); opacity: 1; }
+.sb-kviz-sum.pop { animation: sb-kviz-sum 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) var(--d, 0ms) both; }
+@keyframes sb-kviz-sum { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-kviz-dot.cur, .sb-kviz-dot.pop, .sb-kviz-card.enter, .sb-kviz-opt.drop, .sb-kviz-opt.drop .sb-kviz-l,
+  .sb-kviz-opt.picked, .sb-kviz-check, .sb-kviz-opts.show .sb-kviz-opt, .sb-kviz-opts.show .sb-kviz-opt.wrong, .sb-kviz-badge,
+  .sb-kviz-coin, .sb-kviz-coin.still, .sb-kviz-row.drop, .sb-kviz-sum.pop, .sb-kviz-q.typing .sb-kviz-w > span {
+    animation: none;
+  }
+  .sb-kviz-opts.show .sb-kviz-opt.right { animation: none; background: var(--sb-good); }
+  .sb-kviz-opt.right::after { display: none; }
+}

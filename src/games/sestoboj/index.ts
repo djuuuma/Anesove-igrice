@@ -4,6 +4,7 @@ import { NAMES } from './names';
 import { SestobojApp } from './view/SestobojApp';
 import './colorway.css';
 import './sestoboj.css';
+import './kviz.css';
 import logo from './logo.svg';
 
 export const sestoboj: GameModule = {

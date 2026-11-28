@@ -11,6 +11,16 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.17.0] – 2026-11-28
+
+- Ko ne zna, ne zna: ekran igre — uvod (❓ novčić, odbrojavanje, tačkice napretka), pitanje se
+  otkuca, odgovori padnu kaskadno, odabir u boji igrača, „Ne znam“, tik i vibracija zadnje 3 s,
+  otkrivanje (tačan zasija, pogrešan se trese, značke s vremenom), „+6“ leti / „−3“ pada,
+  kartica izleti pri novom pitanju, pregled runde s 10 tačnih odgovora. Tastatura: 1–4 / A–D, 0 / N.
+- Negativan zbir partije se u rezultate upisuje kao 0.
+- Za razvoj: lažni server kviza s botom (`__sestoboj.debugKvizSim()`).
+- Kviz još nije u partiji (čeka primjenu 0015 na bazu i objavu).
+
 ## [0.16.3] – 2026-11-28
 
 - Asocijacije: polja pogođene kolone dobiju boju igrača koji ju je pogodio; kad igrač pogodi

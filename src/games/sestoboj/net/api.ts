@@ -81,6 +81,13 @@ export class DuelApi {
   asocPass(id: string, stage: number, move: number) {
     return this.must('duel_asoc_pass', { p_id: id, p_stage: stage, p_move: move });
   }
+  /**
+   * Ko ne zna, ne zna: odgovor na pitanje `q` (stage_data.q koji je klijent vidio);
+   * `choice` 0..3 ili −1 („Ne znam“). Zastario / dupli odgovor server samo ignoriše.
+   */
+  kvizAnswer(id: string, stage: number, q: number, choice: number) {
+    return this.must('duel_kviz_answer', { p_id: id, p_stage: stage, p_q: q, p_choice: choice });
+  }
   /** Slagalica: da li riječ postoji u rječniku (za oznaku dok igrač slaže). */
   async checkWord(word: string): Promise<boolean> {
     const { data, error } = await withTimeout(this.sb.rpc('slagalica_check', { p_word: word }), TIMEOUT_MS);

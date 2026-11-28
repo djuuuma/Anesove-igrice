@@ -277,7 +277,10 @@ pretapanje. ⭐ = moja preporuka; ti biraš prije koraka ekrana.
    `duel_kviz_answer`, grane u `_duel_generate` / `_duel_tick` / `_duel_play_seconds`,
    `duel_submit` odbija kviz. Testirana u PGlite (§6.2). Primjena na bazu tek uz tvoje
    odobrenje i nakon 0013. *(patch)*
-4. **Ekran** iz §3.5 s animacijama koje odabereš iz §4. *(minor)*
+4. ✅ **Ekran** (0.17.0) iz §3.5 s ⭐ animacijama iz §4: `view/kvizView.ts` (`KvizPart`), `kviz.css`,
+   tanke kuke u `SestobojApp.ts`, tipovi/parsiranje u `duel.ts`, `api.kvizAnswer`, `Math.max(0, score)`.
+   Lažni server za razvoj `view/kvizSim.ts` (prati SQL, bot protivnik; `__sestoboj.debugKvizSim()`),
+   s testom `kvizSim.test.ts`. Odigrana cijela runda klikovima u pregledniku. *(minor)*
 5. **Objava**: push na `main` (kad kažeš), pa `00NN_kviz_on.sql`: `_duel_stages()` dobija
    `kviz` jednom, na mjestu iz `MINI_GAME_ORDER` (poslije Parova, prije Asocijacija). Starije
    verzije aplikacije ne znaju prikazati `kviz`, zato tek nakon objave.

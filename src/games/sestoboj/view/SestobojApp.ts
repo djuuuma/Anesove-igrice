@@ -48,6 +48,8 @@ import {
 import { ALPHABET, MIN_WORD, scoreRijec, tileLabel, VOWELS, wordFromIdx } from '../logic/slagalica';
 import { MINI_GAME_ORDER, miniGameIntro, miniGameName, NAMES, READY_MINI_GAMES } from '../names';
 import { DuelApi, duelErrorMessage, type DuelSnapshot } from '../net/api';
+import { KVIZ_ANSWER_SECONDS, KVIZ_FAST, KVIZ_WRONG } from '../logic/kviz';
+import { KvizPart } from './kvizView';
 
 const POLL_MS = 5000;
 const TICK_MS = 250;
@@ -184,6 +186,8 @@ export class SestobojApp {
   private tickTimer: ReturnType<typeof setInterval>;
   private pollTimer: ReturnType<typeof setInterval>;
   private destroyed = false;
+  /** Ko ne zna, ne zna: cijeli ekran runde je u view/kvizView.ts. */
+  private readonly kviz: KvizPart;
 
   constructor(
     container: HTMLElement,
@@ -201,6 +205,27 @@ export class SestobojApp {
     this.root.addEventListener('click', this.onClick);
     this.root.addEventListener('input', this.onInput);
     this.root.addEventListener('keydown', this.onKeyDown);
+    this.kviz = new KvizPart({
+      root: this.root,
+      fx: this.fx,
+      wrap: this.host,
+      scoreShow: this.scoreShow,
+      soundOn: ctx.soundOn,
+      vibrationOn: ctx.vibrationOn,
+      api: () => this.api,
+      duel: () => this.duel,
+      me: () => this.mySide(),
+      serverNow: () => this.serverNow(),
+      isSpinning: (d) => this.isSpinning(d),
+      render: () => this.render(),
+      applySnapshot: (snap) => this.applySnapshot(snap),
+      sync: (force) => void this.sync(force),
+      setError: (msg) => {
+        this.error = msg;
+      },
+      name: (d, side, me) => this.playerName(d, side, me),
+      flyOne: (...a) => this.flyOne(...a),
+    });
 
     this.userId = ctx.playerId;
     this.api = supabase && ctx.playerId ? new DuelApi(supabase) : null;
@@ -277,6 +302,31 @@ export class SestobojApp {
           };
           return `asocijacija: ${set.id}`;
         },
+        /**
+         * Ko ne zna, ne zna bez baze: lažni server (view/kvizSim.ts) prati SQL iz 0015_kviz.sql.
+         * Ti si p1; protivnika igra bot (odgovori stižu kao Realtime poruke). Vidi kvizSim.ts.
+         */
+        debugKvizSim: async (opts: { bot?: import('./kvizSim').KvizBot | false; host?: Side } = {}) => {
+          const [{ KvizSim }, raw] = await Promise.all([
+            import('./kvizSim'),
+            import('../../../../scripts/data/kviz.json?raw'),
+          ]);
+          const all = JSON.parse(raw.default) as import('./kvizSim').KvizQuestionRaw[];
+          const sim = new KvizSim(all, opts.host ?? 'p1', opts.bot === undefined ? undefined : opts.bot || null);
+          sim.onMessage = (snap) => this.applySnapshot(snap);
+          const fakeApi = {
+            kvizAnswer: (...a: [string, number, number, number]) => sim.kvizAnswer(...a),
+            sync: () => sim.sync(),
+            leave: async () => sim.snapshot(),
+          };
+          this.api = fakeApi as unknown as DuelApi;
+          this.userId = 'u1';
+          this.screen = 'duel';
+          this.clockOffset = 0;
+          this.applyDuel(sim.snapshot().duel, true);
+          (window as unknown as { __sestoboj: Record<string, unknown> }).__sestoboj.kviz = sim;
+          return 'kviz: ti si p1 (ana), bot je p2 (bobo)';
+        },
         /** Lažni odgovori provjere riječi (bez servera), npr. {kuća: true, kuat: false}. */
         debugWords: (words: Record<string, boolean>) => {
           for (const [w, ok] of Object.entries(words)) this.wordCheck.set(w, ok);
@@ -302,6 +352,7 @@ export class SestobojApp {
     clearTimeout(this.checkTimer);
     clearTimeout(this.paroviFxTimer);
     clearTimeout(this.asocFxTimer);
+    this.kviz.destroy();
     document.removeEventListener('visibilitychange', this.onVisibility);
     document.removeEventListener('keydown', this.onDocKey);
     window.removeEventListener('resize', this.onResize);
@@ -402,6 +453,7 @@ export class SestobojApp {
       this.asocTarget = null;
       this.asocText = '';
       this.asocFx = null;
+      this.kviz.reset();
       // Let bodova prethodne runde koji nije stigao do kraja ne smije ostaviti stari rezultat.
       this.scoreShow.clear();
     }
@@ -429,7 +481,8 @@ export class SestobojApp {
       live && d.phase === 'generate' && (cur.phase === 'ready' || cur.stage !== d.stage) && this.introKey !== stageKey;
     // Parovi bodove dobijaju potez po potez (vidi paroviMoves), ne na kraju runde.
     // Isto i Asocijacije (asocMoves).
-    const paroviRound = d.stageData?.type === 'parovi' || d.stageData?.type === 'asocijacije';
+    const paroviRound =
+      d.stageData?.type === 'parovi' || d.stageData?.type === 'asocijacije' || d.stageData?.type === 'kviz';
     const points =
       live && !paroviRound && d.phase === 'reveal' && cur.phase !== 'reveal' && cur.stage === d.stage && this.pointsKey !== stageKey;
     // Partija nastavljena (npr. ponovno učitavanje) tek na početku pregleda → i dalje pokaži bodove.
@@ -467,6 +520,8 @@ export class SestobojApp {
     }
     const paroviFly = live && cur.stage === d.stage ? this.paroviMoves(cur, d) : [];
     const asocFly = live && cur.stage === d.stage ? this.asocMoves(cur, d) : [];
+    // Kviz: bodovi po pitanju, izlazak stare kartice (gleda DOM prije render-a).
+    const kvizAfter = this.kviz.onDuel(cur, d, live);
     // Parovi: prvi prikaz pregleda uživo → tačni parovi se slože, pa bodovi runde (playParoviSort).
     const sortParovi =
       live && d.stageData?.type === 'parovi' && d.phase === 'reveal' && cur.phase !== 'reveal' && cur.stage === d.stage && this.parSortKey !== stageKey;
@@ -478,6 +533,7 @@ export class SestobojApp {
     this.render();
     for (const f of paroviFly) void this.flyPair(d, f.side, f.l, f.from, f.to);
     for (const f of asocFly) void this.flyAsoc(d, f.side, f.target, f.from, f.to);
+    kvizAfter?.();
     if (intro) {
       this.introKey = stageKey;
       // Nova runda iste igre → samo kratko „novi domaćin“; nova igra → puna zavjesa.
@@ -529,7 +585,8 @@ export class SestobojApp {
         this.autoSubmitted = true;
         void this.submit(true);
       }
-      if (now > d.deadline + GRACE_MS + 300) void this.sync();
+      if (d.stageData?.type === 'kviz') this.kviz.tick(d);
+      else if (now > d.deadline + GRACE_MS + 300) void this.sync();
     } else if (now >= d.deadline + 300) {
       void this.sync();
     }
@@ -599,7 +656,8 @@ export class SestobojApp {
     if (!side) return;
     const score = side === 'p1' ? d.p1Score : d.p2Score;
     const durationMs = this.playStartedAt ? Date.now() - this.playStartedAt : 0;
-    this.ctx.onGameOver({ score, durationMs: Math.min(durationMs, 3_600_000) });
+    // Kviz može oboriti zbir ispod nule; rezultati u bazi su ≥ 0.
+    this.ctx.onGameOver({ score: Math.max(0, score), durationMs: Math.min(durationMs, 3_600_000) });
   }
   private reportedInMemory = new Set<string>();
 
@@ -1081,6 +1139,9 @@ export class SestobojApp {
       case 'asoc-pass':
         void this.asocAct('pass');
         break;
+      case 'kviz':
+        this.kviz.onAct(act, el);
+        break;
     }
   };
 
@@ -1115,6 +1176,11 @@ export class SestobojApp {
   /** Tastatura (računar): Slagalica se može kucati — slova, Backspace, Enter. */
   private onDocKey = (ev: KeyboardEvent) => {
     const d = this.duel;
+    if (d?.stageData?.type === 'kviz' && this.screen === 'duel') {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey || (ev.target as HTMLElement).closest('input, textarea')) return;
+      this.kviz.onKey(ev);
+      return;
+    }
     if (!d || d.stageData?.type !== 'rijec' || d.phase !== 'play' || this.screen !== 'duel') return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey || (ev.target as HTMLElement).closest('input, textarea')) return;
     if (ev.key === 'Backspace') {
@@ -1186,6 +1252,7 @@ export class SestobojApp {
       this.scheduleCheck();
     }
     this.drawParoviLines();
+    if (this.screen === 'duel') this.kviz.afterRender();
   }
 
   private renderSignin() {
@@ -1251,6 +1318,8 @@ export class SestobojApp {
     const body =
       d.phase === 'generate'
         ? this.renderGenerate(d)
+        : type === 'kviz'
+          ? this.kviz.html(d)
         : type === 'parovi'
           ? d.phase === 'play'
             ? this.renderParoviPlay(d)
@@ -1344,7 +1413,7 @@ export class SestobojApp {
         <div class="sb-player ${isMe ? 'sb-me' : 'sb-opp'} sb-side-${side}">
           <span class="sb-pname"><i class="sb-dot ${online ? 'on' : ''}" title="${online ? 'na vezi' : 'nije na vezi'}"></i>${esc(isMe ? 'Ti' : name)}${host ? '<span class="sb-host" title="Domaćin runde">👑</span>' : ''}</span>
           <span class="sb-pscore" data-score="${side}">${score}</span>
-          <span class="sb-pstate">${onTurn ? '🎯 na redu' : submitted ? '✓ predao' : '&nbsp;'}</span>
+          <span class="sb-pstate">${this.kviz.playerState(d, side) ?? (onTurn ? '🎯 na redu' : submitted ? '✓ predao' : '&nbsp;')}</span>
         </div>`;
     };
     const type = d.stages[d.stage] ?? '';
@@ -1375,17 +1444,22 @@ export class SestobojApp {
     const rijec = type === 'rijec';
     const parovi = type === 'parovi';
     const asoc = type === 'asocijacije';
+    const kviz = type === 'kviz';
     // akuzativ: „generiše brojeve“; nominativ: „brojevi se izvlače“
-    const what = asoc ? 'asocijaciju' : parovi ? 'pojmove' : rijec ? 'slova' : 'brojeve';
-    const whatNom = asoc ? 'polja' : parovi ? 'pojmovi' : rijec ? 'slova' : 'brojevi';
-    const tieRule = asoc
+    const what = kviz ? 'pitanja' : asoc ? 'asocijaciju' : parovi ? 'pojmove' : rijec ? 'slova' : 'brojeve';
+    const whatNom = kviz ? 'pitanja' : asoc ? 'polja' : parovi ? 'pojmovi' : rijec ? 'slova' : 'brojevi';
+    const tieRule = kviz
+      ? `Odgovarate istovremeno: prvi tačan +${KVIZ_FAST}, netačan ${KVIZ_WRONG}, „Ne znam“ 0. ${KVIZ_ANSWER_SECONDS} s po pitanju; ako odgovorite u istoj milisekundi, prednost ima domaćin.`
+      : asoc
       ? `Ti otvaraš prvi. Tačan odgovor — igraš dalje; promašaj ili „Dalje“ — red je na protivniku. ${TURN_SECONDS} s po potezu.`
       : parovi
       ? `Ti spajaš prvi; kad promašiš, taj par odmah pokušava protivnik. ${MOVE_SECONDS} s po potezu.`
       : rijec
         ? 'Ako složite riječi iste dužine, dodatne bodove dobija domaćin.'
         : 'Ako imate isti rezultat, bodove dobija domaćin.';
-    const top = asoc
+    const top = kviz
+      ? this.kviz.idleHtml(d)
+      : asoc
       ? `<div class="sb-target-label">Otkrij konačno rješenje</div>
          ${this.renderAsocBoard(d, null)}`
       : parovi
@@ -2493,7 +2567,7 @@ export class SestobojApp {
     const playing = d.phase === 'play' && !spinning;
     // Parovi imaju kratak rok po potezu, pa „žuri“ tek pred sam kraj.
     const type = d.stages[d.stage];
-    const hurry = playing && secs <= (type === 'parovi' ? 4 : type === 'asocijacije' ? 5 : 10);
+    const hurry = playing && secs <= (type === 'kviz' ? 3 : type === 'parovi' ? 4 : type === 'asocijacije' ? 5 : 10);
     const t = this.root.querySelector<HTMLElement>('[data-timer]');
     if (t) {
       t.textContent = playing ? String(secs) : d.phase === 'generate' || spinning ? '🎲' : '⏸';
@@ -2508,7 +2582,9 @@ export class SestobojApp {
       const sd = d.stageData;
       const afterHit = sd?.type === 'asocijacije' && sd.last?.kind === 'guess' && sd.last.ok === true;
       const total =
-        d.phase === 'play'
+        d.phase === 'play' && this.kviz.clockTotal(d) !== null
+          ? this.kviz.clockTotal(d)!
+          : d.phase === 'play'
           ? afterHit
             ? HIT_SECONDS * 1000
             : playMs(type ?? '')
