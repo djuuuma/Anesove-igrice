@@ -1,7 +1,7 @@
 # CODEBASE.md — project map for agents
 
 Read this first. It replaces exploring the repo from scratch. Rules for commits/branches are in
-`CLAUDE.md` (mandatory). Last synced with code at **v0.4.1** (2026-11-28) — if `package.json`
+`CLAUDE.md` (mandatory). Last synced with code at **v0.5.0** (2026-11-28) — if `package.json`
 is much newer, verify details before relying on them, and update this file when you change
 architecture.
 
@@ -111,11 +111,17 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
 - `index.ts` — GameModule; mounts `SloziApp`.
 - `logic/` — pure, tested, deterministic:
   - `game.ts`: 8×8 board (`Board` = flat number[64], 0 empty, 1..7 color; `idx(r,c)=r*8+c`),
-    tray of 3 pieces (`null` = used), new tray when all 3 used; `generateTray` guarantees ≥1 piece
-    fits (20 rerolls, then fallback). Scoring: placement = cells; clears `lineBonus(n)=10·n(n+1)/2`
+    tray of 3 pieces (`null` = used), new tray when all 3 used; `generateTray(board, rng, moves)`
+    always guarantees ≥1 piece fits (20 rerolls, then fallback) and adapts to difficulty (below). Scoring: placement = cells; clears `lineBonus(n)=10·n(n+1)/2`
     × combo; perfect clear bonus `300 + 3×clearPoints`. Combo survives `COMBO_GRACE_MOVES=3`
     moves without clearing (lost on 3rd). `placePiece(state, trayIndex, row, col)` → `MoveResult|null`
     (immutable). `isStuck` → game over.
+  - `difficulty.ts`: gradual difficulty, smooth `difficultyLevel(moves)` 0→1 over
+    `DIFFICULTY_RAMP_MOVES`. `difficultyAt(moves, fill)` → `helpChance` (tray gets a piece that
+    surely clears a line; scales with board fill, plus a late "rescue" chance on a crowded board),
+    `allMustFit` (early: whole tray must fit in some order, `traySolvable`), and weight scales
+    (big 5+ cell shapes rarer early, small ones more common). Never adversarial. No extra state:
+    trays dealt = `floor(moves/3)+1`, so saved runs stay compatible.
   - `shapes.ts`: `SHAPES` from ASCII art with weights, no rotation (each orientation separate);
     `getShape(id)`.
   - `rng.ts`: seeded `Rng` (state stored in `GameState.rngState`).

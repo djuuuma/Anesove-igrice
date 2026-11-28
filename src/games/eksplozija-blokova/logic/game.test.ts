@@ -12,12 +12,15 @@ import {
   idx,
   isStuck,
   lineBonus,
+  maxLinesCleared,
   newGame,
   placePiece,
+  traySolvable,
   type Board,
   type GameState,
   type Piece,
 } from './game';
+import { DIFFICULTY_RAMP_MOVES, difficultyAt, difficultyLevel, scaledWeight } from './difficulty';
 import { Rng } from './rng';
 import { SHAPES, getShape } from './shapes';
 
@@ -229,8 +232,93 @@ describe('ladica i kraj igre', () => {
     }
   });
 
+  it('generator i kasno u partiji daje barem jedan komad koji staje', () => {
+    const rows = Array.from({ length: 8 }, (_, r) =>
+      Array.from({ length: 8 }, (_, c) => ((r + c) % 2 === 0 ? '#' : '.')).join(''),
+    );
+    const board = boardFrom(...rows);
+    for (let seed = 0; seed < 100; seed++) {
+      expect(isStuck(board, generateTray(board, new Rng(seed), 1000))).toBe(false);
+    }
+  });
+
   it('isti seed daje istu partiju', () => {
     expect(newGame(42).tray).toEqual(newGame(42).tray);
     expect(newGame(42).tray).not.toEqual(newGame(43).tray);
+  });
+});
+
+describe('težina', () => {
+  /** Gornja polovina skoro puna: kolona 7 prazna, pa vertikalni komadi brišu redove. */
+  const HALF_FULL = boardFrom('#######.', '#######.', '#######.', '#######.');
+  const hasClearing = (board: Board, tray: Piece[]) =>
+    tray.some((pc) => maxLinesCleared(board, getShape(pc.shapeId)) > 0);
+
+  it('nivo težine glatko raste od 0 do 1', () => {
+    expect(difficultyLevel(0)).toBe(0);
+    expect(difficultyLevel(DIFFICULTY_RAMP_MOVES)).toBe(1);
+    expect(difficultyLevel(10 * DIFFICULTY_RAMP_MOVES)).toBe(1);
+    let prev = 0;
+    for (let m = 1; m <= DIFFICULTY_RAMP_MOVES; m++) {
+      const l = difficultyLevel(m);
+      expect(l).toBeGreaterThanOrEqual(prev);
+      expect(l - prev).toBeLessThan(0.01); // bez skokova
+      prev = l;
+    }
+  });
+
+  it('pomoć zavisi od faze partije i popunjenosti table', () => {
+    expect(difficultyAt(0, 0).helpChance).toBe(0); // prazna tabla — nema šta brisati
+    expect(difficultyAt(0, 0.5).helpChance).toBeGreaterThan(difficultyAt(1000, 0.5).helpChance);
+    expect(difficultyAt(1000, 0.7).helpChance).toBeGreaterThan(0); // spasilac
+    expect(difficultyAt(0, 0.3).allMustFit).toBe(true);
+    expect(difficultyAt(1000, 0.3).allMustFit).toBe(false);
+  });
+
+  it('veliki oblici su na početku rjeđi, a kasnije češći', () => {
+    const big = getShape('sq3');
+    const small = getShape('dot');
+    const early = difficultyAt(0, 0);
+    const late = difficultyAt(1000, 0);
+    expect(scaledWeight(big, early)).toBeLessThan(big.weight);
+    expect(scaledWeight(big, late)).toBeGreaterThan(big.weight);
+    expect(scaledWeight(small, early)).toBeGreaterThan(scaledWeight(small, late));
+    expect(scaledWeight(getShape('t4a'), early)).toBe(getShape('t4a').weight);
+  });
+
+  it('maxLinesCleared broji linije koje oblik može obrisati', () => {
+    expect(maxLinesCleared(ALMOST_ROW, getShape('dot'))).toBe(1);
+    expect(maxLinesCleared(ALMOST_ROW, getShape('line2h'))).toBe(0);
+    expect(maxLinesCleared(HALF_FULL, getShape('line4v'))).toBe(4);
+    expect(maxLinesCleared(emptyBoard(), getShape('line5h'))).toBe(0);
+  });
+
+  it('traySolvable provjerava da sva tri komada stanu nekim redoslijedom', () => {
+    expect(traySolvable(emptyBoard(), [p('sq3'), p('sq3'), p('sq3')])).toBe(true);
+    // Samo kolona 7 slobodna u gornja 4 reda + donja polovina puna osim jednog polja.
+    const tight = boardFrom(
+      '#######.', '#######.', '#######.', '#######.',
+      '########', '########', '########', '#######.',
+    );
+    // sq2 staje tek kad line2v obriše dva reda — redoslijed je bitan.
+    expect(traySolvable(tight, [p('sq2'), p('sq2'), p('line2v')])).toBe(true);
+    expect(traySolvable(tight, [p('line2h'), p('line2h'), p('line2h')])).toBe(false);
+  });
+
+  it('na početku partije sva tri komada uvijek stanu', () => {
+    for (let seed = 0; seed < 100; seed++) {
+      expect(traySolvable(HALF_FULL, generateTray(HALF_FULL, new Rng(seed), 0))).toBe(true);
+    }
+  });
+
+  it('na početku češće dolazi komad koji briše liniju nego kasnije', () => {
+    let early = 0;
+    let late = 0;
+    for (let seed = 0; seed < 300; seed++) {
+      if (hasClearing(HALF_FULL, generateTray(HALF_FULL, new Rng(seed), 0))) early++;
+      if (hasClearing(HALF_FULL, generateTray(HALF_FULL, new Rng(seed), 1000))) late++;
+    }
+    expect(early).toBeGreaterThan(late);
+    expect(early / 300).toBeGreaterThan(0.6);
   });
 });

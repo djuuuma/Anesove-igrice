@@ -1,5 +1,6 @@
 import { Rng } from './rng';
 import { SHAPES, getShape, type Shape } from './shapes';
+import { difficultyAt, scaledWeight } from './difficulty';
 
 // ---------- Pravila ----------
 
@@ -116,38 +117,118 @@ export function findFullLines(board: Board): { rows: number[]; cols: number[] } 
 
 // ---------- Generator komada ----------
 
-const TOTAL_WEIGHT = SHAPES.reduce((s, x) => s + x.weight, 0);
-
-function randomShape(rng: Rng, pool: readonly Shape[] = SHAPES): Shape {
-  const total = pool === SHAPES ? TOTAL_WEIGHT : pool.reduce((s, x) => s + x.weight, 0);
-  let roll = rng.next() * total;
-  for (const s of pool) {
-    roll -= s.weight;
-    if (roll < 0) return s;
-  }
-  return pool[pool.length - 1];
+interface Weighted {
+  shape: Shape;
+  weight: number;
 }
 
-function randomPiece(rng: Rng, pool?: readonly Shape[]): Piece {
-  const shape = randomShape(rng, pool);
+function pickWeighted(rng: Rng, pool: readonly Weighted[]): Shape {
+  const total = pool.reduce((s, x) => s + x.weight, 0);
+  let roll = rng.next() * total;
+  for (const w of pool) {
+    roll -= w.weight;
+    if (roll < 0) return w.shape;
+  }
+  return pool[pool.length - 1].shape;
+}
+
+function makePiece(rng: Rng, shape: Shape): Piece {
   return { shapeId: shape.id, color: 1 + rng.int(COLOR_COUNT) };
+}
+
+/** Popunjenost table, 0..1. */
+export function boardFill(board: Board): number {
+  return board.reduce((n, v) => n + (v === 0 ? 0 : 1), 0) / board.length;
+}
+
+/** Tabla nakon postavljanja oblika i brisanja punih linija, uz broj obrisanih linija. */
+function placeAndClear(board: Board, shape: Shape, row: number, col: number): [Board, number] {
+  const next = [...board];
+  for (const [r, c] of shape.cells) next[idx(row + r, col + c)] = 1;
+  const { rows, cols } = findFullLines(next);
+  for (const r of rows) for (let c = 0; c < BOARD_SIZE; c++) next[idx(r, c)] = 0;
+  for (const c of cols) for (let r = 0; r < BOARD_SIZE; r++) next[idx(r, c)] = 0;
+  return [next, rows.length + cols.length];
+}
+
+/** Najviše linija koje oblik može obrisati jednim postavljanjem (0 = ne može ništa). */
+export function maxLinesCleared(board: Board, shape: Shape): number {
+  let best = 0;
+  for (let r = 0; r <= BOARD_SIZE - shape.height; r++) {
+    for (let c = 0; c <= BOARD_SIZE - shape.width; c++) {
+      if (!canPlace(board, shape, r, c)) continue;
+      best = Math.max(best, placeAndClear(board, shape, r, c)[1]);
+    }
+  }
+  return best;
+}
+
+/** Da li svi komadi mogu stati na tablu nekim redoslijedom (uz brisanje linija između). */
+export function traySolvable(board: Board, pieces: readonly Piece[]): boolean {
+  if (pieces.length === 0) return true;
+  const tried = new Set<string>();
+  for (let i = 0; i < pieces.length; i++) {
+    const id = pieces[i].shapeId;
+    if (tried.has(id)) continue; // isti oblik u drugom redoslijedu ne donosi ništa novo
+    tried.add(id);
+    const shape = getShape(id);
+    const rest = pieces.filter((_, j) => j !== i);
+    for (let r = 0; r <= BOARD_SIZE - shape.height; r++) {
+      for (let c = 0; c <= BOARD_SIZE - shape.width; c++) {
+        if (!canPlace(board, shape, r, c)) continue;
+        if (traySolvable(placeAndClear(board, shape, r, c)[0], rest)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Pomoćni komad: oblik koji može obrisati barem jednu liniju. Oblici koji
+ * brišu više linija imaju veću šansu. null ako takvog oblika nema.
+ */
+function pickHelperShape(board: Board, rng: Rng, pool: readonly Weighted[]): Shape | null {
+  const candidates: Weighted[] = [];
+  for (const w of pool) {
+    const lines = maxLinesCleared(board, w.shape);
+    if (lines > 0) candidates.push({ shape: w.shape, weight: w.weight * lines });
+  }
+  return candidates.length > 0 ? pickWeighted(rng, candidates) : null;
 }
 
 const MAX_REROLLS = 20;
 
 /**
- * Nova trojka komada. Garantuje da barem jedan komad može stati na tablu,
- * kako partija ne bi završila samo zbog loše sreće.
+ * Nova trojka komada, prilagođena težini partije (vidi `difficulty.ts`).
+ * Uvijek garantuje da barem jedan komad može stati na tablu, a na početku
+ * partije i da sva tri stanu te često ubacuje komad koji sigurno briše liniju.
+ * @param moves broj odigranih poteza (0 = početak partije)
  */
-export function generateTray(board: Board, rng: Rng): Piece[] {
+export function generateTray(board: Board, rng: Rng, moves: number = 0): Piece[] {
+  const d = difficultyAt(moves, boardFill(board));
+  const pool: Weighted[] = SHAPES.map((shape) => ({ shape, weight: scaledWeight(shape, d) }));
+  const randomTray = () => Array.from({ length: TRAY_SIZE }, () => makePiece(rng, pickWeighted(rng, pool)));
+
+  const helper = rng.next() < d.helpChance ? pickHelperShape(board, rng, pool) : null;
+  const withHelper = (tray: Piece[]) => {
+    if (helper) tray[rng.int(TRAY_SIZE)] = makePiece(rng, helper);
+    return tray;
+  };
+
+  if (d.allMustFit) {
+    for (let attempt = 0; attempt < MAX_REROLLS; attempt++) {
+      const tray = withHelper(randomTray());
+      if (traySolvable(board, tray)) return tray;
+    }
+  }
   for (let attempt = 0; attempt < MAX_REROLLS; attempt++) {
-    const tray = Array.from({ length: TRAY_SIZE }, () => randomPiece(rng));
+    const tray = withHelper(randomTray());
     if (tray.some((p) => fitsAnywhere(board, getShape(p.shapeId)))) return tray;
   }
   // Rezerva: prvi komad biramo samo od oblika koji stanu.
-  const fitting = SHAPES.filter((s) => fitsAnywhere(board, s));
-  const tray = Array.from({ length: TRAY_SIZE }, () => randomPiece(rng));
-  if (fitting.length > 0) tray[0] = randomPiece(rng, fitting);
+  const fitting = pool.filter((w) => fitsAnywhere(board, w.shape));
+  const tray = randomTray();
+  if (fitting.length > 0) tray[0] = makePiece(rng, pickWeighted(rng, fitting));
   return tray;
 }
 
@@ -239,7 +320,7 @@ export function placePiece(
   let refilled = false;
   if (tray.every((p) => p === null)) {
     const rng = new Rng(rngState);
-    tray = generateTray(board, rng);
+    tray = generateTray(board, rng, state.moves + 1);
     rngState = rng.state;
     refilled = true;
   }

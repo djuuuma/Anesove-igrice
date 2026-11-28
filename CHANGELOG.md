@@ -11,6 +11,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.5.0] – 2026-11-28
+
+- Eksplozija Blokova: igra je na početku lakša i postepeno postaje teža. U početku često
+  dolazi blok koji sigurno može obrisati red ili kolonu, sva tri bloka uvijek stanu na tablu,
+  a veliki blokovi su rjeđi. Pomoć se kroz partiju glatko povlači, a kad je tabla jako puna,
+  ponekad stigne i „spasilac“. Nedovršene partije se nastavljaju kao i prije.
+
 ## [0.4.2] – 2026-11-28
 
 - Eksplozija Blokova: ekran se više ne pomjeri dole kad se ispod rekorda pojavi dugme
