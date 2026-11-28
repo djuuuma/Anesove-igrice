@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.13.4] – 2026-11-28
+
+- Parovi (Lagalica): migracija `0010_parovi.sql` i 40 kompleta parova primijenjeni na bazu.
+  Partija se ne mijenja dok ekran za Parove ne bude objavljen.
+
 ## [0.13.3] – 2026-11-28
 
 - Parovi (Lagalica): migracija baze `0010_parovi.sql` — kompleti parova i skriveni ključ,

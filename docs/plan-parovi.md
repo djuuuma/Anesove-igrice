@@ -177,8 +177,8 @@ Bodovi su već upisani tokom poteza, pa se ovdje ne dodaju ponovo.
    (`logic/parovi.test.ts`, 41 test prolazi). Čeka tvoj pregled kompleta. *(patch)*
 2. ✅ **Logika i testovi**: `logic/parovi.ts` (`applyPick`, `roundPoints`, `shuffleRound`…),
    tipovi i parsiranje `ParoviStageData` / `ParoviStageResult` u `duel.ts`. *(patch)*
-3. ✅ **Migracija `0010_parovi.sql`** (napisana i testirana, **još nije primijenjena** na
-   Supabase): tabele `parovi_sets` i `duel_secrets`, `_parovi_new` (izbor kompleta i
+3. ✅ **Migracija `0010_parovi.sql`** (primijenjena na projekat Anesove-igrice 2026-11-28,
+   zajedno sa seedom `parovi_sets.sql` — 40 kompleta): tabele `parovi_sets` i `duel_secrets`, `_parovi_new` (izbor kompleta i
    miješanje, poziva ga redefinisani `_duel_generate`), `_parovi_step` (isto kao `applyPick`),
    `_parovi_commit` (jedan UPDATE; na kraju runde odmah `reveal` sa `stage_result.key`),
    `_parovi_timeout` (u `_duel_tick`; sustiže više isteklih poteza odjednom), RPC

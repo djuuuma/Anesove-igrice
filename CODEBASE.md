@@ -234,7 +234,7 @@ numbers) is built; a duel is currently `_duel_stages()` = `{broj,broj}`. Require
   Plan/status: `docs/plan-parovi.md`. Content: `scripts/data/parovi.json` (40 sets) →
   `node scripts/build_parovi.mjs` → `supabase/seed/parovi_sets.sql` + `docs/parovi-pregled.md`.
   `logic/parovi.ts` (`applyPick`, `roundPoints`, `shuffleRound`) mirrors SQL. DB `0010_parovi.sql`
-  (written + PGlite-tested, NOT yet applied): `parovi_sets` and `duel_secrets` (hidden key, RLS no
+  (applied with the 40-set seed; `_duel_stages()` unchanged): `parovi_sets` and `duel_secrets` (hidden key, RLS no
   policies); moves via RPC `duel_parovi_pick(id, stage, move, right)` — each move one UPDATE, points
   added immediately; in `play` the `deadline` is the current move's deadline (12 s), `_duel_tick`
   → `_parovi_timeout` (counts as a miss, catches up several). Host misses → opponent tries the same
