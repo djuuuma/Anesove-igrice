@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.2.0] – 2026-11-28
+
+- Nova ikona aplikacije: dvije kockice za igru na tamnoj pozadini.
+- iOS sada dobija pravu PNG ikonu za home screen (`apple-touch-icon.png`, 180×180), jer SVG ne podržava.
+- PWA manifest ima PNG ikone 192×192 i 512×512 (i za Android / maskable).
+
 ## [0.1.0] – 2026-11-28
 
 Prva verzija launchera s jednom igrom.
