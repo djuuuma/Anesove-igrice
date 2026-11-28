@@ -240,3 +240,17 @@
 @media (prefers-reduced-motion: reduce) {
   .slozi-confetti { display: none; }
 }
+
+/* --- Uvod „Veliki prasak“ (logo pukne, tabla iskoči iz sredine) --- */
+.slozi-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.slozi-fx-logo {
+  position: absolute; width: min(42vw, 170px); height: auto;
+  transform: translate(-50%, -50%) scale(0);
+}
+.slozi-fx-ring {
+  position: absolute; width: 640px; height: 640px; border-radius: 50%;
+  border: 14px solid #ffd23f; transform: translate(-50%, -50%) scale(0.03);
+}
+.slozi-fx-spark { position: absolute; border-radius: 4px; }
+.slozi-intro .slozi-hud { animation: slozi-hud-in 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) 1.47s both; }
+@keyframes slozi-hud-in { from { opacity: 0; transform: translateY(-50px) scale(0.6); } }

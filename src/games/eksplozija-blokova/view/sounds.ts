@@ -190,6 +190,19 @@ export class SloziSound {
     this.tone({ freq: note(-9), slideTo: note(-17), at: 0.05, dur: 0.35, vol: 0.08, type: 'sine' });
   }
 
+  /** Uvod: zvuk koji raste dok se logo nadima. */
+  introBuild() {
+    this.noise(0.1, 1.1, 0.05, 400, 1.2, 4200);
+    this.tone({ freq: 110, slideTo: 440, at: 0.1, dur: 1.1, vol: 0.06, type: 'triangle', attack: 0.6, vibrato: 4 });
+  }
+
+  /** Uvod: eksplozija — dubok udar, „bum“ šum i zvonca. */
+  introBoom() {
+    this.tone({ freq: 150, slideTo: 45, dur: 0.45, vol: 0.4, type: 'sine', attack: 0.003 });
+    this.noise(0, 0.6, 0.22, 900, 0.6, 180);
+    [0, 4, 7, 12].forEach((s, i) => this.bell(note(15 + s), 0.08 + i * 0.05, 0.5, 0.1));
+  }
+
   /** Čista tabla — mala fanfara. */
   perfect() {
     const seq = [0, 4, 7, 12, 7, 12, 16, 19];

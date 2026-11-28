@@ -11,6 +11,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.9.2] – 2026-11-28
+
+- Eksplozija Blokova: animacija ulaska „Veliki prasak“. Logo igre se pojavi, nadima i trese, pa
+  pukne u konfete sa žutim talasom (uz zvuk i kratku vibraciju). Polja table zatim iskaču od
+  sredine prema ivicama, a rezultat i komadi dolete na svoja mjesta. Dodir bilo gdje preskače
+  animaciju; ako je na telefonu uključeno smanjenje animacija, nema je.
+
 ## [0.9.1] – 2026-11-28
 
 - Slagalica (priprema): igrač smije i druge oblike riječi (kuće, kući, pišem…). Dodano je

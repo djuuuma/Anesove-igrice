@@ -136,6 +136,9 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
   - HUD: Rekord, score, combo, "↻ Nova igra" button (confirm; current score is recorded as finished).
   - Pointer drag from tray to board with target preview & to-be-cleared highlight; pops,
     particles, float texts, screen shake, vibration (`navigator.vibrate`), reduced-motion aware.
+  - Intro „Veliki prasak“ on mount (`startIntro`, ~2.1 s): DOM `.slozi-fx` layer (logo img,
+    ring, sparks via WAAPI) + canvas cells popping radially from the centre in `drawBoard`;
+    HUD via `.slozi-intro` CSS class; tray uses `trayAnimT0`. Tap skips; off with reduced motion.
   - Game over sequence: `stuck` (750 ms) → blocks `fall` (950 ms) → `card` with score count-up,
     record/confetti, "Igraj ponovo"; tap skips.
   - Persistence (localStorage, per player, guest = `gost`): `slozi.best.<id>` local best,

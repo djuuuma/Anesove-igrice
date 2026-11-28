@@ -20,6 +20,7 @@ import {
 } from '../logic';
 import { CANDY, canvasTheme, drawCandy, roundRect } from './draw';
 import { SloziSound } from './sounds';
+import logoUrl from '../logo.svg';
 
 const PAD = 16;
 
@@ -185,6 +186,27 @@ interface Shake {
   mode: 'x' | 'xy';
 }
 
+/**
+ * Uvod „Veliki prasak“ pri ulasku u igru: logo se nadima i trese, pa pukne (talas + konfete),
+ * a polja table iskaču od sredine prema ivicama. Dodir bilo gdje ga preskače.
+ */
+interface Intro {
+  t0: number;
+  /** Trenutak eksplozije (performance.now). */
+  boom: number;
+  timers: number[];
+}
+/** Koliko traje nadimanje loga do eksplozije (ms). */
+const INTRO_BOOM_MS = 1220;
+/** Polja table: početak, kašnjenje po jedinici udaljenosti od sredine, trajanje (ms). */
+const INTRO_CELL_DELAY = 80;
+const INTRO_CELL_STEP = 70;
+const INTRO_CELL_MS = 420;
+/** Uvod je gotov ovoliko nakon eksplozije (zadnja polja su u uglovima). */
+const INTRO_AFTER_BOOM_MS =
+  INTRO_CELL_DELAY + Math.ceil(Math.hypot(3.5, 3.5) * INTRO_CELL_STEP) + INTRO_CELL_MS;
+const INTRO_SPARK_COLORS = ['#ffd23f', '#ff2e63', '#1fdc8a', '#2f7bff', '#ffffff'];
+
 const easeOutBack = (t: number) => {
   const c = 1.7;
   return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
@@ -229,6 +251,8 @@ export class SloziApp {
   private countRaf = 0;
   private countDone: (() => void) | null = null;
   private sound: SloziSound;
+  private intro: Intro | null = null;
+  private fx: HTMLDivElement;
 
   constructor(
     container: HTMLElement,
@@ -251,7 +275,7 @@ export class SloziApp {
         <div class="slozi-score">0</div>
         <div class="slozi-combo" aria-live="polite"></div>
       </div>
-      <div class="slozi-stage"><canvas></canvas></div>
+      <div class="slozi-stage"><canvas></canvas><div class="slozi-fx" aria-hidden="true"></div></div>
       <div class="slozi-over" hidden></div>
     `;
     container.appendChild(this.root);
@@ -264,6 +288,7 @@ export class SloziApp {
     this.newGameBtn = this.root.querySelector('.slozi-new')!;
     this.newGameBtn.addEventListener('click', () => this.confirmNewGame());
     this.overlay = this.root.querySelector('.slozi-over')!;
+    this.fx = this.root.querySelector('.slozi-fx')!;
 
     this.canvas.addEventListener('pointerdown', this.onDown);
     this.canvas.addEventListener('pointermove', this.onMove);
@@ -280,6 +305,7 @@ export class SloziApp {
     if (saved) this.resumeRound(saved);
     else this.startRound();
     this.resize();
+    this.startIntro();
     // Samo u razvoju: pristup iz konzole radi testiranja (window.__slozi.debugSetState(...)).
     if (import.meta.env.DEV) (window as unknown as { __slozi?: SloziApp }).__slozi = this;
     this.raf = requestAnimationFrame(this.frame);
@@ -296,6 +322,7 @@ export class SloziApp {
     document.removeEventListener('visibilitychange', this.onVisibility);
     cancelAnimationFrame(this.raf);
     this.clearOverTimers();
+    this.finishIntro();
     this.ro.disconnect();
     this.sound.destroy();
     this.root.remove();
@@ -721,6 +748,8 @@ export class SloziApp {
 
   private onDown = (e: PointerEvent) => {
     this.sound.unlock();
+    // Dodir tokom uvoda samo preskače uvod (vidi onIntroSkip)
+    if (this.intro) return;
     if (this.ended || this.drag) return;
     const { x, y } = this.point(e);
     const i = this.slotAt(x, y);
@@ -803,6 +832,121 @@ export class SloziApp {
     }
   }
 
+  // ---------- Uvod „Veliki prasak“ ----------
+
+  private startIntro() {
+    if (prefersReducedMotion()) return;
+    const now = performance.now();
+    const boom = now + INTRO_BOOM_MS;
+    this.intro = { t0: now, boom, timers: [] };
+    // Ladica „iskoči“ (postojeća animacija) malo poslije eksplozije
+    this.trayAnimT0 = boom + 450;
+    this.root.classList.add('slozi-intro');
+    this.root.addEventListener('pointerdown', this.onIntroSkip, true);
+
+    const { x, y } = this.boardCenter();
+    const logo = document.createElement('img');
+    logo.className = 'slozi-fx-logo';
+    logo.src = logoUrl;
+    logo.alt = '';
+    logo.style.left = `${x}px`;
+    logo.style.top = `${y}px`;
+    this.fx.appendChild(logo);
+    logo.animate(
+      [
+        { transform: 'translate(-50%, -50%) scale(0) rotate(-30deg)' },
+        { transform: 'translate(-50%, -50%) scale(1.1) rotate(6deg)', offset: 0.25 },
+        { transform: 'translate(-50%, -50%) scale(1) rotate(0)', offset: 0.35 },
+        { transform: 'translate(-50%, -50%) scale(1.05) rotate(-4deg)', offset: 0.5 },
+        { transform: 'translate(-50%, -50%) scale(1.12) rotate(5deg)', offset: 0.62 },
+        { transform: 'translate(-50%, -50%) scale(1.2) rotate(-6deg)', offset: 0.74 },
+        { transform: 'translate(-50%, -50%) scale(1.32) rotate(7deg)', offset: 0.86 },
+        { transform: 'translate(-50%, -50%) scale(1.5) rotate(0)', offset: 0.95 },
+        { transform: 'translate(-50%, -50%) scale(2.2)', opacity: 0 },
+      ],
+      { duration: INTRO_BOOM_MS + 80, easing: 'ease-in-out', fill: 'forwards' },
+    );
+    this.sound.unlock();
+    this.sound.introBuild();
+
+    this.intro.timers.push(
+      window.setTimeout(() => this.introBoom(), INTRO_BOOM_MS),
+      window.setTimeout(() => this.finishIntro(), INTRO_BOOM_MS + INTRO_AFTER_BOOM_MS),
+    );
+  }
+
+  /** Centar table u pikselima pozornice (otprilike, ako raspored još nije izračunat). */
+  private boardCenter(): { x: number; y: number } {
+    const L = this.layout;
+    if (L) return { x: L.boardX + L.boardPx / 2, y: L.boardY + L.boardPx / 2 };
+    const stage = this.canvas.parentElement!;
+    return { x: stage.clientWidth / 2, y: stage.clientHeight * 0.4 };
+  }
+
+  private introBoom() {
+    const { x, y } = this.boardCenter();
+    const ring = document.createElement('div');
+    ring.className = 'slozi-fx-ring';
+    ring.style.left = `${x}px`;
+    ring.style.top = `${y}px`;
+    this.fx.appendChild(ring);
+    ring.animate(
+      [
+        { transform: 'translate(-50%, -50%) scale(0.03)', opacity: 1, borderWidth: '14px' },
+        { transform: 'translate(-50%, -50%) scale(1)', opacity: 0, borderWidth: '2px' },
+      ],
+      { duration: 650, easing: 'ease-out', fill: 'forwards' },
+    ).onfinish = () => ring.remove();
+
+    const spread = Math.min(this.layout?.boardPx ?? 300, 420) * 0.8;
+    for (let i = 0; i < 40; i++) {
+      const s = document.createElement('i');
+      s.className = 'slozi-fx-spark';
+      const size = 11 * (0.6 + Math.random() * 0.7);
+      s.style.width = s.style.height = `${size}px`;
+      s.style.left = `${x}px`;
+      s.style.top = `${y}px`;
+      s.style.background = INTRO_SPARK_COLORS[i % INTRO_SPARK_COLORS.length];
+      this.fx.appendChild(s);
+      const ang = Math.random() * Math.PI * 2;
+      const d = spread * (0.35 + Math.random() * 0.65);
+      const dx = Math.cos(ang) * d;
+      const dy = Math.sin(ang) * d + 40;
+      s.animate(
+        [
+          { transform: 'translate(-50%, -50%) scale(1) rotate(0)', opacity: 1 },
+          {
+            transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.3) rotate(${Math.random() * 600 - 300}deg)`,
+            opacity: 0,
+          },
+        ],
+        { duration: 550 + Math.random() * 350, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' },
+      ).onfinish = () => s.remove();
+    }
+    this.sound.introBoom();
+    vibrate(35);
+  }
+
+  /** Dodir bilo gdje tokom uvoda ga preskače (i ne uzima komad iz ladice). */
+  private onIntroSkip = (e: PointerEvent) => {
+    if (!this.intro) return;
+    e.stopPropagation();
+    this.finishIntro();
+  };
+
+  private finishIntro() {
+    const it = this.intro;
+    if (!it) return;
+    it.timers.forEach((t) => clearTimeout(t));
+    const now = performance.now();
+    // Preskočeno prije nego što se ladica pojavila → neka iskoči sad
+    if (this.trayAnimT0 > now) this.trayAnimT0 = now;
+    this.intro = null;
+    this.fx.replaceChildren();
+    this.root.classList.remove('slozi-intro');
+    this.root.removeEventListener('pointerdown', this.onIntroSkip, true);
+  }
+
   // ---------- Crtanje ----------
 
   private frame = (now: number) => {
@@ -879,6 +1023,22 @@ export class SloziApp {
     const pad = cell * 0.18;
     const theme = canvasTheme();
 
+    // Uvod: tabla se ne vidi do eksplozije, onda „iskoči“ iz sredine
+    const it = this.intro;
+    if (it && now < it.boom) return;
+    const introT = it ? now - it.boom : Infinity;
+    g.save();
+    if (introT < INTRO_CELL_MS) {
+      const k = introT / INTRO_CELL_MS;
+      const s = 0.6 + 0.4 * easeOutBack(k);
+      const cx = bx + boardPx / 2;
+      const cy = by + boardPx / 2;
+      g.globalAlpha = Math.min(1, k * 2);
+      g.translate(cx, cy);
+      g.scale(s, s);
+      g.translate(-cx, -cy);
+    }
+
     g.fillStyle = theme.boardShadow;
     roundRect(g, bx - pad, by - pad + 5, boardPx + pad * 2, boardPx + pad * 2, cell * 0.45);
     g.fill();
@@ -902,6 +1062,22 @@ export class SloziApp {
         // Kad blokovi otpadnu, tabla ostaje prazna
         const v = this.over?.fallT0 ? 0 : this.state.board[i];
 
+        // Uvod: polje iskače (malo preko pune veličine) i nakratko zasvijetli bojom bombone
+        let flash = 0;
+        if (introT < INTRO_AFTER_BOOM_MS) {
+          const dist = Math.hypot(r - 3.5, c - 3.5);
+          const t = (introT - INTRO_CELL_DELAY - dist * INTRO_CELL_STEP) / INTRO_CELL_MS;
+          if (t <= 0) continue;
+          if (t < 1) {
+            const s = easeOutBack(t);
+            flash = 1 - t;
+            g.save();
+            g.translate(x + cell / 2, y + cell / 2);
+            g.scale(s, s);
+            g.translate(-(x + cell / 2), -(y + cell / 2));
+          }
+        }
+
         g.fillStyle = theme.cell;
         roundRect(g, x + cell * 0.06, y + cell * 0.06, cell * 0.88, cell * 0.88, cell * 0.22);
         g.fill();
@@ -920,8 +1096,17 @@ export class SloziApp {
           drawCandy(g, x, y, cell, CANDY[dragPiece.color]);
           g.globalAlpha = 1;
         }
+
+        if (flash > 0) {
+          const a = g.globalAlpha;
+          g.globalAlpha = a * flash;
+          drawCandy(g, x, y, cell, CANDY[1 + ((r * 3 + c * 5) % (CANDY.length - 1))]);
+          g.globalAlpha = a;
+          g.restore();
+        }
       }
     }
+    g.restore();
   }
 
   private drawFalling(now: number) {
