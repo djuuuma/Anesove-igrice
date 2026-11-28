@@ -20,7 +20,6 @@ import {
 } from '../logic/kviz';
 import type { DuelSnapshot } from '../net/api';
 
-const REVEAL_MS = 10_000;
 const SPIN_MS = 5000;
 
 export interface KvizQuestionRaw {
@@ -141,17 +140,15 @@ export class KvizSim {
     this.raw.p2_score = (this.raw.p2_score as number) + add2;
     this.raw.stage_data = data;
     if (finished) {
-      const hist = data.hist as { p1: number; p2: number }[];
-      this.raw.phase = 'reveal';
-      this.raw.stage_result = {
-        type: 'kviz',
-        host: this.host,
-        pitanja: this.res.map((r, i) => ({ pitanje: this.qs[i].p, odgovori: this.qs[i].o, correct: this.qs[i].c, p1: r.p1, p2: r.p2 })),
-        p1: { points: hist.reduce((a, h) => a + h.p1, 0) },
-        p2: { points: hist.reduce((a, h) => a + h.p2, 0) },
-      };
-      this.deadline = now + REVEAL_MS;
+      // Kao 0017: kviz nema ekran s rezultatima — odmah kraj (u pravoj partiji sljedeća runda).
+      this.raw.status = 'finished';
+      this.raw.winner =
+        (this.raw.p1_score as number) > (this.raw.p2_score as number) ? 'u1'
+        : (this.raw.p2_score as number) > (this.raw.p1_score as number) ? 'u2' : null;
+      this.raw.deadline = null;
+      this.raw.updated_at = new Date(now).toISOString();
       clearTimeout(this.botTimer);
+      return;
     } else {
       this.deadline = next;
     }
@@ -247,14 +244,7 @@ export class KvizSim {
   }
   async sync() {
     await new Promise((r) => setTimeout(r, 80));
-    if (this.raw.phase === 'reveal' && Date.now() >= this.deadline) {
-      this.raw.status = 'finished';
-      this.raw.winner =
-        (this.raw.p1_score as number) > (this.raw.p2_score as number) ? 'u1'
-        : (this.raw.p2_score as number) > (this.raw.p1_score as number) ? 'u2' : null;
-      this.raw.deadline = null;
-      this.raw.updated_at = new Date().toISOString();
-    } else this.advance();
+    this.advance();
     return this.snapshot();
   }
 

@@ -489,13 +489,11 @@ s.sb-res-word { opacity: 0.6; }
 @keyframes sb-par-fade { to { opacity: 1; } }
 .sb-par-board-sum .sb-par-r { justify-content: space-between; }
 .sb-par-board-sum .sb-par-item.missed { opacity: 0.45; }
-.sb-fly.sb-fly-small { font-size: 1.2rem; padding: 2px 10px; border-radius: 10px; }
 .sb-par-item.hit { animation: sb-par-hit 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
 @keyframes sb-par-hit { 40% { transform: scale(1.12); } }
 .sb-par-r.miss { box-shadow: inset 0 0 0 3px var(--sb-hurry), 0 3px 0 var(--shadow-soft); animation: sb-par-miss 0.5s ease-in-out; }
 @keyframes sb-par-miss { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
-.sb-par-res { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   .sb-par-banner.mine, .sb-par-l.drop, .sb-par-r.flip, .sb-par-item.hit, .sb-par-r.miss, .sb-par-r.pending { animation: none; }

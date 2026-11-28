@@ -300,24 +300,17 @@ ok(await toNext(9), 'pitanje 10');
 }
 const s = await score(id);
 ok(s.p1 === expected.p1 && s.p2 === expected.p2, `zbir na tabli = TS (${s.p1} : ${s.p2})`);
+ok(JSON.stringify(played) === JSON.stringify((await duel(id)).stage_data.hist), 'hist = odigrani bodovi');
 await expire(id, 100);
 d = (await sync(B, id)).o.duel;
-ok(d.phase === 'reveal' && d.stage_result?.type === 'kviz', 'kraj show zadnjeg pitanja → reveal');
-{
-  const r = T.parseKvizResult(d.stage_result);
-  ok(r && r.pitanja.length === 10, 'stage_result: 10 pitanja (TS parsira)');
-  ok(r.p1.points === expected.p1 && r.p2.points === expected.p2, 'stage_result bodovi = zbir');
-  ok(r.pitanja.every((q, i) => q.correct === sec.qs[i].c && q.pitanje === sec.qs[i].p), 'stage_result: tačni odgovori');
-  ok(r.host === 'p1', 'host runde 1 = p1');
-  ok(JSON.stringify(played) === JSON.stringify(d.stage_data.hist), 'hist = odigrani bodovi');
-}
+ok(d.stage === 1 && d.phase === 'generate' && d.stage_result === null, 'kraj show zadnjeg pitanja → odmah runda 2 (bez reveal)');
+ok(d.p1_score === expected.p1 && d.p2_score === expected.p2, 'bodovi nakon prelaza = zbir');
+ok(Math.abs(new Date(d.deadline) - new Date(d.updated_at) - 5000) < 5, 'kviz se pokreće sam: generate traje 5 s');
 
-// Runda 2: svi offline cijelu rundu → jedan sync završi
+// Runda 2: bez „Generiši“ — istek roka sam pokrene rundu; zatim svi offline → jedan sync završi
 await expire(id, 100);
 d = (await sync(A, id)).o.duel;
-ok(d.stage === 1 && d.phase === 'generate', 'reveal → runda 2 (generate)');
-await as(B, 'select public.duel_generate($1) o', [id]);
-d = await duel(id);
+ok(d.stage === 1 && d.phase === 'play' && d.stage_data.step === 'intro', 'runda 2 krenula sama (bez duel_generate)');
 const sec2 = await secret(id, 1);
 ok(sec2.ids.every((i) => !sec.ids.includes(i)), 'runda 2: bez pitanja iz runde 1');
 // p1 odgovara netačno na 1. pitanje, zatim nestanu oba
@@ -326,12 +319,8 @@ await sync(A, id);
 await answer(A, id, 1, 0, (sec2.qs[0].c + 1) % 4);
 await expire(id, 1000 * 200);
 d = (await sync(B, id)).o.duel;
-ok(d.phase === 'reveal' && d.stage_result.pitanja.length === 10, 'oba offline 200 s → jedan sync završi rundu (reveal)');
-ok(d.stage_result.p1.points === -3 && d.stage_result.p2.points === 0, 'runda 2: p1 −3 (netačan), ostalo 0');
-ok(d.p1_score === expected.p1 - 3 && d.p2_score === expected.p2, 'ukupni bodovi');
-await expire(id, 100);
-d = (await sync(A, id)).o.duel;
-ok(d.status === 'finished', 'partija gotova');
+ok(d.status === 'finished' && d.phase !== 'reveal', 'oba offline 200 s → jedan sync završi partiju (bez reveal)');
+ok(d.p1_score === expected.p1 - 3 && d.p2_score === expected.p2, 'ukupni bodovi (p1 −3 u rundi 2)');
 ok(d.winner === (d.p1_score > d.p2_score ? A : d.p2_score > d.p1_score ? B : null), `pobjednik po bodovima (${d.p1_score} : ${d.p2_score})`);
 
 // Negativan rezultat: partija od jednog kviza gdje p1 samo griješi
@@ -351,8 +340,6 @@ ok(d.winner === (d.p1_score > d.p2_score ? A : d.p2_score > d.p1_score ? B : nul
     await answer(A, id2, 0, q, (s2.qs[q].c + 1) % 4);
     await answer(B, id2, 0, q, -1);
   }
-  await expire(id2, 100);
-  await sync(A, id2);
   await expire(id2, 100);
   const f = (await sync(A, id2)).o.duel;
   ok(f.status === 'finished' && f.p1_score === -30 && f.p2_score === 0 && f.winner === B, 'sve netačno → −30, pobjednik p2');

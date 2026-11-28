@@ -286,6 +286,11 @@ mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica),
   (`KvizPart`; App calls `onDuel` before render, `afterRender`, `tick` — the client calls
   `duel_sync` when a step expires), `kviz.css`; dev fake server `view/kvizSim.ts`
   (`__sestoboj.debugKvizSim({bot})`). In the duel since `0016_asocijacije_kviz_on.sql` (applied 2026-11-28 after the 0.17.3 release): `_duel_stages()` = rijec×2, broj×2, parovi×2, kviz×1, asocijacije×2.
+- **Auto start** (`0017_auto_start.sql`, NOT yet applied): parovi/asocijacije/kviz spend only
+  `_duel_auto_seconds()` (5 s) in `generate` (`_duel_wait_seconds(type)`), then `_duel_tick` starts
+  them — no „Generiši“ (TS `AUTO_START_TYPES`/`generateMs` in `logic/duel.ts`, `renderGenerate`).
+  Kviz has no `reveal`: `_kviz_commit(finished)` jumps straight to the next stage (or finish) in one
+  UPDATE. Parovi/Asocijacije reveal no longer show per-player round cards.
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in
   TS, mark it in `READY_MINI_GAMES`.

@@ -10,7 +10,7 @@ describe('lažni server kviza (prati 0015_kviz.sql)', () => {
   beforeEach(() => vi.useFakeTimers({ now: Date.parse('2026-11-28T18:00:00Z') }));
   afterEach(() => vi.useRealTimers());
 
-  it('intro bez pitanja → ask nakon vrtnje → show → … → reveal', async () => {
+  it('intro bez pitanja → ask nakon vrtnje → show → … → kraj', async () => {
     const sim = new KvizSim(all, 'p1', null);
     expect(data(sim).step).toBe('intro');
     expect(data(sim).pitanje).toBeNull();
@@ -42,14 +42,14 @@ describe('lažni server kviza (prati 0015_kviz.sql)', () => {
     expect(d.p2Score).toBe(6);
   });
 
-  it('niko nije tu → jedan sync sustigne do reveal', async () => {
+  it('niko nije tu → jedan sync sustigne do kraja (bez ekrana s rezultatima)', async () => {
     const sim = new KvizSim(all, 'p1', null);
     sim.offline(400);
     const p = sim.sync();
     await vi.advanceTimersByTimeAsync(100);
     const d = (await p).duel;
-    expect(d.phase).toBe('reveal');
-    expect(d.stageResult?.type === 'kviz' && d.stageResult.pitanja.length).toBe(10);
+    expect(d.status).toBe('finished');
+    expect(d.phase).not.toBe('reveal');
     expect(d.p1Score).toBe(0);
   });
 

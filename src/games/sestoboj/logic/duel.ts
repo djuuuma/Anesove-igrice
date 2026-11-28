@@ -147,6 +147,17 @@ export function hostSide(stage: number): Side {
   return stage % 2 === 0 ? 'p1' : 'p2';
 }
 
+/**
+ * Igre bez izvlačenja (mora odgovarati public._duel_wait_seconds): faza generate traje kratko
+ * i runda kreće sama, bez domaćinovog „Generiši“.
+ */
+export const AUTO_START_TYPES: ReadonlySet<string> = new Set(['parovi', 'asocijacije', 'kviz']);
+export const AUTO_START_MS = 5_000;
+export const GENERATE_MS = 30_000;
+export const isAutoStart = (type: string | undefined) => AUTO_START_TYPES.has(type ?? '');
+/** Koliko traje faza generate za datu igru. */
+export const generateMs = (type: string | undefined) => (isAutoStart(type) ? AUTO_START_MS : GENERATE_MS);
+
 /** Kodovi soba: bez slova/brojeva koji se lako pomiješaju (0/O, 1/I/L). */
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const CODE_LENGTH = 4;

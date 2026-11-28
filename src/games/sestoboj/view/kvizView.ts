@@ -26,7 +26,6 @@ import {
   kvizCanAnswer,
   kvizDot,
   type KvizStageData,
-  type KvizStageResult,
 } from '../logic/kviz';
 import { duelErrorMessage, type DuelApi, type DuelSnapshot } from '../net/api';
 
@@ -99,7 +98,6 @@ export class KvizPart {
   private syncKey = '';
   private beepKey = '';
   private oppPing = false;
-  private tallyKey = '';
   private audio: AudioContext | null = null;
 
   constructor(private readonly host: KvizHost) {}
@@ -262,7 +260,6 @@ export class KvizPart {
 
   /** Poslije svakog render(): protivnik je upravo odgovorio → njegova polovina table zasvijetli. */
   afterRender() {
-    const d = this.host.duel();
     if (this.oppPing) {
       this.oppPing = false;
       const el = this.host.root.querySelector('.sb-opp');
@@ -277,45 +274,12 @@ export class KvizPart {
         );
       }
     }
-    // Kraj runde uživo: konfete na zbiru pobjednika runde (jednom).
-    const res = d?.stageResult?.type === 'kviz' ? d.stageResult : null;
-    if (d && res && d.phase === 'reveal' && this.tallyKey !== `${d.id}:${d.stage}`) {
-      this.tallyKey = `${d.id}:${d.stage}`;
-      const win: Side | null = res.p1.points > res.p2.points ? 'p1' : res.p2.points > res.p1.points ? 'p2' : null;
-      const fresh = this.host.serverNow() - d.updatedAt < 1500;
-      if (win && fresh && !reducedMotion()) {
-        const delay = KVIZ_QUESTIONS * 60 + 450;
-        setTimeout(() => {
-          const el = this.host.root.querySelector(`.sb-kviz-sum[data-side="${win}"]`);
-          if (el) this.burst(el);
-        }, delay);
-      }
-    }
   }
 
   private center(el: Element) {
     const w = this.host.wrap.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     return { x: r.left - w.left + r.width / 2, y: r.top - w.top + r.height / 2 };
-  }
-
-  private burst(el: Element) {
-    const { x, y } = this.center(el);
-    for (let i = 0; i < 16; i++) {
-      const c = document.createElement('i');
-      c.className = 'sb-burst';
-      c.style.background = `var(--sb-confetti-${(i % 6) + 1})`;
-      const ang = (i / 16) * Math.PI * 2;
-      const dist = 36 + Math.random() * 34;
-      this.host.fx.appendChild(c);
-      removeAfter(c, c.animate(
-        [
-          { transform: `translate(${x}px, ${y}px)`, opacity: 1 },
-          { transform: `translate(${x + Math.cos(ang) * dist}px, ${y + Math.sin(ang) * dist}px) rotate(220deg)`, opacity: 0 },
-        ],
-        { duration: 700, easing: 'ease-out' },
-      ));
-    }
   }
 
   /** „+6“ leti od tačnog odgovora do rezultata na tabli (nakon što tačan zasija). */
@@ -490,7 +454,6 @@ export class KvizPart {
 
   html(d: Duel): string {
     const data = kvizData(d);
-    if (d.phase === 'reveal') return this.revealHtml(d);
     if (!data) return `<p class="sb-center sb-muted">Učitavam rundu…</p>`;
     const me = this.host.me() ?? 'p1';
     const spinning = this.host.isSpinning(d);
@@ -618,46 +581,5 @@ export class KvizPart {
       ? `<span class="sb-small sb-muted">⚡ brži za ${gap(Math.abs(last.p1.ms - last.p2.ms))}</span>`
       : '';
     return `${part(me)}${part(opp)}${fast}`;
-  }
-
-  private revealHtml(d: Duel): string {
-    const res: KvizStageResult | null = d.stageResult?.type === 'kviz' ? d.stageResult : null;
-    if (!res) return `<p class="sb-center sb-muted">Računam bodove…</p>`;
-    const me = this.host.me() ?? 'p1';
-    const opp = other(me);
-    const elapsed = Math.max(0, this.host.serverNow() - d.updatedAt);
-    const still = elapsed > 2500 || reducedMotion();
-    const rows = res.pitanja
-      .map((q, k) => {
-        const pts = (side: Side) => {
-          const p = q[side].pts;
-          return `<i class="sb-kviz-pts ${p > 0 ? `won sb-side-${side}` : p < 0 ? 'minus' : ''}">${signed(p)}</i>`;
-        };
-        return `
-          <li class="sb-kviz-row ${still ? '' : 'drop'}" style="--d:${Math.round(k * 60 - elapsed)}ms">
-            <span class="sb-kviz-rn">${k + 1}</span>
-            <span class="sb-kviz-rq"><span>${esc(q.pitanje)}</span><b>${esc(q.odgovori[q.correct] ?? '')}</b></span>
-            ${pts(me)}${pts(opp)}
-          </li>`;
-      })
-      .join('');
-    const sum = (side: Side) => {
-      const p = res[side].points;
-      const won = p > res[other(side)].points;
-      return `
-        <div class="sb-res sb-kviz-sum ${won ? 'win' : ''} ${still ? '' : 'pop'}" data-side="${side}" style="--d:${Math.round(KVIZ_QUESTIONS * 60 + 300 - elapsed)}ms">
-          <div class="sb-res-head"><b>${esc(this.host.name(d, side, me))}</b><span class="sb-points">${signed(p)}</span></div>
-          <div class="sb-res-expr sb-small">${res.pitanja.filter((q) => q[side].pts > 0).length} prvih tačnih · ${res.pitanja.filter((q) => q[side].pts < 0).length} netačnih</div>
-        </div>`;
-    };
-    const lastRound = d.stage + 1 >= d.stages.length;
-    return `
-      <div class="sb-broj sb-kviz">
-        <div class="sb-par-banner"><span class="sb-muted">Tačni odgovori</span></div>
-        <div class="sb-kviz-heads"><span></span><span></span><b>${esc(this.host.name(d, me, me))}</b><b>${esc(this.host.name(d, opp, me))}</b></div>
-        <ol class="sb-kviz-list">${rows}</ol>
-        <div class="sb-par-res">${sum(me)}${sum(opp)}</div>
-        <p class="sb-center sb-muted">${lastRound ? 'Kraj partije' : 'Sljedeća runda'} za <b data-timer-plain>–</b></p>
-      </div>`;
   }
 }

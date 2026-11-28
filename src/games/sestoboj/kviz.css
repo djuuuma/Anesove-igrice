@@ -158,37 +158,10 @@
 }
 .sb-kviz-count { font-size: 2.6rem; font-weight: 800; color: var(--sb-accent); line-height: 1; }
 
-/* Kraj runde: tačni odgovori i bodovi */
-.sb-kviz-heads, .sb-kviz-row { display: grid; grid-template-columns: 22px 1fr 44px 44px; gap: 6px; align-items: center; }
-.sb-kviz-heads { font-size: 0.72rem; padding: 0 8px; }
-.sb-kviz-heads b { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-kviz-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.sb-kviz-row {
-  background: var(--surface); border-radius: 12px; padding: 6px 8px; box-shadow: 0 3px 0 var(--shadow-soft);
-}
-.sb-kviz-row.drop { animation: sb-par-drop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) var(--d, 0ms) both; }
-.sb-kviz-rn {
-  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
-  font-size: 0.72rem; font-weight: 800; background: var(--soft);
-}
-.sb-kviz-rq { display: flex; flex-direction: column; min-width: 0; font-size: 0.78rem; line-height: 1.2; }
-.sb-kviz-rq span {
-  opacity: 0.75; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.sb-kviz-rq b { color: var(--sb-good); font-size: 0.85rem; }
-.sb-kviz-pts {
-  font-style: normal; font-weight: 800; font-size: 0.85rem; text-align: center; padding: 3px 0;
-  border-radius: 8px; background: var(--soft); opacity: 0.6;
-}
-.sb-kviz-pts.won { background: var(--pc); color: var(--sb-p-ink); opacity: 1; }
-.sb-kviz-pts.minus { background: var(--sb-hurry); color: var(--sb-p-ink); opacity: 1; }
-.sb-kviz-sum.pop { animation: sb-kviz-sum 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) var(--d, 0ms) both; }
-@keyframes sb-kviz-sum { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
-
 @media (prefers-reduced-motion: reduce) {
   .sb-kviz-dot.cur, .sb-kviz-dot.pop, .sb-kviz-card.enter, .sb-kviz-opt.drop, .sb-kviz-opt.drop .sb-kviz-l,
   .sb-kviz-opt.picked, .sb-kviz-check, .sb-kviz-opts.show .sb-kviz-opt, .sb-kviz-opts.show .sb-kviz-opt.wrong, .sb-kviz-badge,
-  .sb-kviz-coin, .sb-kviz-coin.still, .sb-kviz-row.drop, .sb-kviz-sum.pop, .sb-kviz-q.typing .sb-kviz-w > span {
+  .sb-kviz-coin, .sb-kviz-coin.still, .sb-kviz-q.typing .sb-kviz-w > span {
     animation: none;
   }
   .sb-kviz-opts.show .sb-kviz-opt.right { animation: none; background: var(--sb-good); }

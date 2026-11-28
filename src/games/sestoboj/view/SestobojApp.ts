@@ -31,6 +31,8 @@ import {
   type Duel,
   type RijecPlayerResult,
   type Side,
+  generateMs,
+  isAutoStart,
 } from '../logic/duel';
 import { MOVE_SECONDS, type ParoviLink } from '../logic/parovi';
 import {
@@ -66,7 +68,6 @@ const PLAY_MS: Record<string, number> = {
   asocijacije: TURN_SECONDS * 1000,
 };
 const playMs = (type: string) => PLAY_MS[type] ?? 90_000;
-const GENERATE_MS = 30_000;
 const REVEAL_MS = 10_000;
 /**
  * Slot mašina (slova i brojevi): vrtnja traje od generisanja do play_from
@@ -146,7 +147,6 @@ export class SestobojApp {
   /** Parovi, pregled: runda čiji se tačni parovi upravo slažu (linije se crtaju poslije). */
   private parSortKey = '';
   /** Parovi, pregled: bodovi runde koji se upravo odbrojavaju u redovima ispod table. */
-  private parTally = new Map<Side, number>();
   private paroviFxTimer: ReturnType<typeof setTimeout> | undefined;
 
   // Runda "Asocijacije": potez koji upravo šaljem, otvoreni unos odgovora i animacija poteza.
@@ -522,14 +522,10 @@ export class SestobojApp {
     const asocFly = live && cur.stage === d.stage ? this.asocMoves(cur, d) : [];
     // Kviz: bodovi po pitanju, izlazak stare kartice (gleda DOM prije render-a).
     const kvizAfter = this.kviz.onDuel(cur, d, live);
-    // Parovi: prvi prikaz pregleda uživo → tačni parovi se slože, pa bodovi runde (playParoviSort).
+    // Parovi: prvi prikaz pregleda uživo → tačni parovi se slože (playParoviSort).
     const sortParovi =
       live && d.stageData?.type === 'parovi' && d.phase === 'reveal' && cur.phase !== 'reveal' && cur.stage === d.stage && this.parSortKey !== stageKey;
-    if (sortParovi) {
-      this.parSortKey = stageKey;
-      // Bodovi runde kreću od +0 i odbroje se kad se parovi poslože.
-      if (!reducedMotion()) for (const sd of ['p1', 'p2'] as Side[]) this.parTally.set(sd, 0);
-    }
+    if (sortParovi) this.parSortKey = stageKey;
     this.render();
     for (const f of paroviFly) void this.flyPair(d, f.side, f.l, f.from, f.to);
     for (const f of asocFly) void this.flyAsoc(d, f.side, f.target, f.from, f.to);
@@ -1451,9 +1447,9 @@ export class SestobojApp {
     const tieRule = kviz
       ? `Odgovarate istovremeno: prvi tačan +${KVIZ_FAST}, netačan −${-KVIZ_WRONG}, „Ne znam“ 0. ${KVIZ_ANSWER_SECONDS} s po pitanju; ako odgovorite u istoj milisekundi, prednost ima domaćin.`
       : asoc
-      ? `Ti otvaraš prvi. Tačan odgovor — igraš dalje; promašaj ili „Dalje“ — red je na protivniku. ${TURN_SECONDS} s po potezu.`
+      ? `${iAmHost ? 'Ti otvaraš' : `${esc(hostName)} otvara`} prvi. Tačan odgovor — igra se dalje; promašaj ili „Dalje“ — red je na drugom. ${TURN_SECONDS} s po potezu.`
       : parovi
-      ? `Ti spajaš prvi; kad promašiš, taj par odmah pokušava protivnik. ${MOVE_SECONDS} s po potezu.`
+      ? `${iAmHost ? 'Ti spajaš' : `${esc(hostName)} spaja`} prvi; kad promaši, taj par odmah pokušava drugi igrač. ${MOVE_SECONDS} s po potezu.`
       : rijec
         ? 'Ako složite riječi iste dužine, dodatne bodove dobija domaćin.'
         : 'Ako imate isti rezultat, bodove dobija domaćin.';
@@ -1478,15 +1474,19 @@ export class SestobojApp {
         ${top}
         <div class="sb-card sb-center sb-gen">
           ${
-            iAmHost
+            isAutoStart(type)
+              ? `<p><b>${iAmHost ? 'Ti si domaćin ove runde 👑' : `Domaćin ove runde je ${esc(hostName)} 👑`}</b><br>
+                   <span class="sb-muted sb-small">${tieRule}</span></p>
+                 <p class="sb-waiting">Igra počinje za <b data-timer-plain>–</b></p>`
+              : iAmHost
               ? `<p><b>Ti si domaćin ove runde 👑</b><br>
                    <span class="sb-muted sb-small">Kad pritisneš, ${whatNom} se izvlače i kreće vrijeme.
                    ${tieRule}</span></p>
                  <button class="sb-btn sb-btn-main" data-act="generate" ${this.busy ? 'disabled' : ''}>🎲 Generiši</button>`
               : `<p><b>Domaćin ove runde je ${esc(hostName)} 👑</b></p>
-                 <p class="sb-waiting">Čekam da ${esc(hostName)} generiše ${what}<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
+                 <p class="sb-waiting">Čekam da ${esc(hostName)} generiše ${what}<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>
+                 <p class="sb-muted sb-small">Automatski za <b data-timer-plain>–</b></p>`
           }
-          <p class="sb-muted sb-small">Automatski za <b data-timer-plain>–</b></p>
         </div>
       </div>`;
   }
@@ -1826,17 +1826,6 @@ export class SestobojApp {
       return `<p class="sb-center sb-muted">Računam bodove…</p>`;
     }
     const me = this.mySide() ?? 'p1';
-    const opp = other(me);
-    const row = (side: Side) => {
-      const n = data.cols.filter((c) => c?.by === side).length;
-      const parts = [n ? `${n} ${n === 1 ? 'kolona' : 'kolone'}` : '', data.final?.by === side ? 'konačno' : ''];
-      const txt = parts.filter(Boolean).join(' + ') || 'ništa pogođeno';
-      return `
-        <div class="sb-res ${res[side].points > 0 ? 'win' : ''}" data-side="${side}">
-          <div class="sb-res-head"><b>${esc(this.playerName(d, side, me))}</b><span class="sb-points">+${res[side].points}</span></div>
-          <div class="sb-res-expr sb-small">${txt}</div>
-        </div>`;
-    };
     const last = d.stage + 1 >= d.stages.length;
     const banner = data.final
       ? `<b>${esc(this.playerName(d, data.final.by, me))}</b>&nbsp;— konačno rješenje pogođeno!`
@@ -1845,7 +1834,6 @@ export class SestobojApp {
       <div class="sb-broj sb-asoc">
         <div class="sb-par-banner">${banner}</div>
         ${this.renderAsocBoard(d, null)}
-        <div class="sb-par-res">${row(me)}${row(opp)}</div>
         <p class="sb-center sb-muted">${last ? 'Kraj partije' : 'Sljedeća runda'} za <b data-timer-plain>–</b></p>
       </div>`;
   }
@@ -1947,8 +1935,6 @@ export class SestobojApp {
     const data = d.stageData;
     const res = d.stageResult;
     if (data?.type !== 'parovi' || res?.type !== 'parovi') return `<p class="sb-center sb-muted">Računam bodove…</p>`;
-    const me = this.mySide() ?? 'p1';
-    const opp = other(me);
     const byL = new Map<number, ParoviLink>(data.links.map((x) => [x.l, x]));
     const sorting = this.parSortKey === `${d.id}:${d.stage}`;
     let cells = '';
@@ -1961,16 +1947,6 @@ export class SestobojApp {
         <div class="sb-par-item sb-par-r ${cls}" data-r="${r}" data-from="${r}" data-row="${i}">
           <span>${esc(data.right[r] ?? '')}</span><i class="sb-par-n">${i + 1}</i></div>`;
     }
-    const count = (side: Side) => data.links.filter((x) => x.by === side).length;
-    const row = (side: Side) => {
-      const n = count(side);
-      const pts = this.parTally.get(side) ?? res[side].points;
-      return `
-        <div class="sb-res ${res[side].points > 0 ? 'win' : ''}" data-side="${side}">
-          <div class="sb-res-head"><b>${esc(this.playerName(d, side, me))}</b><span class="sb-points" data-tally="${side}">+${pts}</span></div>
-          <div class="sb-res-expr sb-small">${n} ${n === 1 ? 'par' : n >= 2 && n <= 4 ? 'para' : 'parova'}</div>
-        </div>`;
-    };
     const last = d.stage + 1 >= d.stages.length;
     return `
       <div class="sb-broj sb-parovi">
@@ -1980,14 +1956,13 @@ export class SestobojApp {
           <svg class="sb-par-lines" aria-hidden="true"></svg>
           ${cells}
         </div>
-        <div class="sb-par-res">${row(me)}${row(opp)}</div>
         <p class="sb-center sb-muted">${last ? 'Kraj partije' : 'Sljedeća runda'} za <b data-timer-plain>–</b></p>
       </div>`;
   }
 
   /**
-   * Pregled Parova uživo: (3A) desni pojmovi kliznu sa svojih mjesta iz igre u red svog
-   * para, pa se nacrtaju linije; (4A) za svaki spojen par „+2“ odleti do bodova runde igrača.
+   * Pregled Parova uživo: desni pojmovi kliznu sa svojih mjesta iz igre u red svog para,
+   * pa se nacrtaju linije.
    */
   private async playParoviSort(d: Duel) {
     const key = `${d.id}:${d.stage}`;
@@ -1996,7 +1971,6 @@ export class SestobojApp {
     const stale = () => this.destroyed || this.roundKey !== key || this.duel?.phase !== 'reveal';
     const finish = () => {
       this.parSortKey = '';
-      this.parTally.clear();
       if (!stale()) this.render();
     };
     if (res?.type !== 'parovi' || data?.type !== 'parovi' || reducedMotion()) return finish();
@@ -2024,63 +1998,10 @@ export class SestobojApp {
         this.drawParoviLines();
         delete board.dataset.fresh;
       }
-      await wait(700);
-      // Bodovi runde se odbroje od 0: svaki spojen par pošalje svoje bodove.
-      const links = [...data.links].sort((a, b) => a.l - b.l);
-      const per = new Map<Side, number>();
-      for (const s of ['p1', 'p2'] as Side[]) {
-        const n = links.filter((x) => x.by === s).length;
-        per.set(s, n ? res[s].points / n : 0);
-        this.parTally.set(s, 0);
-        const el = this.root.querySelector(`[data-tally="${s}"]`);
-        if (el) el.textContent = '+0';
-      }
-      for (const lk of links) {
-        if (stale()) return;
-        const gain = Math.round(per.get(lk.by) ?? 0);
-        const src = this.root.querySelector(`.sb-par-board-sum .sb-par-r[data-row="${lk.l}"]`);
-        const dst = this.root.querySelector(`[data-tally="${lk.by}"]`);
-        if (src && dst && gain > 0) await this.flyTally(src, dst, gain);
-        const v = (this.parTally.get(lk.by) ?? 0) + gain;
-        this.parTally.set(lk.by, v);
-        const el = this.root.querySelector<HTMLElement>(`[data-tally="${lk.by}"]`);
-        if (el) {
-          el.textContent = `+${v}`;
-          el.animate([{ transform: 'scale(1.7)' }, { transform: 'none' }], {
-            duration: 350,
-            easing: 'cubic-bezier(.3,1.6,.5,1)',
-          });
-        }
-      }
     } catch {
       // prekinuto (novi prikaz ili runda)
     } finally {
       finish();
-    }
-  }
-
-  /** Mala zlatna pločica „+N“ od elementa do elementa (bodovi runde u Parovima). */
-  private async flyTally(src: Element, dst: Element, gain: number) {
-    const a = this.centerOf(src);
-    const b = this.centerOf(dst);
-    const pill = document.createElement('div');
-    pill.className = 'sb-fly sb-fly-small';
-    pill.innerHTML = `<b>+${gain}</b>`;
-    this.fx.appendChild(pill);
-    const at = (x: number, y: number, sc: number) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${sc})`;
-    try {
-      await played(pill.animate([{ transform: at(a.x, a.y, 0) }, { transform: at(a.x, a.y - 8, 1.15) }], {
-        duration: 220,
-        easing: 'cubic-bezier(.3,1.6,.5,1)',
-        fill: 'forwards',
-      }));
-      await played(pill.animate([{ transform: at(a.x, a.y - 8, 1.15) }, { transform: at(b.x, b.y, 0.5) }], {
-        duration: 480,
-        easing: 'ease-in',
-        fill: 'forwards',
-      }));
-    } finally {
-      pill.remove();
     }
   }
 
@@ -2589,7 +2510,7 @@ export class SestobojApp {
             ? HIT_SECONDS * 1000
             : playMs(type ?? '')
           : d.phase === 'generate'
-            ? GENERATE_MS
+            ? generateMs(type)
             : REVEAL_MS;
       const pct = spinning ? 100 : Math.min(100, (leftMs / total) * 100);
       arc.style.strokeDashoffset = String(100 - pct);

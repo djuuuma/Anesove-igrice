@@ -11,6 +11,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.18.0] – 2026-11-28
+
+- Šestoboj: Parovi, Asocijacije i Ko ne zna, ne zna kreću sami nakon 5 s (nema dugmeta „Generiši“
+  — nema šta da se izvlači); Slagalica i Moj broj i dalje čekaju domaćina. Migracija
+  `0017_auto_start.sql` (još nije primijenjena na bazu).
+- Ko ne zna, ne zna: nema više ekrana „Tačni odgovori“ ni zbira na kraju — poslije zadnjeg
+  pitanja odmah ide sljedeća igra.
+- Parovi i Asocijacije: na pregledu runde uklonjene kartice „koliko je ko imao“ (parova, kolona).
+
 ## [0.17.4] – 2026-11-28
 
 - Objavljeno (0.17.3 na `main`) i `0016_asocijacije_kviz_on.sql` primijenjena na bazu: nove
