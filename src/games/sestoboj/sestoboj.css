@@ -326,8 +326,9 @@
   min-width: 30px; height: 40px; padding: 0 6px; border: 0; border-radius: 10px; font: inherit;
   font-weight: 800; font-size: 1.3rem; background: var(--sb-accent); color: var(--sb-accent-ink);
   box-shadow: 0 3px 0 var(--sb-accent-edge); cursor: pointer;
-  animation: sb-land 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
+/* Samo upravo dodano slovo iskoči (ponovno crtanje ne pokreće animaciju svih). */
+.sb-chip.pop { animation: sb-land 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .sb-chip:disabled { cursor: default; }
 .sb-word-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; gap: 8px; }
 .sb-ok { color: var(--sb-good); }
@@ -340,7 +341,7 @@ s.sb-res-word { opacity: 0.6; }
   .sb-chip { font-size: 1.1rem; height: 36px; min-width: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sb-chip { animation: none; }
+  .sb-chip.pop { animation: none; }
 }
 
 /* --- Animacije prelaza (sloj .sb-fx iznad igre) ------------------------- */

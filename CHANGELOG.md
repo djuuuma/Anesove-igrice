@@ -11,6 +11,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.14.1] – 2026-11-28
+
+- Lagalica: ekran se više ne crta ponovo kad se stanje nije promijenilo (provjera svakih 5 s,
+  ponovljeni „na vezi“ signali) — nestalo je treperenje i ponovno „iskakanje“ slova u riječi.
+  Pri dodavanju slova iskoči samo novo slovo.
+- Bodovi runde lete sporije, a bonus u Slagalici dolazi jasno odvojeno poslije baze.
+- Ako se igra ponovo učita na samom početku pregleda runde, bodovi se i dalje pokažu letom.
+- (Dio ovih izmjena u `SestobojApp.ts` ušao je već u commit 0.14.0.)
+
 ## [0.14.0] – 2026-11-28
 
 - Lagalica: nova mini-igra **Parovi** — ekran za spajanje 8 pojmova. Domaćin spaja redom,
