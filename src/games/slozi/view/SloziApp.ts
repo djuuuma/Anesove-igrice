@@ -15,7 +15,7 @@ import {
   type MoveResult,
   type Shape,
 } from '../logic';
-import { CANDY, THEME, drawCandy, roundRect } from './draw';
+import { CANDY, canvasTheme, drawCandy, roundRect } from './draw';
 
 const PAD = 16;
 
@@ -249,7 +249,7 @@ export class SloziApp {
     // Leteći tekst
     const fx = col + shape.width / 2;
     const fy = row + shape.height / 2;
-    this.floats.push({ x: fx, y: fy, text: `+${res.points}`, t0: now, size: 0.7, color: THEME.ink });
+    this.floats.push({ x: fx, y: fy, text: `+${res.points}`, t0: now, size: 0.7, color: canvasTheme().ink });
     if (res.clearedRows.length + res.clearedCols.length > 0) {
       const lines = res.clearedRows.length + res.clearedCols.length;
       const msg =
@@ -499,11 +499,12 @@ export class SloziApp {
     const L = this.layout;
     const { cell, boardX: bx, boardY: by, boardPx } = L;
     const pad = cell * 0.18;
+    const theme = canvasTheme();
 
-    g.fillStyle = THEME.boardShadow;
+    g.fillStyle = theme.boardShadow;
     roundRect(g, bx - pad, by - pad + 5, boardPx + pad * 2, boardPx + pad * 2, cell * 0.45);
     g.fill();
-    g.fillStyle = THEME.board;
+    g.fillStyle = theme.board;
     roundRect(g, bx - pad, by - pad, boardPx + pad * 2, boardPx + pad * 2, cell * 0.45);
     g.fill();
 
@@ -522,7 +523,7 @@ export class SloziApp {
         const y = by + r * cell;
         const v = this.state.board[i];
 
-        g.fillStyle = THEME.cell;
+        g.fillStyle = theme.cell;
         roundRect(g, x + cell * 0.06, y + cell * 0.06, cell * 0.88, cell * 0.88, cell * 0.22);
         g.fill();
 
@@ -584,7 +585,7 @@ export class SloziApp {
     const cx = o.x + (shape.width * L.cell) / 2;
     const cy = o.y + (shape.height * L.cell) / 2;
     this.g.save();
-    this.g.shadowColor = 'rgba(90, 61, 74, 0.25)';
+    this.g.shadowColor = canvasTheme().dragShadow;
     this.g.shadowBlur = 12;
     this.g.shadowOffsetY = 6;
     this.drawPiece(shape, piece.color, cx - w / 2, cy - h / 2, cell);
@@ -632,6 +633,7 @@ export class SloziApp {
     });
 
     // Leteći tekst
+    const stroke = canvasTheme().textStroke;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     this.floats = this.floats.filter((f) => {
@@ -644,7 +646,7 @@ export class SloziApp {
       g.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1;
       g.font = `900 ${Math.round(f.size * cell * pop)}px 'Nunito', system-ui, sans-serif`;
       g.lineWidth = cell * 0.14;
-      g.strokeStyle = '#ffffff';
+      g.strokeStyle = stroke;
       g.strokeText(f.text, x, y);
       g.fillStyle = f.color;
       g.fillText(f.text, x, y);

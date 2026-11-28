@@ -8,8 +8,11 @@ import { Leaderboard } from './launcher/Leaderboard';
 import { Login } from './launcher/Login';
 import { Play } from './launcher/Play';
 import { RequireAuth } from './launcher/RequireAuth';
+import { Settings } from './launcher/Settings';
+import { applyTheme, getTheme } from './lib/theme';
 import './launcher/styles.css';
 
+applyTheme(getTheme());
 registerSW({ immediate: true });
 
 createRoot(document.getElementById('root')!).render(
@@ -18,6 +21,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <Routes>
           <Route path="/prijava" element={<Login />} />
+          <Route path="/postavke" element={<Settings />} />
           <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
           <Route path="/:slug" element={<RequireAuth><Play /></RequireAuth>} />
           <Route path="/:slug/rang-lista" element={<RequireAuth><Leaderboard /></RequireAuth>} />

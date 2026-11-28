@@ -1,11 +1,33 @@
 .slozi {
+  --s-ink: #5a3d4a;
+  --s-pip: #f1d9cc;
+  --s-veil: rgba(255, 246, 236, 0.75);
+  --s-card: #fff;
+  --s-card-edge: #f1d9cc;
+  --s-card-shadow: rgba(90, 61, 74, 0.15);
+  --s-btn: #f6e6da;
+  --s-btn-edge: #e6cbb9;
+  --s-btn-ink: #5a3d4a;
+}
+:root[data-theme='dark'] .slozi {
+  --s-ink: #f3e6ee;
+  --s-pip: #3a3143;
+  --s-veil: rgba(28, 24, 34, 0.75);
+  --s-card: #2a2431;
+  --s-card-edge: #17131c;
+  --s-card-shadow: rgba(0, 0, 0, 0.4);
+  --s-btn: #3a3143;
+  --s-btn-edge: #221c29;
+  --s-btn-ink: #f3e6ee;
+}
+.slozi {
   position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   user-select: none;
   -webkit-user-select: none;
-  color: #5a3d4a;
+  color: var(--s-ink);
 }
 
 .slozi-hud {
@@ -52,7 +74,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #f1d9cc;
+  background: var(--s-pip);
   transition: background 0.2s, transform 0.2s;
 }
 .slozi-pips i.on {
@@ -77,7 +99,7 @@
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(255, 246, 236, 0.75);
+  background: var(--s-veil);
   backdrop-filter: blur(3px);
   animation: slozi-fade 0.25s ease-out;
 }
@@ -86,9 +108,9 @@
   width: min(320px, 100%);
   padding: 24px 20px;
   border-radius: 28px;
-  background: #fff;
+  background: var(--s-card);
   text-align: center;
-  box-shadow: 0 10px 0 #f1d9cc, 0 18px 40px rgba(90, 61, 74, 0.15);
+  box-shadow: 0 10px 0 var(--s-card-edge), 0 18px 40px var(--s-card-shadow);
   animation: slozi-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .slozi-over-card h2 { margin: 0 0 4px; font-size: 1.5rem; }
@@ -104,13 +126,13 @@
   font: inherit;
   font-size: 1.1rem;
   font-weight: 800;
-  color: #5a3d4a;
-  background: #f6e6da;
-  box-shadow: 0 4px 0 #e6cbb9;
+  color: var(--s-btn-ink);
+  background: var(--s-btn);
+  box-shadow: 0 4px 0 var(--s-btn-edge);
   cursor: pointer;
 }
 .slozi-btn-main { background: #ff8fb1; color: #fff; box-shadow: 0 4px 0 #e0688f; }
-.slozi-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #e6cbb9; }
+.slozi-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--s-btn-edge); }
 
 @keyframes slozi-fade { from { opacity: 0; } }
 @keyframes slozi-pop { from { transform: scale(0.7); opacity: 0; } }

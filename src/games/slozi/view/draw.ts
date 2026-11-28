@@ -10,12 +10,37 @@ export const CANDY = [
   '#7fdcea', // akva
 ] as const;
 
-export const THEME = {
+export interface CanvasTheme {
+  board: string;
+  boardShadow: string;
+  cell: string;
+  ink: string;
+  textStroke: string;
+  dragShadow: string;
+}
+
+const LIGHT: CanvasTheme = {
   board: '#f6dfcf',
   boardShadow: '#e9c9b4',
   cell: '#fdf0e6',
   ink: '#5a3d4a',
+  textStroke: '#ffffff',
+  dragShadow: 'rgba(90, 61, 74, 0.25)',
 };
+
+const DARK: CanvasTheme = {
+  board: '#2e2736',
+  boardShadow: '#16121a',
+  cell: '#3b3245',
+  ink: '#f3e6ee',
+  textStroke: '#1c1822',
+  dragShadow: 'rgba(0, 0, 0, 0.5)',
+};
+
+/** Boje table prema temi launchera (<html data-theme>); tamna je podrazumijevana. */
+export function canvasTheme(): CanvasTheme {
+  return document.documentElement.dataset.theme === 'light' ? LIGHT : DARK;
+}
 
 function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);

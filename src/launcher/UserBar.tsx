@@ -9,9 +9,12 @@ export function UserBar() {
     return (
       <div className="userbar">
         <span className="who">🍬 Gost</span>
-        <Link to="/prijava" className="btn btn-small">
-          Info
-        </Link>
+        <div className="userbar-actions">
+          <SettingsLink />
+          <Link to="/prijava" className="btn btn-small">
+            Info
+          </Link>
+        </div>
       </div>
     );
   }
@@ -19,9 +22,20 @@ export function UserBar() {
   return (
     <div className="userbar">
       <span className="who">🍬 {profile?.username ?? '…'}</span>
-      <button type="button" className="btn btn-small" onClick={() => void signOut()}>
-        Odjava
-      </button>
+      <div className="userbar-actions">
+        <SettingsLink />
+        <button type="button" className="btn btn-small" onClick={() => void signOut()}>
+          Odjava
+        </button>
+      </div>
     </div>
+  );
+}
+
+function SettingsLink() {
+  return (
+    <Link to="/postavke" className="btn btn-small btn-icon" aria-label="Postavke">
+      ⚙️
+    </Link>
   );
 }
