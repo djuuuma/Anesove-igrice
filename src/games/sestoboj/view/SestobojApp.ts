@@ -268,9 +268,10 @@ export class SestobojApp {
     if (this.destroyed) return;
     const cur = this.duel;
     if (!force && !isNewerOrSame(d, cur)) return; // zakašnjela poruka
-    // Isto stanje (provjera svakih 5 s, ponovljena poruka) → bez ponovnog crtanja, inače
-    // cijeli ekran trepne i animacije (slova u riječi, bodovi) krenu ispočetka.
-    if (!force && cur && cur.id === d.id && cur.updatedAt === d.updatedAt) {
+    // Potpuno isto stanje (provjera svakih 5 s, ponovljena poruka) → bez ponovnog crtanja,
+    // inače cijeli ekran trepne i animacije krenu ispočetka. NE poredi samo updated_at:
+    // duel_submit u istoj transakciji upiše „predao“ pa rezultate — oba reda imaju isto vrijeme.
+    if (!force && cur && cur.id === d.id && cur.updatedAt === d.updatedAt && JSON.stringify(cur) === JSON.stringify(d)) {
       this.duel = d;
       return;
     }

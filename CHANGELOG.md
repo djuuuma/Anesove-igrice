@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.14.3] – 2026-11-28
+
+- Popravljeno: igrač koji je prvi predao ponekad nije prešao na rezultate kad preda drugi.
+  Baza „predao“ i rezultate upiše s istim vremenom, a igra je drugu poruku pogrešno smatrala
+  ponovljenom (greška iz 0.14.0/0.14.1). Sad se preskače samo potpuno isto stanje.
+
 ## [0.14.2] – 2026-11-28
 
 - Lagalica: migracija `0012_parovi_on.sql` je pokrenuta na bazi — partija je sada Slagalica × 2,
