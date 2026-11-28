@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.3.1] – 2026-11-28
+
+- Login stranica u bojama „Kockice“ (tamna tema): ljubičasta pozadina kao na ikoni, ikona iznad
+  naslova, žuti aktivni tab i okvir polja, crveno dugme „Uđi“.
+
 ## [0.3.0] – 2026-11-28
 
 - Eksplozija Blokova pamti nedovršenu partiju na uređaju (posebno za svakog igrača): nakon izlaska

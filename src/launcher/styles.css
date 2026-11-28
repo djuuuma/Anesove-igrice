@@ -105,7 +105,28 @@ body { background: var(--bg); overscroll-behavior: none; }
 
 /* --- Prijava ------------------------------------------------------------ */
 .auth { display: flex; flex-direction: column; gap: 18px; }
-.auth h1 { margin-bottom: 4px; }
+.auth h1 { margin: 0 0 4px; }
+.auth-logo {
+  display: block; width: 88px; height: 88px; margin: 24px auto 0; border-radius: 22px;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+}
+/* Tamna tema: boje „Kockice“ (kao ikona aplikacije) — žuti tab i okvir, crveno dugme. */
+:root[data-theme='dark'] body:has(.auth) {
+  background: radial-gradient(circle at 50% 25%, #2b2645 0%, #0e0c18 75%) fixed;
+}
+:root[data-theme='dark'] .auth {
+  --ink: #f3eefa;
+  --surface: #231e33;
+  --soft: #2f2944;
+  --mint: #ffd23f;
+  --blueberry: #ffd23f;
+}
+:root[data-theme='dark'] .auth .tab.active { color: #2a2140; }
+:root[data-theme='dark'] .auth .btn-primary {
+  background: linear-gradient(180deg, #ff4f7b 0%, #ff2e63 100%);
+  box-shadow: 0 4px 0 #a8173f;
+}
+:root[data-theme='dark'] .auth .btn-primary:active { box-shadow: 0 2px 0 #a8173f; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--surface); border-radius: 999px; padding: 6px; }
 .tab {
   min-height: 48px; border: 0; border-radius: 999px; background: transparent;

@@ -23,6 +23,7 @@ export function Login() {
   if (status === 'unconfigured') {
     return (
       <main className="home auth">
+        <img src="/apple-touch-icon.png" alt="" className="auth-logo" width={88} height={88} />
         <h1>Anesove igrice</h1>
         <div className="notice">
           <p>
@@ -66,6 +67,7 @@ export function Login() {
 
   return (
     <main className="home auth">
+      <img src="/apple-touch-icon.png" alt="" className="auth-logo" width={88} height={88} />
       <h1>Anesove igrice</h1>
 
       <div className="tabs" role="tablist" aria-label="Prijava ili registracija">
