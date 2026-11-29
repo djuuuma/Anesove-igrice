@@ -303,7 +303,7 @@ mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica),
   UPDATE. Parovi/Asocijacije reveal no longer show per-player round cards.
 - **End screen („Semafor“)** — `view/krajView.ts` (`KrajPart`), `kraj.css`; design picked from
   `mockups/sestoboj-kraj.html`. Per-game points come from `duels.stage_points`
-  (`0020_stage_points.sql`, **not applied yet**): `{"<stage>": [p1, p2]}`, written by the BEFORE
+  (`0020_stage_points.sql`, applied 2026-11-30): `{"<stage>": [p1, p2]}`, written by the BEFORE
   UPDATE trigger `duels_track_points` from the score change, credited to the OLD stage (the kviz
   end adds points and advances in one UPDATE) — new mini-games need nothing extra. Missing key =
   0 : 0; `NULL` = match started before 0020. `logic/kraj.ts` `gameScores(d)` sums rounds per game

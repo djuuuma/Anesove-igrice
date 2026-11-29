@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.20.1] – 2026-11-30
+
+- `0020_stage_points.sql` primijenjena na bazu: partije napravljene od sada pamte bodove po
+  rundama. Ranije partije nemaju te podatke.
+
 ## [0.20.0] – 2026-11-30
 
 - Šestoboj: novi kraj partije „Semafor“ — bodovi oba igrača po svakoj igri i ukupan rezultat.
