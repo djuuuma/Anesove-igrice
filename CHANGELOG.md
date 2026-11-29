@@ -11,6 +11,19 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.20.0] – 2026-11-30
+
+- Šestoboj: novi kraj partije „Semafor“ — bodovi oba igrača po svakoj igri i ukupan rezultat.
+  Vidi se ko je bolji u kojoj igri, a prikazane su i izjednačene, prekinute i neodigrane igre
+  i negativni bodovi.
+- Efektnija pobjeda: boja pobjednika preplavi semafor, padne medalja i polete konfete. Dodir
+  preskače animaciju; poštuje se postavka „manje animacija“. Poraz je mirniji.
+- Animacija se ne prekida kad protivnik napusti ekran, a zavjesa runde ne prekriva rezultat
+  poslije predaje. Na telefonima 375 × 667 sve stane bez skrolanja.
+- Baza: `0020_stage_points.sql` (bodovi po rundama) JOŠ NIJE primijenjena; do tada se vidi samo
+  ukupan rezultat. Može prije ili poslije objave. Test: `scripts/sql-tests/bodovi-po-rundama.mjs`.
+- Mockup s tri prijedloga: `mockups/sestoboj-kraj.html`.
+
 ## [0.19.0] – 2026-11-29
 
 - Skocko: nova mini-igra, izgled „Karte na stolu“ (srce, pik, baklava, tref, zvijezda, kruna).

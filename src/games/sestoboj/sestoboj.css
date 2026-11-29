@@ -230,15 +230,6 @@
 @keyframes sb-brl-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sb-brl.enter .sb-brl-row { animation: none; } }
 
-/* --- Kraj ---------------------------------------------------------------- */
-.sb-final h1 { margin: 6px 0 0; font-size: 2.2rem; }
-.sb-final.won h1 { color: var(--sb-gold); }
-.sb-final-score { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 6px 0; }
-.sb-final-score div { display: flex; flex-direction: column; min-width: 0; }
-.sb-final-score span { font-weight: 700; opacity: 0.75; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-final-score b { font-size: 2.6rem; line-height: 1; color: var(--sb-accent); }
-.sb-final-score i { font-style: normal; font-size: 2rem; font-weight: 800; opacity: 0.5; }
-
 @media (max-width: 360px) {
   .sb-tiles { gap: 6px; }
   .sb-tile { font-size: 1.15rem; min-height: 50px; }
@@ -274,50 +265,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sb-tile.spin, .sb-target-spin, .sb-tile.land, .sb-target.land { animation: none; }
-}
-
-/* --- Kraj: animacija pobjednika ------------------------------------------ */
-.sb-final { position: relative; overflow: hidden; }
-.sb-final > *:not(.sb-confetti) { position: relative; z-index: 1; }
-.sb-final.won h1 { animation: sb-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both; }
-.sb-final.won .sb-final-score b { animation: sb-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s both; }
-.sb-final.won .sb-final-score div:first-child b { color: var(--sb-gold); }
-.sb-final.draw h1 { animation: sb-pop 0.5s ease-out both; }
-.sb-trophy {
-  font-size: 4.5rem; line-height: 1; margin-top: 4px;
-  animation: sb-trophy-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both,
-    sb-trophy-float 2.4s ease-in-out 0.8s infinite;
-  filter: drop-shadow(0 6px 14px var(--sb-gold-glow));
-}
-@keyframes sb-trophy-in {
-  0% { transform: translateY(-60px) scale(0.2) rotate(-30deg); opacity: 0; }
-  100% { transform: translateY(0) scale(1) rotate(0); opacity: 1; }
-}
-@keyframes sb-trophy-float {
-  0%, 100% { transform: translateY(0) rotate(0); }
-  25% { transform: translateY(-6px) rotate(-6deg); }
-  75% { transform: translateY(-6px) rotate(6deg); }
-}
-@keyframes sb-pop {
-  0% { transform: scale(0.4); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
-}
-.sb-confetti { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
-.sb-confetti i {
-  position: absolute; top: -16px; left: var(--x); width: 9px; height: 14px; border-radius: 3px;
-  background: var(--c); opacity: 0.9;
-  animation: sb-confetti-fall var(--t) linear var(--d) infinite;
-  transform: scale(var(--s));
-}
-.sb-confetti i:nth-child(3n) { border-radius: 50%; width: 10px; height: 10px; }
-@keyframes sb-confetti-fall {
-  0% { transform: translateY(0) rotate(0) scale(var(--s)); opacity: 0; }
-  10% { opacity: 0.95; }
-  100% { transform: translateY(520px) rotate(var(--r)) scale(var(--s)); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sb-confetti { display: none; }
-  .sb-trophy, .sb-final.won h1, .sb-final.won .sb-final-score b, .sb-final.draw h1 { animation: none; }
 }
 
 /* --- Slagalica ------------------------------------------------------------ */

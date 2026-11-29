@@ -52,6 +52,7 @@ import { MINI_GAME_ORDER, miniGameIntro, miniGameName, NAMES, READY_MINI_GAMES }
 import { DuelApi, duelErrorMessage, type DuelSnapshot } from '../net/api';
 import { KVIZ_ANSWER_SECONDS, KVIZ_FAST, KVIZ_WRONG } from '../logic/kviz';
 import { HOST_PLAY_MS, OPPONENT_PLAY_MS } from '../logic/skocko';
+import { KrajPart } from './krajView';
 import { KvizPart } from './kvizView';
 import { SkockoPart } from './skockoView';
 
@@ -192,6 +193,8 @@ export class SestobojApp {
   private readonly kviz: KvizPart;
   /** Skocko: cijeli ekran runde je u view/skockoView.ts. */
   private readonly skocko: SkockoPart;
+  /** Kraj partije (bodovi po igrama, animacija pobjede): view/krajView.ts. */
+  private readonly kraj: KrajPart;
 
   constructor(
     container: HTMLElement,
@@ -209,6 +212,7 @@ export class SestobojApp {
     this.root.addEventListener('click', this.onClick);
     this.root.addEventListener('input', this.onInput);
     this.root.addEventListener('keydown', this.onKeyDown);
+    this.kraj = new KrajPart({ root: this.root, fx: this.fx, reducedMotion });
     this.kviz = new KvizPart({
       root: this.root,
       fx: this.fx,
@@ -401,6 +405,7 @@ export class SestobojApp {
     clearTimeout(this.asocFxTimer);
     this.kviz.destroy();
     this.skocko.destroy();
+    this.kraj.stop();
     document.removeEventListener('visibilitychange', this.onVisibility);
     document.removeEventListener('keydown', this.onDocKey);
     window.removeEventListener('resize', this.onResize);
@@ -1283,6 +1288,7 @@ export class SestobojApp {
 
   private render() {
     if (this.destroyed) return;
+    if (this.screen === 'duel' && this.duel?.status === 'finished' && this.kraj.shows(this.duel)) return;
     let html = '';
     if (this.screen === 'loading') html = `<p class="sb-center sb-muted">Učitavam… 🍬</p>`;
     else if (this.screen === 'signin') html = this.renderSignin();
@@ -1316,6 +1322,7 @@ export class SestobojApp {
     this.drawParoviLines();
     if (this.screen === 'duel') this.kviz.afterRender();
     if (this.screen === 'duel') this.skocko.afterRender();
+    this.kraj.afterRender();
   }
 
   private renderSignin() {
@@ -1375,7 +1382,7 @@ export class SestobojApp {
   private renderDuel() {
     const d = this.duel!;
     if (d.status === 'waiting') return this.renderWaiting(d);
-    if (d.status === 'finished') return this.renderFinished(d);
+    if (d.status === 'finished') return this.kraj.html(d, this.mySide() ?? 'p1');
     if (d.phase === 'ready') return this.renderReady(d);
     const type = d.stages[d.stage];
     const body =
@@ -2243,49 +2250,6 @@ export class SestobojApp {
         }</p>
         <p class="sb-center sb-muted">${last ? 'Kraj partije' : 'Sljedeća runda'} za <b data-timer-plain>–</b></p>
       </div>`;
-  }
-
-  private renderFinished(d: Duel) {
-    const me = this.mySide() ?? 'p1';
-    const opp = other(me);
-    const myScore = me === 'p1' ? d.p1Score : d.p2Score;
-    const oppScore = opp === 'p1' ? d.p1Score : d.p2Score;
-    const oppName = (opp === 'p1' ? d.p1Name : d.p2Name) ?? 'Protivnik';
-    const won = d.winner !== null && d.winner === this.userId;
-    const draw = d.winner === null;
-    const title = draw ? 'Neriješeno! 🤝' : won ? 'Pobjeda! 🎉' : 'Poraz 😅';
-    let note = '';
-    if (d.forfeitBy) note = d.forfeitBy === this.userId ? 'Predao si partiju.' : `${oppName} je predao partiju.`;
-    return `
-      <div class="sb-page">
-        <div class="sb-card sb-center sb-final ${won ? 'won' : draw ? 'draw' : 'lost'}">
-          ${won ? this.confetti() : ''}
-          ${won ? '<div class="sb-trophy" aria-hidden="true">🏆</div>' : ''}
-          <h1>${title}</h1>
-          ${note ? `<p class="sb-muted">${esc(note)}</p>` : ''}
-          <div class="sb-final-score">
-            <div><span>Ti</span><b>${myScore}</b></div>
-            <i>:</i>
-            <div><span>${esc(oppName)}</span><b>${oppScore}</b></div>
-          </div>
-          <button class="sb-btn sb-btn-main" data-act="lobby">⚔️ Novi dvoboj</button>
-          <button class="sb-link" data-act="exit">Nazad na igrice</button>
-        </div>
-      </div>`;
-  }
-
-  /** Konfete za pobjednika — markup se pravi jednom, da ponovni prikaz ne mijenja raspored. */
-  private confettiHtml = '';
-  private confetti(): string {
-    if (!this.confettiHtml) {
-      const r = (a: number, b: number) => (a + Math.random() * (b - a)).toFixed(2);
-      let pieces = '';
-      for (let i = 0; i < 42; i++) {
-        pieces += `<i style="--x:${r(0, 100)}%;--d:${r(0, 2.5)}s;--t:${r(2.2, 4)}s;--r:${r(-540, 540)}deg;--s:${r(0.7, 1.3)};--c:var(--sb-confetti-${(i % 6) + 1})"></i>`;
-      }
-      this.confettiHtml = `<div class="sb-confetti" aria-hidden="true">${pieces}</div>`;
-    }
-    return this.confettiHtml;
   }
 
   // -------------------------------------------------------------------------

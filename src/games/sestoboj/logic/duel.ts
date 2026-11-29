@@ -134,6 +134,11 @@ export interface Duel {
   p2Ready: boolean;
   p1Score: number;
   p2Score: number;
+  /**
+   * Bodovi po rundama: `[p1, p2]` po indeksu runde (migracija 0020). Runda bez zapisa = 0 : 0.
+   * null = nepoznato (baza bez 0020 ili partija koja je počela prije nje).
+   */
+  stagePoints: Record<string, [number, number]> | null;
   winner: string | null;
   forfeitBy: string | null;
   /** Vrijeme zadnje izmjene reda (ms) — služi kao verzija stanja. */
@@ -373,6 +378,16 @@ function parseStageResult(x: unknown): StageResult | null {
   return { type: 'broj', p1: parseBrojPlayer(x.p1), p2: parseBrojPlayer(x.p2) };
 }
 
+function parseStagePoints(x: unknown): Duel['stagePoints'] {
+  if (!isObj(x)) return null;
+  const out: Record<string, [number, number]> = {};
+  for (const [k, v] of Object.entries(x)) {
+    if (!/^\d+$/.test(k) || !Array.isArray(v) || v.length !== 2 || !v.every(Number.isInteger)) return null;
+    out[k] = [v[0], v[1]];
+  }
+  return out;
+}
+
 const STATUSES: DuelStatus[] = ['waiting', 'playing', 'finished', 'cancelled'];
 
 /** Red iz baze (snake_case JSON) → Duel. null ako oblik nije ispravan. */
@@ -403,6 +418,7 @@ export function parseDuel(x: unknown): Duel | null {
     p2Ready: x.p2_ready === true,
     p1Score: int(x.p1_score),
     p2Score: int(x.p2_score),
+    stagePoints: parseStagePoints(x.stage_points),
     winner: str(x.winner),
     forfeitBy: str(x.forfeit_by),
     updatedAt: time(x.updated_at) ?? 0,

@@ -1,0 +1,102 @@
+/* Kraj partije, dizajn „Semafor“ (view/krajView.ts). Boje su u colorway.css. */
+.sb-kraj {
+  min-height: 100%;
+  gap: 10px;
+  overflow-x: clip; /* redovi ulaze sa strane */
+}
+
+/* --- Semafor -------------------------------------------------------------- */
+.sb-kraj-board { display: flex; gap: 6px; margin-top: 26px; }
+.sb-kraj-half {
+  position: relative; flex: 1 1 0; min-width: 0; height: 114px; padding: 22px 10px 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 22px; background: var(--surface); color: var(--pc);
+  box-shadow: 0 5px 0 var(--shadow), inset 0 0 0 3px var(--pc);
+}
+.sb-kraj-half.win { flex-grow: 1.55; color: var(--sb-p-ink); }
+.sb-kraj-name {
+  position: relative; max-width: 100%; font-weight: 800; font-size: 0.98rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sb-kraj-total {
+  position: relative; font-size: 2.5rem; font-weight: 800; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sb-kraj-total.neg, .sb-kraj-pts.neg { color: var(--sb-hurry); }
+.sb-kraj-half.win .sb-kraj-total { font-size: 3.3rem; color: inherit; }
+.sb-kraj-flood {
+  position: absolute; inset: 0; border-radius: inherit; background: var(--pc); overflow: hidden;
+}
+.sb-kraj-flood::after {
+  content: ''; position: absolute; inset: 0; transform: translateX(-120%);
+  background: linear-gradient(105deg, transparent 35%, var(--sb-shine) 50%, transparent 65%);
+}
+.sb-kraj.won .sb-kraj-flood::after { animation: sb-kraj-shine 3.4s ease-in-out 4.6s infinite; }
+@keyframes sb-kraj-shine { 0% { transform: translateX(-120%); } 35%, 100% { transform: translateX(120%); } }
+
+.sb-kraj-medal { position: absolute; left: 50%; top: -28px; width: 46px; margin-left: -23px; z-index: 2; }
+.sb-kraj-medal-svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 5px 12px var(--sb-gold-glow)); }
+.sb-kraj-medal-svg .ribbon { fill: var(--sb-accent); }
+.sb-kraj-medal-svg .edge { fill: var(--sb-tile-3-edge); }
+.sb-kraj-medal-svg .gold { fill: var(--sb-tile-3); }
+.sb-kraj-medal-svg .shine { fill: none; stroke: var(--sb-medal-shine); stroke-width: 2; }
+.sb-kraj-medal-svg .star { fill: var(--sb-medal-star); }
+.sb-kraj-float { animation: sb-kraj-float 2.6s ease-in-out infinite; }
+@keyframes sb-kraj-float { 50% { transform: translateY(-5px) rotate(3deg); } }
+
+/* --- Ishod ---------------------------------------------------------------- */
+.sb-kraj-head { text-align: center; }
+.sb-kraj-head h1 { margin: 0; font-size: 2.2rem; line-height: 1.05; }
+.sb-kraj-head h1 span { display: inline-block; }
+.sb-kraj.won h1 { color: var(--sb-gold); }
+.sb-kraj-head p { margin: 2px 0 0; font-weight: 700; font-size: 0.88rem; line-height: 1.2; overflow-wrap: anywhere; }
+
+/* --- Bodovi po igrama ------------------------------------------------------ */
+.sb-kraj-rows {
+  display: grid; gap: 5px; padding: 8px; border-radius: 22px; background: var(--surface);
+  box-shadow: 0 4px 0 var(--shadow-soft);
+}
+.sb-kraj-row {
+  display: grid; grid-template-columns: 58px minmax(0, 1fr) 58px; align-items: center;
+  min-height: 46px; padding: 4px; border-radius: 15px; background: var(--soft);
+}
+.sb-kraj-row.none { background: none; box-shadow: inset 0 0 0 2px var(--soft); }
+.sb-kraj-pts {
+  height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 3px;
+  font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.sb-kraj-pts.win { background: var(--pc); color: var(--sb-p-ink); }
+.sb-kraj-pts.tie { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 40%, transparent); }
+.sb-kraj-pts small { font-size: 0.72rem; }
+.sb-kraj-game {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 4px;
+  font-weight: 700; font-size: 0.96rem; line-height: 1.1; text-align: center;
+}
+.sb-kraj-game i { font-style: normal; font-size: 1.15rem; }
+.sb-kraj-game em { display: block; font-style: normal; font-size: 0.74rem; font-weight: 600; opacity: 0.85; }
+.sb-kraj-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.sb-kraj-foot { margin-top: auto; padding-top: 6px; display: flex; flex-direction: column; }
+
+/* --- Komadići u sloju .sb-fx ------------------------------------------------ */
+.sb-kraj-bit { position: absolute; left: 0; top: 0; }
+.sb-kraj-bit.dot { width: 9px; height: 13px; border-radius: 3px; }
+.sb-kraj-bit.ring { width: 40px; height: 40px; border-radius: 50%; border: 6px solid var(--sb-gold); }
+
+/* Niži telefoni: zbijeno, da „Novi dvoboj“ i „Nazad“ stanu bez skrolanja (375 × 667). */
+@media (max-height: 760px) {
+  .sb-kraj { gap: 8px; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  .sb-kraj-half { height: 104px; padding-top: 24px; }
+  .sb-kraj-rows { gap: 3px; padding: 6px; }
+  .sb-kraj-row { min-height: 42px; }
+  .sb-kraj-pts { height: 34px; }
+  .sb-kraj-foot { padding-top: 0; }
+  .sb-kraj-foot .sb-btn-main { min-height: 50px; }
+}
+@media (max-width: 350px) {
+  .sb-kraj-row { grid-template-columns: 50px minmax(0, 1fr) 50px; }
+  .sb-kraj-game { font-size: 0.86rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-kraj-float, .sb-kraj.won .sb-kraj-flood::after { animation: none; }
+}

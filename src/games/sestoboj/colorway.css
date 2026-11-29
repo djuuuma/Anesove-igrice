@@ -69,6 +69,11 @@
   --sb-hit: #ff2e63;   /* crveni krug: znak na pravom mjestu */
   --sb-near: #ffd23f;  /* žuti krug: znak na pogrešnom mjestu */
 
+  /* Kraj partije: odsjaj preko pobjednikove polovine i medalja (zlato je --sb-tile-3) */
+  --sb-shine: rgba(255, 255, 255, 0.4);
+  --sb-medal-shine: #fff3b8;
+  --sb-medal-star: #8a5c00;
+
   /* Konfete i ukrasi */
   --sb-confetti-1: #ff2e63;
   --sb-confetti-2: #1fdc8a;

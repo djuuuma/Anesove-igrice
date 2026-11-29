@@ -301,6 +301,18 @@ mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica),
   them — no „Generiši“ (TS `AUTO_START_TYPES`/`generateMs` in `logic/duel.ts`, `renderGenerate`).
   Kviz has no `reveal`: `_kviz_commit(finished)` jumps straight to the next stage (or finish) in one
   UPDATE. Parovi/Asocijacije reveal no longer show per-player round cards.
+- **End screen („Semafor“)** — `view/krajView.ts` (`KrajPart`), `kraj.css`; design picked from
+  `mockups/sestoboj-kraj.html`. Per-game points come from `duels.stage_points`
+  (`0020_stage_points.sql`, **not applied yet**): `{"<stage>": [p1, p2]}`, written by the BEFORE
+  UPDATE trigger `duels_track_points` from the score change, credited to the OLD stage (the kviz
+  end adds points and advances in one UPDATE) — new mini-games need nothing extra. Missing key =
+  0 : 0; `NULL` = match started before 0020. `logic/kraj.ts` `gameScores(d)` sums rounds per game
+  (done / cut / none after a forfeit) and returns null when points are unknown or do not add up →
+  the screen shows only totals, so client and migration can ship in any order. Scores may be
+  negative and the forfeit winner may have fewer points. The final look is always in the DOM and
+  animations only lead to it (`fill: backwards`, tap skips); delays use empty animations, not
+  `setTimeout`, so totals stay in sync. `render()` skips redrawing while `kraj.shows(duel)`
+  (presence changes would stop the animation). PGlite test: `scripts/sql-tests/bodovi-po-rundama.mjs`.
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in
   TS, mark it in `READY_MINI_GAMES`.
