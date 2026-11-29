@@ -96,8 +96,9 @@ U mockupu se mogu isprobati 1–8; 9 i 10 koriste postojeće obrasce.
 
 ## 5. Preostalo
 
-1. Objava na `main` (samo na zahtjev).
-2. Nakon objave pokrenuti `0019_skocko_on.sql`: Skocko × 2 poslije Moj broj, ukupno 11 rundi.
+1. ✅ Objava na `main` (0.20.1, 2026-11-30).
+2. ✅ `0019_skocko_on.sql` primijenjena nakon objave (2026-11-30): Skocko × 2 poslije Moj broj,
+   ukupno 11 rundi.
 3. Odigrati pravu partiju na dva telefona.
 
 ## 6. Odluke

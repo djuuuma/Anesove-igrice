@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.20.2] – 2026-11-30
+
+- Skocko je u partiji: `0019_skocko_on.sql` primijenjena na bazu nakon objave verzije 0.20.1.
+  Nove partije imaju 11 rundi (Skocko × 2 poslije igre Moj broj).
+- Dokumentacija: ažuriran spisak rundi u `CODEBASE.md` i plan za Skocko.
+
 ## [0.20.1] – 2026-11-30
 
 - `0020_stage_points.sql` primijenjena na bazu: partije napravljene od sada pamte bodove po

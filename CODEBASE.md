@@ -166,9 +166,9 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
 
 Live 1v1 duel (two phones, Supabase Realtime) through six mini-games in order: rijec, broj,
 sifra, parovi, kviz, asocijacije. **All display names live in `names.ts`** (game name, tagline,
-mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica), `broj` (Moj broj),
-`parovi` (Parovi); a duel is currently `_duel_stages()` = `{rijec,rijec,broj,broj,parovi,parovi}`
-(0012). Requires sign-in.
+mini-game names) — never hard-code them elsewhere. All six are built; a new duel has 11 rounds,
+`_duel_stages()` = rijec×2, broj×2, sifra×2, parovi×2, kviz×1, asocijacije×2 (0019, applied
+2026-11-30). Requires sign-in.
 
 - DB `supabase/migrations/0002_duels.sql` + `0003_duel_ready_fix.sql` +
   `0004_duel_host_generate.sql` + `0005_duel_play_90s.sql` + `0006_duel_broj_10_points.sql` +
@@ -285,7 +285,7 @@ mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica),
   `logic/kviz.ts` = `kvizPoints` (mirror of `_kviz_points`) + parsing. UI: `view/kvizView.ts`
   (`KvizPart`; App calls `onDuel` before render, `afterRender`, `tick` — the client calls
   `duel_sync` when a step expires), `kviz.css`; dev fake server `view/kvizSim.ts`
-  (`__sestoboj.debugKvizSim({bot})`). In the duel since `0016_asocijacije_kviz_on.sql` (applied 2026-11-28 after the 0.17.3 release): `_duel_stages()` = rijec×2, broj×2, parovi×2, kviz×1, asocijacije×2.
+  (`__sestoboj.debugKvizSim({bot})`). In the duel since `0016_asocijacije_kviz_on.sql` (applied 2026-11-28 after the 0.17.3 release).
 - **Skocko (`sifra`)** — Mastermind-type code, 4 of 6 symbols with repeats. Plan: `docs/plan-skocko.md`.
   Round host guesses (6 tries, 60 s total); on failure or timeout the opponent gets a 7th try
   (3 s handover via `play_from`, then 15 s). Points 20/20/20/20/15/10, 7th = 10. DB `0018_skocko.sql`
@@ -295,7 +295,7 @@ mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica),
   test `scripts/sql-tests/skocko.mjs`). UI: `view/skockoView.ts` (`SkockoPart`, same hooks as
   `KvizPart`; animations use `--d` relative to when a state was first seen), `skocko.css`; dev fake
   server `view/skockoSim.ts` (`__sestoboj.debugSkockoSim({bot: 'pametan'|'slucajan'|false})`).
-  **`0019_skocko_on.sql`** (adds sifra×2 after broj → 11 rounds) only AFTER the UI is on main.
+  In the duel since `0019_skocko_on.sql` (applied 2026-11-30 after the 0.20.1 release).
 - **Auto start** (`0017_auto_start.sql`, applied 2026-11-28): parovi/asocijacije/kviz (and sifra since 0018) spend only
   `_duel_auto_seconds()` (5 s) in `generate` (`_duel_wait_seconds(type)`), then `_duel_tick` starts
   them — no „Generiši“ (TS `AUTO_START_TYPES`/`generateMs` in `logic/duel.ts`, `renderGenerate`).
