@@ -286,7 +286,17 @@ mini-game names) — never hard-code them elsewhere. Built: `rijec` (Slagalica),
   (`KvizPart`; App calls `onDuel` before render, `afterRender`, `tick` — the client calls
   `duel_sync` when a step expires), `kviz.css`; dev fake server `view/kvizSim.ts`
   (`__sestoboj.debugKvizSim({bot})`). In the duel since `0016_asocijacije_kviz_on.sql` (applied 2026-11-28 after the 0.17.3 release): `_duel_stages()` = rijec×2, broj×2, parovi×2, kviz×1, asocijacije×2.
-- **Auto start** (`0017_auto_start.sql`, applied 2026-11-28): parovi/asocijacije/kviz spend only
+- **Skocko (`sifra`)** — Mastermind-type code, 4 of 6 symbols with repeats. Plan: `docs/plan-skocko.md`.
+  Round host guesses (6 tries, 60 s total); on failure or timeout the opponent gets a 7th try
+  (3 s handover via `play_from`, then 15 s). Points 20/20/20/20/15/10, 7th = 10. DB `0018_skocko.sql`
+  (applied 2026-11-29): secret in `duel_secrets.data.secret`; `stage_data = {turn: host|opponent,
+  guesses: [{by, combo, red, yellow}]}`; RPC `duel_skocko_guess(id, stage, combo)`; timeouts in
+  `_duel_tick`; auto start. `logic/skocko.ts` mirrors `_skocko_feedback`/`_skocko_points` (PGlite
+  test `scripts/sql-tests/skocko.mjs`). UI: `view/skockoView.ts` (`SkockoPart`, same hooks as
+  `KvizPart`; animations use `--d` relative to when a state was first seen), `skocko.css`; dev fake
+  server `view/skockoSim.ts` (`__sestoboj.debugSkockoSim({bot: 'pametan'|'slucajan'|false})`).
+  **`0019_skocko_on.sql`** (adds sifra×2 after broj → 11 rounds) only AFTER the UI is on main.
+- **Auto start** (`0017_auto_start.sql`, applied 2026-11-28): parovi/asocijacije/kviz (and sifra since 0018) spend only
   `_duel_auto_seconds()` (5 s) in `generate` (`_duel_wait_seconds(type)`), then `_duel_tick` starts
   them — no „Generiši“ (TS `AUTO_START_TYPES`/`generateMs` in `logic/duel.ts`, `renderGenerate`).
   Kviz has no `reveal`: `_kviz_commit(finished)` jumps straight to the next stage (or finish) in one

@@ -14,6 +14,7 @@ import {
   type AsocState,
 } from './asocijacije';
 import { parseKvizData, parseKvizResult, type KvizStageData, type KvizStageResult } from './kviz';
+import { parseSkockoData, parseSkockoResult, type SkockoStageData, type SkockoStageResult } from './skocko';
 
 export type DuelStatus = 'waiting' | 'playing' | 'finished' | 'cancelled';
 /**
@@ -49,7 +50,14 @@ export interface AsocStageData extends AsocState {
   type: 'asocijacije';
 }
 export type { KvizStageData, KvizStageResult } from './kviz';
-export type StageData = BrojStageData | RijecStageData | ParoviStageData | AsocStageData | KvizStageData;
+export type { SkockoStageData, SkockoStageResult } from './skocko';
+export type StageData =
+  | BrojStageData
+  | RijecStageData
+  | ParoviStageData
+  | AsocStageData
+  | KvizStageData
+  | SkockoStageData;
 
 export interface BrojPlayerResult {
   rpn: RpnItem[] | null;
@@ -94,7 +102,13 @@ export interface AsocStageResult {
   p1: { points: number };
   p2: { points: number };
 }
-export type StageResult = BrojStageResult | RijecStageResult | ParoviStageResult | AsocStageResult | KvizStageResult;
+export type StageResult =
+  | BrojStageResult
+  | RijecStageResult
+  | ParoviStageResult
+  | AsocStageResult
+  | KvizStageResult
+  | SkockoStageResult;
 
 export interface Duel {
   id: string;
@@ -151,7 +165,7 @@ export function hostSide(stage: number): Side {
  * Igre bez izvlačenja (mora odgovarati public._duel_wait_seconds): faza generate traje kratko
  * i runda kreće sama, bez domaćinovog „Generiši“.
  */
-export const AUTO_START_TYPES: ReadonlySet<string> = new Set(['parovi', 'asocijacije', 'kviz']);
+export const AUTO_START_TYPES: ReadonlySet<string> = new Set(['parovi', 'asocijacije', 'kviz', 'sifra']);
 export const AUTO_START_MS = 5_000;
 export const GENERATE_MS = 30_000;
 export const isAutoStart = (type: string | undefined) => AUTO_START_TYPES.has(type ?? '');
@@ -302,6 +316,7 @@ function parseStageData(x: unknown): StageData | null {
   if (isObj(x) && x.type === 'parovi') return parseParoviData(x);
   if (isObj(x) && x.type === 'asocijacije') return parseAsocData(x);
   if (isObj(x) && x.type === 'kviz') return parseKvizData(x, time);
+  if (isObj(x) && x.type === 'sifra') return parseSkockoData(x);
   if (isObj(x) && x.type === 'rijec') {
     const letters = Array.isArray(x.letters) ? x.letters.filter(isTile) : [];
     return letters.length === TILE_COUNT ? { type: 'rijec', letters } : null;
@@ -329,6 +344,7 @@ function parseRijecPlayer(x: unknown): RijecPlayerResult {
 
 function parseStageResult(x: unknown): StageResult | null {
   if (isObj(x) && x.type === 'kviz') return parseKvizResult(x);
+  if (isObj(x) && x.type === 'sifra') return parseSkockoResult(x);
   if (isObj(x) && x.type === 'asocijacije') {
     const fields = strArray(x.fields);
     const cols = strArray(x.cols);

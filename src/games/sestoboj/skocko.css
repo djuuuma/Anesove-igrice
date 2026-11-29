@@ -1,0 +1,166 @@
+/* Šestoboj — Skocko (`sifra`), izgled „Karte na stolu“. SVE BOJE su iz colorway.css (--sb-*)
+   i launchera. --d = kašnjenje animacije od trenutka kad je stanje prvi put viđeno (može biti
+   negativno kad se ekran ponovo nacrta, pa animacija nastavi gdje je stala). */
+
+.sb-sk { gap: 8px; }
+.sb-sk-status { margin: 0; min-height: 1.5em; }
+.sb-sk-result { animation: sb-sk-late 0.35s ease-out var(--d, 0ms) both; }
+@keyframes sb-sk-late { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
+.sb-sk-pts { display: inline-block; margin-left: 4px; font-weight: 800; color: var(--sb-gold); }
+
+/* Sto */
+.sb-sk-board {
+  position: relative; overflow: hidden; border-radius: 22px; padding: 10px 8px 8px;
+  background: radial-gradient(circle at 50% 30%, var(--sb-felt-1), var(--sb-felt-2));
+  box-shadow: inset 0 0 0 3px var(--sb-felt-rim), 0 4px 0 var(--shadow-soft);
+  color: var(--sb-felt-ink);
+}
+.sb-sk-rows { display: flex; flex-direction: column; gap: 4px; }
+.sb-sk-row, .sb-sk-secret {
+  display: grid; grid-template-columns: 16px auto 34px; align-items: center; justify-content: center;
+  gap: 8px; border-radius: 12px; padding: 2px 6px; position: relative;
+}
+.sb-sk-secret { padding-bottom: 8px; perspective: 600px; }
+.sb-sk-n { font-size: 0.75rem; font-weight: 800; opacity: 0.5; text-align: right; }
+.sb-sk-slots { display: flex; gap: 6px; perspective: 500px; }
+.sb-sk-row.cur { background: rgba(255, 255, 255, 0.08); }
+.sb-sk-row.cur .sb-sk-n { opacity: 1; color: var(--sb-near); }
+.sb-sk-row.cur.theirs .sb-sk-slot.empty { animation: sb-sk-wait 1.4s ease-in-out infinite; }
+.sb-sk-row.cur.hurry { animation: sb-sk-hurry 0.9s ease-in-out infinite; }
+.sb-sk-row.extra { margin-top: 4px; }
+.sb-sk-row.extra::before {
+  content: ''; position: absolute; left: 6px; right: 6px; top: -5px;
+  border-top: 2px dashed color-mix(in srgb, var(--sb-felt-ink) 25%, transparent);
+}
+.sb-sk-row.extra.cur { animation: sb-sk-opp 1.2s ease-in-out infinite; }
+.sb-sk-row.extra.cur .sb-sk-n { color: var(--sb-p2); }
+.sb-sk-row.win { animation: sb-sk-glow 0.5s ease-out var(--d, 0ms) both; }
+@keyframes sb-sk-wait { 50% { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--sb-felt-ink) 35%, transparent); } }
+@keyframes sb-sk-hurry { 50% { box-shadow: 0 0 0 3px var(--sb-hurry); } }
+@keyframes sb-sk-opp { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sb-p2) 70%, transparent); } }
+@keyframes sb-sk-glow {
+  from { box-shadow: none; }
+  to { box-shadow: 0 0 0 3px var(--sb-gold), 0 0 22px var(--sb-gold-glow); }
+}
+
+/* Polja i karte */
+.sb-sk-slot {
+  width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--sb-felt-hole); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+.sb-sk-row.done .sb-sk-slot { background: none; box-shadow: none; animation: sb-sk-flip 0.32s ease-in-out var(--d, 0ms) both; }
+@keyframes sb-sk-flip {
+  0% { transform: rotateY(90deg); }
+  100% { transform: none; }
+}
+.sb-sk-row.win .sb-sk-card { animation: sb-sk-jump 0.48s ease-out var(--w, 0ms) 2 both; }
+@keyframes sb-sk-jump {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-16px) scale(1.12) rotate(-6deg); }
+  75% { transform: scale(0.94, 1.06); }
+}
+.sb-sk-card {
+  width: 100%; height: 100%; border-radius: 10px; display: grid; place-items: center; position: relative;
+  background: var(--sb-card); box-shadow: 0 3px 0 var(--sb-card-edge), inset 0 0 0 2px var(--sb-card);
+}
+.sb-sk-card::before {
+  content: ''; position: absolute; inset: 3px; border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--sb-suit-black) 10%, transparent);
+}
+.sb-sk-sym { width: 72%; height: 72%; fill: currentColor; stroke: currentColor; stroke-width: 4; stroke-linejoin: round; }
+.sb-sk-red { color: var(--sb-suit-red); }
+.sb-sk-black { color: var(--sb-suit-black); }
+.sb-sk-gold { color: var(--sb-suit-gold); }
+
+/* Krugovi: crveni = pravo mjesto, žuti = pogrešno mjesto (redoslijed ne odaje pozicije) */
+.sb-sk-fb { display: grid; grid-template-columns: 13px 13px; gap: 4px; }
+.sb-sk-fb.none { animation: sb-sk-no 0.3s ease var(--d, 0ms) both; }
+@keyframes sb-sk-no { 30% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
+.sb-sk-dot { width: 13px; height: 13px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); }
+.sb-sk-dot.r, .sb-sk-dot.y { animation: sb-sk-drop 0.3s ease-out var(--d, 0ms) both; }
+.sb-sk-dot.r { background: var(--sb-hit); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 0 6px var(--sb-hit); }
+.sb-sk-dot.y { background: var(--sb-near); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 0 6px var(--sb-near); }
+@keyframes sb-sk-drop {
+  0% { opacity: 0; transform: translateY(-18px) scale(0); }
+  70% { opacity: 1; transform: translateY(2px) scale(1.25); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* Tajna: poklopci „?“ */
+.sb-sk-cv { width: 42px; height: 42px; position: relative; }
+.sb-sk-cv-in {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+}
+.sb-sk-front, .sb-sk-cv .sb-sk-back { position: absolute; inset: 0; backface-visibility: hidden; }
+.sb-sk-front {
+  border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 1.3rem;
+  background: var(--sb-accent); color: var(--sb-accent-ink); box-shadow: 0 3px 0 var(--sb-accent-edge);
+}
+.sb-sk-cv .sb-sk-back { transform: rotateY(180deg); }
+.sb-sk-cv.open .sb-sk-cv-in { animation: sb-sk-open 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) var(--d, 0ms) both; }
+@keyframes sb-sk-open { from { transform: none; } to { transform: rotateY(180deg); } }
+.sb-sk-secret.shake .sb-sk-slots { animation: sb-sk-no 0.35s ease var(--d, 0ms) both; }
+/* 1 · ulaz: poklopci padnu, pa se promiješaju */
+.sb-sk-cv.drop { animation: sb-sk-cv-in 0.45s cubic-bezier(0.3, 1.3, 0.5, 1) var(--d, 0ms) both; }
+.sb-sk-cv.drop .sb-sk-cv-in { animation: sb-sk-swap 0.52s ease-in-out var(--d, 0ms) both; }
+@keyframes sb-sk-cv-in {
+  0% { opacity: 0; transform: translateY(-60px) rotate(-25deg) scale(0.4); }
+  70% { opacity: 1; transform: translateY(6px) rotate(4deg) scale(1.08); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes sb-sk-swap {
+  0%, 100% { transform: none; }
+  50% { transform: translate(calc(var(--sx) * 24px), calc(var(--sx) * -5px)); }
+}
+
+/* 6 · konfete iz pogođenog reda */
+.sb-sk-confetti { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.sb-sk-confetti i {
+  position: absolute; width: 8px; height: 8px; border-radius: 3px; background: var(--c);
+  animation: sb-sk-burst 1.1s cubic-bezier(0.2, 0.7, 0.4, 1) var(--d, 0ms) both;
+}
+@keyframes sb-sk-burst {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); }
+}
+
+/* 7 · traka „7. pokušaj“ */
+.sb-sk-banner {
+  position: absolute; left: 0; right: 0; top: 46%; z-index: 2; padding: 12px 10px; text-align: center;
+  font-weight: 700; font-size: 1.05rem; color: var(--sb-p-ink); background: var(--pc);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  animation: sb-sk-banner 2.2s cubic-bezier(0.5, 0, 0.5, 1) var(--d, 0ms) both;
+}
+@keyframes sb-sk-banner {
+  0% { transform: translateX(-110%); }
+  20%, 80% { transform: none; }
+  100% { transform: translateX(110%); }
+}
+
+/* Tastatura: 6 karata + ⌫ / Potvrdi */
+.sb-sk-keys { display: flex; justify-content: center; gap: 7px; }
+.sb-sk-key {
+  width: 46px; height: 52px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer;
+}
+.sb-sk-key:disabled { cursor: default; opacity: 0.55; }
+.sb-sk-key:active:not(:disabled) { transform: translateY(2px); }
+.sb-sk-key.pop { animation: sb-sk-key-in 0.38s ease-out var(--d, 0ms) both; }
+@keyframes sb-sk-key-in {
+  0% { transform: scale(0) rotate(-30deg); }
+  65% { transform: scale(1.2) rotate(6deg); }
+  100% { transform: none; }
+}
+.sb-sk-acts { display: flex; gap: 10px; }
+.sb-sk-acts .sb-sk-del { width: 70px; flex: none; }
+.sb-sk-acts .sb-sk-ok { flex: 1; margin: 0; }
+
+/* Letovi u sloju .sb-fx (2 · unos, 3 · brisanje) */
+.sb-sk-fly { position: absolute; display: grid; }
+.sb-sk-gone .sb-sk-card { background: none; box-shadow: none; }
+.sb-sk-gone .sb-sk-card::before { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-sk *, .sb-sk-row, .sb-sk-board * { animation: none !important; }
+  .sb-sk-cv.open .sb-sk-cv-in { transform: rotateY(180deg); }
+  .sb-sk-banner { display: none; }
+}

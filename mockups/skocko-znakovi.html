@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skocko — tri prijedloga znakova</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0a10; color: #f3e6ee; font-family: 'Baloo 2', system-ui, sans-serif; }
+  header { text-align: center; padding: 26px 16px 4px; }
+  header h1 { margin: 0; font-size: 1.9rem; }
+  header p { margin: 4px auto 0; max-width: 720px; opacity: .75; line-height: 1.4; }
+  .wrap { display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; padding: 24px 16px 60px; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 340px; }
+  .col h2 { margin: 0; font-size: 1.4rem; }
+  .col p.note { margin: 0; opacity: .75; font-size: .95rem; text-align: center; line-height: 1.35; }
+  .legend { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: .85rem; opacity: .85; }
+  .legend span { background: #221d29; border-radius: 999px; padding: 2px 10px; }
+  .replay { border: 0; border-radius: 999px; padding: 8px 22px; font: inherit; font-weight: 800; font-size: 1.05rem; cursor: pointer;
+            background: linear-gradient(180deg, #b866ff 0%, #8a2bd6 100%); color: #fff; box-shadow: 0 4px 0 #5c1a94; }
+  .replay:active { transform: translateY(2px); box-shadow: 0 2px 0 #5c1a94; }
+
+  /* ---------- telefon ---------- */
+  .phone { width: 340px; height: 700px; border-radius: 38px; overflow: hidden; position: relative; background: #1c1822;
+           box-shadow: 0 0 0 10px #000, 0 20px 50px rgba(0,0,0,.6); display: flex; flex-direction: column; user-select: none; }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 14px 18px 4px; font-weight: 800; font-size: 1.05rem; }
+  .bar .t { flex: 1; }
+  .bar .clock { background: rgba(255,255,255,.08); border-radius: 999px; padding: 0 10px; font-size: .95rem; }
+  .hud { display: flex; justify-content: space-between; align-items: center; padding: 0 20px; font-size: .85rem; font-weight: 700; opacity: .85; min-height: 26px; }
+  .hud .who.opp { color: #5c9bff; }
+  .board { margin: 4px 14px 0; border-radius: 22px; padding: 10px 10px 8px; position: relative; }
+
+  .secret { display: flex; gap: 6px; padding: 2px 0 10px 20px; width: 234px; margin: 0 auto; perspective: 600px; }
+  .cv { width: 40px; height: 40px; position: relative; }
+  .cv .inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.3,1.4,.5,1); }
+  .cv.open .inner { transform: rotateY(180deg); }
+  .cv .face { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; display: grid; place-items: center; }
+  .cv .front { background: linear-gradient(180deg, #b866ff, #8a2bd6); box-shadow: 0 3px 0 #5c1a94; font-weight: 800; font-size: 1.3rem; color: #fff; }
+  .cv .back { transform: rotateY(180deg); }
+
+  .rows { display: flex; flex-direction: column; gap: 5px; }
+  .row { display: flex; align-items: center; gap: 6px; position: relative; border-radius: 12px; padding: 2px 6px 2px 0; width: 240px; margin: 0 auto; }
+  .row .n { width: 14px; text-align: right; font-size: .75rem; font-weight: 800; opacity: .45; }
+  .row.cur .n { opacity: 1; color: #ffd23f; }
+  .row.extra { margin-top: 6px; padding-top: 8px; border-top: 2px dashed rgba(255,255,255,.18); }
+  .row.extra .n { color: #5c9bff; opacity: .8; }
+  .row.extra.cur { animation: oppPulse 1.2s ease-in-out infinite; }
+  @keyframes oppPulse { 50% { box-shadow: 0 0 0 3px rgba(92,155,255,.55); } }
+  .row.win { box-shadow: 0 0 0 3px #ffd23f, 0 0 22px rgba(255,210,63,.55); }
+  .slots { display: flex; gap: 6px; perspective: 500px; }
+  .slot { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; position: relative; }
+  .slot svg, .key svg, .flyer svg, .cv .back svg { width: 72%; height: 72%; overflow: visible; }
+  .fb { display: grid; grid-template-columns: 13px 13px; gap: 4px; margin-left: 6px; }
+  .dot { width: 13px; height: 13px; border-radius: 50%; background: rgba(255,255,255,.1); }
+  .dot.r { background: #ff2e63; box-shadow: inset 0 -2px 0 rgba(0,0,0,.25), 0 0 6px rgba(255,46,99,.6); }
+  .dot.y { background: #ffd23f; box-shadow: inset 0 -2px 0 rgba(0,0,0,.2), 0 0 6px rgba(255,210,63,.5); }
+
+  .keys { display: flex; gap: 7px; justify-content: center; margin: auto 14px 0; padding-top: 10px; }
+  .key { width: 44px; height: 48px; border: 0; border-radius: 12px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .key:active { transform: translateY(2px); }
+  .acts { display: flex; gap: 10px; padding: 10px 18px 22px; }
+  .acts button { border: 0; border-radius: 14px; font: inherit; font-weight: 800; font-size: 1.05rem; cursor: pointer; height: 46px; }
+  .acts .del { width: 70px; background: #2e2736; color: #f3e6ee; box-shadow: 0 4px 0 #16121a; }
+  .acts .ok { flex: 1; background: linear-gradient(180deg, #b866ff, #8a2bd6); color: #fff; box-shadow: 0 4px 0 #5c1a94; }
+  .acts .ok:disabled { opacity: .4; cursor: default; }
+  .acts .ok.opp { background: linear-gradient(180deg, #5c9bff, #2f7bff); box-shadow: 0 4px 0 #1a4fb0; }
+
+  .fx { position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+  .flyer { position: absolute; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; }
+  .spark { position: absolute; width: 9px; height: 9px; border-radius: 3px; }
+  .float { position: absolute; font-weight: 800; font-size: 2.2rem; color: #ffd23f; text-shadow: 0 3px 0 #8a5a00; }
+  .banner { position: absolute; left: 0; right: 0; top: 260px; z-index: 6; padding: 12px 10px; text-align: center; font-weight: 800; font-size: 1.15rem;
+            color: #fff; background: linear-gradient(90deg, #1a4fb0, #2f7bff, #1a4fb0); box-shadow: 0 6px 20px rgba(0,0,0,.5); transform: translateX(-110%); }
+  .banner.fail { background: linear-gradient(90deg, #8e1d3f, #e0577d, #8e1d3f); }
+
+  /* ---------- 1 · Karte na stolu ---------- */
+  .s1 .board { background: radial-gradient(circle at 50% 30%, #17704d, #0c4430); box-shadow: inset 0 0 0 3px #3b2a14, 0 6px 0 #16121a; }
+  .s1 .slot { background: rgba(0,0,0,.25); box-shadow: inset 0 2px 4px rgba(0,0,0,.35); }
+  .s1 .slot.f, .s1 .key, .s1 .flyer, .s1 .cv .back { background: #fffaf2; color: var(--c); box-shadow: 0 3px 0 #b9ad98, inset 0 0 0 2px #fff; }
+  .s1 .slot.f::before, .s1 .key::before { content: ""; position: absolute; inset: 3px; border-radius: 7px; border: 1px solid rgba(0,0,0,.08); }
+  .s1 .row.cur:not(.extra) { background: rgba(255,255,255,.06); }
+
+  /* ---------- 2 · Bombončići ---------- */
+  .s2 .board { background: #2e2736; box-shadow: 0 6px 0 #16121a; }
+  .s2 .slot { background: #3b3245; }
+  .s2 .slot.f, .s2 .key, .s2 .flyer, .s2 .cv .back { background: var(--c); color: var(--ink); box-shadow: inset 0 -4px 0 rgba(0,0,0,.22), 0 3px 0 var(--e); }
+  .s2 .slot.f::after, .s2 .key::after, .s2 .flyer::after, .s2 .cv .back::after { content: ""; position: absolute; left: 6px; top: 4px; width: 12px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.55); }
+  .s2 .row.cur:not(.extra) { background: rgba(255,255,255,.05); }
+
+  /* ---------- 3 · Neon ---------- */
+  .s3 { background: #0d0b16; }
+  .s3 .board { background: #120f1f; box-shadow: inset 0 0 0 2px #2a2347, 0 0 30px rgba(130,80,255,.15); }
+  .s3 .slot { background: #181429; box-shadow: inset 0 0 0 1px #2a2347; }
+  .s3 .slot.f, .s3 .key, .s3 .flyer, .s3 .cv .back { background: #181429; color: var(--c); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c) 55%, transparent), 0 0 12px color-mix(in srgb, var(--c) 35%, transparent); }
+  .s3 .slot.f svg, .s3 .key svg, .s3 .flyer svg, .s3 .cv .back svg { filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 8px var(--c)); }
+  .s3 .key { background: #120f1f; }
+  .s3 .row.cur:not(.extra) { background: rgba(130,80,255,.08); }
+
+  /* svi znakovi: puni oblik zaobljenih ivica */
+  .sym { fill: currentColor; stroke: currentColor; stroke-width: 4; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+
+<!-- Znakovi: viewBox 0 0 100 100, boja = currentColor -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="sym-srce" viewBox="0 0 100 100"><path class="sym" d="M50 88 C22 67 7 51 7 33 C7 19 18 9 31 9 C40 9 46 14 50 22 C54 14 60 9 69 9 C82 9 93 19 93 33 C93 51 78 67 50 88Z"/></symbol>
+    <symbol id="sym-pik" viewBox="0 0 100 100"><path class="sym" d="M50 6 C78 30 93 45 93 60 C93 73 83 81 71 81 C63 81 57 77 54 71 C55 82 59 89 67 94 L33 94 C41 89 45 82 46 71 C43 77 37 81 29 81 C17 81 7 73 7 60 C7 45 22 30 50 6Z"/></symbol>
+    <symbol id="sym-baklava" viewBox="0 0 100 100"><path class="sym" d="M50 5 Q64 30 85 50 Q64 70 50 95 Q36 70 15 50 Q36 30 50 5Z"/></symbol>
+    <symbol id="sym-tref" viewBox="0 0 100 100"><g class="sym"><circle cx="50" cy="28" r="19"/><circle cx="27" cy="57" r="19"/><circle cx="73" cy="57" r="19"/><circle cx="50" cy="50" r="12"/><path d="M45 58 Q45 82 31 94 H69 Q55 82 55 58Z"/></g></symbol>
+    <symbol id="sym-zvijezda" viewBox="0 0 100 100"><polygon class="sym" points="50,7 61.2,37 93,38 68,58 77,89 50,71 23,89 32,58 7,38 38.8,37"/></symbol>
+    <symbol id="sym-kruna" viewBox="0 0 100 100"><g class="sym"><path d="M12 76 L8 32 L31 52 L50 20 L69 52 L92 32 L88 76Z"/><rect x="12" y="81" width="76" height="10" rx="3"/><circle cx="8" cy="28" r="6"/><circle cx="50" cy="16" r="6"/><circle cx="92" cy="28" r="6"/></g></symbol>
+    <symbol id="sym-bombona" viewBox="0 0 100 100"><g class="sym"><circle cx="50" cy="50" r="23"/><path d="M30 50 L6 30 Q2 50 6 70Z"/><path d="M70 50 L94 30 Q98 50 94 70Z"/></g></symbol>
+    <symbol id="sym-lizalica" viewBox="0 0 100 100"><g class="sym"><circle cx="50" cy="37" r="30"/><rect x="46" y="64" width="8" height="31" rx="3"/></g></symbol>
+    <symbol id="sym-munja" viewBox="0 0 100 100"><path class="sym" d="M60 5 L20 56 L46 56 L38 95 L80 41 L54 41 L64 5Z"/></symbol>
+    <symbol id="sym-mjesec" viewBox="0 0 100 100"><path class="sym" d="M62 10 A41.8 41.8 0 1 0 90 62 A34 34 0 0 1 62 10Z"/></symbol>
+  </defs>
+</svg>
+
+<header>
+  <h1>Skocko — tri prijedloga znakova</h1>
+  <p>Svaki telefon je mala igriva proba: tapni znakove, ⌫ briše, „Potvrdi“ provjerava red. Promaši 6 puta i vidjet ćeš prelaz na protivnikov 7. pokušaj. Sve animacije iz plana su ovdje (osim tajmera i gledanja protivnika).</p>
+</header>
+
+<div class="wrap">
+  <div class="col">
+    <h2>1 · Karte na stolu</h2>
+    <div class="phone s1" id="p1"></div>
+    <div class="legend" id="l1"></div>
+    <button class="replay" data-p="1">↻ Nova kombinacija</button>
+    <p class="note">Klasične bijele karte na zelenom stolu: <b>crveno</b> srce i baklava, <b>crni</b> pik i tref, a dva dodatna znaka su <b>zlatna</b> zvijezda i kruna. Najčitljivije i „kao prava igra“.</p>
+  </div>
+  <div class="col">
+    <h2>2 · Bombončići</h2>
+    <div class="phone s2" id="p2"></div>
+    <div class="legend" id="l2"></div>
+    <button class="replay" data-p="2">↻ Nova kombinacija</button>
+    <p class="note">U stilu aplikacije: svaki znak ima <b>svoju boju bombone</b> (oblik + boja = lako razlikovanje i za daltoniste). Dodatni znakovi su bombona i lizalica.</p>
+  </div>
+  <div class="col">
+    <h2>3 · Neon</h2>
+    <div class="phone s3" id="p3"></div>
+    <div class="legend" id="l3"></div>
+    <button class="replay" data-p="3">↻ Nova kombinacija</button>
+    <p class="note">Tamna tabla i <b>svijetleći</b> znakovi, svaki u svojoj neonskoj boji. Dodatni znakovi su munja i mjesec. Najefektnije, ali malo teže za čitanje na suncu.</p>
+  </div>
+</div>
+
+<script>
+const STYLES = {
+  1: { syms: ['srce','pik','baklava','tref','zvijezda','kruna'],
+       c: ['#e0284f','#1d1a24','#e0284f','#1d1a24','#d89a00','#d89a00'] },
+  2: { syms: ['srce','pik','baklava','tref','bombona','lizalica'],
+       c:   ['#ff2e63','#8a2bd6','#2f7bff','#0e9a70','#ff8a1f','#ffd23f'],
+       e:   ['#a8173f','#5c1a94','#1a4fb0','#065a41','#b45a05','#c99a00'],
+       ink: ['#fff','#fff','#fff','#fff','#fff','#4a3200'] },
+  3: { syms: ['srce','pik','baklava','tref','munja','mjesec'],
+       c: ['#ff4fa0','#3ee8ff','#ff9f43','#9dff4f','#ffe14f','#b47bff'] },
+};
+const NAMES = { srce:'srce', pik:'pik', baklava:'baklava', tref:'tref', zvijezda:'zvijezda', kruna:'kruna', bombona:'bombona', lizalica:'lizalica', munja:'munja', mjesec:'mjesec' };
+const POINTS = [20, 20, 20, 20, 15, 10, 10];
+const CONFETTI = ['#ff2e63','#1fdc8a','#2f7bff','#ffd23f','#a84dff','#ff9f43'];
+
+const svg = (name) => `<svg viewBox="0 0 100 100"><use href="#sym-${name}"/></svg>`;
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+function feedback(secret, guess) {
+  let red = 0; const cs = [0,0,0,0,0,0], cg = [0,0,0,0,0,0];
+  for (let i = 0; i < 4; i++) { if (secret[i] === guess[i]) red++; cs[secret[i]]++; cg[guess[i]]++; }
+  let common = 0; for (let k = 0; k < 6; k++) common += Math.min(cs[k], cg[k]);
+  return { red, yellow: common - red };
+}
+
+class Proto {
+  constructor(n) {
+    this.n = n; this.st = STYLES[n]; this.el = document.getElementById('p' + n);
+    document.getElementById('l' + n).innerHTML = this.st.syms.map(s => `<span>${NAMES[s]}</span>`).join('');
+    this.reset();
+  }
+  paint(el, k) {
+    el.style.setProperty('--c', this.st.c[k]);
+    if (this.st.e) { el.style.setProperty('--e', this.st.e[k]); el.style.setProperty('--ink', this.st.ink[k]); }
+  }
+  reset() {
+    this.secret = Array.from({ length: 4 }, () => Math.floor(Math.random() * 6));
+    this.row = 0; this.input = []; this.phase = 'host'; this.busy = true;
+    const el = this.el;
+    el.innerHTML = `
+      <div class="bar"><span>‹</span><span class="t">Skocko</span><span class="clock">⏱ 0:60</span></div>
+      <div class="hud"><span class="who">Ti si na potezu</span><span class="tries"></span></div>
+      <div class="board">
+        <div class="secret">${[0,1,2,3].map(i => `<div class="cv"><div class="inner"><div class="face front">?</div><div class="face back">${svg(this.st.syms[this.secret[i]])}</div></div></div>`).join('')}</div>
+        <div class="rows">${[0,1,2,3,4,5,6].map(r => `
+          <div class="row${r === 6 ? ' extra' : ''}"><span class="n">${r + 1}</span>
+            <div class="slots">${'<div class="slot"></div>'.repeat(4)}</div>
+            <div class="fb">${'<div class="dot"></div>'.repeat(4)}</div></div>`).join('')}</div>
+      </div>
+      <div class="keys">${this.st.syms.map((s, k) => `<button class="key" data-k="${k}">${svg(s)}</button>`).join('')}</div>
+      <div class="acts"><button class="del">⌫</button><button class="ok" disabled>Potvrdi</button></div>
+      <div class="fx"></div><div class="banner"></div>`;
+    el.querySelectorAll('.cv .back').forEach((b, i) => this.paint(b, this.secret[i]));
+    el.querySelectorAll('.key').forEach(b => { this.paint(b, +b.dataset.k); b.onclick = () => this.press(+b.dataset.k); });
+    el.querySelector('.del').onclick = () => this.del();
+    el.querySelector('.ok').onclick = () => this.submit();
+    this.rows = [...el.querySelectorAll('.row')];
+    this.updateHud();
+    this.intro();
+  }
+  updateHud() {
+    this.rows.forEach((r, i) => r.classList.toggle('cur', i === this.row && this.phase !== 'done'));
+    const who = this.el.querySelector('.who'), tries = this.el.querySelector('.tries');
+    const ok = this.el.querySelector('.ok');
+    who.classList.toggle('opp', this.phase === 'opp');
+    ok.classList.toggle('opp', this.phase === 'opp');
+    if (this.phase === 'host') { who.textContent = 'Ti si na potezu'; tries.textContent = `Pokušaj ${this.row + 1}/6`; }
+    else if (this.phase === 'opp') { who.textContent = 'Protivnik · dodatni pokušaj'; tries.textContent = '7.'; }
+    ok.disabled = this.input.length < 4 || this.phase === 'done';
+  }
+
+  /* 1 · Ulaz runde: kombinacija se „zaključa“ i promiješa, znakovi iskoče */
+  async intro() {
+    const covers = [...this.el.querySelectorAll('.cv')];
+    covers.forEach((c, i) => c.animate([
+      { transform: 'translateY(-60px) rotate(-25deg) scale(.4)', opacity: 0 },
+      { transform: 'translateY(6px) rotate(4deg) scale(1.08)', opacity: 1, offset: .7 },
+      { transform: 'none', opacity: 1 }], { duration: 450, delay: i * 90, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'backwards' }));
+    await wait(760);
+    // promiješaj: 0↔3 i 1↔2 jednim lukom
+    const d = 46;
+    const swap = (c, dx, up) => c.animate([{ transform: 'none' }, { transform: `translate(${dx / 2}px, ${up}px)` }, { transform: `translateX(${dx}px)` }, { transform: 'none' }],
+      { duration: 520, easing: 'ease-in-out' });
+    swap(covers[0], d * 3, -18); swap(covers[3], -d * 3, 18); swap(covers[1], d, 14); swap(covers[2], -d, -14);
+    this.el.querySelectorAll('.key').forEach((k, i) => k.animate([
+      { transform: 'scale(0) rotate(-30deg)' }, { transform: 'scale(1.2) rotate(6deg)', offset: .65 }, { transform: 'none' }],
+      { duration: 380, delay: 300 + i * 60, easing: 'ease-out', fill: 'backwards' }));
+    await wait(700);
+    this.busy = false;
+  }
+
+  /* 2 · Unos znaka: znak doleti iz tastature u sljedeće polje */
+  press(k) {
+    if (this.busy || this.phase === 'done' || this.input.length >= 4) return;
+    const i = this.input.length; this.input.push(k);
+    const slot = this.rows[this.row].querySelectorAll('.slot')[i];
+    const key = this.el.querySelectorAll('.key')[k];
+    const a = key.getBoundingClientRect(), b = slot.getBoundingClientRect();
+    // polje se popuni odmah (logika ne čeka animaciju), a znak se pokaže kad doleti
+    slot.innerHTML = svg(this.st.syms[k]); slot.classList.add('f'); this.paint(slot, k);
+    slot.querySelector('svg').animate([{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], { duration: 260, fill: 'backwards' });
+    slot.animate([{ transform: 'scale(1.25, .75)' }, { transform: 'scale(.92, 1.08)' }, { transform: 'none' }], { duration: 220, delay: 260, easing: 'ease-out' });
+    const fly = this.ghost(slot, k);
+    const dx = a.left - b.left + (a.width - b.width) / 2, dy = a.top - b.top + (a.height - b.height) / 2;
+    fly.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(1.1)` },
+      { transform: `translate(${dx * .45}px, ${dy * .45 - 40}px) scale(1.25) rotate(-8deg)`, offset: .5 },
+      { transform: 'translate(0,0) scale(1)' }], { duration: 260, easing: 'cubic-bezier(.4,0,.6,1)' }).onfinish = () => fly.remove();
+    this.updateHud();
+  }
+
+  ghost(slot, k) {
+    const P = this.el.getBoundingClientRect(), b = slot.getBoundingClientRect();
+    const g = document.createElement('div'); g.className = 'flyer'; g.innerHTML = svg(this.st.syms[k]); this.paint(g, k);
+    g.style.left = (b.left - P.left) + 'px'; g.style.top = (b.top - P.top) + 'px';
+    this.el.querySelector('.fx').appendChild(g);
+    setTimeout(() => g.remove(), 1000);
+    return g;
+  }
+
+  /* 3 · Brisanje: znak se zavrti i „ispari“ */
+  del() {
+    if (this.busy || this.phase === 'done' || !this.input.length) return;
+    const i = this.input.length - 1;
+    const k = this.input[i]; this.input.pop();
+    const slot = this.rows[this.row].querySelectorAll('.slot')[i];
+    const g = this.ghost(slot, k); g.style.background = 'transparent'; g.style.boxShadow = 'none';
+    slot.innerHTML = ''; slot.classList.remove('f');
+    g.querySelector('svg').animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(0) rotate(-120deg)', opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'forwards' });
+    this.updateHud();
+  }
+
+  /* 4 · Potvrda reda + 5 · crveni/žuti krugovi */
+  async submit() {
+    if (this.busy || this.input.length < 4 || this.phase === 'done') return;
+    this.busy = true;
+    const row = this.rows[this.row], slots = [...row.querySelectorAll('.slot')], dots = [...row.querySelectorAll('.dot')];
+    const guess = this.input.slice(); this.input = []; this.updateHud();
+    slots.forEach((s, i) => s.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(90deg) scale(1.05)' }, { transform: 'rotateY(0)' }],
+      { duration: 300, delay: i * 90, easing: 'ease-in-out' }));
+    await wait(3 * 90 + 320);
+    const { red, yellow } = feedback(this.secret, guess);
+    const kinds = [...Array(red).fill('r'), ...Array(yellow).fill('y')];
+    for (let i = 0; i < kinds.length; i++) {
+      dots[i].classList.add(kinds[i]);
+      dots[i].animate([{ transform: 'translateY(-18px) scale(0)', opacity: 0 }, { transform: 'translateY(2px) scale(1.25)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }],
+        { duration: 280, easing: 'ease-out' });
+      await wait(150);
+    }
+    if (!kinds.length) row.querySelector('.fb').animate([{ transform: 'none' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 260 });
+    await wait(250);
+
+    if (red === 4) return this.win(row, slots);
+    if (this.phase === 'host' && this.row === 5) return this.toOpponent();
+    if (this.phase === 'opp') return this.lose();
+    this.row++; this.updateHud(); this.busy = false;
+  }
+
+  /* 6 · Pogodak: znakovi „skoče“ talasom, +bodovi, konfete */
+  async win(row, slots) {
+    const pts = POINTS[this.row];
+    this.phase = 'done'; this.updateHud();
+    row.classList.add('win');
+    slots.forEach((s, i) => s.animate([{ transform: 'none' }, { transform: 'translateY(-16px) scale(1.12) rotate(-6deg)', offset: .4 }, { transform: 'translateY(0) scale(.94, 1.06)', offset: .75 }, { transform: 'none' }],
+      { duration: 480, delay: i * 80, iterations: 2, easing: 'ease-out' }));
+    const P = this.el.getBoundingClientRect(), R = row.getBoundingClientRect();
+    const cx = R.left - P.left + R.width / 2, cy = R.top - P.top + R.height / 2;
+    const fx = this.el.querySelector('.fx');
+    for (let i = 0; i < 28; i++) {
+      const s = document.createElement('div'); s.className = 'spark'; s.style.background = CONFETTI[i % 6];
+      s.style.left = cx + 'px'; s.style.top = cy + 'px'; fx.appendChild(s);
+      const ang = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 110;
+      s.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 },
+        { transform: `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist + 60}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }],
+        { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => s.remove();
+    }
+    const f = document.createElement('div'); f.className = 'float'; f.textContent = '+' + pts;
+    f.style.left = (cx - 30) + 'px'; f.style.top = (cy - 40) + 'px'; fx.appendChild(f);
+    f.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.3)', opacity: 1, offset: .25 }, { transform: 'translateY(-60px) scale(1)', opacity: 0 }],
+      { duration: 1500, easing: 'ease-out', fill: 'forwards' });
+    this.el.querySelector('.who').textContent = this.row === 6 ? `Protivnik pogodio · +${pts}` : `Pogodak iz ${this.row + 1}. pokušaja · +${pts}`;
+    await wait(700);
+    this.reveal();
+  }
+
+  /* 7 · Prelaz na protivnika: traka preleti, 7. red zasvijetli */
+  async toOpponent() {
+    const b = this.el.querySelector('.banner'); b.className = 'banner'; b.textContent = 'Nije pogođeno — protivnik ima 7. pokušaj!';
+    b.animate([{ transform: 'translateX(-110%)' }, { transform: 'translateX(0)', offset: .2 }, { transform: 'translateX(0)', offset: .8 }, { transform: 'translateX(110%)' }],
+      { duration: 1900, easing: 'cubic-bezier(.5,0,.5,1)' });
+    await wait(1700);
+    this.phase = 'opp'; this.row = 6; this.updateHud(); this.busy = false;
+  }
+
+  async lose() {
+    this.phase = 'done'; this.updateHud();
+    const b = this.el.querySelector('.banner'); b.className = 'banner fail'; b.textContent = 'Niko nije pogodio · 0 bodova';
+    b.animate([{ transform: 'translateX(-110%)' }, { transform: 'translateX(0)', offset: .2 }, { transform: 'translateX(0)', offset: .8 }, { transform: 'translateX(110%)' }],
+      { duration: 1800, easing: 'cubic-bezier(.5,0,.5,1)' });
+    this.el.querySelector('.who').textContent = 'Rješenje:';
+    await wait(500);
+    this.reveal(true);
+  }
+
+  /* 8 · Otkrivanje rješenja: poklopci se okrenu jedan po jedan */
+  reveal(shake = false) {
+    const covers = [...this.el.querySelectorAll('.cv')];
+    covers.forEach((c, i) => { c.querySelector('.inner').style.transitionDelay = (i * 160) + 'ms'; c.classList.add('open'); });
+    if (shake) setTimeout(() => this.el.querySelector('.secret').animate([{ transform: 'none' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 350 }), 4 * 160 + 500);
+  }
+}
+
+const protos = { 1: new Proto(1), 2: new Proto(2), 3: new Proto(3) };
+document.querySelectorAll('.replay').forEach(b => b.onclick = () => protos[b.dataset.p].reset());
+</script>
+</body>
+</html>

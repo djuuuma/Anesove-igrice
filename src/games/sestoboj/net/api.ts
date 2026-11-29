@@ -88,6 +88,10 @@ export class DuelApi {
   kvizAnswer(id: string, stage: number, q: number, choice: number) {
     return this.must('duel_kviz_answer', { p_id: id, p_stage: stage, p_q: q, p_choice: choice });
   }
+  /** Skocko: jedan pokušaj (4 znaka 0..5). */
+  skockoGuess(id: string, stage: number, combo: number[]) {
+    return this.must('duel_skocko_guess', { p_id: id, p_stage: stage, p_combo: combo });
+  }
   /** Slagalica: da li riječ postoji u rječniku (za oznaku dok igrač slaže). */
   async checkWord(word: string): Promise<boolean> {
     const { data, error } = await withTimeout(this.sb.rpc('slagalica_check', { p_word: word }), TIMEOUT_MS);
@@ -145,6 +149,7 @@ export function duelErrorMessage(err: unknown): string {
   if (msg.includes('round_closed')) return 'Runda je već završila.';
   if (msg.includes('not_host')) return 'Brojeve generiše domaćin ove runde.';
   if (msg.includes('not_your_turn')) return 'Sad nije tvoj red.';
+  if (msg.includes('too_early')) return 'Sačekaj, runda još nije počela.';
   if (msg.includes('invalid_answer')) return 'Taj potez nije dozvoljen.';
   if (msg.includes('must_open')) return 'Prvo otvori jedno polje.';
   if (msg.includes('no_sets')) return 'U bazi nema asocijacija (učitaj seed asocijacije_sets.sql).';

@@ -11,6 +11,17 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.19.0] – 2026-11-29
+
+- Skocko: nova mini-igra, izgled „Karte na stolu“ (srce, pik, baklava, tref, zvijezda, kruna).
+  6 pokušaja za 60 s, a ako domaćin ne pogodi, protivnik ima 7. pokušaj (15 s). Bodovi:
+  20 (1.–4. pokušaj), 15 (5.), 10 (6. i 7.). Protivnik uživo gleda potvrđene redove.
+- Skocko: animacije za ulaz, unos, brisanje, potvrdu, krugove, pogodak, prelaz na protivnika,
+  otkrivanje rješenja i malo vremena; radi i tastatura (1–6, Backspace, Enter).
+- Baza: `0018_skocko.sql` je primijenjena. `0019_skocko_on.sql` (Skocko ulazi u partiju) se
+  pokreće tek NAKON objave. Test: `scripts/sql-tests/skocko.mjs`.
+- Igra „Eksplozija Blokova“ se sada zove „Block Blast“ (adresa `/slozi` i rekordi ostaju isti).
+
 ## [0.18.2] – 2026-11-28
 
 - `0017_auto_start.sql` primijenjena na bazu: Parovi, Asocijacije i Ko ne zna, ne zna kreću sami
