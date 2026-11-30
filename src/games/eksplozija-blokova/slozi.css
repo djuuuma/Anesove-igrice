@@ -133,7 +133,6 @@
   letter-spacing: 0.12em;
   opacity: 0.75;
 }
-.slozi-over-card.is-record h2 { color: var(--s-record); opacity: 1; }
 .slozi-over-score {
   font-size: 4rem;
   font-weight: 900;
@@ -195,22 +194,6 @@
 .slozi-over-card p.slozi-over-close::before { content: '🔥 '; }
 .slozi-btn:disabled { opacity: 0.55; cursor: default; }
 .slozi-btn:disabled:active { transform: none; }
-.slozi-stamp {
-  display: inline-block;
-  margin: 2px 0 6px;
-  padding: 4px 14px;
-  border: 3px solid var(--s-record);
-  border-radius: 12px;
-  color: var(--s-record);
-  font-weight: 900;
-  font-size: 1.05rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  transform: rotate(-6deg);
-  animation: slozi-stamp 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.slozi-stamp[hidden] { display: none; }
-.slozi-over-card.is-record .slozi-over-score { animation: slozi-bump 0.4s ease-out; }
 .slozi-confetti {
   position: absolute;
   left: 50%;
@@ -227,18 +210,142 @@
   opacity: 0;
   animation: slozi-confetti 1.3s cubic-bezier(0.15, 0.6, 0.3, 1) forwards;
 }
-@keyframes slozi-stamp {
-  from { transform: rotate(-6deg) scale(2.2); opacity: 0; }
-  to { transform: rotate(-6deg) scale(1); opacity: 1; }
-}
 @keyframes slozi-bump { 50% { transform: scale(1.15); } }
 @keyframes slozi-confetti {
   0% { opacity: 1; transform: translate(0, 0) rotate(0); }
   80% { opacity: 1; }
   100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 120px)) rotate(var(--rot)); }
 }
+
+/* --- Novi rekord: utrka sa starim rekordom → kruna od blokova → vatromet --- */
+/* „Gašenje svjetla“: ista tamna noć u obje teme, da vatromet zasija */
+.slozi-over::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, #4a2470 0%, #1b1035 55%, #0b0718 100%);
+  opacity: 0;
+  transition: opacity 0.5s ease-out;
+  pointer-events: none;
+}
+.slozi-over.is-party { overflow: hidden; backdrop-filter: none; touch-action: manipulation; }
+.slozi-over.is-party::before { opacity: 0.96; }
+.slozi-party { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.slozi-rays {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 1200px;
+  height: 1200px;
+  margin: -600px 0 0 -600px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 210, 63, 0.42) 0 10deg, transparent 10deg 24deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 10%, transparent 85%);
+  mask-image: radial-gradient(closest-side, #000 10%, transparent 85%);
+  pointer-events: none;
+  animation: slozi-fade 0.6s ease-out, slozi-spin 40s linear infinite;
+}
+.slozi-over-card { z-index: 2; }
+.slozi-record {
+  --cell: 18px;
+  margin-top: 68px;
+  transition: box-shadow 0.4s, border-color 0.4s;
+}
+.slozi-record.is-record {
+  border-color: #ffd23f;
+  box-shadow: 0 0 0 3px #ffd23f, 0 10px 0 3px #b87400, 0 0 70px rgba(255, 190, 40, 0.65);
+}
+/* Stalna visina, da kartica ne poskoči kad se natpis promijeni */
+.slozi-record h2 { height: 2.4rem; line-height: 2.4rem; margin: 0; white-space: nowrap; }
+.slozi-record.is-record h2 {
+  color: var(--s-record);
+  font-size: 1.7rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  opacity: 1;
+}
+.slozi-record h2 span {
+  display: inline-block;
+  animation: slozi-letter 0.5s cubic-bezier(0.34, 1.8, 0.5, 1) calc(0.25s + var(--i) * 45ms) both;
+}
+.slozi-record.is-record .slozi-over-score { animation: slozi-bump 0.5s ease-out 0.3s; }
+
+.slozi-crown {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--cell) * -4 + 6px);
+  width: calc(var(--cell) * 7);
+  height: calc(var(--cell) * 4);
+  margin-left: calc(var(--cell) * -3.5);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+.slozi-crown i {
+  --block: #ffc21f;
+  position: absolute;
+  left: calc(var(--c) * var(--cell));
+  top: calc(var(--r) * var(--cell));
+  width: calc(var(--cell) - 1px);
+  height: calc(var(--cell) - 1px);
+  border-radius: 5px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.65) 0%, transparent 45%) var(--block);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.is-record .slozi-crown i { animation: slozi-gleam 2.8s ease-in-out calc(0.9s + var(--c) * 80ms) infinite; }
+
+.slozi-race { margin: 6px 4px 0; font-size: 0.9rem; font-weight: 700; }
+.slozi-race-track { position: relative; height: 14px; border-radius: 999px; background: var(--s-pip); }
+.slozi-race-track i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff4f7b, #ff8fb1);
+  clip-path: inset(0 calc(100% - var(--fill, 0) * 100%) 0 0 round 999px);
+}
+/* Crta na mjestu starog rekorda */
+.slozi-race-track b {
+  position: absolute;
+  left: clamp(4px, var(--mark), calc(100% - 4px));
+  top: -4px;
+  width: 6px;
+  height: 22px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: var(--s-ink);
+}
+.slozi-race span { display: block; margin-top: 6px; opacity: 0.7; }
+.slozi-race.is-passed .slozi-race-track { animation: slozi-bump 0.4s ease-out; }
+.slozi-race.is-passed .slozi-race-track i { background: linear-gradient(90deg, #ff9d1f, #ffd23f); }
+.slozi-race.is-passed .slozi-race-track b { animation: slozi-mark 0.5s ease-out forwards; }
+.slozi-race.is-passed span { text-decoration: line-through; }
+
+.slozi-gain {
+  display: inline-block;
+  margin: 10px 0 8px;
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe27a, #ffc21f);
+  color: #5a3200;
+  font-weight: 900;
+  visibility: hidden;
+}
+.is-record .slozi-gain {
+  visibility: visible;
+  animation: slozi-letter 0.5s cubic-bezier(0.34, 1.8, 0.5, 1) 0.95s both;
+}
+@keyframes slozi-spin { to { transform: rotate(360deg); } }
+@keyframes slozi-letter { from { transform: translateY(-14px) scale(0); opacity: 0; } }
+@keyframes slozi-gleam { 0%, 24%, 100% { filter: none; } 12% { filter: brightness(1.5); } }
+@keyframes slozi-mark { to { transform: translateY(-16px) scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .slozi-confetti { display: none; }
+  .slozi-rays,
+  .slozi-record h2 span,
+  .slozi-record.is-record .slozi-over-score,
+  .is-record .slozi-crown i,
+  .is-record .slozi-gain,
+  .slozi-race.is-passed .slozi-race-track,
+  .slozi-race.is-passed .slozi-race-track b { animation: none; }
 }
 
 /* --- Uvod „Veliki prasak“ (logo pukne, tabla iskoči iz sredine) --- */

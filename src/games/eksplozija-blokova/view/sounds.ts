@@ -245,16 +245,55 @@ export class SloziSound {
     this.tone({ freq: 620 + p * 760, dur: 0.045, vol: 0.06, type: 'sine' });
   }
 
-  /** Kraj partije: tužna silazna melodija ili fanfara za rekord. */
-  gameOver(record: boolean) {
-    if (record) {
-      const seq = [0, 4, 7, 12, 16, 19, 24];
-      seq.forEach((s, i) => {
-        this.tone({ freq: note(-9 + s), at: 0.2 + i * 0.09, dur: 0.3, vol: 0.1, type: 'square' });
-        this.bell(note(3 + s), 0.2 + i * 0.09, 0.6, 0.14);
+  /** Rezultat je upravo pretekao stari rekord. */
+  recordPassed() {
+    [0, 7, 12].forEach((s, i) => this.bell(note(3 + s), i * 0.06, 0.5, 0.17));
+    this.noise(0, 0.35, 0.06, 1800, 1, 6500);
+  }
+
+  /** Blok sjeda na krunu; p = 0..1 koliko je krune složeno (ton raste). */
+  crownBlock(p: number) {
+    this.tone({ freq: note(-9 + pentaStep(Math.round(p * 10))), dur: 0.12, vol: 0.12, type: 'triangle' });
+    this.noise(0, 0.03, 0.06, 2600, 0.8);
+  }
+
+  /** Novi rekord: dubok udar, pa fanfara koja se penje i završi dugim akordom. */
+  recordFanfare() {
+    this.tone({ freq: 160, slideTo: 42, dur: 0.6, vol: 0.4, type: 'sine', attack: 0.003 });
+    this.noise(0, 0.8, 0.2, 1000, 0.6, 160);
+    // Tri kratka razložena akorda (I – IV – V), pa dugi završni I
+    const chords = [
+      [0, 4, 7],
+      [5, 9, 12],
+      [7, 11, 14],
+    ];
+    chords.forEach((chord, k) => {
+      const at = 0.3 + k * 0.3;
+      this.tone({ freq: note(-21 + chord[0]), at, dur: 0.3, vol: 0.16, type: 'triangle' });
+      chord.forEach((s, i) => {
+        this.tone({ freq: note(-9 + s), at: at + i * 0.07, dur: 0.26, vol: 0.06, type: 'square' });
+        this.bell(note(3 + s), at + i * 0.07, 0.45, 0.1);
       });
-      return;
-    }
+    });
+    const end = 1.25;
+    this.tone({ freq: note(-21), at: end, dur: 1.6, vol: 0.2, type: 'triangle' });
+    [0, 4, 7, 12].forEach((s) => {
+      this.tone({ freq: note(-9 + s), at: end, dur: 1.2, vol: 0.045, type: 'square', attack: 0.02, vibrato: 3 });
+      this.bell(note(3 + s), end, 1.8, 0.08);
+    });
+    [12, 16, 19, 24].forEach((s, i) => this.bell(note(3 + s), end + 0.15 + i * 0.08, 0.7, 0.06));
+    this.noise(end, 1.4, 0.05, 5000, 0.6, 9000);
+  }
+
+  /** Vatromet — tiho, da ne nadjača fanfaru. */
+  firework() {
+    this.tone({ freq: 120, slideTo: 50, dur: 0.25, vol: 0.12, type: 'sine', attack: 0.003 });
+    this.noise(0, 0.3, 0.07, 1400, 0.6, 300);
+    this.noise(0.08, 0.4, 0.025, 6000, 0.8, 3500);
+  }
+
+  /** Kraj partije bez rekorda: tužna silazna melodija. */
+  gameOver() {
     const seq = [7, 4, 0, -5];
     seq.forEach((s, i) =>
       this.tone({ freq: note(-2 + s), at: 0.15 + i * 0.18, dur: 0.32, vol: 0.16, type: 'triangle', vibrato: i === 3 ? 5 : 0 }),

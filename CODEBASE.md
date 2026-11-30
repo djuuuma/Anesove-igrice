@@ -159,11 +159,16 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
     skin in localStorage `slozi.skin`. Perfect clear → `changeSkin`: diagonal sweep + per-block
     flip (`skinAt`/`block`). All block drawing goes through `this.block(...)`.
   - Game over sequence: `stuck` (750 ms) → blocks `fall` (950 ms) → `card` with score count-up,
-    record/confetti, "Igraj ponovo"; tap skips.
+    "Igraj ponovo"; tap skips.
+  - New record: 2 s count-up races a bar past the old record → `recordFinale`: crown assembles from
+    DOM blocks (`CROWN`) → slam: dark overlay (`.is-party`, both themes), rays, fanfare, gain pill,
+    `RecordParty`. Taps skip each step, then launch fireworks. Reduced motion: static end state.
   - Persistence (localStorage, per player, guest = `gost`): `slozi.best.<id>` local best,
     `slozi.run.<id>` unfinished run (saved on moves, visibility change, destroy → resumes exactly).
     Duration counts only active (visible) time.
   - Dev only: `window.__slozi.debugSetState({...})` in console.
+- `view/RecordParty.ts` — canvas fireworks + confetti rain behind the card; winds down and stops its
+  loop after ~20 s, a tap wakes it. Destroyed in `clearOverTimers`.
 - `view/draw.ts` — `CANDY` colors, `canvasTheme()` (reads theme), `drawCandy`, `roundRect`, `shade`.
 - `view/sounds.ts` — `SloziSound`, Web Audio synthesized (no audio files); combo pitch climbs a
   pentatonic scale; `unlock()` on first gesture.

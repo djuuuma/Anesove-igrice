@@ -19,6 +19,7 @@ import {
   type Shape,
 } from '../logic';
 import { CANDY, SKINS, canvasTheme, drawBlock, roundRect, skinColor } from './draw';
+import { RecordParty } from './RecordParty';
 import { SloziSound } from './sounds';
 import logoUrl from '../logo.svg';
 
@@ -203,6 +204,15 @@ const STUCK_MS = 750;
 const FALL_MS = 950;
 const COUNT_MS = 900;
 const BUTTON_LOCK_MS = 600;
+/** Kod rekorda brojanje traje duže — rezultat se „utrkuje“ sa starim rekordom. */
+const RECORD_COUNT_MS = 2000;
+
+/** Kruna za novi rekord, složena od blokova: # = zlatni blok, slova = dragulji. */
+const CROWN = ['R..B..G', '#.###.#', '#######', '#R#B#G#'];
+const CROWN_GEMS: Readonly<Record<string, string>> = { R: '#ff2e63', B: '#2f9bff', G: '#1fdc8a' };
+/** Razmak između dolazaka blokova krune i let jednog bloka (ms). */
+const CROWN_STEP_MS = 34;
+const CROWN_FLY_MS = 420;
 /** Gravitacija za blokove koji padaju (polja/s²). */
 const FALL_G = 38;
 
@@ -278,7 +288,9 @@ export class SloziApp {
   private falling: Falling[] = [];
   private overTimers: number[] = [];
   private countRaf = 0;
-  private countDone: (() => void) | null = null;
+  /** Završava trenutni korak kartice (brojanje ili slaganje krune) kad igrač dodirne ekran. */
+  private skipStep: (() => void) | null = null;
+  private party: RecordParty | null = null;
   private sound: SloziSound;
   private intro: Intro | null = null;
   private skin = readSkin();
@@ -552,7 +564,7 @@ export class SloziApp {
    * Kraj igre u tri faze (dodir bilo gdje preskače na karticu):
    * 1) komadi u ladici trepere crveno — „ovi ne stanu“,
    * 2) blokovi otpadaju s table,
-   * 3) kartica: rezultat se izbroji, rekord dobije pečat i konfete.
+   * 3) kartica: rezultat se izbroji; novi rekord dobije krunu i vatromet (vidi recordFinale).
    */
   private endRound() {
     const prevBest = this.bestAtStart;
@@ -572,11 +584,14 @@ export class SloziApp {
     this.overTimers.forEach((t) => clearTimeout(t));
     this.overTimers = [];
     cancelAnimationFrame(this.countRaf);
-    this.countDone = null;
+    this.skipStep = null;
+    this.party?.destroy();
+    this.party = null;
+    this.overlay.classList.remove('is-party');
     this.root.removeEventListener('pointerdown', this.onOverSkip);
   }
 
-  /** Dodir tokom animacije: preskoči na karticu, odnosno odmah završi brojanje. */
+  /** Dodir preskače trenutni korak; kad je slavlje počelo, pali novi vatromet. */
   private onOverSkip = (e: PointerEvent) => {
     const ov = this.over;
     if (!ov) return;
@@ -586,8 +601,12 @@ export class SloziApp {
       this.overTimers = [];
       if (!ov.fallT0) this.startFall(true);
       this.showOverCard();
-    } else if (this.countDone && !(e.target as HTMLElement).closest('button')) {
-      this.countDone();
+    } else if (!(e.target as HTMLElement).closest('button')) {
+      if (this.skipStep) this.skipStep();
+      else if (this.party) {
+        this.party.burstAt(e.clientX, e.clientY);
+        vibrate(15);
+      }
     }
   };
 
@@ -626,30 +645,33 @@ export class SloziApp {
     ov.phase = 'card';
     const { score, isRecord, prevBest } = ov;
 
-    const gap = prevBest - score;
-    const note = isRecord
-      ? prevBest > 0
-        ? `Stari rekord: ${prevBest}`
-        : 'Prvi rekord!'
-      : prevBest > 0 && score >= prevBest * 0.6
-        ? `Još samo ${gap} do rekorda!`
-        : `Rekord: ${this.best}`;
     const close = !isRecord && prevBest > 0 && score >= prevBest * 0.6;
+    const note = close ? `Još samo ${prevBest - score} do rekorda!` : `Rekord: ${this.best}`;
+    const race =
+      prevBest > 0
+        ? `<div class="slozi-race" style="--mark: ${(prevBest / score) * 100}%">
+             <div class="slozi-race-track"><i></i><b></b></div>
+             <span>Stari rekord: ${prevBest}</span>
+           </div>`
+        : '';
 
     this.overlay.innerHTML = `
-      <div class="slozi-over-card">
+      <div class="slozi-over-card ${isRecord ? 'slozi-record' : ''}">
+        ${isRecord ? '<div class="slozi-crown" aria-hidden="true"></div>' : ''}
         <h2>Kraj igre</h2>
         <div class="slozi-over-score">0</div>
-        <div class="slozi-stamp" hidden>Novi rekord! 🎉</div>
-        <p class="${close ? 'slozi-over-close' : ''}" data-note hidden>${note}</p>
+        ${
+          isRecord
+            ? `${race}<div class="slozi-gain">${this.recordPraise(score, prevBest)}</div>`
+            : `<p class="${close ? 'slozi-over-close' : ''}" data-note hidden>${note}</p>`
+        }
         <button type="button" class="slozi-btn slozi-btn-main" data-act="again" disabled>Igraj ponovo</button>
         <button type="button" class="slozi-btn" data-act="exit" disabled>Nazad</button>
       </div>`;
     this.overlay.hidden = false;
     const card = this.overlay.querySelector<HTMLElement>('.slozi-over-card')!;
     const scoreEl = card.querySelector<HTMLElement>('.slozi-over-score')!;
-    const stamp = card.querySelector<HTMLElement>('.slozi-stamp')!;
-    const noteEl = card.querySelector<HTMLElement>('[data-note]')!;
+    const raceEl = card.querySelector<HTMLElement>('.slozi-race');
     const buttons = card.querySelectorAll<HTMLButtonElement>('button');
     card.querySelector('[data-act="again"]')!.addEventListener('click', () => this.startRound());
     card.querySelector('[data-act="exit"]')!.addEventListener('click', () => this.ctx.onExit());
@@ -657,33 +679,42 @@ export class SloziApp {
     // Zaštita od slučajnog dodira: dugmad rade tek malo kasnije
     this.overTimers.push(window.setTimeout(() => buttons.forEach((b) => (b.disabled = false)), BUTTON_LOCK_MS));
 
-    const finish = () => {
-      cancelAnimationFrame(this.countRaf);
-      this.countDone = null;
-      scoreEl.textContent = String(score);
-      noteEl.hidden = false;
-      if (isRecord) {
-        card.classList.add('is-record');
-        stamp.hidden = false;
-        this.confetti(card);
-        this.sound.gameOver(true);
-        vibrate([30, 40, 30, 40, 60]);
-      } else {
-        this.sound.gameOver(false);
+    const show = (value: number) => {
+      scoreEl.textContent = String(value);
+      if (!raceEl) return;
+      raceEl.style.setProperty('--fill', String(value / score));
+      // Trenutak kad je stari rekord pretečen
+      if (value > prevBest && !raceEl.classList.contains('is-passed')) {
+        raceEl.classList.add('is-passed');
+        this.sound.recordPassed();
+        vibrate([20, 30, 40]);
       }
     };
-    this.countDone = finish;
+
+    const finish = () => {
+      cancelAnimationFrame(this.countRaf);
+      this.skipStep = null;
+      show(score);
+      if (isRecord) {
+        this.recordFinale(card);
+      } else {
+        card.querySelector<HTMLElement>('[data-note]')!.hidden = false;
+        this.sound.gameOver();
+      }
+    };
+    this.skipStep = finish;
 
     if (score <= 0) {
       finish();
       return;
     }
+    const duration = isRecord ? RECORD_COUNT_MS : COUNT_MS;
     const t0 = performance.now();
     let lastTick = 0;
     const step = (now: number) => {
-      const p = Math.min(1, (now - t0) / COUNT_MS);
+      const p = Math.min(1, Math.max(0, (now - t0) / duration));
       const eased = 1 - Math.pow(1 - p, 3);
-      scoreEl.textContent = String(Math.round(score * eased));
+      show(Math.round(score * eased));
       if (now - lastTick > 75 && p < 1) {
         lastTick = now;
         this.sound.tick(eased);
@@ -694,14 +725,118 @@ export class SloziApp {
     this.countRaf = requestAnimationFrame(step);
   }
 
+  /** Pohvala na kartici rekorda — jača što je napredak veći. */
+  private recordPraise(score: number, prevBest: number): string {
+    if (prevBest <= 0) return 'Tvoj prvi rekord!';
+    const gain = score - prevBest;
+    const ratio = gain / prevBest;
+    const word = ratio >= 0.5 ? 'Nevjerovatno!' : ratio >= 0.15 ? 'Fantastično!' : 'Bravo!';
+    return `${word} Bolje za ${gain}`;
+  }
+
+  /**
+   * Slavlje za novi rekord: blokovi dolete i slože krunu iznad kartice, pa „udar“ —
+   * svjetla se ugase, natpis iskoči, krenu zraci, fanfara i vatromet.
+   * Dodir tokom slaganja odmah prelazi na udar, a poslije svaki dodir pali vatromet.
+   */
+  private recordFinale(card: HTMLElement) {
+    const calm = prefersReducedMotion();
+    const crown = card.querySelector<HTMLElement>('.slozi-crown')!;
+    const blocks = this.buildCrown(crown);
+    const timers: number[] = [];
+
+    const slam = () => {
+      timers.forEach((t) => clearTimeout(t));
+      this.skipStep = null;
+      blocks.forEach((b) => b.getAnimations().forEach((a) => a.finish()));
+
+      const title = card.querySelector<HTMLElement>('h2')!;
+      const text = 'Novi rekord!';
+      title.setAttribute('aria-label', text);
+      title.innerHTML = [...text]
+        .map((ch, i) => `<span aria-hidden="true" style="--i: ${i}">${ch === ' ' ? '&nbsp;' : ch}</span>`)
+        .join('');
+      const rays = document.createElement('div');
+      rays.className = 'slozi-rays';
+      this.overlay.prepend(rays);
+      this.overlay.classList.add('is-party');
+      card.classList.add('is-record');
+
+      this.sound.recordFanfare();
+      vibrate([90, 50, 30, 40, 30, 40, 140]);
+      if (calm) return;
+
+      crown.animate(
+        [
+          { transform: 'translateY(0) scale(1)' },
+          { transform: 'translateY(-26px) scale(1.5)', offset: 0.35, easing: 'ease-in' },
+          { transform: 'translateY(4px) scale(1.12, 0.82)', offset: 0.6 },
+          { transform: 'translateY(0) scale(1)' },
+        ],
+        { duration: 520, easing: 'ease-out' },
+      );
+      card.animate(
+        [0, -7, 7, -5, 4, 0].map((x) => ({ transform: `translate(${x}px, ${Math.abs(x)}px)` })),
+        { duration: 380, delay: 300 },
+      );
+      this.confetti(card);
+      this.party = new RecordParty(this.overlay, () => this.sound.firework());
+    };
+
+    if (calm) {
+      slam();
+      return;
+    }
+    blocks.forEach((block, i) => {
+      const delay = i * CROWN_STEP_MS;
+      const angle = Math.random() * Math.PI * 2;
+      const dx = Math.cos(angle) * 320;
+      const dy = Math.sin(angle) * 320;
+      block.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) rotate(${Math.random() * 720 - 360}deg) scale(2)`, opacity: 0 },
+          { opacity: 1, offset: 0.3 },
+          { transform: 'none', opacity: 1 },
+        ],
+        { duration: CROWN_FLY_MS, delay, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'backwards' },
+      );
+      timers.push(
+        window.setTimeout(() => {
+          this.sound.crownBlock(i / (blocks.length - 1));
+          vibrate(6);
+        }, delay + CROWN_FLY_MS),
+      );
+    });
+    timers.push(window.setTimeout(slam, (blocks.length - 1) * CROWN_STEP_MS + CROWN_FLY_MS + 160));
+    this.overTimers.push(...timers);
+    this.skipStep = slam;
+  }
+
+  /** Napravi blokove krune, od dna prema vrhu (tim redom i dolijeću). */
+  private buildCrown(crown: HTMLElement): HTMLElement[] {
+    const blocks: HTMLElement[] = [];
+    for (let r = CROWN.length - 1; r >= 0; r--) {
+      [...CROWN[r]].forEach((ch, c) => {
+        if (ch === '.') return;
+        const block = document.createElement('i');
+        block.style.setProperty('--r', String(r));
+        block.style.setProperty('--c', String(c));
+        if (CROWN_GEMS[ch]) block.style.setProperty('--block', CROWN_GEMS[ch]);
+        crown.appendChild(block);
+        blocks.push(block);
+      });
+    }
+    return blocks;
+  }
+
   /** Konfete iz kartice (DOM, da budu iznad zamućene pozadine). */
   private confetti(card: HTMLElement) {
     const box = document.createElement('div');
     box.className = 'slozi-confetti';
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < 60; i++) {
       const bit = document.createElement('i');
       const a = Math.random() * Math.PI * 2;
-      const d = 90 + Math.random() * 130;
+      const d = 110 + Math.random() * 190;
       bit.style.setProperty('--dx', `${Math.cos(a) * d}px`);
       bit.style.setProperty('--dy', `${Math.sin(a) * d - 60}px`);
       bit.style.setProperty('--rot', `${(Math.random() - 0.5) * 720}deg`);

@@ -11,6 +11,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.22.0] – 2026-11-30
+
+- Eksplozija Blokova: novi rekord sada ima pravo slavlje. Rezultat se utrkuje sa starim
+  rekordom, blokovi slože krunu, pa krenu zraci, nova fanfara, konfete i vatromet.
+- Kartica pokazuje za koliko je rekord bolji, uz pohvalu prema napretku.
+- Dodir preskače korake, a kad slavlje počne, svaki dodir van dugmadi pali novi vatromet.
+  Uz smanjene animacije prikazuje se mirna verzija.
+
 ## [0.21.1] – 2026-11-30
 
 - `0021_soliter.sql` primijenjena na bazu prije objave, pa baza prihvata rezultate Solitera.
