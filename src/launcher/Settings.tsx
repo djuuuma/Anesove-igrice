@@ -16,6 +16,7 @@ import { getSoundOn, setSoundOn } from '../lib/sound';
 import { getThemePref, setThemePref, type ThemePref } from '../lib/theme';
 import { canVibrate, getVibrationOn, setVibrationOn } from '../lib/vibration';
 import { Icon } from './Icon';
+import { NOVOSTI } from './novosti';
 
 const THEMES: { value: ThemePref; label: string }[] = [
   { value: 'dark', label: 'Tamna' },
@@ -364,6 +365,55 @@ const UPDATE_TEXT: Record<UpdateCheck, string> = {
   offline: 'Nema veze sa serverom. Provjeri internet.',
 };
 
+/** Koliko se verzija vidi prije „Prikaži starije“. */
+const NEWS_SHOWN = 5;
+
+function WhatsNew() {
+  const [open, setOpen] = useState(false);
+  const [all, setAll] = useState(false);
+  const shown = all ? NOVOSTI : NOVOSTI.slice(0, NEWS_SHOWN);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="btn"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+          setAll(false);
+        }}
+      >
+        {open ? 'Sakrij novosti' : 'Šta je novo'}
+      </button>
+      {open && (
+        <>
+          <ul className="stats-list">
+            {shown.map((n) => (
+              <li key={n.version} className="stats-item">
+                <div className="news-head">
+                  <span className="stats-name">{n.version}</span>
+                  <span className="stats-detail">{formatDate(n.date)}</span>
+                </div>
+                <ul className="news-items">
+                  {n.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+          {!all && NOVOSTI.length > NEWS_SHOWN && (
+            <button type="button" className="btn btn-small" onClick={() => setAll(true)}>
+              Prikaži starije
+            </button>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
 function AppPanel() {
   const canInstall = useSyncExternalStore(subscribeInstall, canPromptInstall);
   const installed = isInstalled();
@@ -385,6 +435,8 @@ function AppPanel() {
         <span>Verzija</span>
         <span className="panel-value">{__APP_VERSION__}</span>
       </div>
+
+      <WhatsNew />
 
       <button type="button" className="btn" onClick={() => void onCheck()} disabled={checking}>
         {checking ? 'Provjeravam…' : 'Provjeri ažuriranje'}

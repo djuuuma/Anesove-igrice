@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.22.7] – 2026-11-30
+
+- Postavke: dugme „Šta je novo“ ispod verzije otvara kratke novosti po verzijama. Prvo se vidi
+  pet najnovijih, a ostale otvara „Prikaži starije“.
+
 ## [0.22.6] – 2026-11-30
 
 - Početni ekran, prijava, postavke i rang-lista: ikonice u istom stilu umjesto emojija.

@@ -402,6 +402,8 @@ body { background: var(--bg); overscroll-behavior: none; }
 }
 .stats-name { font-weight: 800; }
 .stats-detail { font-weight: 600; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.news-head { display: flex; justify-content: space-between; gap: 10px; }
+.news-items { list-style: disc; margin: 0; padding-left: 18px; font-weight: 600; }
 .credits { margin: 8px 0 0; text-align: center; font-weight: 700; opacity: 0.75; }
 .credits a { color: inherit; font-weight: 800; text-decoration-color: var(--pink); text-underline-offset: 3px; }
 .panel .tab { font-size: 0.95rem; white-space: nowrap; padding: 0 6px; }

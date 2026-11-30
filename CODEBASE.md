@@ -55,7 +55,10 @@ src/
     vibration.ts            localStorage `igrice.vibration` ('off' = no vibration; default on)
     pwa.ts                  install prompt (`beforeinstallprompt` captured in main.tsx), `checkForUpdate()` via SW registration
   launcher/                 React screens + styles.css (CSS tokens on :root / :root[data-theme='dark']);
-                            Icon.tsx = React wrapper for `iconSvg`
+                            Icon.tsx = React wrapper for `iconSvg`;
+                            novosti.ts = short player-facing news („Šta je novo“ in Settings), hand-written,
+                            NOT generated from CHANGELOG.md: add an entry on top with every version
+                            that changes something players notice (skip technical-only versions)
   games/
     types.ts                GameModule / GameContext / GameResult contract
     registry.ts             `games` array + findGame(slug)
@@ -69,7 +72,7 @@ src/
 | Path | Screen | Auth |
 |------|--------|------|
 | `/prijava` | `Login.tsx` — hero (CSS dice + rainbow wordmark) above a bottom „sheet“ with tabs Prijava / Novi nalog, username+password (icons, show-password toggle) | public |
-| `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + update check + install, author credits | public |
+| `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + „Šta je novo“ (player news) + update check + install, author credits | public |
 | `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, personal best, „Igraj ▶“; whole card is a link overlay, rang-lista link on top) | RequireAuth |
 | `/:slug` | `Play.tsx` — mounts the game | RequireAuth |
 | `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 | RequireAuth |

@@ -1,0 +1,79 @@
+/**
+ * „Šta je novo“ u Postavkama: kratke novosti za igrače, najnovija verzija je na vrhu.
+ *
+ * Ovo nije kopija CHANGELOG.md (tamo su i tehničke izmjene). Ovdje upiši samo ono što igrač
+ * primijeti, u jednoj do tri kratke stavke. Verzije bez vidljivih promjena se preskaču.
+ */
+export interface Novost {
+  version: string;
+  /** GGGG-MM-DD, kao u CHANGELOG.md */
+  date: string;
+  items: string[];
+}
+
+export const NOVOSTI: Novost[] = [
+  { version: '0.22.7', date: '2026-11-30', items: ['Postavke: pregled novosti po verzijama.'] },
+  {
+    version: '0.22.6',
+    date: '2026-11-30',
+    items: ['Nove ikonice u cijeloj aplikaciji.', 'Rang-lista: zlato, srebro i bronza za prva tri mjesta.'],
+  },
+  {
+    version: '0.22.5',
+    date: '2026-11-30',
+    items: ['Slagalica: bodovi i bonusi na kraju runde prikazuju se odvojeno.'],
+  },
+  { version: '0.22.0', date: '2026-11-30', items: ['Block Blast: veliko slavlje za novi rekord.'] },
+  { version: '0.21.0', date: '2026-11-30', items: ['Nova igra: Soliter.'] },
+  {
+    version: '0.20.3',
+    date: '2026-11-30',
+    items: ['Block Blast: komadi koji se nikako ne mogu postaviti sada su vrlo rijetki.'],
+  },
+  {
+    version: '0.20.0',
+    date: '2026-11-30',
+    items: ['Slagalica: na kraju partije vide se bodovi po igrama.', 'Nova animacija pobjede s medaljom i konfetama.'],
+  },
+  {
+    version: '0.19.0',
+    date: '2026-11-29',
+    items: ['Slagalica: nova mini-igra Skocko.', 'Eksplozija Blokova se sada zove Block Blast.'],
+  },
+  {
+    version: '0.18.0',
+    date: '2026-11-28',
+    items: ['Slagalica: Parovi, Asocijacije i Ko ne zna, ne zna kreću sami nakon 5 sekundi.'],
+  },
+  { version: '0.17.0', date: '2026-11-28', items: ['Slagalica: nova mini-igra Ko ne zna, ne zna.'] },
+  { version: '0.16.0', date: '2026-11-28', items: ['Slagalica: nova mini-igra Asocijacije.'] },
+  { version: '0.14.0', date: '2026-11-28', items: ['Slagalica: nova mini-igra Parovi.'] },
+  { version: '0.11.0', date: '2026-11-28', items: ['Block Blast: 12 novih stilova blokova.'] },
+  { version: '0.10.0', date: '2026-11-28', items: ['Nova mini-igra: složi najdužu riječ od 12 slova.'] },
+  {
+    version: '0.9.0',
+    date: '2026-11-28',
+    items: ['Nove animacije pri prijavi i ulasku u aplikaciju.'],
+  },
+  { version: '0.8.0', date: '2026-11-28', items: ['Novi izgled ekrana za prijavu.'] },
+  { version: '0.7.0', date: '2026-11-28', items: ['Novi izgled početnog ekrana.'] },
+  {
+    version: '0.6.0',
+    date: '2026-11-28',
+    items: ['Nova igra: dvoboj uživo za dva igrača.', 'Prva mini-igra: Moj broj.'],
+  },
+  {
+    version: '0.5.1',
+    date: '2026-11-28',
+    items: ['Postavke: promjena lozinke, vibracija i tema „Auto“.', 'Postavke: lična statistika po igri.'],
+  },
+  { version: '0.5.0', date: '2026-11-28', items: ['Block Blast: lakši početak i postepeno teža igra.'] },
+  { version: '0.4.0', date: '2026-11-28', items: ['Block Blast: animiran kraj igre i vibracija za combo.'] },
+  { version: '0.3.0', date: '2026-11-28', items: ['Block Blast: nastavak nedovršene partije.'] },
+  { version: '0.2.0', date: '2026-11-28', items: ['Nova ikona aplikacije.'] },
+  {
+    version: '0.1.0',
+    date: '2026-11-28',
+    items: ['Prva verzija aplikacije i prva igra: Eksplozija Blokova.', 'Lični rekordi i rang-lista.'],
+  },
+];
