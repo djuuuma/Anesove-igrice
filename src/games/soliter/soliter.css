@@ -212,6 +212,7 @@
   box-shadow: 0 3px 0 var(--sol-btn-edge);
   white-space: nowrap;
 }
+.sol-tools .icon { vertical-align: -0.14em; }
 .sol-tools button:last-child { flex: 0 0 46px; }
 .sol-tools .sol-finish {
   background: var(--sol-gold);

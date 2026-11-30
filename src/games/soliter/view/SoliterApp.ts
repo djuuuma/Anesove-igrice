@@ -1,3 +1,4 @@
+import { iconSvg } from '../../../lib/icons';
 import type { GameContext } from '../../types';
 import { CARD_COUNT, rankOf } from '../logic/cards';
 import {
@@ -138,9 +139,9 @@ export class SoliterApp {
           <button type="button" data-act="new" aria-label="Nova igra">Nova</button>
         </div>
         <div class="sol-tools">
-          <button type="button" data-act="undo" data-el="undo" aria-label="Poništi potez">↶ <span>Poništi</span></button>
-          <button type="button" data-act="finish" data-el="finish" class="sol-finish" hidden>✨ <span>Završi</span></button>
-          <button type="button" data-act="new" aria-label="Nova igra">↻ <span>Nova</span></button>
+          <button type="button" data-act="undo" data-el="undo" aria-label="Poništi potez">${iconSvg('ponisti')} <span>Poništi</span></button>
+          <button type="button" data-act="finish" data-el="finish" class="sol-finish" hidden><span>Završi</span></button>
+          <button type="button" data-act="new" aria-label="Nova igra">${iconSvg('nova')} <span>Nova</span></button>
           <button type="button" data-act="help" aria-label="Pravila i bodovanje">?</button>
         </div>
       </div>
@@ -429,7 +430,7 @@ export class SoliterApp {
     };
     for (let i = 0; i < 4; i++) addSlot(`f${i}`, suitSvg(i));
     addSlot('waste');
-    addSlot('stock', '↻');
+    addSlot('stock', iconSvg('nova'));
     for (let i = 0; i < 7; i++) addSlot(`c${i}`);
     for (let card = 0; card < CARD_COUNT; card++) {
       const el = createCard(card);
@@ -807,7 +808,7 @@ export class SoliterApp {
     const row = (label: string, value: number, sign = '+') =>
       value ? `<dt>${label}</dt><dd>${sign}${value}</dd>` : '';
     this.openDialog(
-      `<h2>${isRecord ? '👑 Novi rekord!' : '🎉 Pobjeda!'}</h2>
+      `<h2>${isRecord ? 'Novi rekord!' : 'Pobjeda!'}</h2>
        <div class="sol-total">${score.total}</div>
        <dl>
          ${row('Karte na bazama', score.foundation)}

@@ -60,7 +60,6 @@
   letter-spacing: 0.06em;
   opacity: 0.6;
 }
-.slozi-best::before { content: '👑 '; }
 .slozi-score {
   font-size: 2.6rem;
   font-weight: 900;
@@ -144,7 +143,6 @@
   color: transparent;
 }
 .slozi-over-card p { margin: 4px 0 18px; font-weight: 700; opacity: 0.7; }
-.slozi-over-card p::before { content: '👑 '; }
 .slozi-btn {
   display: block;
   width: 100%;
@@ -184,14 +182,13 @@
 }
 /* Mjesto za dugme je uvijek rezervisano, da se ploča ne pomjeri kad se ono pojavi. */
 .slozi-new[hidden] { display: block; visibility: hidden; pointer-events: none; }
+.slozi-new .icon { vertical-align: -0.14em; }
 .slozi-new:active { transform: translateY(2px); box-shadow: none; }
-.slozi-over-card p.slozi-over-note::before { content: none; }
 
 /* --- Kraj igre ---------------------------------------------------------- */
 .slozi-over-card { position: relative; }
 .slozi-over-card [data-note] { animation: slozi-fade 0.3s ease-out; }
 .slozi-over-card p.slozi-over-close { opacity: 1; color: var(--s-record); }
-.slozi-over-card p.slozi-over-close::before { content: '🔥 '; }
 .slozi-btn:disabled { opacity: 0.55; cursor: default; }
 .slozi-btn:disabled:active { transform: none; }
 .slozi-confetti {

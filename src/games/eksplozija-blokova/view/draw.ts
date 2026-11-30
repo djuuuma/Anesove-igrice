@@ -124,7 +124,6 @@ export interface Skin {
   id: string;
   /** Ime koje igrač vidi. */
   name: string;
-  emoji: string;
   /** Kako se crta jedan blok. */
   draw: DrawFn;
   /** Preslikavanje boje; jednobojni stilovi uvijek vraćaju istu boju. */
@@ -139,22 +138,22 @@ const mono = (hex: string) => () => hex;
  * pa nove stilove dodaji samo na kraj.
  */
 export const SKINS: readonly Skin[] = [
-  { id: 'bombone', name: 'Bombone', emoji: '🍬', draw: drawCandy },
-  { id: 'zele', name: 'Žele', emoji: '🍮', draw: drawJelly },
-  { id: 'kristali', name: 'Kristali', emoji: '💎', draw: drawCrystal },
-  { id: 'pikseli', name: 'Pikseli', emoji: '👾', draw: drawPixel },
-  { id: 'zlato', name: 'Zlato', emoji: '🏆', draw: drawMetal, tint: mono('#f2b420') },
-  { id: 'neon', name: 'Neon', emoji: '🌈', draw: drawNeon },
-  { id: 'led', name: 'Led', emoji: '🧊', draw: drawIce, tint: mono('#7fd4ff') },
-  { id: 'pastel', name: 'Pastel', emoji: '🧁', draw: drawCandy, tint: (c) => shade(c, 0.42) },
-  { id: 'drvo', name: 'Drvo', emoji: '🪵', draw: drawWood, tint: mono('#c4834a') },
-  { id: 'mjehurici', name: 'Mjehurići', emoji: '🫧', draw: drawBubble },
-  { id: 'smaragdi', name: 'Smaragdi', emoji: '💚', draw: drawCrystal, tint: mono('#14b866') },
-  { id: 'crno-bijelo', name: 'Crno-bijelo', emoji: '🎞️', draw: drawPixel, tint: grayscale },
-  { id: 'cigle', name: 'Cigle', emoji: '🧱', draw: drawBrick, tint: mono('#c2472e') },
-  { id: 'lava', name: 'Lava', emoji: '🌋', draw: drawLava, tint: mono('#ff6a10') },
-  { id: 'srebro', name: 'Srebro', emoji: '🥈', draw: drawMetal, tint: mono('#b8c2cc') },
-  { id: 'malina', name: 'Malina', emoji: '🍓', draw: drawJelly, tint: mono('#f0306e') },
+  { id: 'bombone', name: 'Bombone', draw: drawCandy },
+  { id: 'zele', name: 'Žele', draw: drawJelly },
+  { id: 'kristali', name: 'Kristali', draw: drawCrystal },
+  { id: 'pikseli', name: 'Pikseli', draw: drawPixel },
+  { id: 'zlato', name: 'Zlato', draw: drawMetal, tint: mono('#f2b420') },
+  { id: 'neon', name: 'Neon', draw: drawNeon },
+  { id: 'led', name: 'Led', draw: drawIce, tint: mono('#7fd4ff') },
+  { id: 'pastel', name: 'Pastel', draw: drawCandy, tint: (c) => shade(c, 0.42) },
+  { id: 'drvo', name: 'Drvo', draw: drawWood, tint: mono('#c4834a') },
+  { id: 'mjehurici', name: 'Mjehurići', draw: drawBubble },
+  { id: 'smaragdi', name: 'Smaragdi', draw: drawCrystal, tint: mono('#14b866') },
+  { id: 'crno-bijelo', name: 'Crno-bijelo', draw: drawPixel, tint: grayscale },
+  { id: 'cigle', name: 'Cigle', draw: drawBrick, tint: mono('#c2472e') },
+  { id: 'lava', name: 'Lava', draw: drawLava, tint: mono('#ff6a10') },
+  { id: 'srebro', name: 'Srebro', draw: drawMetal, tint: mono('#b8c2cc') },
+  { id: 'malina', name: 'Malina', draw: drawJelly, tint: mono('#f0306e') },
 ];
 
 /** Boja kojom se blok zaista prikazuje u datom stilu (i za konfete). */

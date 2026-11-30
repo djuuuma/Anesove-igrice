@@ -1,3 +1,4 @@
+import { iconSvg } from '../../../lib/icons';
 import type { GameContext } from '../../types';
 import {
   BOARD_SIZE,
@@ -315,7 +316,7 @@ export class SloziApp {
       <div class="slozi-hud">
         <div class="slozi-stat">
           <span class="slozi-label">Rekord</span><span class="slozi-best">0</span>
-          <button type="button" class="slozi-new" hidden>↻ Nova igra</button>
+          <button type="button" class="slozi-new" hidden>${iconSvg('nova')} Nova igra</button>
         </div>
         <div class="slozi-score">0</div>
         <div class="slozi-combo" aria-live="polite"></div>
@@ -646,7 +647,7 @@ export class SloziApp {
     const { score, isRecord, prevBest } = ov;
 
     const close = !isRecord && prevBest > 0 && score >= prevBest * 0.6;
-    const note = close ? `Još samo ${prevBest - score} do rekorda!` : `Rekord: ${this.best}`;
+    const note = close ? `Još ${prevBest - score} do rekorda` : `Rekord: ${this.best}`;
     const race =
       prevBest > 0
         ? `<div class="slozi-race" style="--mark: ${(prevBest / score) * 100}%">
@@ -1126,7 +1127,7 @@ export class SloziApp {
     writeSkin(to);
     this.skinFx = prefersReducedMotion() ? null : { from, to, t0 };
     const sk = SKINS[to];
-    this.floats.push({ x: 4, y: 5.8, text: `Novi stil: ${sk.name} ${sk.emoji}`, t0: t0 + 250, size: 0.75, color: '#ffd23f' });
+    this.floats.push({ x: 4, y: 5.8, text: `Novi stil: ${sk.name}`, t0: t0 + 250, size: 0.75, color: '#ffd23f' });
     window.setTimeout(() => {
       this.sound.skinChange();
       vibrate([15, 40, 15, 40, 30]);

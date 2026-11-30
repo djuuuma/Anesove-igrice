@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.22.4] – 2026-11-30
+
+- Block Blast i Soliter: emojiji su uklonjeni, a dugmad za novu igru i poništavanje imaju
+  ikonice u istom stilu kao Slagalica.
+- Block Blast: kraća poruka kad je rezultat blizu rekorda.
+
 ## [0.22.3] – 2026-11-30
 
 - Slagalica: kod riječi iste dužine sada tačno piše „+6 domaćin“ umjesto „+6 duža riječ“.
