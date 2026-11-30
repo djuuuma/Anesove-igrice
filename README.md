@@ -2,7 +2,7 @@
 
 Kolekcija mobilnih igrica (PWA) u stilu „šareni bombončići“. Vite + React + TypeScript.
 
-Trenutna verzija: **0.20.3** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
+Trenutna verzija: **0.21.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Igre
 
@@ -10,6 +10,7 @@ Trenutna verzija: **0.20.3** — šta je mijenjano po verzijama piše u [CHANGEL
 |------|--------|--------|
 | Eksplozija Blokova | [`src/games/eksplozija-blokova/`](src/games/eksplozija-blokova/) | `/slozi` |
 | Šestoboj (dvoboj uživo; imena u [`names.ts`](src/games/sestoboj/names.ts)) | [`src/games/sestoboj/`](src/games/sestoboj/) | `/sestoboj` |
+| Soliter | [`src/games/soliter/`](src/games/soliter/) | `/soliter` |
 
 Svaka igra živi u svom folderu `src/games/<ime-igre>/` (njen `index.ts` izvozi `GameModule`)
 i dodaje se u spisak u [`src/games/registry.ts`](src/games/registry.ts).

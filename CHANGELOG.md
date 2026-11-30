@@ -11,6 +11,16 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.21.0] – 2026-11-30
+
+- Nova igra: **Soliter** (`/soliter`). Klasična pravila s otvaranjem po jedne karte, dodir ili
+  prevlačenje, poništavanje poteza, dugme „Završi“ i nastavak prekinute partije.
+- Bodovi: karte na bazama i otkrivene karte, uz kazne za poništavanje i vraćanje karata u špil.
+  Pobjeda donosi +1000 i bonus za brzinu, pa je uvijek iznad poraza. Lični rekord i rang-lista.
+- Baza: `0021_soliter.sql` treba primijeniti **prije** objave; još nije primijenjena.
+- Generator slučajnih brojeva je sada zajednički (`src/lib/rng.ts`). Algoritam je isti, pa
+  sačuvane partije Eksplozije Blokova i dalje rade.
+
 ## [0.20.3] – 2026-11-30
 
 - Eksplozija Blokova: tri komada koja se nikako ne mogu postaviti sada su izuzetno rijetka.

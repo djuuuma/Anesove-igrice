@@ -1,0 +1,306 @@
+.sol {
+  --sol-ink: #4a3460;
+  --sol-table: radial-gradient(circle at 50% 0%, #a99cf5 0%, #7a6be0 100%);
+  --sol-slot: rgba(255, 255, 255, 0.5);
+  --sol-slot-bg: rgba(255, 255, 255, 0.14);
+  --sol-card: #fffaf4;
+  --sol-card-edge: #cbbfe0;
+  --sol-red: #d81e4f;
+  --sol-black: #2a2140;
+  --sol-crown: #d99a00;
+  --sol-back: #ff6f9c;
+  --sol-back-dot: #ffd66b;
+  --sol-back-dot-2: #fff;
+  --sol-shadow: rgba(40, 24, 80, 0.28);
+  --sol-btn: #fff;
+  --sol-btn-edge: #d9cdea;
+  --sol-main: #7a4fe0;
+  --sol-main-edge: #5632ad;
+  --sol-main-ink: #fff;
+  --sol-dialog: #fff;
+  --sol-veil: rgba(60, 40, 100, 0.55);
+  --sol-accent: #b3246a;
+  --sol-gold: #ffd23f;
+  --sol-gold-ink: #3d2a00;
+}
+:root[data-theme='dark'] .sol {
+  --sol-ink: #f3eefa;
+  --sol-table: radial-gradient(circle at 50% 0%, #40348c 0%, #231b58 100%);
+  --sol-slot: rgba(255, 255, 255, 0.28);
+  --sol-slot-bg: rgba(255, 255, 255, 0.06);
+  --sol-card: #f8f2fc;
+  --sol-card-edge: #a596c4;
+  --sol-shadow: rgba(0, 0, 0, 0.45);
+  --sol-btn: #2f2944;
+  --sol-btn-edge: #15121d;
+  --sol-dialog: #231e33;
+  --sol-veil: rgba(10, 8, 16, 0.8);
+  --sol-accent: #ffd23f;
+}
+
+.sol {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  color: var(--sol-ink);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sol [hidden] { display: none !important; }
+.sol-main { display: flex; flex-direction: column; height: 100%; }
+
+/* --- Bodovi ------------------------------------------------------------- */
+.sol-hud {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  flex-shrink: 0;
+  padding: 0 16px 6px;
+  text-align: center;
+}
+.sol-hud div { display: flex; flex-direction: column; line-height: 1.15; }
+.sol-hud div:first-child { text-align: left; }
+.sol-hud div:last-child { text-align: right; }
+.sol-hud span { font-size: 0.75rem; font-weight: 700; opacity: 0.75; }
+.sol-hud b { font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sol-score b { font-size: 1.5rem; line-height: 1; color: var(--sol-accent); }
+
+/* --- Sto i karte -------------------------------------------------------- */
+.sol-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  /* Zasebni sloj: z-index karata ne smije preći preko prozora. */
+  isolation: isolate;
+  background: var(--sol-table);
+  touch-action: none;
+}
+.sol-slot,
+.sol-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--cw);
+  height: var(--ch);
+  border-radius: calc(var(--cw) * 0.14);
+  pointer-events: none;
+}
+.sol-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--sol-slot);
+  background: var(--sol-slot-bg);
+  color: var(--sol-slot);
+  font-size: calc(var(--cw) * 0.5);
+  font-weight: 800;
+}
+.sol-slot .sol-suit { width: 50%; }
+.sol-slot-waste { border-style: dashed; }
+.sol-suit { display: block; fill: currentColor; }
+
+.sol-card { transition: transform 0.22s cubic-bezier(0.25, 0.8, 0.35, 1); perspective: 500px; }
+.sol-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg);
+  transition: transform 0.22s ease-out;
+}
+.sol-up .sol-inner { transform: none; }
+.sol-still .sol-card,
+.sol-still .sol-inner,
+.sol-card.sol-drag { transition: none; }
+.sol-front,
+.sol-back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: calc(var(--cw) * 0.14);
+  border: 1px solid var(--sol-card-edge);
+  box-shadow: 0 1px 2px var(--sol-shadow);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.sol-flat .sol-front,
+.sol-flat .sol-back { box-shadow: none; }
+.sol-drag .sol-front { box-shadow: 0 8px 16px var(--sol-shadow); }
+.sol-front { background: var(--sol-card); }
+.sol-back {
+  transform: rotateY(180deg);
+  border: calc(var(--cw) * 0.06) solid var(--sol-card);
+  background:
+    radial-gradient(circle, var(--sol-back-dot) 0 24%, transparent 26%) 0 0 / calc(var(--cw) * 0.3) calc(var(--cw) * 0.3),
+    radial-gradient(circle, var(--sol-back-dot-2) 0 14%, transparent 16%)
+      calc(var(--cw) * 0.15) calc(var(--cw) * 0.15) / calc(var(--cw) * 0.3) calc(var(--cw) * 0.3),
+    var(--sol-back);
+}
+.sol-red { color: var(--sol-red); }
+.sol-black { color: var(--sol-black); }
+
+.sol-corner {
+  position: absolute;
+  top: calc(var(--cw) * 0.03);
+  left: calc(var(--cw) * 0.07);
+  right: calc(var(--cw) * 0.07);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: calc(var(--cw) * 0.4);
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+.sol-corner b { font-weight: 800; }
+.sol-corner .sol-suit { width: calc(var(--cw) * 0.3); }
+.sol-middle {
+  position: absolute;
+  inset: 36% 0 4%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sol-middle > .sol-suit { width: 56%; }
+.sol-face { display: flex; flex-direction: column; align-items: center; line-height: 0.95; }
+.sol-face b { font-size: calc(var(--cw) * 0.56); font-weight: 800; }
+.sol-crown { width: calc(var(--cw) * 0.42); fill: var(--sol-crown); }
+
+/* --- Poruka i dugmad ---------------------------------------------------- */
+.sol button {
+  border: 0;
+  font: inherit;
+  font-weight: 800;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sol button:focus-visible { outline: 3px solid var(--sol-accent); outline-offset: 2px; }
+.sol-stuck {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  flex-shrink: 0;
+  padding: 6px 8px 0;
+  font-weight: 800;
+}
+.sol-stuck button {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--sol-gold);
+  color: var(--sol-gold-ink);
+}
+.sol-tools {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 8px max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+}
+.sol-tools button {
+  flex: 1 1 auto;
+  min-width: 44px;
+  min-height: 46px;
+  padding: 0 6px;
+  border-radius: 16px;
+  background: var(--sol-btn);
+  box-shadow: 0 3px 0 var(--sol-btn-edge);
+  white-space: nowrap;
+}
+.sol-tools button:last-child { flex: 0 0 46px; }
+.sol-tools .sol-finish {
+  background: var(--sol-gold);
+  box-shadow: 0 3px 0 #b98a00;
+  color: var(--sol-gold-ink);
+}
+.sol button:disabled { opacity: 0.45; cursor: default; }
+.sol-tools button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+@media (max-width: 359px) {
+  .sol-tools { gap: 4px; }
+  .sol-tools button { font-size: 0.88rem; padding: 0 3px; }
+}
+
+/* --- Efekti i prozori --------------------------------------------------- */
+.sol-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.sol-float {
+  position: absolute;
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: var(--sol-gold);
+  color: var(--sol-gold-ink);
+  font-weight: 800;
+  opacity: 0;
+}
+.sol-confetti { position: absolute; top: 0; width: 9px; height: 14px; border-radius: 3px; }
+.sol-over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding: 12px;
+  background: var(--sol-veil);
+}
+.sol-dialog {
+  width: min(350px, 100%);
+  max-height: 100%;
+  margin: auto;
+  padding: 18px;
+  overflow: auto;
+  border-radius: 26px;
+  background: var(--sol-dialog);
+  text-align: center;
+  animation: sol-pop 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.sol-dialog h2 { margin: 0 0 6px; font-size: 1.2rem; }
+.sol-dialog p { margin: 8px 0; font-size: 0.92rem; line-height: 1.35; }
+.sol-dialog ul { margin: 0 0 12px; padding-left: 20px; text-align: left; line-height: 1.3; }
+.sol-dialog li { margin-bottom: 4px; }
+.sol-dialog dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 6px 0;
+  text-align: left;
+}
+.sol-dialog dd { margin: 0; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sol-total { font-size: 3.2rem; font-weight: 800; line-height: 1.1; color: var(--sol-accent); }
+.sol .sol-btn {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  border-radius: 16px;
+  background: var(--sol-btn);
+  box-shadow: 0 3px 0 var(--sol-btn-edge), inset 0 0 0 1px var(--sol-btn-edge);
+}
+.sol .sol-btn-main {
+  background: var(--sol-main);
+  box-shadow: 0 3px 0 var(--sol-main-edge);
+  color: var(--sol-main-ink);
+}
+@keyframes sol-pop { from { transform: scale(0.85); opacity: 0; } }
+
+/* Položen telefon: bodovi lijevo, dugmad desno, sto dobija cijelu visinu. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .sol-main {
+    display: grid;
+    grid-template: 'hud stage tools' minmax(0, 1fr) 'stuck stuck stuck' auto / 84px minmax(0, 1fr) 100px;
+  }
+  .sol-hud { grid-area: hud; grid-template-columns: 1fr; align-content: start; gap: 8px; padding: 4px 8px; }
+  .sol-hud div:nth-child(n) { text-align: center; }
+  .sol-stage { grid-area: stage; }
+  .sol-stuck { grid-area: stuck; }
+  .sol-tools { grid-area: tools; flex-direction: column; padding: 4px 8px; }
+  .sol-tools button,
+  .sol-tools button:last-child { flex: 0 0 44px; min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sol-card,
+  .sol-inner { transition: none; }
+  .sol-dialog { animation: none; }
+}
