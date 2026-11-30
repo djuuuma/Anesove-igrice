@@ -156,6 +156,24 @@ export function scoreRijec(
   };
 }
 
+/** Bonusi pobjednika po redu prikaza: [iznos, natpis]. Gubitnik nema bonusa. */
+export function rijecBonuses(
+  p1Len: number | null,
+  p2Len: number | null,
+  computerLen: number,
+  hostIsP1: boolean,
+  side: 'p1' | 'p2',
+): [number, string][] {
+  const { winner, computerBonus } = scoreRijec(p1Len, p2Len, computerLen, hostIsP1);
+  if (winner !== side) return [];
+  // Iste dužine: +6 dobija domaćin, a ne duža riječ.
+  const out: [number, string][] = [[LONGER_BONUS, p1Len === p2Len ? 'domaćin' : 'duža riječ']];
+  if (computerBonus > 0) {
+    out.push([computerBonus, computerBonus === COMPUTER_BEAT_BONUS ? 'bolje od računara' : 'kao računar']);
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Računar i generisanje slova — referentna implementacija za SQL (_slagalica_*).
 // Server je sudija; ovo služi testovima i kao opis algoritma.

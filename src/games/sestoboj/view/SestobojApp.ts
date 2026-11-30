@@ -48,7 +48,7 @@ import {
   TURN_SECONDS,
   type AsocLast,
 } from '../logic/asocijacije';
-import { ALPHABET, MIN_WORD, scoreRijec, tileLabel, VOWELS, wordFromIdx } from '../logic/slagalica';
+import { ALPHABET, MIN_WORD, rijecBonuses, scoreRijec, tileLabel, VOWELS, wordFromIdx } from '../logic/slagalica';
 import { MINI_GAME_ORDER, miniGameIntro, miniGameName, NAMES, READY_MINI_GAMES } from '../names';
 import { DuelApi, duelErrorMessage, type DuelSnapshot } from '../net/api';
 import { KVIZ_FAST, KVIZ_WRONG } from '../logic/kviz';
@@ -72,7 +72,13 @@ const PLAY_MS: Record<string, number> = {
   asocijacije: TURN_SECONDS * 1000,
 };
 const playMs = (type: string) => PLAY_MS[type] ?? 90_000;
+/** Pregled rundi: inače 10 s, a Slagalica s bonusom prema računaru 14 s (0022) — vidi revealMs. */
 const REVEAL_MS = 10_000;
+/** Stvarno trajanje pregleda (updated_at → deadline), pa radi s bilo kojom vrijednošću iz SQL-a. */
+const revealMs = (d: Duel) => {
+  const ms = d.deadline !== null && d.updatedAt > 0 ? d.deadline - d.updatedAt : 0;
+  return ms > 0 ? ms : REVEAL_MS;
+};
 /**
  * Slot mašina (slova i brojevi): vrtnja traje od generisanja do play_from
  * (public._duel_spin_seconds() u SQL-u). Prvih SLOT_SPIN_PART vrtnje se sve vrti, onda
@@ -549,7 +555,7 @@ export class SestobojApp {
       d.status === 'playing' &&
       d.phase === 'reveal' &&
       d.deadline !== null &&
-      this.serverNow() < d.deadline - REVEAL_MS + 2500 &&
+      this.serverNow() < d.deadline - revealMs(d) + 2500 &&
       this.pointsKey !== stageKey &&
       (res?.type === 'rijec' || res?.type === 'broj');
     const gained = points
@@ -1729,17 +1735,14 @@ export class SestobojApp {
     const len = (r: RijecPlayerResult) => (r.valid ? r.len : null);
     const sc = scoreRijec(len(res.p1), len(res.p2), res.computer.len, res.host === 'p1');
     const upper = (w: string) => esc(w.toLocaleUpperCase('bs'));
-    // Iste dužine: +6 dobija domaćin, a ne duža riječ.
-    const tie = res.p1.valid && res.p2.valid && res.p1.len === res.p2.len;
 
     const row = (label: string, side: Side) => {
       const r = res[side];
       const won = sc.winner === side;
       let body: string;
       if (r.valid && r.word) {
-        const parts = [`${r.len} slova`];
-        if (won) parts.push(tie ? '+6 domaćin' : '+6 duža riječ');
-        if (won && sc.computerBonus) parts.push(`+${sc.computerBonus} ${sc.computerBonus === 6 ? 'bolje od računara' : 'kao računar'}`);
+        const bonuses = rijecBonuses(len(res.p1), len(res.p2), res.computer.len, res.host === 'p1', side);
+        const parts = [`${r.len} slova`, ...bonuses.map(([n, label]) => `+${n} ${label}`)];
         body = `<b class="sb-res-word">${upper(r.word)}</b> <span class="sb-muted sb-small">${esc(parts.join(' · '))}</span>`;
       } else if (r.word) {
         body = `<s class="sb-res-word">${upper(r.word)}</s> <span class="sb-bad sb-small">nema u rječniku</span>`;
@@ -2380,7 +2383,9 @@ export class SestobojApp {
   /**
    * Bodovi runde: zlatna pločica „+N“ iskoči kod reda igrača, leti (s tragom) do njegovog
    * rezultata na tabli, tamo prsnu konfete i rezultat se odbroji do nove vrijednosti.
-   * Slagalica ide u dva koraka: prvo baza (dužina riječi, oba igrača), pa bonus pobjednika.
+   * Slagalica ide u koracima: baza (dužina riječi, oba igrača), pa pobjedniku bonus za dužu
+   * riječ i bonus prema računaru. Sva tri koraka traju do ~11 s: ako ih produžiš, produži i
+   * pregled u bazi (_rijec_reveal_seconds).
    */
   private async flyPoints(d: Duel, gained: Record<Side, number>) {
     const key = `${d.id}:${d.stage}`;
@@ -2398,16 +2403,15 @@ export class SestobojApp {
       sides.forEach(done);
       return;
     }
-    // Koraci po igraču: [iznos, natpis]. Moj broj = jedan korak; Slagalica = baza + bonus.
+    // Koraci po igraču: [iznos, natpis]. Moj broj = jedan korak; Slagalica = baza + bonusi.
     const res = d.stageResult;
     const steps = new Map<Side, [number, string][]>();
     for (const s of sides) {
       if (res?.type === 'rijec') {
-        const base = Math.min(gained[s], res[s].valid ? res[s].len : 0);
-        const bonus = gained[s] - base;
+        const len = (r: RijecPlayerResult) => (r.valid ? r.len : null);
         steps.set(s, [
-          ...(base > 0 ? [[base, 'baza'] as [number, string]] : []),
-          ...(bonus > 0 ? [[bonus, 'bonus'] as [number, string]] : []),
+          [res[s].len, 'baza'],
+          ...rijecBonuses(len(res.p1), len(res.p2), res.computer.len, res.host === 'p1', s),
         ]);
       } else {
         steps.set(s, [[gained[s], '']]);
@@ -2416,7 +2420,8 @@ export class SestobojApp {
     const shown = new Map<Side, number>(sides.map((s) => [s, target(s) - gained[s]]));
     try {
       await wait(450);
-      for (let k = 0; k < 2; k++) {
+      const count = Math.max(0, ...[...steps.values()].map((x) => x.length));
+      for (let k = 0; k < count; k++) {
         const now = sides.filter((s) => steps.get(s)![k]);
         if (!now.length || stale()) continue;
         if (k > 0) await wait(700);
@@ -2593,7 +2598,7 @@ export class SestobojApp {
             : playMs(type ?? '')
           : d.phase === 'generate'
             ? generateMs(type)
-            : REVEAL_MS;
+            : revealMs(d);
       const pct = spinning ? 100 : Math.min(100, (leftMs / total) * 100);
       arc.style.strokeDashoffset = String(100 - pct);
       clock.classList.toggle('reveal', d.phase === 'reveal');

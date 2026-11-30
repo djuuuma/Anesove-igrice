@@ -202,7 +202,8 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   `duel_sync(id)` (advances when deadline passed, idempotent, row-locked), `duel_submit(id,
   stage, answer)`, `duel_leave(id)` (cancel waiting / forfeit), `duel_my_active()`. Each returns
   `{duel, now}`; client derives clock offset from `now`. Private helpers `_duel_*`, `_broj_eval`.
-  Play 90 s, reveal 10 s, 2 s grace for late submits. Broj scoring (0006): round winner = closer to target (tie → host) gets 10, other 0.
+  Play 90 s, reveal 10 s (rijec with a computer bonus 14 s, `_rijec_reveal_seconds`, 0022, applied 2026-11-30;
+  the client derives the length from `updatedAt` → `deadline`, `revealMs`), 2 s grace for late submits. Broj scoring (0006): round winner = closer to target (tie → host) gets 10, other 0.
 - `logic/broj.ts` — tokens ↔ RPN, rules (each number once, exact integer division), `solve()`
   (shown as "Računar" in reveal). **`_broj_eval` in SQL must match `evalRpn`.** Answer = `{rpn}`
   with number indices 0..5 and op strings.
@@ -219,7 +220,8 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   + rule from `MINI_GAME_INTRO` in `names.ts`, on ready→generate / next game; next round of the
   same game gets the short `playHostSwap` banner instead) and `flyPoints`
   (gold „+N“ flies to `[data-score]`, `scoreShow` holds the old score meanwhile; rijec flies
-  base = word length first, then the winner's bonus). Rijec spin is a
+  base = word length first, then the winner's longer-word bonus, then the computer bonus; labels from
+  `rijecBonuses`, up to ~11.5 s in total). Rijec spin is a
   slot machine: `slotStops` (spin start = `updatedAt`, end = `playFrom`, so it adapts to the SQL
   spin length) + `renderSlotLetters` + `data-stop` (server time) in `startSpin`; broj spin does the
   same in `renderBrojPlay` (target stops last). Scoreboard = player halves in p1/p2 colours +

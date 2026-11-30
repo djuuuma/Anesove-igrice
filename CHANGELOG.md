@@ -11,6 +11,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.22.5] – 2026-11-30
+
+- Slagalica (najduža riječ): bodovi na kraju runde sada lete odvojeno: baza, bonus za dužu
+  riječ (ili za domaćina), pa bonus prema računaru.
+- Runda s bonusom prema računaru ima pauzu od 14 s umjesto 10 s, da se animacija stigne
+  završiti (migracija 0022, primijenjena).
+
 ## [0.22.4] – 2026-11-30
 
 - Block Blast i Soliter: emojiji su uklonjeni, a dugmad za novu igru i poništavanje imaju

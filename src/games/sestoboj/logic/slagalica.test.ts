@@ -10,6 +10,7 @@ import {
   drawLetters,
   findTiles,
   normalizeWord,
+  rijecBonuses,
   scoreRijec,
   splitTiles,
   tileAllowed,
@@ -99,6 +100,29 @@ describe('scoreRijec', () => {
     expect(scoreRijec(null, 4, 9, true)).toEqual({ p1: 0, p2: 10, winner: 'p2', computerBonus: 0 });
     expect(scoreRijec(6, null, 6, false)).toEqual({ p1: 15, p2: 0, winner: 'p1', computerBonus: 3 });
     expect(scoreRijec(null, null, 9, true)).toEqual({ p1: 0, p2: 0, winner: null, computerBonus: 0 });
+  });
+});
+
+describe('rijecBonuses', () => {
+  it('pobjednik: duža riječ pa računar; gubitnik ništa', () => {
+    expect(rijecBonuses(9, 7, 8, false, 'p1')).toEqual([[6, 'duža riječ'], [6, 'bolje od računara']]);
+    expect(rijecBonuses(9, 7, 9, false, 'p1')).toEqual([[6, 'duža riječ'], [3, 'kao računar']]);
+    expect(rijecBonuses(9, 7, 10, false, 'p1')).toEqual([[6, 'duža riječ']]);
+    expect(rijecBonuses(9, 7, 8, false, 'p2')).toEqual([]);
+  });
+  it('ista dužina: +6 dobija domaćin', () => {
+    expect(rijecBonuses(8, 8, 10, false, 'p2')).toEqual([[6, 'domaćin']]);
+    expect(rijecBonuses(8, 8, 10, false, 'p1')).toEqual([]);
+  });
+  it('baza + bonusi = bodovi iz scoreRijec', () => {
+    for (const a of [null, 5, 8, 9])
+      for (const b of [null, 5, 8, 9])
+        for (const host of [true, false]) {
+          const sc = scoreRijec(a, b, 8, host);
+          const sum = (side: 'p1' | 'p2', l: number | null) =>
+            rijecBonuses(a, b, 8, host, side).reduce((t, [n]) => t + n, l ?? 0);
+          expect([sum('p1', a), sum('p2', b)]).toEqual([sc.p1, sc.p2]);
+        }
   });
 });
 
