@@ -78,6 +78,10 @@ body { background: var(--bg); overscroll-behavior: none; }
 }
 .icon-btn:active { background: var(--soft); }
 
+/* Ikonica u redu s tekstom; veličina i boja dolaze iz teksta oko nje. */
+.ui-icon { display: inline-flex; flex: none; vertical-align: -0.14em; }
+.card-lb { gap: 5px; }
+
 /* --- Početni ekran ------------------------------------------------------ */
 .userbar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -168,10 +172,6 @@ body { background: var(--bg); overscroll-behavior: none; }
   0%, 100% { transform: translateY(0) rotate(var(--r)); }
   50% { transform: translateY(-14px) rotate(calc(var(--r) + 6deg)); }
 }
-.spark { position: absolute; font-size: 1.3rem; animation: die-float 3s ease-in-out infinite; --r: 0deg; }
-.spark.s1 { left: 12%; top: 14%; }
-.spark.s2 { right: 10%; top: 52%; animation-delay: -1s; }
-.spark.s3 { left: 46%; top: 4%; font-size: 0.9rem; animation-delay: -2s; color: #ffd23f; }
 .wordmark {
   position: absolute; left: 0; right: 0; bottom: 0; margin: 0;
   text-align: center; font-size: 2.3rem; font-weight: 800; line-height: 1;
@@ -186,7 +186,7 @@ body { background: var(--bg); overscroll-behavior: none; }
 :root:not([data-theme='dark']) .wordmark .wm { text-shadow: 0 3px 0 rgba(90, 61, 74, 0.3); }
 :root:not([data-theme='dark']) .wordmark .wm-rest { text-shadow: none; }
 @media (prefers-reduced-motion: reduce) {
-  .die, .spark { animation: none; transform: rotate(var(--r)); }
+  .die { animation: none; transform: rotate(var(--r)); }
 }
 
 .login-sheet {
@@ -246,7 +246,6 @@ body { background: var(--bg); overscroll-behavior: none; }
 .login.entering { pointer-events: none; }
 .login.entering .login-sheet { animation: sheet-out 0.5s cubic-bezier(0.5, 0, 0.75, 0) forwards; }
 .login.entering .wordmark { animation: fade-out 0.35s ease-in forwards; }
-.login.entering .spark { animation: fade-out 0.3s ease-in forwards; }
 .login.entering .dice-roll { animation: dice-enter 0.75s cubic-bezier(0.6, -0.2, 0.7, 0.4) forwards; }
 @keyframes sheet-out { to { transform: translateY(105%); } }
 @keyframes fade-out { to { opacity: 0; } }
@@ -271,13 +270,14 @@ body { background: var(--bg); overscroll-behavior: none; }
 .field .input-wrap input { flex: 1; min-width: 0; padding-left: 48px; }
 .input-icon {
   position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
-  font-size: 1.05rem; pointer-events: none;
+  display: flex; font-size: 1.25rem; opacity: 0.75; pointer-events: none;
 }
 .field .input-wrap:has(.input-eye) input { padding-right: 54px; }
 .input-eye {
   position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
   width: 46px; height: 46px; border: 0; border-radius: 50%; background: transparent;
-  font-size: 1.15rem; cursor: pointer;
+  font-size: 1.35rem; color: inherit; cursor: pointer;
+  display: grid; place-items: center; padding: 0;
 }
 .input-eye:active { background: var(--soft); }
 .field input::placeholder { color: var(--ink); opacity: 0.4; }
@@ -362,6 +362,14 @@ body { background: var(--bg); overscroll-behavior: none; }
 }
 .board-row.me { background: var(--lemon); color: #5a3d4a; }
 .board-rank { text-align: center; font-weight: 800; font-size: 1.2rem; }
+/* Prva tri mjesta: broj u zlatnom, srebrnom i bronzanom krugu (iste boje u obje teme). */
+.board-medal {
+  display: grid; place-items: center; justify-self: center; width: 34px; height: 34px;
+  border-radius: 50%; font-size: 1.1rem; line-height: 1; color: #33240c;
+}
+.board-medal-1 { background: #ffc933; box-shadow: 0 0 0 2px #b98a00; }
+.board-medal-2 { background: #cfd7e0; box-shadow: 0 0 0 2px #8793a1; }
+.board-medal-3 { background: #dd9a63; box-shadow: 0 0 0 2px #9b5b2a; }
 .board-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board-score { font-weight: 800; font-variant-numeric: tabular-nums; }
 .board-play { margin-top: auto; }
@@ -374,6 +382,8 @@ body { background: var(--bg); overscroll-behavior: none; }
 }
 .panel h2 { margin: 0; font-size: 1.05rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.7; }
 .panel .tabs { background: var(--soft); }
+.choice { display: grid; gap: 6px; }
+.choice-label { font-weight: 700; }
 .panel-row { display: flex; justify-content: space-between; align-items: center; font-weight: 700; min-height: 32px; }
 .panel-value { font-weight: 800; font-variant-numeric: tabular-nums; }
 .panel .hint { margin-top: -4px; }

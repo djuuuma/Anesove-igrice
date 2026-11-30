@@ -54,7 +54,8 @@ src/
     sound.ts                localStorage `igrice.sound` ('off' = muted; default on)
     vibration.ts            localStorage `igrice.vibration` ('off' = no vibration; default on)
     pwa.ts                  install prompt (`beforeinstallprompt` captured in main.tsx), `checkForUpdate()` via SW registration
-  launcher/                 React screens + styles.css (CSS tokens on :root / :root[data-theme='dark'])
+  launcher/                 React screens + styles.css (CSS tokens on :root / :root[data-theme='dark']);
+                            Icon.tsx = React wrapper for `iconSvg`
   games/
     types.ts                GameModule / GameContext / GameResult contract
     registry.ts             `games` array + findGame(slug)

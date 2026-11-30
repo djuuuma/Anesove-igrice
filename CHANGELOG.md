@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.22.6] – 2026-11-30
+
+- Početni ekran, prijava, postavke i rang-lista: ikonice u istom stilu umjesto emojija.
+- Rang-lista: prva tri mjesta su u zlatnom, srebrnom i bronzanom krugu.
+- Postavke: zvuk i vibracija imaju vidljive natpise.
+
 ## [0.22.5] – 2026-11-30
 
 - Slagalica (najduža riječ): bodovi na kraju runde sada lete odvojeno: baza, bonus za dužu

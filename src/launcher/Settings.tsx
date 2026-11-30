@@ -15,11 +15,12 @@ import { fetchMyStats, type GameStats } from '../lib/scores';
 import { getSoundOn, setSoundOn } from '../lib/sound';
 import { getThemePref, setThemePref, type ThemePref } from '../lib/theme';
 import { canVibrate, getVibrationOn, setVibrationOn } from '../lib/vibration';
+import { Icon } from './Icon';
 
 const THEMES: { value: ThemePref; label: string }[] = [
-  { value: 'dark', label: '🌙 Tamna' },
-  { value: 'light', label: '☀️ Svijetla' },
-  { value: 'auto', label: '📱 Auto' },
+  { value: 'dark', label: 'Tamna' },
+  { value: 'light', label: 'Svijetla' },
+  { value: 'auto', label: 'Auto' },
 ];
 
 const AUTHOR_URL = 'https://anesdjumisic.online';
@@ -78,18 +79,20 @@ export function Settings() {
         <h2>Zvuk i vibracija</h2>
         <Choice
           label="Zvuk"
+          showLabel
           options={[
-            { value: true, label: '🔊 Uključen' },
-            { value: false, label: '🔇 Isključen' },
+            { value: true, label: 'Uključen' },
+            { value: false, label: 'Isključen' },
           ]}
           value={soundOn}
           onChange={chooseSound}
         />
         <Choice
           label="Vibracija"
+          showLabel
           options={[
-            { value: true, label: '📳 Vibracija' },
-            { value: false, label: '📴 Bez vibracije' },
+            { value: true, label: 'Uključena' },
+            { value: false, label: 'Isključena' },
           ]}
           value={vibrationOn}
           onChange={chooseVibration}
@@ -105,8 +108,7 @@ export function Settings() {
         Napravio{' '}
         <a href={AUTHOR_URL} target="_blank" rel="noopener noreferrer">
           Anes Djumisic
-        </a>{' '}
-        🍬
+        </a>
       </p>
     </main>
   );
@@ -114,16 +116,19 @@ export function Settings() {
 
 function Choice<T extends string | boolean>({
   label,
+  showLabel = false,
   options,
   value,
   onChange,
 }: {
   label: string;
+  /** Vidljiv natpis iznad izbora (čitač ekrana ga već ima kroz aria-label). */
+  showLabel?: boolean;
   options: { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
 }) {
-  return (
+  const tabs = (
     <div
       className="tabs"
       style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}
@@ -142,6 +147,15 @@ function Choice<T extends string | boolean>({
           {o.label}
         </button>
       ))}
+    </div>
+  );
+  if (!showLabel) return tabs;
+  return (
+    <div className="choice">
+      <span className="choice-label" aria-hidden="true">
+        {label}
+      </span>
+      {tabs}
     </div>
   );
 }
@@ -208,7 +222,7 @@ function AccountPanel() {
             setOpen(true);
           }}
         >
-          🔑 Promijeni lozinku
+          Promijeni lozinku
         </button>
       ) : (
         <form className="form" onSubmit={onSubmit} noValidate>
@@ -301,9 +315,9 @@ function StatsPanel() {
       {failed ? (
         <p className="muted stats-note">Statistika se sad ne može učitati. Provjeri internet.</p>
       ) : stats === null ? (
-        <p className="muted stats-note">Učitavam… 🍬</p>
+        <p className="muted stats-note">Učitavam…</p>
       ) : stats.length === 0 ? (
-        <p className="muted stats-note">Još nisi odigrao nijednu partiju. Hajde! 🎮</p>
+        <p className="muted stats-note">Još nisi odigrao nijednu partiju.</p>
       ) : (
         <>
           <div className="panel-row">
@@ -315,7 +329,7 @@ function StatsPanel() {
               <li key={s.gameId} className="stats-item">
                 <span className="stats-name">{findGame(s.gameId)?.name ?? s.gameId}</span>
                 <span className="stats-detail">
-                  🏆 {s.bestScore.toLocaleString('bs')} · {s.gamesPlayed}{' '}
+                  <Icon name="trofej" /> {s.bestScore.toLocaleString('bs')} · {s.gamesPlayed}{' '}
                   {partijaWord(s.gamesPlayed)} · {formatDate(s.lastPlayedAt)}
                 </span>
               </li>
@@ -373,7 +387,7 @@ function AppPanel() {
       </div>
 
       <button type="button" className="btn" onClick={() => void onCheck()} disabled={checking}>
-        {checking ? 'Provjeravam…' : '🔄 Provjeri ažuriranje'}
+        {checking ? 'Provjeravam…' : 'Provjeri ažuriranje'}
       </button>
       {update && (
         <small className="hint" role="status">
@@ -385,7 +399,7 @@ function AppPanel() {
         <small className="hint">Aplikacija je instalirana na ovom uređaju ✓</small>
       ) : canInstall ? (
         <button type="button" className="btn" onClick={() => void promptInstall()}>
-          📲 Instaliraj na početni ekran
+          Instaliraj na početni ekran
         </button>
       ) : isIos() ? (
         <small className="hint">

@@ -10,7 +10,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (status === 'loading') {
     return (
       <main className="home center">
-        <p className="muted">Učitavam… 🍬</p>
+        <p className="muted">Učitavam…</p>
       </main>
     );
   }

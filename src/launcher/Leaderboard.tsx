@@ -3,8 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { findGame } from '../games/registry';
 import { useAuth } from '../auth/useAuth';
 import { fetchLeaderboard, type LeaderboardRow } from '../lib/scores';
-
-const MEDALS = ['🥇', '🥈', '🥉'];
+import { Icon } from './Icon';
 
 export function Leaderboard() {
   const { slug = '' } = useParams();
@@ -50,7 +49,9 @@ export function Leaderboard() {
         <Link to="/" className="icon-btn" aria-label="Nazad">
           ←
         </Link>
-        <h1>🏆 {game.name}</h1>
+        <h1>
+          <Icon name="trofej" /> {game.name}
+        </h1>
       </header>
 
       {status === 'unconfigured' ? (
@@ -65,12 +66,12 @@ export function Leaderboard() {
           </button>
         </div>
       ) : rows.length === 0 ? (
-        <div className="notice">Još niko nije igrao. Budi prvi! 🍭</div>
+        <div className="notice">Još niko nije igrao. Budi prvi!</div>
       ) : (
         <ol className="board-list">
           {rows.map((r) => (
             <li key={r.userId} className={r.userId === user?.id ? 'board-row me' : 'board-row'}>
-              <span className="board-rank">{MEDALS[r.rank - 1] ?? r.rank}</span>
+              <span className={r.rank <= 3 ? `board-rank board-medal board-medal-${r.rank}` : 'board-rank'}>{r.rank}</span>
               <span className="board-name">{r.username}</span>
               <span className="board-score">{r.bestScore.toLocaleString('bs-BA')}</span>
             </li>
@@ -79,7 +80,7 @@ export function Leaderboard() {
       )}
 
       <Link to={`/${game.slug}`} className="btn btn-primary board-play">
-        Igraj 🍬
+        Igraj
       </Link>
     </main>
   );

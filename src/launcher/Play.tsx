@@ -7,6 +7,7 @@ import { fetchPersonalBest, saveScore } from '../lib/scores';
 import { getSoundOn } from '../lib/sound';
 import { getVibrationOn } from '../lib/vibration';
 import { isNewRecord, scoreSaveErrorMessage } from '../lib/scoreUtils';
+import { Icon } from './Icon';
 import { Toast, type ToastMessage } from './Toast';
 
 const TOAST_MS = 2600;
@@ -131,12 +132,12 @@ function PlayGame({ slug }: { slug: string }) {
         <span className="play-title">{game.name}</span>
         {status === 'signedIn' && (
           <Link to={`/${game.slug}/rang-lista`} className="icon-btn" aria-label="Rang-lista">
-            🏆
+            <Icon name="trofej" />
           </Link>
         )}
       </header>
       {/* Natpis samo ako učitavanje rekorda potraje — inače odmah kreće uvod igre. */}
-      {!bestLoaded && <p className="muted center play-loading">Učitavam… 🍬</p>}
+      {!bestLoaded && <p className="muted center play-loading">Učitavam…</p>}
       {/* Ovaj element pripada igri — React u njega ništa ne renderuje. */}
       <div ref={ref} className="play-area" />
       <Toast toast={toast} />

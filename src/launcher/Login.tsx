@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { USERNAME_MAX } from '../lib/username';
+import { Icon } from './Icon';
 
 type Mode = 'prijava' | 'registracija';
 
@@ -43,7 +44,7 @@ export function Login() {
             </p>
           </div>
           <Link to="/" className="btn btn-primary">
-            Igraj kao gost 🍭
+            Igraj kao gost
           </Link>
         </div>
       </main>
@@ -135,7 +136,7 @@ export function Login() {
             <span>Korisničko ime</span>
             <span className="input-wrap">
               <span className="input-icon" aria-hidden="true">
-                👤
+                <Icon name="korisnik" />
               </span>
               <input
                 name="username"
@@ -157,7 +158,7 @@ export function Login() {
             <span>Lozinka</span>
             <span className="input-wrap">
               <span className="input-icon" aria-hidden="true">
-                🔒
+                <Icon name="lozinka" />
               </span>
               <input
                 name="password"
@@ -174,7 +175,7 @@ export function Login() {
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword((v) => !v)}
               >
-                {showPassword ? '🙈' : '👁️'}
+                <Icon name={showPassword ? 'sakrij' : 'prikazi'} />
               </button>
             </span>
             {isRegister && <small className="hint">Bar 6 znakova</small>}
@@ -185,7 +186,7 @@ export function Login() {
               <span>Ponovi lozinku</span>
               <span className="input-wrap">
                 <span className="input-icon" aria-hidden="true">
-                  🔒
+                  <Icon name="lozinka" />
                 </span>
                 <input
                   name="password2"
@@ -206,7 +207,7 @@ export function Login() {
           )}
 
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Samo malo…' : isRegister ? 'Napravi nalog ✨' : 'Uđi 🎲'}
+            {busy ? 'Samo malo…' : isRegister ? 'Napravi nalog' : 'Uđi'}
           </button>
         </form>
       </div>
@@ -230,19 +231,10 @@ function Die({ pips, className }: { pips: number[]; className: string }) {
 
 const WORDMARK = ['A', 'n', 'e', 's', 'o', 'v', 'e'];
 
-/** Gornji dio ekrana: kockice koje lebde, iskrice i šareni naslov. */
+/** Gornji dio ekrana: kockice koje lebde i šareni naslov. */
 function LoginHero({ roll = 0 }: { roll?: number }) {
   return (
     <div className="login-hero">
-      <span className="spark s1" aria-hidden="true">
-        ✨
-      </span>
-      <span className="spark s2" aria-hidden="true">
-        ⭐
-      </span>
-      <span className="spark s3" aria-hidden="true">
-        ✦
-      </span>
       <span className="dice" aria-hidden="true">
         {/* key: svaka promjena broja ponovo pokrene animaciju bacanja */}
         <span key={roll} className={roll > 0 ? 'dice-roll rolling' : 'dice-roll'}>

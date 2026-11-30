@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { games } from '../games/registry';
 import { useAuth } from '../auth/useAuth';
 import { fetchPersonalBests } from '../lib/scores';
+import { Icon } from './Icon';
 import { UserBar } from './UserBar';
 
 export function Home() {
@@ -47,7 +48,7 @@ export function Home() {
           '!'
         )}
         <br />
-        Šta igramo? 🎮
+        Šta igramo?
       </h1>
 
       <ul className="cards">
@@ -64,7 +65,7 @@ export function Home() {
                 <div className="card-row">
                   {signedIn ? (
                     <span className="card-best">
-                      🏅 {bests === null ? '…' : best !== undefined ? best : '—'}
+                      <Icon name="rekord" /> {bests === null ? '…' : best !== undefined ? best : '—'}
                     </span>
                   ) : (
                     <span />
@@ -74,7 +75,7 @@ export function Home() {
               </div>
               {signedIn && (
                 <Link to={`/${g.slug}/rang-lista`} className="card-lb">
-                  🏆 Rang-lista
+                  <Icon name="trofej" /> Rang-lista
                 </Link>
               )}
             </li>
