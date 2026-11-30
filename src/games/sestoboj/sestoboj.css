@@ -193,6 +193,7 @@
   box-shadow: 0 4px 0 var(--shadow);
 }
 .sb-key-soft { background: var(--soft); font-size: 1.2rem; }
+.sb-key .icon { display: block; margin: 0 auto; font-size: 1.5rem; }
 .sb-key:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 var(--shadow); }
 .sb-key:disabled { opacity: 0.35; cursor: default; }
 
@@ -220,7 +221,7 @@
 .sb-brl-row.win .sb-brl-place { color: var(--sb-gold); opacity: 1; }
 .sb-brl-main { flex: 1; min-width: 0; }
 .sb-brl-name { color: var(--pc, inherit); }
-.sb-brl-host { font-size: 0.85em; }
+.sb-brl-host { display: inline-flex; vertical-align: -0.12em; color: var(--sb-gold); }
 .sb-brl-pts { font-weight: 800; margin-left: 4px; opacity: 0.5; }
 .sb-brl-row.win .sb-brl-pts { color: var(--sb-good); opacity: 1; }
 .sb-brl-expr { font-size: 0.95rem; font-weight: 600; opacity: 0.75; word-break: break-word; }
@@ -245,7 +246,7 @@
 .sb-ready-list li.sb-ready-yes b { color: var(--sb-good); opacity: 1; }
 
 /* --- Domaćin, generisanje, vrtnja --------------------------------------- */
-.sb-host { font-size: 0.85rem; margin-left: 2px; }
+.sb-host { display: inline-flex; flex: none; font-size: 1rem; margin-left: 2px; color: var(--sb-gold); }
 .sb-gen p { margin: 0; }
 .sb-target-idle { opacity: 0.45; letter-spacing: 0.1em; }
 .sb-tile.idle { opacity: 0.35; }
@@ -324,7 +325,7 @@ s.sb-res-word { opacity: 0.6; }
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 6px; padding: 24px; text-align: center; clip-path: circle(0% at 0% 50%);
 }
-.sb-curtain-icon { font-size: 3rem; line-height: 1; margin-bottom: 4px; }
+.sb-curtain-icon { display: flex; font-size: 3rem; line-height: 1; margin-bottom: 4px; }
 .sb-curtain-count { font-weight: 700; opacity: 0.85; }
 .sb-curtain-name { font-size: 2.6rem; font-weight: 800; line-height: 1.1; }
 .sb-curtain-rule { font-weight: 700; font-size: 1.05rem; opacity: 0.9; max-width: 22em; }
@@ -384,6 +385,7 @@ s.sb-res-word { opacity: 0.6; }
   background: var(--sb-accent); color: var(--sb-accent-ink); box-shadow: 0 4px 0 var(--sb-accent-edge);
   font-weight: 700;
 }
+.sb-hostswap .icon { flex: none; color: var(--sb-tile-3); }
 .sb-hostswap b { font-weight: 800; }
 .sb-hostswap-round { opacity: 0.8; font-size: 0.85rem; margin-left: 4px; }
 

@@ -20,6 +20,7 @@
  *  9 malo vremena: aktivni red pulsira (uz prsten sata)
  * 10 gledanje protivnika: njegovi redovi stižu s istim animacijama 4–5
  */
+import { iconSvg } from '../../../lib/icons';
 import { hostSide, other, type Duel, type Side } from '../logic/duel';
 import {
   activeRow,
@@ -424,7 +425,7 @@ export class SkockoPart {
   playerState(d: Duel, side: Side): string | null {
     const data = skData(d);
     if (!data || d.phase !== 'play') return null;
-    return this.turnSide(d, data) === side && !this.host.isSpinning(d) ? '🎯 pogađa' : '&nbsp;';
+    return this.turnSide(d, data) === side && !this.host.isSpinning(d) ? 'pogađa' : '&nbsp;';
   }
 
   // -------------------------------------------------------------------------
@@ -544,9 +545,9 @@ export class SkockoPart {
     return `
       <div class="sb-sk-keys">${keys}</div>
       <div class="sb-sk-acts">
-        <button class="sb-key sb-key-soft sb-sk-del" data-act="sk-del" aria-label="Obriši zadnji znak" ${enabled && this.input.length ? '' : 'disabled'}>⌫</button>
+        <button class="sb-key sb-key-soft sb-sk-del" data-act="sk-del" aria-label="Obriši zadnji znak" ${enabled && this.input.length ? '' : 'disabled'}>${iconSvg('obrisi')}</button>
         <button class="sb-btn sb-btn-main sb-sk-ok ${opp ? 'opp' : ''}" data-act="sk-ok" ${enabled && full ? '' : 'disabled'}>
-          ${this.pending ? 'Šaljem…' : full ? '✔ Potvrdi' : `Izaberi još ${COMBO_LENGTH - this.input.length}`}</button>
+          ${this.pending ? 'Šaljem…' : full ? 'Potvrdi' : `Izaberi još ${COMBO_LENGTH - this.input.length}`}</button>
       </div>`;
   }
 

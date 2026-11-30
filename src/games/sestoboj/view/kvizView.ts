@@ -4,12 +4,12 @@
  *
  * Animacije (odabrane u docs/plan-kviz.md §4, ⭐): kašnjenja se računaju od serverskog vremena
  * (`updatedAt` početka koraka, `qFrom`), pa ponovno crtanje ne pokreće animaciju ispočetka.
- *  - ulaz: ❓ se okreće kao novčić, 10 tačkica napretka uskače, odbrojavanje do prvog pitanja
+ *  - ulaz: „?“ se okreće kao novčić, 10 tačkica napretka uskače, odbrojavanje do prvog pitanja
  *  - pitanje se brzo „otkuca“ (~0,6 s), odgovori padnu kaskadno (klikabilni su odmah)
  *  - zadnje 3 s: prsten pulsira crveno, kratka vibracija / „tik“
  *  - odabir: dugme se utisne, obrub u mojoj boji + kvačica; protivnikova polovina table zasvijetli
  *  - otkrivanje: sve potamni, tačan zasija zeleno, pogrešan se trese, značke igrača s vremenom
- *  - bodovi: „+6“ (⚡ brži) leti na tablu, „−3“ padne crveno s dugmeta
+ *  - bodovi: „+6“ (brži) leti na tablu, „−3“ padne crveno s dugmeta
  *  - sljedeće pitanje: stara kartica izleti lijevo, nova uleti, tačkica se oboji
  *  - kraj runde: 10 redova padne jedan za drugim, zbir runde iskoči, konfete za pobjednika runde
  */
@@ -218,7 +218,7 @@ export class KvizPart {
           const both = last.p1.c === last.correct && last.p2.c === last.correct;
           if (!reducedMotion()) this.host.scoreShow.set(side, this.host.scoreShow.get(side) ?? from);
           const start = this.host.scoreShow.get(side) ?? from;
-          actions.push(() => void this.flyPlus(d, side, last.correct, both ? '⚡ brži' : '', start, to));
+          actions.push(() => void this.flyPlus(d, side, last.correct, both ? 'brži' : '', start, to));
         } else if (pts < 0 && last[side].c !== null) {
           actions.push(() => void this.dropMinus(d, side, last[side].c!, pts));
         }
@@ -459,10 +459,10 @@ export class KvizPart {
     const spinning = this.host.isSpinning(d);
     if (data.step === 'intro') {
       const inner = spinning
-        ? `<div class="sb-kviz-coin" aria-hidden="true">❓</div>
+        ? `<div class="sb-kviz-coin" aria-hidden="true">?</div>
            <div class="sb-kviz-count" data-kviz-count>${Math.max(1, Math.ceil(((d.playFrom ?? 0) - this.host.serverNow()) / 1000))}</div>
            <p class="sb-small">${KVIZ_QUESTIONS} pitanja · prvi tačan <b>+${KVIZ_FAST}</b> · netačan <b>${signed(KVIZ_WRONG)}</b></p>`
-        : `<div class="sb-kviz-coin still" aria-hidden="true">❓</div>
+        : `<div class="sb-kviz-coin still" aria-hidden="true">?</div>
            <p class="sb-waiting">Prvo pitanje stiže<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`;
       return `
         <div class="sb-broj sb-kviz">
@@ -543,7 +543,7 @@ export class KvizPart {
     const skip = show
       ? ''
       : `<button class="sb-link sb-kviz-skip ${skipMine ? 'picked' : ''}" data-act="kviz" data-c="${KVIZ_SKIP}" ${can ? '' : 'disabled'}>
-           ${skipMine ? '✓ Ne znam' : '🤷 Ne znam'}</button>`;
+           ${skipMine ? '✓ Ne znam' : 'Ne znam'}</button>`;
 
     let status: string;
     if (show) status = this.showLine(d, show, me);
@@ -552,7 +552,7 @@ export class KvizPart {
       status = data.answered[opp]
         ? `<span class="sb-muted">Oba ste odgovorila…</span>`
         : `<span class="sb-muted">Odgovor poslan${pick !== null && pick >= 0 ? ` (${LETTERS[pick]})` : ''} · čeka se protivnik<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></span>`;
-    } else if (d.deadline !== null && now >= d.deadline) status = `<span class="sb-muted">Vrijeme je isteklo ⏱</span>`;
+    } else if (d.deadline !== null && now >= d.deadline) status = `<span class="sb-muted">Vrijeme je isteklo</span>`;
     else status = `<span class="sb-muted sb-small">Prvi tačan odgovor <b>+${KVIZ_FAST}</b>, netačan <b>${signed(KVIZ_WRONG)}</b></span>`;
 
     return `
@@ -578,7 +578,7 @@ export class KvizPart {
     };
     const both = last.p1.c === last.correct && last.p2.c === last.correct;
     const fast = both && last.p1.ms !== null && last.p2.ms !== null
-      ? `<span class="sb-small sb-muted">⚡ brži za ${gap(Math.abs(last.p1.ms - last.p2.ms))}</span>`
+      ? `<span class="sb-small sb-muted">brži za ${gap(Math.abs(last.p1.ms - last.p2.ms))}</span>`
       : '';
     return `${part(me)}${part(opp)}${fast}`;
   }

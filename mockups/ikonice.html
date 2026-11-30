@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Ikonice — prijedlog</title>
+<!--
+  MOCKUP (samo dizajn): jedinstven set ikonica umjesto emojija. Ne koristi kod igre.
+  Mreža 24×24, linija 2.2, zaobljeni krajevi, boja = currentColor.
+  Boje: src/games/sestoboj/colorway.css i src/launcher/styles.css.
+-->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0a10; color: #f3e6ee; font-family: 'Baloo 2 Variable', 'Baloo 2', system-ui, sans-serif; line-height: 1.35; }
+  h1 { font-size: 1.5rem; margin: 20px 16px 12px; }
+  .themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; padding: 0 16px 32px; }
+  .theme { --bg: #fff6ec; --ink: #5a3d4a; --surface: #fff; --soft: #ffe9dc; --shadow: rgba(90,61,74,.15);
+           --accent: #8a2bd6; --edge: #5c1a94; --gold: #e0a100; --p1: #ff2e63; --p2: #2f7bff;
+           background: var(--bg); color: var(--ink); border-radius: 24px; padding: 16px; min-width: 0; }
+  .theme.dark { --bg: #1c1822; --ink: #f3e6ee; --surface: #2a2431; --soft: #3a3143; --shadow: rgba(0,0,0,.35);
+                --accent: #a84dff; --gold: #ffd23f; }
+  h2 { font-size: 1.05rem; margin: 16px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  svg.i { width: 1em; height: 1em; display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .cell { background: var(--surface); border-radius: 14px; padding: 12px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .72rem; font-weight: 600; text-align: center; }
+  .cell svg { font-size: 30px; }
+  .gold { color: var(--gold); }
+  .score { display: grid; grid-template-columns: 1fr 1fr; border-radius: 16px; overflow: hidden; font-weight: 800; }
+  .score div { padding: 10px 12px; background: color-mix(in srgb, var(--pc) 25%, var(--surface)); }
+  .score span { display: flex; gap: 6px; align-items: center; }
+  .score b { font-size: 1.8rem; line-height: 1.1; color: var(--pc); }
+  .curtain { background: var(--accent); color: #fff; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; align-items: center; text-align: center; font-weight: 700; }
+  .curtain svg { font-size: 3rem; margin-bottom: 6px; }
+  .curtain b { font-size: 2rem; line-height: 1.1; }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .keys span { background: var(--soft); border-radius: 16px; min-height: 52px; display: grid; place-items: center; font-weight: 800; font-size: 1.2rem; box-shadow: 0 4px 0 var(--shadow); }
+  .keys svg { font-size: 1.5rem; }
+  .rows { display: grid; gap: 6px; }
+  .rows div { background: var(--surface); border-radius: 12px; padding: 8px 12px; display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; font-weight: 800; }
+  .rows span { display: flex; gap: 8px; align-items: center; justify-content: center; }
+  .rows svg { font-size: 1.25rem; }
+  .rows b:first-child { color: var(--p1); } .rows b:last-child { color: var(--p2); text-align: right; }
+</style>
+</head>
+<body>
+<h1>Ikonice umjesto emojija</h1>
+<div class="themes">
+  <section class="theme dark" data-sheet></section>
+  <section class="theme" data-sheet></section>
+</div>
+<script>
+const I = {
+  kruna: '<path d="M4 17 2.8 7.5 8 11.5 12 5l4 6.5 5.2-4L20 17Z" fill="currentColor"/><path d="M5 20.5h14"/>',
+  rijec: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 16.5 4-9.5 4 9.5M9.5 13.5h5"/>',
+  broj: '<path d="M7 3.5v7M3.5 7h7M14 7h6.5M4.5 14.5l5 5M9.5 14.5l-5 5M14 17h6.5"/><path d="M17.25 13.6v.01M17.25 20.4v.01"/>',
+  sifra: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M3 12h18"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="8" r="1.6"/><circle cx="12" cy="8" r="1.6"/><circle cx="16.5" cy="8" r="1.6"/><circle cx="7.5" cy="16" r="1.6"/></g>',
+  parovi: '<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="m7 7.7 10 8.6M17 7.7 7 16.3"/>',
+  kviz: '<path d="M6 3.5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-4.5 3.5v-3.5H6a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3Z"/><path d="M9.8 8.3a2.3 2.3 0 1 1 3.5 2c-.9.5-1.3.9-1.3 1.5M12 14.4v.01"/>',
+  asocijacije: '<rect x="3" y="3" width="6" height="6" rx="1.8"/><rect x="15" y="3" width="6" height="6" rx="1.8"/><rect x="3" y="15" width="6" height="6" rx="1.8"/><rect x="15" y="15" width="6" height="6" rx="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>',
+  rezerva: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
+  izmijesaj: '<path d="M3 7h3.5c5.5 0 5.5 10 11 10H21M3 17h3.5c1.8 0 3-1 4-2.5M13.5 9.5c1-1.5 2.2-2.5 4-2.5H21"/><path d="m18 4 3 3-3 3M18 14l3 3-3 3"/>',
+  obrisi: '<path d="M8.5 5H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8.5L2.5 12Z"/><path d="m11.5 9.5 5 5M16.5 9.5l-5 5"/>',
+  nova: '<path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5"/><path d="M20 3.5v5h-5"/>',
+  ponisti: '<path d="M8 4.5 3.5 9 8 13.5"/><path d="M3.5 9H14a6 6 0 0 1 0 11h-4"/>',
+  trofej: '<path d="M7 3.5h10V10a5 5 0 0 1-10 0ZM12 15v5M8 20.5h8"/><path d="M7 5.5H3.5V7A3.5 3.5 0 0 0 7 10.5M17 5.5h3.5V7a3.5 3.5 0 0 1-3.5 3.5"/>',
+  rekord: '<circle cx="12" cy="9" r="5.5"/><path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7"/>',
+  postavke: '<path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.7"/><circle cx="9" cy="17" r="2.7"/>',
+  korisnik: '<circle cx="12" cy="8" r="4"/><path d="M4 20.5c.8-4 4-6 8-6s7.2 2 8 6"/>',
+  lozinka: '<rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  prikazi: '<path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.7 6.5-9.5 6.5S5 16.5 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
+  sakrij: '<path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.7 6.5-9.5 6.5S5 16.5 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/><path d="m4 20.5 16-17"/>',
+};
+const svg = (k, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+const cells = (list) => `<div class="grid">${list.map(([k, t]) => `<div class="cell">${svg(k, k === 'kruna' ? 'gold' : '')}${t}</div>`).join('')}</div>`;
+const games = [['rijec', 'Slagalica', 18, 12], ['broj', 'Moj broj', 10, 10], ['sifra', 'Skocko', 20, 15], ['parovi', 'Parovi', 14, 10], ['kviz', 'Ko ne zna, ne zna', 21, 9], ['asocijacije', 'Asocijacije', 16, 22]];
+const html = `
+  <h2>A1 · Domaćin</h2>
+  <div class="score">
+    <div style="--pc:var(--p1)"><span>Ti ${svg('kruna', 'gold')}</span><b>30</b></div>
+    <div style="--pc:var(--p2)"><span>Amra</span><b>20</b></div>
+  </div>
+  <h2>A3 · Igre</h2>
+  ${cells([...games, ['rezerva', 'Rezervna']])}
+  <h2>A3 · Uvod u igru</h2>
+  <div class="curtain">${svg('asocijacije')}<span>Igra 6 od 6</span><b>Asocijacije</b><span>Otkrij konačno rješenje asocijacije</span></div>
+  <h2>A3 · Kraj partije</h2>
+  <div class="rows">${games.map(([k, n, a, b]) => `<div><b>${a}</b><span>${svg(k)}${n}</span><b>${b}</b></div>`).join('')}</div>
+  <h2>A5 · Tipke</h2>
+  <div class="keys"><span>${svg('izmijesaj')}</span><span>${svg('obrisi')}</span><span>C</span></div>
+  <h2>D3 · Block Blast i Soliter</h2>
+  ${cells([['nova', 'Nova igra'], ['ponisti', 'Poništi']])}
+  <h2>E2 i E5 · Početna, postavke, prijava</h2>
+  ${cells([['trofej', 'Rang-lista'], ['rekord', 'Rekord'], ['postavke', 'Postavke'], ['korisnik', 'Korisnik'], ['lozinka', 'Lozinka'], ['prikazi', 'Prikaži'], ['sakrij', 'Sakrij']])}`;
+document.querySelectorAll('[data-sheet]').forEach((el) => { el.innerHTML = html; });
+</script>
+</body>
+</html>

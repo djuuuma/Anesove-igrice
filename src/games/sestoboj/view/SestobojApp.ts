@@ -6,6 +6,7 @@
  * trenutno slaže (izraz) i lokalni tajmeri.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { iconSvg } from '../../../lib/icons';
 import type { GameContext } from '../../types';
 import {
   canAppend,
@@ -1290,7 +1291,7 @@ export class SestobojApp {
     if (this.destroyed) return;
     if (this.screen === 'duel' && this.duel?.status === 'finished' && this.kraj.shows(this.duel)) return;
     let html = '';
-    if (this.screen === 'loading') html = `<p class="sb-center sb-muted">Učitavam… 🍬</p>`;
+    if (this.screen === 'loading') html = `<p class="sb-center sb-muted">Učitavam…</p>`;
     else if (this.screen === 'signin') html = this.renderSignin();
     else if (this.screen === 'lobby') html = this.renderLobby();
     else html = this.renderDuel();
@@ -1358,7 +1359,7 @@ export class SestobojApp {
         ${this.renderTitle()}
         <div class="sb-card">
           <button class="sb-btn sb-btn-main" data-act="create" ${this.busy ? 'disabled' : ''}>
-            ⚔️ Napravi sobu
+            Napravi sobu
           </button>
           <div class="sb-or">ili uđi s kodom</div>
           <div class="sb-join">
@@ -1412,7 +1413,7 @@ export class SestobojApp {
         ${this.renderScoreboard(d)}
         ${body}
         ${this.error ? `<p class="sb-msg">${esc(this.error)}</p>` : ''}
-        <button class="sb-link" data-act="forfeit" ${this.busy ? 'disabled' : ''}>🏳️ Predaj partiju</button>
+        <button class="sb-link" data-act="forfeit" ${this.busy ? 'disabled' : ''}>Predaj partiju</button>
       </div>`;
   }
 
@@ -1424,7 +1425,7 @@ export class SestobojApp {
         <div class="sb-card sb-center">
           <p>Soba je spremna! Pošalji ovaj kod protivniku:</p>
           <div class="sb-code">${letters}</div>
-          <button class="sb-btn" data-act="share">📤 Pošalji kod</button>
+          <button class="sb-btn" data-act="share">Pošalji kod</button>
           <p class="sb-waiting">Čekam protivnika<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>
           ${this.error ? `<p class="sb-msg">${esc(this.error)}</p>` : ''}
           <button class="sb-link" data-act="cancel" ${this.busy ? 'disabled' : ''}>Otkaži sobu</button>
@@ -1450,7 +1451,7 @@ export class SestobojApp {
       <div class="sb-page">
         ${this.renderTitle()}
         <div class="sb-card sb-center">
-          <h2>Protivnik je tu! ⚔️</h2>
+          <h2>Protivnik je tu!</h2>
           <ul class="sb-list sb-ready-list">
             ${row('Ti', meReady, this.realtimeOk)}
             ${row(oppName, oppReady, oppOnline)}
@@ -1458,7 +1459,7 @@ export class SestobojApp {
           ${
             meReady
               ? `<p class="sb-waiting">Čekam da ${esc(oppName)} bude spreman<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
-              : `<button class="sb-btn sb-btn-main" data-act="ready" ${this.busy ? 'disabled' : ''}>✋ Spreman sam!</button>`
+              : `<button class="sb-btn sb-btn-main" data-act="ready" ${this.busy ? 'disabled' : ''}>Spreman sam</button>`
           }
           <p class="sb-muted sb-small">Prva runda počinje kad oba igrača budu spremna.</p>
           ${this.error ? `<p class="sb-msg">${esc(this.error)}</p>` : ''}
@@ -1483,9 +1484,9 @@ export class SestobojApp {
       const host = hostSide(d.stage) === side;
       return `
         <div class="sb-player ${isMe ? 'sb-me' : 'sb-opp'} sb-side-${side}">
-          <span class="sb-pname"><i class="sb-dot ${online ? 'on' : ''}" title="${online ? 'na vezi' : 'nije na vezi'}"></i>${esc(isMe ? 'Ti' : name)}${host ? '<span class="sb-host" title="Domaćin runde">👑</span>' : ''}</span>
+          <span class="sb-pname"><i class="sb-dot ${online ? 'on' : ''}" title="${online ? 'na vezi' : 'nije na vezi'}"></i>${esc(isMe ? 'Ti' : name)}${host ? `<span class="sb-host" role="img" aria-label="Domaćin runde" title="Domaćin runde">${iconSvg('kruna')}</span>` : ''}</span>
           <span class="sb-pscore" data-score="${side}">${score}</span>
-          <span class="sb-pstate">${this.kviz.playerState(d, side) ?? this.skocko.playerState(d, side) ?? (onTurn ? '🎯 na redu' : submitted ? '✓ predao' : '&nbsp;')}</span>
+          <span class="sb-pstate">${this.kviz.playerState(d, side) ?? this.skocko.playerState(d, side) ?? (onTurn ? 'na redu' : submitted ? '✓ predao' : '&nbsp;')}</span>
         </div>`;
     };
     const type = d.stages[d.stage] ?? '';
@@ -1556,15 +1557,15 @@ export class SestobojApp {
         <div class="sb-card sb-center sb-gen">
           ${
             isAutoStart(type)
-              ? `<p><b>${iAmHost ? 'Ti si domaćin ove runde 👑' : `Domaćin ove runde je ${esc(hostName)} 👑`}</b><br>
+              ? `<p><b>${iAmHost ? 'Ti si domaćin ove runde' : `Domaćin ove runde je ${esc(hostName)}`}</b><br>
                    <span class="sb-muted sb-small">${tieRule}</span></p>
                  <p class="sb-waiting">Igra počinje za <b data-timer-plain>–</b></p>`
               : iAmHost
-              ? `<p><b>Ti si domaćin ove runde 👑</b><br>
+              ? `<p><b>Ti si domaćin ove runde</b><br>
                    <span class="sb-muted sb-small">Kad pritisneš, ${whatNom} se izvlače i kreće vrijeme.
                    ${tieRule}</span></p>
-                 <button class="sb-btn sb-btn-main" data-act="generate" ${this.busy ? 'disabled' : ''}>🎲 Generiši</button>`
-              : `<p><b>Domaćin ove runde je ${esc(hostName)} 👑</b></p>
+                 <button class="sb-btn sb-btn-main" data-act="generate" ${this.busy ? 'disabled' : ''}>Generiši</button>`
+              : `<p><b>Domaćin ove runde je ${esc(hostName)}</b></p>
                  <p class="sb-waiting">Čekam da ${esc(hostName)} generiše ${what}<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>
                  <p class="sb-muted sb-small">Automatski za <b data-timer-plain>–</b></p>`
           }
@@ -1692,15 +1693,15 @@ export class SestobojApp {
         </div>
         <div class="sb-tiles sb-letters">${tiles}</div>
         <div class="sb-keys sb-keys-3">
-          <button class="sb-key sb-key-soft" data-act="shuffle" ${submitted ? 'disabled' : ''} aria-label="Izmiješaj slova">🔀</button>
-          <button class="sb-key sb-key-soft" data-act="back" ${can ? '' : 'disabled'} aria-label="Obriši zadnje">⌫</button>
+          <button class="sb-key sb-key-soft" data-act="shuffle" ${submitted ? 'disabled' : ''} aria-label="Izmiješaj slova">${iconSvg('izmijesaj')}</button>
+          <button class="sb-key sb-key-soft" data-act="back" ${can ? '' : 'disabled'} aria-label="Obriši zadnje">${iconSvg('obrisi')}</button>
           <button class="sb-key sb-key-soft" data-act="clear" ${can ? '' : 'disabled'}>C</button>
         </div>
         ${
           submitted
             ? `<p class="sb-center sb-waiting">Predano! Čekam protivnika<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
             : `<button class="sb-btn sb-btn-main" data-act="submit" ${this.picked.length < MIN_WORD || this.submitting ? 'disabled' : ''}>
-                 ${this.submitting ? 'Šaljem…' : '✔ Predaj'}</button>`
+                 ${this.submitting ? 'Šaljem…' : 'Predaj'}</button>`
         }
       </div>`;
   }
@@ -1746,9 +1747,9 @@ export class SestobojApp {
         <div class="sb-tiles sb-letters sb-letters-mini">${letters}</div>
         ${row('Ti', me)}
         ${row(oppName, opp)}
-        ${tie ? `<p class="sb-msg sb-small">Iste dužine — +6 ide domaćinu runde (${esc(hostLabel)}) 👑</p>` : ''}
+        ${tie ? `<p class="sb-msg sb-small">Iste dužine — +6 ide domaćinu runde (${esc(hostLabel)})</p>` : ''}
         <div class="sb-res sb-res-cpu">
-          <div class="sb-res-head"><b>🤖 Računar</b><span class="sb-muted sb-small">${res.computer.len} slova</span></div>
+          <div class="sb-res-head"><b>Računar</b><span class="sb-muted sb-small">${res.computer.len} slova</span></div>
           <div class="sb-res-expr">${res.computer.word ? `<b class="sb-res-word">${upper(res.computer.word)}</b>` : '<span class="sb-muted">—</span>'}</div>
         </div>
         <p class="sb-center sb-muted">${last ? 'Kraj partije' : 'Sljedeća runda'} za <b data-timer-plain>–</b></p>
@@ -1845,8 +1846,8 @@ export class SestobojApp {
   private asocLastLine(d: Duel, last: AsocLast | null, me: Side): string {
     if (!last || last.kind === 'open') return '';
     const who = esc(this.playerName(d, last.by, me));
-    if (last.kind === 'pass') return `${who}: dalje ▶`;
-    if (last.kind === 'timeout') return `${who}: isteklo vrijeme ⏱`;
+    if (last.kind === 'pass') return `${who}: dalje`;
+    if (last.kind === 'timeout') return `${who}: isteklo vrijeme`;
     const where = last.target === FINAL ? 'konačno' : `kolona ${COLUMN_LETTERS[last.target] ?? '?'}`;
     return `${who} (${where}): „${esc(last.text ?? '')}“ ${last.ok ? '✓' : '✗'}`;
   }
@@ -1885,7 +1886,7 @@ export class SestobojApp {
       : '';
     const canPass = myTurn && mayGuess(data) && !showInput;
     const pass = canPass
-      ? `<button class="sb-btn sb-asoc-pass" data-act="asoc-pass" ${this.asocPending ? 'disabled' : ''}>Dalje ▶</button>
+      ? `<button class="sb-btn sb-asoc-pass" data-act="asoc-pass" ${this.asocPending ? 'disabled' : ''}>Dalje</button>
          <p class="sb-center sb-muted sb-small">Tapni rješenje kolone ili konačno rješenje da pogađaš.</p>`
       : '';
     const lastLine = this.asocLastLine(d, data.last, me);
@@ -2149,7 +2150,7 @@ export class SestobojApp {
           <div class="sb-expr-value">${
             value === null
               ? '= ?'
-              : `= ${value}${diff === 0 ? ' <b class="sb-exact">tačno! 🎯</b>' : ''}`
+              : `= ${value}${diff === 0 ? ' <b class="sb-exact">tačno!</b>' : ''}`
           }</div>
         </div>
         <div class="sb-tiles">${nums}</div>
@@ -2157,14 +2158,14 @@ export class SestobojApp {
           ${opBtn('+')}${opBtn('-')}${opBtn('*')}${opBtn('/')}
           <button class="sb-key" data-act="lp" ${can({ k: 'lp' }) ? '' : 'disabled'}>(</button>
           <button class="sb-key" data-act="rp" ${can({ k: 'rp' }) ? '' : 'disabled'}>)</button>
-          <button class="sb-key sb-key-soft" data-act="back" ${!submitted && this.tokens.length ? '' : 'disabled'} aria-label="Obriši zadnje">⌫</button>
+          <button class="sb-key sb-key-soft" data-act="back" ${!submitted && this.tokens.length ? '' : 'disabled'} aria-label="Obriši zadnje">${iconSvg('obrisi')}</button>
           <button class="sb-key sb-key-soft" data-act="clear" ${!submitted && this.tokens.length ? '' : 'disabled'}>C</button>
         </div>
         ${
           submitted
             ? `<p class="sb-center sb-waiting">Predano! Čekam protivnika<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
             : `<button class="sb-btn sb-btn-main" data-act="submit" ${value === null || this.submitting ? 'disabled' : ''}>
-                 ${this.submitting ? 'Šaljem…' : '✔ Predaj'}</button>`
+                 ${this.submitting ? 'Šaljem…' : 'Predaj'}</button>`
         }
       </div>`;
   }
@@ -2211,13 +2212,13 @@ export class SestobojApp {
         <div class="sb-brl-row sb-side-${side} ${r.points > 0 ? 'win' : ''}" data-side="${side}" style="--d:${place * 120 + 150 - elapsed}ms">
           <span class="sb-brl-place">${place}.</span>
           <div class="sb-brl-main">
-            <div><b class="sb-brl-name">${esc(name)}</b>${host === side ? ' <span class="sb-brl-host" title="Domaćin runde">👑</span>' : ''}
+            <div><b class="sb-brl-name">${esc(name)}</b>${host === side ? ` <span class="sb-brl-host" role="img" aria-label="Domaćin runde" title="Domaćin runde">${iconSvg('kruna')}</span>` : ''}
               <span class="sb-brl-pts">+${r.points}</span></div>
             <div class="sb-brl-expr">${solved ? esc(text) : 'bez rješenja'}</div>
           </div>
           <div class="sb-brl-val">
             <b>${solved ? r.value : '–'}</b>
-            <small>${dist === null ? '' : dist === 0 ? '🎯 tačno' : `±${dist}`}</small>
+            <small>${dist === null ? '' : dist === 0 ? 'tačno' : `±${dist}`}</small>
           </div>
         </div>`;
     };
@@ -2233,20 +2234,20 @@ export class SestobojApp {
         <div class="sb-target sb-target-small">${data.target}</div>
         <div class="sb-brl ${enter ? 'enter' : ''}">
           <div class="sb-brl-row sb-brl-cpu" style="--d:${-elapsed}ms">
-            <span class="sb-brl-place" aria-hidden="true">🤖</span>
+            <span class="sb-brl-place" aria-hidden="true"></span>
             <div class="sb-brl-main">
               <div><b class="sb-brl-name">Računar</b></div>
               <div class="sb-brl-expr">${esc(solText)}</div>
             </div>
             <div class="sb-brl-val">
               <b>${sol.value}</b>
-              <small>${solDiff === 0 ? '🎯 tačno' : `±${solDiff}`}</small>
+              <small>${solDiff === 0 ? 'tačno' : `±${solDiff}`}</small>
             </div>
           </div>
           ${order.map((side, i) => row(side, i + 1)).join('')}
         </div>
         <p class="sb-center sb-muted sb-small">${
-          tie ? 'Isti rezultat — bodove dobija domaćin runde 👑' : 'Bliže cilju je bolje · isti rezultat → domaćin 👑'
+          tie ? 'Isti rezultat — bodove dobija domaćin runde' : 'Bliže cilju je bolje · isti rezultat → domaćin'
         }</p>
         <p class="sb-center sb-muted">${last ? 'Kraj partije' : 'Sljedeća runda'} za <b data-timer-plain>–</b></p>
       </div>`;
@@ -2267,7 +2268,7 @@ export class SestobojApp {
     const el = document.createElement('div');
     el.className = 'sb-curtain';
     el.innerHTML = `
-      <div class="sb-curtain-icon" aria-hidden="true">${icon}</div>
+      <div class="sb-curtain-icon" aria-hidden="true">${iconSvg(icon)}</div>
       <div class="sb-curtain-count">Igra ${gameNo} od ${games}</div>
       <div class="sb-curtain-name">${esc(miniGameName(type))}</div>
       ${rule ? `<div class="sb-curtain-rule">${esc(rule)}</div>` : ''}`;
@@ -2313,7 +2314,7 @@ export class SestobojApp {
   }
 
   /**
-   * Nova runda iste igre: kratka traka „👑 Domaćin: ime · Runda N/M“ spusti se ispod table,
+   * Nova runda iste igre: kratka traka „(kruna) Domaćin: ime · Runda N/M“ spusti se ispod table,
    * a kruna na tabli poskoči kod novog domaćina.
    */
   private async playHostSwap(d: Duel) {
@@ -2321,7 +2322,7 @@ export class SestobojApp {
     const name = host === this.mySide() ? 'ti' : ((host === 'p1' ? d.p1Name : d.p2Name) ?? 'protivnik');
     const el = document.createElement('div');
     el.className = 'sb-hostswap';
-    el.innerHTML = `<span aria-hidden="true">👑</span> Domaćin: <b>${esc(name)}</b>
+    el.innerHTML = `${iconSvg('kruna')} Domaćin: <b>${esc(name)}</b>
       <span class="sb-hostswap-round">Runda ${d.stage + 1}/${d.stages.length}</span>`;
     const board = this.root.querySelector('.sb-scoreboard');
     const top = board ? board.getBoundingClientRect().bottom - this.host.getBoundingClientRect().top + 8 : 12;
@@ -2563,7 +2564,7 @@ export class SestobojApp {
       secs <= (this.skocko.hurrySecs(d) ?? (type === 'kviz' ? 3 : type === 'parovi' ? 4 : type === 'asocijacije' ? 5 : 10));
     const t = this.root.querySelector<HTMLElement>('[data-timer]');
     if (t) {
-      t.textContent = playing ? String(secs) : d.phase === 'generate' || spinning ? '🎲' : '⏸';
+      t.textContent = playing ? String(secs) : '';
       t.classList.toggle('hurry', hurry);
     }
     const plain = this.root.querySelector<HTMLElement>('[data-timer-plain]');

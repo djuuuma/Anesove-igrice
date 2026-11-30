@@ -1,3 +1,5 @@
+import type { IconName } from '../../lib/icons';
+
 /**
  * SVA IMENA IGRE NA JEDNOM MJESTU.
  *
@@ -44,15 +46,15 @@ export function miniGameName(id: string): string {
 }
 
 /** Kratko pravilo i ikonica mini-igre — prikazuju se na „zavjesi“ prije svake igre. */
-export const MINI_GAME_INTRO: Record<MiniGameId, { icon: string; rule: string }> = {
-  rijec: { icon: '🔤', rule: 'Složi najdužu riječ od 12 slova' },
-  broj: { icon: '🔢', rule: 'Dođi što bliže ciljnom broju' },
-  sifra: { icon: '🎯', rule: 'Pogodi tajnu kombinaciju znakova' },
-  parovi: { icon: '🔗', rule: 'Spoji pojmove koji idu zajedno' },
-  kviz: { icon: '❓', rule: 'Odgovori na pitanja prije protivnika' },
-  asocijacije: { icon: '🧩', rule: 'Otkrij konačno rješenje asocijacije' },
+export const MINI_GAME_INTRO: Record<MiniGameId, { icon: IconName; rule: string }> = {
+  rijec: { icon: 'rijec', rule: 'Složi najdužu riječ od 12 slova' },
+  broj: { icon: 'broj', rule: 'Dođi što bliže ciljnom broju' },
+  sifra: { icon: 'sifra', rule: 'Pogodi tajnu kombinaciju znakova' },
+  parovi: { icon: 'parovi', rule: 'Spoji pojmove koji idu zajedno' },
+  kviz: { icon: 'kviz', rule: 'Odgovori na pitanja prije protivnika' },
+  asocijacije: { icon: 'asocijacije', rule: 'Otkrij konačno rješenje asocijacije' },
 };
 
-export function miniGameIntro(id: string): { icon: string; rule: string } {
-  return (MINI_GAME_INTRO as Record<string, { icon: string; rule: string }>)[id] ?? { icon: '🎲', rule: '' };
+export function miniGameIntro(id: string): { icon: IconName; rule: string } {
+  return (MINI_GAME_INTRO as Record<string, { icon: IconName; rule: string }>)[id] ?? { icon: 'rezerva', rule: '' };
 }

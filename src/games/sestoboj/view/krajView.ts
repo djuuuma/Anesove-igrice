@@ -6,6 +6,7 @@
  * Konačan izgled je uvijek u DOM-u; animacije samo vode do njega (fill: backwards). Zato
  * preskakanje, „manje animacija“ i prekid u bilo kom trenutku uvijek ostave tačan rezultat.
  */
+import { iconSvg } from '../../../lib/icons';
 import { other, type Duel, type Side } from '../logic/duel';
 import { gameScores, type GameScore } from '../logic/kraj';
 import { miniGameIntro, miniGameName } from '../names';
@@ -28,7 +29,7 @@ const esc = (s: string) =>
 const fmt = (n: number) => (n < 0 ? `−${-n}` : String(n));
 const neg = (n: number) => (n < 0 ? ' neg' : '');
 
-/** Vlastita medalja; kruna 👑 u igri već označava domaćina runde. Boje su u kraj.css. */
+/** Vlastita medalja; kruna u igri već označava domaćina runde. Boje su u kraj.css. */
 const MEDAL = `
   <svg class="sb-kraj-medal-svg" viewBox="0 0 46 50" aria-hidden="true">
     <path class="ribbon" d="M10 28 4 48l9-3 6 5 4-16 4 16 6-5 9 3-6-20Z" />
@@ -84,7 +85,7 @@ export class KrajPart {
         <div class="sb-kraj-row ${g.state}" role="listitem">
           ${cell(g, me)}
           <span class="sb-kraj-game">
-            <i aria-hidden="true">${miniGameIntro(g.type).icon}</i>
+            <i aria-hidden="true">${iconSvg(miniGameIntro(g.type).icon)}</i>
             <span>${esc(miniGameName(g.type))}${sub ? `<em>${sub}</em>` : ''}</span>
             ${better ? `<span class="sb-kraj-sr">${better}</span>` : ''}
           </span>
@@ -102,7 +103,7 @@ export class KrajPart {
         </div>
         ${games ? `<div class="sb-kraj-rows" role="list" aria-label="Bodovi po igrama">${games.map(row).join('')}</div>` : ''}
         <div class="sb-kraj-foot">
-          <button class="sb-btn sb-btn-main" data-act="lobby">⚔️ Novi dvoboj</button>
+          <button class="sb-btn sb-btn-main" data-act="lobby">Novi dvoboj</button>
           <button class="sb-link" data-act="exit">Nazad na igrice</button>
         </div>
       </div>`;

@@ -47,6 +47,7 @@ src/
     username.ts             validation + usernameToEmail (username → `<lower>@anesove-igrice.local`)
     scores.ts               fetchPersonalBests / fetchPersonalBest / fetchLeaderboard (rpc) / saveScore; 6 s timeout
     scoreUtils.ts           sanitizeResult (limits must match SQL checks), isNewRecord, save error msgs
+    icons.ts                shared SVG icon set: `iconSvg(name)` (currentColor, 1em); use instead of emojis
     async.ts                withTimeout
     rng.ts                  seeded `Rng` (mulberry32) shared by games; never change the algorithm (saved runs)
     theme.ts                pref 'dark'|'light'|'auto' (localStorage `igrice.theme`, default dark); `initTheme()` sets <html data-theme> and follows the OS when auto

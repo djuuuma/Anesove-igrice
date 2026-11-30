@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.22.1] – 2026-11-30
+
+- Slagalica: emojiji su uklonjeni iz dugmadi, statusa i rezultata.
+- Domaćin, mini-igre i tipke za miješanje i brisanje imaju nove ikonice u istom stilu.
+- Sat prikazuje samo krug kad se vrijeme ne odbrojava.
+
 ## [0.22.0] – 2026-11-30
 
 - Eksplozija Blokova: novi rekord sada ima pravo slavlje. Rezultat se utrkuje sa starim
