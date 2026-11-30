@@ -123,14 +123,19 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
     (`findPerfectClears` for 1–2 pieces, `tiledClear` for up to 3 that exactly fill chosen
     rows/cols), the tray contains them with `PERFECT_TRAY_CHANCE` (0.5). Search work is capped
     deterministically (no time limits — runs stay replayable from the seed).
-    always guarantees ≥1 piece fits (20 rerolls, then fallback) and adapts to difficulty (below). Scoring: placement = cells; clears `lineBonus(n)=10·n(n+1)/2`
+    ≥1 piece always fits, and **almost every tray is solvable**: all 3 pieces fit in some order,
+    with clears between (`traySolvable`, also applied to the gift tray). Past the early game the
+    check is skipped with `uncheckedChance` (`UNCHECKED_CHANCE` 0.02), so an impossible tray is
+    possible but very rare, on purpose. 20 rerolls, then `buildSolvableTray` picks each
+    piece from shapes that fit after the previous ones (always works: after clears every row has an
+    empty cell, so `dot` fits). Also adapts to difficulty (below). Scoring: placement = cells; clears `lineBonus(n)=10·n(n+1)/2`
     × combo; perfect clear bonus `300 + 3×clearPoints`. Combo survives `COMBO_GRACE_MOVES=3`
     moves without clearing (lost on 3rd). `placePiece(state, trayIndex, row, col)` → `MoveResult|null`
     (immutable). `isStuck` → game over.
   - `difficulty.ts`: gradual difficulty, smooth `difficultyLevel(moves)` 0→1 over
     `DIFFICULTY_RAMP_MOVES`. `difficultyAt(moves, fill)` → `helpChance` (tray gets a piece that
     surely clears a line; scales with board fill, plus a late "rescue" chance on a crowded board),
-    `allMustFit` (early: whole tray must fit in some order, `traySolvable`), and weight scales
+    `uncheckedChance` (0 early, see above), and weight scales
     (big 5+ cell shapes rarer early, small ones more common). Never adversarial. No extra state:
     trays dealt = `floor(moves/3)+1`, so saved runs stay compatible.
   - `shapes.ts`: `SHAPES` from ASCII art with weights, no rotation (each orientation separate);

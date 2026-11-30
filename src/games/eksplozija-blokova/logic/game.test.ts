@@ -23,7 +23,7 @@ import {
   type GameState,
   type Piece,
 } from './game';
-import { DIFFICULTY_RAMP_MOVES, difficultyAt, difficultyLevel, scaledWeight } from './difficulty';
+import { DIFFICULTY_RAMP_MOVES, UNCHECKED_CHANCE, difficultyAt, difficultyLevel, scaledWeight } from './difficulty';
 import { Rng } from './rng';
 import { SHAPES, getShape } from './shapes';
 
@@ -274,8 +274,6 @@ describe('težina', () => {
     expect(difficultyAt(0, 0).helpChance).toBe(0); // prazna tabla — nema šta brisati
     expect(difficultyAt(0, 0.5).helpChance).toBeGreaterThan(difficultyAt(1000, 0.5).helpChance);
     expect(difficultyAt(1000, 0.7).helpChance).toBeGreaterThan(0); // spasilac
-    expect(difficultyAt(0, 0.3).allMustFit).toBe(true);
-    expect(difficultyAt(1000, 0.3).allMustFit).toBe(false);
   });
 
   it('veliki oblici su na početku rjeđi, a kasnije češći', () => {
@@ -308,10 +306,51 @@ describe('težina', () => {
     expect(traySolvable(tight, [p('line2h'), p('line2h'), p('line2h')])).toBe(false);
   });
 
-  it('na početku partije sva tri komada uvijek stanu', () => {
-    for (let seed = 0; seed < 100; seed++) {
-      expect(traySolvable(HALF_FULL, generateTray(HALF_FULL, new Rng(seed), 0))).toBe(true);
+  /** Stvarna situacija iz partije u kojoj je stara verzija dala nerješivu trojku. */
+  const REPORTED = boardFrom(
+    '........', '.#######', '........', '###.###.',
+    '.###....', '.####...', '.#####..', '.#######',
+  );
+  /** Tijesne table (svaki red i kolona imaju prazno polje, kao poslije brisanja). */
+  const DIAGONAL_HOLES = boardFrom(
+    '.#######', '#.######', '##.#####', '###.####',
+    '####.###', '#####.##', '######.#', '#######.',
+  );
+  const CHECKER = boardFrom(
+    '#.#.#.#.', '.#.#.#.#', '#.#.#.#.', '.#.#.#.#',
+    '#.#.#.#.', '.#.#.#.#', '#.#.#.#.', '.#.#.#.#',
+  );
+
+  it('prepoznaje prijavljenu nerješivu trojku iako svaki komad zasebno staje', () => {
+    const tray = [p('line3h'), p('z4v'), p('l4c')];
+    expect(tray.every((x) => !isStuck(REPORTED, [x]))).toBe(true);
+    expect(traySolvable(REPORTED, tray)).toBe(false);
+  });
+
+  it('na početku partije sva tri komada uvijek stanu, i na tijesnoj tabli', () => {
+    for (const board of [emptyBoard(), HALF_FULL, REPORTED, DIAGONAL_HOLES, CHECKER]) {
+      for (let seed = 0; seed < 100; seed++) {
+        expect(traySolvable(board, generateTray(board, new Rng(seed), 0))).toBe(true);
+      }
     }
+  });
+
+  it('kasnije je nerješiva trojka moguća, ali vrlo rijetka', () => {
+    expect(difficultyAt(0, 0.5).uncheckedChance).toBe(0);
+    expect(difficultyAt(1000, 0.5).uncheckedChance).toBe(UNCHECKED_CHANCE);
+    // Najgori slučaj: na ovim tablama je skoro svaka neprovjerena trojka nerješiva,
+    // pa je udio nerješivih najviše oko UNCHECKED_CHANCE (u pravoj partiji je mnogo manji).
+    const N = 1000;
+    let unsolvable = 0;
+    for (const board of [DIAGONAL_HOLES, CHECKER]) {
+      for (let seed = 0; seed < N; seed++) {
+        const tray = generateTray(board, new Rng(seed), 1000);
+        expect(isStuck(board, tray)).toBe(false);
+        if (!traySolvable(board, tray)) unsolvable++;
+      }
+    }
+    expect(unsolvable).toBeGreaterThan(0);
+    expect(unsolvable / (2 * N)).toBeLessThan(2 * UNCHECKED_CHANCE);
   });
 
   it('na početku češće dolazi komad koji briše liniju nego kasnije', () => {

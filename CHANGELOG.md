@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.20.3] – 2026-11-30
+
+- Eksplozija Blokova: tri komada koja se nikako ne mogu postaviti sada su izuzetno rijetka.
+  Skoro svaka nova trojka ima barem jedno rješenje (nekim redoslijedom, uz brisanje linija).
+  Ranije je to važilo samo na početku, pa je kasnije poraz često bio neizbježan.
+
 ## [0.20.2] – 2026-11-30
 
 - Skocko je u partiji: `0019_skocko_on.sql` primijenjena na bazu nakon objave verzije 0.20.1.

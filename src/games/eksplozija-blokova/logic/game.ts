@@ -413,19 +413,64 @@ function perfectTray(board: Board, rng: Rng, pool: readonly Weighted[]): Piece[]
   const tray = pick.map((shape) => makePiece(rng, shape));
   while (tray.length < TRAY_SIZE) tray.push(makePiece(rng, pickWeighted(rng, pool)));
   // Izmiješaj da rješenje ne bude uvijek na istom mjestu
-  for (let i = tray.length - 1; i > 0; i--) {
-    const j = rng.int(i + 1);
-    [tray[i], tray[j]] = [tray[j], tray[i]];
-  }
-  return tray;
+  return shuffle(tray, rng);
 }
 
 const MAX_REROLLS = 20;
 
+/** Izmiješaj niz na mjestu (Fisher–Yates). */
+function shuffle<T>(xs: T[], rng: Rng): T[] {
+  for (let i = xs.length - 1; i > 0; i--) {
+    const j = rng.int(i + 1);
+    [xs[i], xs[j]] = [xs[j], xs[i]];
+  }
+  return xs;
+}
+
+/** Postavi oblik gdje briše najviše linija (kod izjednačenja nasumično). null ako ne staje. */
+function placeBest(board: Board, shape: Shape, rng: Rng): Board | null {
+  let bestLines = -1;
+  let best: Board[] = [];
+  for (let r = 0; r <= BOARD_SIZE - shape.height; r++) {
+    for (let c = 0; c <= BOARD_SIZE - shape.width; c++) {
+      if (!canPlace(board, shape, r, c)) continue;
+      const [next, lines] = placeAndClear(board, shape, r, c);
+      if (lines > bestLines) {
+        bestLines = lines;
+        best = [];
+      }
+      if (lines === bestLines) best.push(next);
+    }
+  }
+  return best.length > 0 ? best[rng.int(best.length)] : null;
+}
+
+/**
+ * Sastavi trojku koja sigurno ima rješenje: svaki komad se bira samo od oblika koji
+ * stanu na tablu nakon prethodnih (uz brisanje linija), pa je sam redoslijed biranja rješenje.
+ *
+ * Uvijek uspije u pravoj partiji: poslije brisanja svaki red ima barem jedno prazno polje,
+ * pa uvijek staje barem „dot“.
+ */
+function buildSolvableTray(board: Board, rng: Rng, pool: readonly Weighted[], first: Shape | null): Piece[] {
+  const tray: Piece[] = [];
+  let b = board;
+  for (let k = 0; k < TRAY_SIZE; k++) {
+    const fitting = pool.filter((w) => fitsAnywhere(b, w.shape));
+    // Samo za potpuno punu tablu (nije moguća u partiji): ništa ne staje
+    const shape = k === 0 && first ? first : pickWeighted(rng, fitting.length > 0 ? fitting : pool);
+    tray.push(makePiece(rng, shape));
+    b = placeBest(b, shape, rng) ?? b;
+  }
+  return shuffle(tray, rng); // da redoslijed u ladici ne odaje rješenje
+}
+
 /**
  * Nova trojka komada, prilagođena težini partije (vidi `difficulty.ts`).
- * Uvijek garantuje da barem jedan komad može stati na tablu, a na početku
- * partije i da sva tri stanu te često ubacuje komad koji sigurno briše liniju.
+ * Barem jedan komad uvijek staje. Skoro uvijek se i sva tri mogu postaviti nekim
+ * redoslijedom (uz brisanje linija između); samo kasnije u partiji ta se provjera vrlo
+ * rijetko preskoči (`uncheckedChance`), pa je nerješiva trojka moguća, ali izuzetno rijetka.
+ * Na početku partije često ubacuje i komad koji sigurno briše liniju.
  * @param moves broj odigranih poteza (0 = početak partije)
  */
 export function generateTray(board: Board, rng: Rng, moves: number = 0): Piece[] {
@@ -435,29 +480,19 @@ export function generateTray(board: Board, rng: Rng, moves: number = 0): Piece[]
 
   // Ponekad: prilika za čistu tablu (vidi PERFECT_TRAY_CHANCE)
   const perfect = perfectTray(board, rng, pool);
-  if (perfect) return perfect;
+  if (perfect && traySolvable(board, perfect)) return perfect;
 
   const helper = rng.next() < d.helpChance ? pickHelperShape(board, rng, pool) : null;
-  const withHelper = (tray: Piece[]) => {
-    if (helper) tray[rng.int(TRAY_SIZE)] = makePiece(rng, helper);
-    return tray;
-  };
 
-  if (d.allMustFit) {
-    for (let attempt = 0; attempt < MAX_REROLLS; attempt++) {
-      const tray = withHelper(randomTray());
-      if (traySolvable(board, tray)) return tray;
-    }
-  }
+  const unchecked = rng.next() < d.uncheckedChance;
+  const accept = (tray: Piece[]) => (unchecked ? !isStuck(board, tray) : traySolvable(board, tray));
+
   for (let attempt = 0; attempt < MAX_REROLLS; attempt++) {
-    const tray = withHelper(randomTray());
-    if (tray.some((p) => fitsAnywhere(board, getShape(p.shapeId)))) return tray;
+    const tray = randomTray();
+    if (helper) tray[rng.int(TRAY_SIZE)] = makePiece(rng, helper);
+    if (accept(tray)) return tray;
   }
-  // Rezerva: prvi komad biramo samo od oblika koji stanu.
-  const fitting = pool.filter((w) => fitsAnywhere(board, w.shape));
-  const tray = randomTray();
-  if (fitting.length > 0) tray[0] = makePiece(rng, pickWeighted(rng, fitting));
-  return tray;
+  return buildSolvableTray(board, rng, pool, helper);
 }
 
 // ---------- Partija ----------

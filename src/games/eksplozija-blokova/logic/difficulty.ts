@@ -6,15 +6,23 @@ import type { Shape } from './shapes';
  * Igra nikad ne postaje „zla“ (generator ne bira namjerno loše komade) —
  * na početku samo pomaže, a pomoć se s vremenom glatko povlači:
  *  - pomoćna trojka: jedan komad sigurno može obrisati liniju,
- *  - garancija da sva tri komada stanu na tablu nekim redoslijedom,
  *  - mali oblici češći na početku, veliki postepeno dolaze do normale.
+ *
+ * Sva tri komada skoro uvijek stanu na tablu nekim redoslijedom: na početku uvijek,
+ * a kasnije se ta provjera vrlo rijetko preskoči (`UNCHECKED_CHANCE`).
  */
 
 /** Broj poteza za koji težina glatko dođe od 0 do 1. */
 export const DIFFICULTY_RAMP_MOVES = 180;
 
-/** Do ovog nivoa težine sva tri komada trojke moraju stati na tablu. */
-export const ALL_FIT_UNTIL_LEVEL = 0.35;
+/** Do ovog nivoa težine svaka trojka sigurno ima rješenje. */
+export const ALWAYS_SOLVABLE_UNTIL_LEVEL = 0.35;
+
+/**
+ * Kasnije: šansa da se trojka ne provjerava. To nije šansa za nerješivu trojku — i
+ * neprovjerena je nerješiva tek u oko 1 % slučajeva, pa takva dođe jednom u mnogo partija.
+ */
+export const UNCHECKED_CHANCE = 0.02;
 
 /** Šansa za pomoćnu trojku na početku i na kraju krive (prije uticaja table). */
 export const HELP_CHANCE_START = 0.6;
@@ -33,8 +41,8 @@ export interface Difficulty {
   level: number;
   /** Vjerovatnoća da nova trojka sadrži komad koji sigurno briše liniju. */
   helpChance: number;
-  /** Da li sva tri komada moraju stati na tablu (nekim redoslijedom). */
-  allMustFit: boolean;
+  /** Vjerovatnoća da se ne provjerava može li se cijela trojka postaviti (0 = uvijek može). */
+  uncheckedChance: number;
   /** Množitelj za velike oblike (5+ polja). */
   bigScale: number;
   /** Množitelj za male oblike (do 3 polja). */
@@ -64,7 +72,7 @@ export function difficultyAt(moves: number, fill: number): Difficulty {
   return {
     level,
     helpChance,
-    allMustFit: level < ALL_FIT_UNTIL_LEVEL,
+    uncheckedChance: level < ALWAYS_SOLVABLE_UNTIL_LEVEL ? 0 : UNCHECKED_CHANCE,
     bigScale: lerp(BIG_SCALE[0], BIG_SCALE[1], level),
     smallScale: lerp(SMALL_SCALE[0], SMALL_SCALE[1], level),
   };
