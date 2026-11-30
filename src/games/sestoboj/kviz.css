@@ -131,7 +131,6 @@
   justify-content: center; align-items: center; gap: 6px 12px; font-size: 0.9rem;
 }
 .sb-kviz-res { font-weight: 700; }
-.sb-kviz-neg { color: var(--sb-hurry); }
 .sb-kviz-res.good b { color: var(--sb-good); }
 .sb-kviz-res.bad b { color: var(--sb-hurry); }
 

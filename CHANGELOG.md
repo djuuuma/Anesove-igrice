@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.22.3] – 2026-11-30
+
+- Slagalica: kod riječi iste dužine sada tačno piše „+6 domaćin“ umjesto „+6 duža riječ“.
+- Kraći tekst i manje ponavljanja u svih šest mini-igara.
+- Skocko: dugme uvijek piše „Potvrdi“, a aktivno je kad su izabrana sva četiri znaka.
+
 ## [0.22.2] – 2026-11-30
 
 - Slagalica: kraći tekst u predvorju i prije rundi, bez ponovljenih naslova, uputa i oznaka.

@@ -540,7 +540,7 @@ export class SkockoPart {
       <div class="sb-sk-acts">
         <button class="sb-key sb-key-soft sb-sk-del" data-act="sk-del" aria-label="Obriši zadnji znak" ${enabled && this.input.length ? '' : 'disabled'}>${iconSvg('obrisi')}</button>
         <button class="sb-btn sb-btn-main sb-sk-ok ${opp ? 'opp' : ''}" data-act="sk-ok" ${enabled && full ? '' : 'disabled'}>
-          ${this.pending ? 'Šaljem…' : full ? 'Potvrdi' : `Izaberi još ${COMBO_LENGTH - this.input.length}`}</button>
+          ${this.pending ? 'Šaljem…' : 'Potvrdi'}</button>
       </div>`;
   }
 
@@ -566,7 +566,7 @@ export class SkockoPart {
           ? `<b>${res.solvedBy === me ? 'Pogodio si' : `${esc(this.host.name(d, res.solvedBy, me))} je pogodio`}</b>
              ${res.attempt === OPPONENT_ATTEMPT ? 'u dodatnom, 7. pokušaju' : `iz ${res.attempt}. pokušaja`}
              <span class="sb-sk-pts">+${pointsFor(res.attempt ?? 0)}</span>`
-          : '<b>Niko nije pogodio</b> <span class="sb-muted">— 0 bodova</span>';
+          : '<b>Niko nije pogodio</b>';
       }
       const last = d.stage + 1 >= d.stages.length;
       // Rezultat stoji na mjestu statusa (tabla ne poskoči) i pojavi se tek kad krugovi padnu.
@@ -591,14 +591,13 @@ export class SkockoPart {
     } else if (mine) {
       status =
         data.turn === 'opponent'
-          ? `<b>Tvoj 7. pokušaj!</b> <span class="sb-muted">Pogodak vrijedi +${pointsFor(OPPONENT_ATTEMPT)}</span>`
-          : `<b>Pokušaj ${(cur ?? 0) + 1}/${HOST_ATTEMPTS}</b> <span class="sb-muted">· sada vrijedi +${pointsFor((cur ?? 0) + 1)}</span>`;
+          ? `<b>Tvoj 7. pokušaj</b> <span class="sb-muted">· +${pointsFor(OPPONENT_ATTEMPT)}</span>`
+          : `<b>Pokušaj ${(cur ?? 0) + 1}/${HOST_ATTEMPTS}</b> <span class="sb-muted">· +${pointsFor((cur ?? 0) + 1)}</span>`;
     } else {
       status =
         data.turn === 'opponent'
           ? `<b>${name}</b> pokušava 7. put<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span>`
-          : `<b>${name}</b> pogađa<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span>
-             <span class="sb-muted sb-small">${turn !== me ? 'Ako ne pogodi, ti imaš 7. pokušaj.' : ''}</span>`;
+          : `<b>${name}</b> pogađa<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span>`;
     }
     const keys = mine ? this.keysHtml(data, this.canInput(d, data), intro) : '';
     return `

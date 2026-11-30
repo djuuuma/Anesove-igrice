@@ -17,12 +17,10 @@ import { other, type Duel, type Side } from '../logic/duel';
 import {
   formatMs,
   KVIZ_ANSWER_SECONDS,
-  KVIZ_FAST,
   KVIZ_GRACE_MS,
   KVIZ_QUESTIONS,
   KVIZ_SHOW_SECONDS,
   KVIZ_SKIP,
-  KVIZ_WRONG,
   kvizCanAnswer,
   kvizDot,
   type KvizStageData,
@@ -49,8 +47,6 @@ const reducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-/** Razlika u brzini: ispod 0,1 s u milisekundama (inače bi pisalo „0,0 s“). */
-const gap = (ms: number) => (ms < 100 ? `${ms} ms` : formatMs(ms));
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 /** Vibracija tek kad je igrač već dodirnuo stranicu (inače je preglednik blokira uz grešku). */
 const buzz = (ms: number) => {
@@ -414,10 +410,6 @@ export class KvizPart {
     const data = kvizData(d);
     if (!data || d.phase !== 'play') return null;
     if (data.step === 'ask') return data.answered[side] ? '✓ odgovorio' : '&nbsp;';
-    if (data.step === 'show' && data.last) {
-      const p = data.last[side].pts;
-      return p > 0 ? signed(p) : p < 0 ? `<span class="sb-kviz-neg">${signed(p)}</span>` : '&nbsp;';
-    }
     return '&nbsp;';
   }
 
@@ -459,8 +451,7 @@ export class KvizPart {
     if (data.step === 'intro') {
       const inner = spinning
         ? `<div class="sb-kviz-coin" aria-hidden="true">?</div>
-           <div class="sb-kviz-count" data-kviz-count>${Math.max(1, Math.ceil(((d.playFrom ?? 0) - this.host.serverNow()) / 1000))}</div>
-           <p class="sb-small">${KVIZ_QUESTIONS} pitanja · prvi tačan <b>+${KVIZ_FAST}</b> · netačan <b>${signed(KVIZ_WRONG)}</b></p>`
+           <div class="sb-kviz-count" data-kviz-count>${Math.max(1, Math.ceil(((d.playFrom ?? 0) - this.host.serverNow()) / 1000))}</div>`
         : `<div class="sb-kviz-coin still" aria-hidden="true">?</div>
            <p class="sb-waiting">Prvo pitanje stiže<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`;
       return `
@@ -549,10 +540,10 @@ export class KvizPart {
     else if (this.pending !== null) status = `<span class="sb-muted">Šaljem…</span>`;
     else if (data.answered[me]) {
       status = data.answered[opp]
-        ? `<span class="sb-muted">Oba ste odgovorila…</span>`
-        : `<span class="sb-muted">Odgovor poslan${pick !== null && pick >= 0 ? ` (${LETTERS[pick]})` : ''} · čeka se protivnik<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></span>`;
+        ? `<span class="sb-muted">Oba igrača su odgovorila</span>`
+        : `<span class="sb-muted">Čekam protivnika<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></span>`;
     } else if (d.deadline !== null && now >= d.deadline) status = `<span class="sb-muted">Vrijeme je isteklo</span>`;
-    else status = `<span class="sb-muted sb-small">Prvi tačan odgovor <b>+${KVIZ_FAST}</b>, netačan <b>${signed(KVIZ_WRONG)}</b></span>`;
+    else status = '&nbsp;';
 
     return `
       <div class="sb-kviz-card ${enter && data.q > 0 ? 'enter' : ''} ${show ? 'show' : ''}" style="--d:0ms">
@@ -567,7 +558,7 @@ export class KvizPart {
       </div>`;
   }
 
-  /** Ispod otkrivenog pitanja: ko je šta dobio i ko je bio brži. */
+  /** Ispod otkrivenog pitanja: ko je šta dobio. */
   private showLine(d: Duel, last: NonNullable<KvizStageData['last']>, me: Side) {
     const opp = other(me);
     const part = (side: Side) => {
@@ -575,10 +566,6 @@ export class KvizPart {
       const what = last[side].c === null ? 'bez odgovora' : last[side].c === KVIZ_SKIP ? 'ne zna' : '';
       return `<span class="sb-kviz-res ${p > 0 ? 'good' : p < 0 ? 'bad' : ''}">${esc(this.host.name(d, side, me))} <b>${signed(p)}</b>${what ? ` <small>(${what})</small>` : ''}</span>`;
     };
-    const both = last.p1.c === last.correct && last.p2.c === last.correct;
-    const fast = both && last.p1.ms !== null && last.p2.ms !== null
-      ? `<span class="sb-small sb-muted">brži za ${gap(Math.abs(last.p1.ms - last.p2.ms))}</span>`
-      : '';
-    return `${part(me)}${part(opp)}${fast}`;
+    return `${part(me)}${part(opp)}`;
   }
 }

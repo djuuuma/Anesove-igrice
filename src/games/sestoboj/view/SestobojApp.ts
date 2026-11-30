@@ -1700,7 +1700,7 @@ export class SestobojApp {
         <div class="sb-word ${submitted ? 'done' : ''} ${check === false ? 'bad' : check === true ? 'ok' : ''}">
           <div class="sb-chips">${chips || '<span class="sb-muted">Tapni slova…</span>'}</div>
           <div class="sb-word-meta">
-            <span><b>${this.picked.length}</b> ${this.picked.length === 1 ? 'slovo' : 'slova'}</span>
+            <span>${this.picked.length === 0 ? '&nbsp;' : `<b>${this.picked.length}</b> ${this.picked.length === 1 ? 'slovo' : 'slova'}`}</span>
             ${status}
           </div>
         </div>
@@ -1712,7 +1712,7 @@ export class SestobojApp {
         </div>
         ${
           submitted
-            ? `<p class="sb-center sb-waiting">Predano! Čekam protivnika<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
+            ? `<p class="sb-center sb-waiting">Čekam protivnika<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
             : `<button class="sb-btn sb-btn-main" data-act="submit" ${this.picked.length < MIN_WORD || this.submitting ? 'disabled' : ''}>
                  ${this.submitting ? 'Šaljem…' : 'Predaj'}</button>`
         }
@@ -1729,6 +1729,8 @@ export class SestobojApp {
     const len = (r: RijecPlayerResult) => (r.valid ? r.len : null);
     const sc = scoreRijec(len(res.p1), len(res.p2), res.computer.len, res.host === 'p1');
     const upper = (w: string) => esc(w.toLocaleUpperCase('bs'));
+    // Iste dužine: +6 dobija domaćin, a ne duža riječ.
+    const tie = res.p1.valid && res.p2.valid && res.p1.len === res.p2.len;
 
     const row = (label: string, side: Side) => {
       const r = res[side];
@@ -1736,9 +1738,9 @@ export class SestobojApp {
       let body: string;
       if (r.valid && r.word) {
         const parts = [`${r.len} slova`];
-        if (won) parts.push('+6 duža riječ');
+        if (won) parts.push(tie ? '+6 domaćin' : '+6 duža riječ');
         if (won && sc.computerBonus) parts.push(`+${sc.computerBonus} ${sc.computerBonus === 6 ? 'bolje od računara' : 'kao računar'}`);
-        body = `<b class="sb-res-word">${upper(r.word)}</b> <span class="sb-muted sb-small">${esc(parts.join(' '))}</span>`;
+        body = `<b class="sb-res-word">${upper(r.word)}</b> <span class="sb-muted sb-small">${esc(parts.join(' · '))}</span>`;
       } else if (r.word) {
         body = `<s class="sb-res-word">${upper(r.word)}</s> <span class="sb-bad sb-small">nema u rječniku</span>`;
       } else {
@@ -1750,8 +1752,6 @@ export class SestobojApp {
           <div class="sb-res-expr">${body}</div>
         </div>`;
     };
-    const tie = res.p1.valid && res.p2.valid && res.p1.len === res.p2.len;
-    const hostLabel = res.host === me ? 'tebi' : `igraču ${(res.host === 'p1' ? d.p1Name : d.p2Name) ?? ''}`;
     const last = d.stage + 1 >= d.stages.length;
     const letters = data.letters.map((t) => this.letterTile(t, 'disabled', 'sb-tile-mini')).join('');
 
@@ -1760,7 +1760,6 @@ export class SestobojApp {
         <div class="sb-tiles sb-letters sb-letters-mini">${letters}</div>
         ${row('Ti', me)}
         ${row(oppName, opp)}
-        ${tie ? `<p class="sb-msg sb-small">Iste dužine — +6 ide domaćinu runde (${esc(hostLabel)})</p>` : ''}
         <div class="sb-res sb-res-cpu">
           <div class="sb-res-head"><b>Računar</b><span class="sb-muted sb-small">${res.computer.len} slova</span></div>
           <div class="sb-res-expr">${res.computer.word ? `<b class="sb-res-word">${upper(res.computer.word)}</b>` : '<span class="sb-muted">—</span>'}</div>
@@ -1878,7 +1877,7 @@ export class SestobojApp {
     let banner: string;
     if (spinning) banner = `<span class="sb-muted">Spremi se…</span>`;
     else if (myTurn && mayOpen(data)) banner = `<b>Tvoj red</b> — otvori jedno polje`;
-    else if (myTurn) banner = `<b>Tvoj red</b> — pogađaj ili idi dalje${triesTxt}`;
+    else if (myTurn) banner = `<b>Tvoj red</b> — tapni rješenje ili idi dalje${triesTxt}`;
     else if (mayOpen(data)) banner = `${oppName} otvara polje…`;
     else banner = `${oppName} pogađa…${triesTxt}`;
 
@@ -1899,8 +1898,7 @@ export class SestobojApp {
       : '';
     const canPass = myTurn && mayGuess(data) && !showInput;
     const pass = canPass
-      ? `<button class="sb-btn sb-asoc-pass" data-act="asoc-pass" ${this.asocPending ? 'disabled' : ''}>Dalje</button>
-         <p class="sb-center sb-muted sb-small">Tapni rješenje kolone ili konačno rješenje da pogađaš.</p>`
+      ? `<button class="sb-btn sb-asoc-pass" data-act="asoc-pass" ${this.asocPending ? 'disabled' : ''}>Dalje</button>`
       : '';
     const lastLine = this.asocLastLine(d, data.last, me);
     const tone = data.last?.kind === 'guess' ? (data.last.ok ? 'good' : 'bad') : '';
@@ -1976,7 +1974,7 @@ export class SestobojApp {
     let banner: string;
     if (spinning) banner = `<span class="sb-muted">Spremi se…</span>`;
     else if (done) banner = `<span class="sb-muted">Svi pojmovi su prošli</span>`;
-    else if (myTurn && data.steal) banner = `<b>Prilika za tebe!</b> Spoji: <b class="sb-par-cur">${curText}</b>`;
+    else if (myTurn && data.steal) banner = `<b>Tvoj pokušaj</b> — spoji: <b class="sb-par-cur">${curText}</b>`;
     else if (myTurn) banner = `<b>Tvoj red</b> — spoji: <b class="sb-par-cur">${curText}</b>`;
     else if (data.steal) banner = `${oppName} preuzima: <b class="sb-par-cur">${curText}</b>`;
     else banner = `${oppName} spaja: <b class="sb-par-cur">${curText}</b>`;
@@ -2017,7 +2015,6 @@ export class SestobojApp {
           <svg class="sb-par-lines" aria-hidden="true"></svg>
           ${cells}
         </div>
-        ${this.paroviPending !== null ? `<p class="sb-center sb-muted sb-small">Šaljem…</p>` : ''}
       </div>`;
   }
 
@@ -2176,7 +2173,7 @@ export class SestobojApp {
         </div>
         ${
           submitted
-            ? `<p class="sb-center sb-waiting">Predano! Čekam protivnika<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
+            ? `<p class="sb-center sb-waiting">Čekam protivnika<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>`
             : `<button class="sb-btn sb-btn-main" data-act="submit" ${value === null || this.submitting ? 'disabled' : ''}>
                  ${this.submitting ? 'Šaljem…' : 'Predaj'}</button>`
         }
@@ -2259,9 +2256,7 @@ export class SestobojApp {
           </div>
           ${order.map((side, i) => row(side, i + 1)).join('')}
         </div>
-        <p class="sb-center sb-muted sb-small">${
-          tie ? 'Isti rezultat — bodove dobija domaćin runde' : 'Bliže cilju je bolje · isti rezultat → domaćin'
-        }</p>
+        ${tie ? '<p class="sb-center sb-muted sb-small">Isti rezultat: bodove dobija domaćin</p>' : ''}
         <p class="sb-center sb-muted">${last ? 'Kraj partije' : 'Sljedeća runda'} za <b data-timer-plain>–</b></p>
       </div>`;
   }
