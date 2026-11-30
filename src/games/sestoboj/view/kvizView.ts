@@ -447,9 +447,8 @@ export class KvizPart {
   /** Faza „generate“: tabla prije izvlačenja pitanja. */
   idleHtml(d: Duel): string {
     return `
-      <div class="sb-target-label">Odgovori prije protivnika</div>
       ${this.dots(d, null, false)}
-      <div class="sb-kviz-idle sb-muted">${KVIZ_QUESTIONS} pitanja čeka…</div>`;
+      <div class="sb-kviz-idle">&nbsp;</div>`;
   }
 
   html(d: Duel): string {

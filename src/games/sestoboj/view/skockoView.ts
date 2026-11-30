@@ -421,13 +421,6 @@ export class SkockoPart {
     return skData(d) ? this.hurryMs(d) / 1000 : null;
   }
 
-  /** Oznaka ispod imena na tabli (null = podrazumijevano). */
-  playerState(d: Duel, side: Side): string | null {
-    const data = skData(d);
-    if (!data || d.phase !== 'play') return null;
-    return this.turnSide(d, data) === side && !this.host.isSpinning(d) ? 'pogađa' : '&nbsp;';
-  }
-
   // -------------------------------------------------------------------------
   // Prikaz
   // -------------------------------------------------------------------------
@@ -554,7 +547,6 @@ export class SkockoPart {
   /** Faza „generate“: prazna tabla prije početka. */
   idleHtml(d: Duel): string {
     return `
-      <div class="sb-target-label">Pogodi kombinaciju od 4 znaka</div>
       ${this.boardHtml(d, null, { cur: null, mine: false, reveal: null })}`;
   }
 

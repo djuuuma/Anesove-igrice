@@ -19,7 +19,7 @@ import { parseSkockoData, parseSkockoResult, type SkockoStageData, type SkockoSt
 export type DuelStatus = 'waiting' | 'playing' | 'finished' | 'cancelled';
 /**
  * ready    — čeka se da oba igrača pritisnu "Spreman sam!" (samo prije prve runde)
- * generate — runda čeka da domaćin pritisne "Generiši" (rok = automatsko generisanje)
+ * generate — runda čeka da domaćin pritisne „Izvuci…“ (rok = automatsko generisanje)
  * play     — igra se (od playFrom do deadline; prije playFrom se vrte brojevi)
  * reveal   — prikaz rezultata runde (do deadline)
  */
@@ -168,7 +168,7 @@ export function hostSide(stage: number): Side {
 
 /**
  * Igre bez izvlačenja (mora odgovarati public._duel_wait_seconds): faza generate traje kratko
- * i runda kreće sama, bez domaćinovog „Generiši“.
+ * i runda kreće sama, bez domaćinovog „Izvuci…“.
  */
 export const AUTO_START_TYPES: ReadonlySet<string> = new Set(['parovi', 'asocijacije', 'kviz', 'sifra']);
 export const AUTO_START_MS = 5_000;

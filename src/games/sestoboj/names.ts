@@ -12,8 +12,8 @@ import type { IconName } from '../../lib/icons';
 export const NAMES = {
   /** Ime cijele igre. */
   game: 'Slagalica',
-  /** Kratki podnaslov ispod imena. */
-  tagline: 'Izazovi nekoga na 1v1 dvoboj u šest mini-igara.',
+  /** Kratki opis na kartici početnog ekrana. */
+  tagline: 'Dvoboj 1 na 1 u šest igara.',
 
   /** Imena mini-igara. Redoslijed igranja je u MINI_GAME_ORDER ispod. */
   miniGames: {

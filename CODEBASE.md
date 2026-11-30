@@ -311,7 +311,7 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   In the duel since `0019_skocko_on.sql` (applied 2026-11-30 after the 0.20.1 release).
 - **Auto start** (`0017_auto_start.sql`, applied 2026-11-28): parovi/asocijacije/kviz (and sifra since 0018) spend only
   `_duel_auto_seconds()` (5 s) in `generate` (`_duel_wait_seconds(type)`), then `_duel_tick` starts
-  them — no „Generiši“ (TS `AUTO_START_TYPES`/`generateMs` in `logic/duel.ts`, `renderGenerate`).
+  them — no „Izvuci…“ button (TS `AUTO_START_TYPES`/`generateMs` in `logic/duel.ts`, `renderGenerate`).
   Kviz has no `reveal`: `_kviz_commit(finished)` jumps straight to the next stage (or finish) in one
   UPDATE. Parovi/Asocijacije reveal no longer show per-player round cards.
 - **End screen („Semafor“)** — `view/krajView.ts` (`KrajPart`), `kraj.css`; design picked from

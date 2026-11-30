@@ -141,25 +141,31 @@ export class DuelApi {
   }
 }
 
+/** Greška u postavci baze (seed, migracija): igraču kratko, detalji u konzoli. */
+function unavailable(err: unknown): string {
+  console.error('Dvoboj nije dostupan (provjeri migracije i seed podatke):', err);
+  return 'Igra trenutno nije dostupna. Pokušaj kasnije.';
+}
+
 /** Greške iz baze → poruke na bosanskom. */
 export function duelErrorMessage(err: unknown): string {
   const msg = (err as { message?: string } | null)?.message ?? String(err);
   if (msg.includes('duel_not_found')) return 'Nema sobe s tim kodom (ili je već počela).';
   if (msg.includes('own_duel')) return 'To je tvoja soba — kod pošalji protivniku.';
   if (msg.includes('round_closed')) return 'Runda je već završila.';
-  if (msg.includes('not_host')) return 'Brojeve generiše domaćin ove runde.';
+  if (msg.includes('not_host')) return 'Čeka se domaćin runde.';
   if (msg.includes('not_your_turn')) return 'Sad nije tvoj red.';
   if (msg.includes('too_early')) return 'Sačekaj, runda još nije počela.';
   if (msg.includes('invalid_answer')) return 'Taj potez nije dozvoljen.';
   if (msg.includes('must_open')) return 'Prvo otvori jedno polje.';
-  if (msg.includes('no_sets')) return 'U bazi nema asocijacija (učitaj seed asocijacije_sets.sql).';
-  if (msg.includes('no_pairs')) return 'U bazi nema kompleta parova (učitaj seed parovi_sets.sql).';
+  if (msg.includes('no_sets')) return unavailable(err);
+  if (msg.includes('no_pairs')) return unavailable(err);
   if (msg.includes('not_signed_in')) return 'Za dvoboj moraš biti prijavljen.';
   if (msg.includes('timeout') || msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
     return 'Nema veze sa serverom. Provjeri internet.';
   }
   if (msg.includes('Could not find the function') || msg.includes('PGRST202')) {
-    return 'Baza još nije spremna za dvoboje (pokreni migraciju 0002_duels.sql).';
+    return unavailable(err);
   }
   return 'Nešto nije u redu. Pokušaj ponovo.';
 }

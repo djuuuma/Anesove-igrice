@@ -20,10 +20,6 @@
 .sb-muted { opacity: 0.7; }
 .sb-small { font-size: 0.85rem; }
 
-.sb-title { text-align: center; margin: 8px 0 0; }
-.sb-title h1 { margin: 0; font-size: 2.2rem; line-height: 1.1; color: var(--sb-accent); }
-.sb-title p { margin: 2px 0 0; opacity: 0.75; font-weight: 600; }
-
 .sb-card {
   background: var(--surface);
   border-radius: 24px;
@@ -35,6 +31,13 @@
 }
 .sb-card h2 { margin: 0; font-size: 1.15rem; }
 .sb-card p { margin: 0; }
+
+/* --- Prozor za predaju (sloj iznad igre i animacija) ---------------------- */
+.sb.sb-dialog-layer {
+  position: absolute; inset: 0; z-index: 10; padding: 16px;
+  display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 80%, transparent);
+}
+.sb-dialog { width: 100%; max-width: 340px; }
 
 /* --- Dugmad -------------------------------------------------------------- */
 .sb-btn {
@@ -387,7 +390,6 @@ s.sb-res-word { opacity: 0.6; }
 }
 .sb-hostswap .icon { flex: none; color: var(--sb-tile-3); }
 .sb-hostswap b { font-weight: 800; }
-.sb-hostswap-round { opacity: 0.8; font-size: 0.85rem; margin-left: 4px; }
 
 /* --- Parovi --------------------------------------------------------------- */
 /* Boja igrača dolazi iz .sb-side-p1/.sb-side-p2 (--pc); greška = --sb-hurry. */

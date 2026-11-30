@@ -11,6 +11,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.22.2] – 2026-11-30
+
+- Slagalica: kraći tekst u predvorju i prije rundi, bez ponovljenih naslova, uputa i oznaka.
+- Dugme „Generiši“ se sada zove „Izvuci slova“ ili „Izvuci brojeve“.
+- Predaja partije se potvrđuje u prozoru unutar igre.
+- Poruke o greškama više ne pominju tehničke detalje, a poruka s kodom sobe je kraća.
+
 ## [0.22.1] – 2026-11-30
 
 - Slagalica: emojiji su uklonjeni iz dugmadi, statusa i rezultata.
