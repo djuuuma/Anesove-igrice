@@ -135,8 +135,9 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
     check is skipped with `uncheckedChance` (`UNCHECKED_CHANCE` 0.02), so an impossible tray is
     possible but very rare, on purpose. 20 rerolls, then `buildSolvableTray` picks each
     piece from shapes that fit after the previous ones (always works: after clears every row has an
-    empty cell, so `dot` fits). Also adapts to difficulty (below). Scoring: placement = cells; clears `lineBonus(n)=10·n(n+1)/2`
-    × combo; perfect clear bonus `300 + 3×clearPoints`. Combo survives `COMBO_GRACE_MOVES=3`
+    empty cell, so `dot` fits). Also adapts to difficulty (below). Scoring (all ×`SCORE_SCALE`=5 since v0.23.0): placement = cells×5; clears `lineBonus(n)=50·n(n+1)/2`
+    × combo; perfect clear bonus `1500 + 3×clearPoints`. Old scores were scaled too (DB migration 0023,
+    local best moved to `slozi.best5.<id>`, run v1 → v2 scales score/bestAtStart). Combo survives `COMBO_GRACE_MOVES=3`
     moves without clearing (lost on 3rd). `placePiece(state, trayIndex, row, col)` → `MoveResult|null`
     (immutable). `isStuck` → game over.
   - `difficulty.ts`: gradual difficulty, smooth `difficultyLevel(moves)` 0→1 over
@@ -168,7 +169,7 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
   - New record: 2 s count-up races a bar past the old record → `recordFinale`: crown assembles from
     DOM blocks (`CROWN`) → slam: dark overlay (`.is-party`, both themes), rays, fanfare, gain pill,
     `RecordParty`. Taps skip each step, then launch fireworks. Reduced motion: static end state.
-  - Persistence (localStorage, per player, guest = `gost`): `slozi.best.<id>` local best,
+  - Persistence (localStorage, per player, guest = `gost`): `slozi.best5.<id>` local best (old unscaled `slozi.best.<id>` ×5 on first read),
     `slozi.run.<id>` unfinished run (saved on moves, visibility change, destroy → resumes exactly).
     Duration counts only active (visible) time.
   - Dev only: `window.__slozi.debugSetState({...})` in console.

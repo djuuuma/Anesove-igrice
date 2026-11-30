@@ -1,11 +1,13 @@
-import { BOARD_SIZE, COLOR_COUNT, COMBO_GRACE_MOVES, TRAY_SIZE, isStuck, type GameState, type Piece } from './game';
+import { BOARD_SIZE, COLOR_COUNT, COMBO_GRACE_MOVES, SCORE_SCALE, TRAY_SIZE, isStuck, type GameState, type Piece } from './game';
 import { SHAPES } from './shapes';
 
 /**
  * Nedovršena partija sačuvana na uređaju, da se igra može nastaviti
  * i nakon zatvaranja aplikacije. Povećaj verziju ako se oblik zapisa promijeni.
  */
-export const RUN_VERSION = 1;
+export const RUN_VERSION = 2;
+/** Verzija 1 = bodovi prije množenja sa SCORE_SCALE; takva partija se nastavlja s pomnoženim bodovima. */
+const RUN_VERSION_UNSCALED = 1;
 
 export interface SavedRun {
   v: typeof RUN_VERSION;
@@ -50,7 +52,8 @@ export function parseRun(raw: string | null): SavedRun | null {
   }
   if (typeof data !== 'object' || data === null) return null;
   const d = data as Record<string, unknown>;
-  if (d.v !== RUN_VERSION) return null;
+  if (d.v !== RUN_VERSION && d.v !== RUN_VERSION_UNSCALED) return null;
+  const scale = d.v === RUN_VERSION_UNSCALED ? SCORE_SCALE : 1;
   if (typeof d.activeMs !== 'number' || !Number.isFinite(d.activeMs) || d.activeMs < 0) return null;
   if (!isCount(d.bestAtStart)) return null;
 
@@ -69,7 +72,7 @@ export function parseRun(raw: string | null): SavedRun | null {
   const state: GameState = {
     board: board as number[],
     tray: tray as (Piece | null)[],
-    score: s.score,
+    score: s.score * scale,
     combo: s.combo,
     movesWithoutClear: s.movesWithoutClear,
     moves: s.moves,
@@ -80,5 +83,5 @@ export function parseRun(raw: string | null): SavedRun | null {
   // Završena (ili zaglavljena) partija se ne nastavlja.
   if (s.gameOver !== false || isStuck(state.board, state.tray)) return null;
 
-  return { v: RUN_VERSION, state, activeMs: d.activeMs, bestAtStart: d.bestAtStart };
+  return { v: RUN_VERSION, state, activeMs: d.activeMs, bestAtStart: d.bestAtStart * scale };
 }

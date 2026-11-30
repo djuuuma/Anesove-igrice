@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.23.0] – 2026-11-30
+
+- Block Blast: svi bodovi su pomnoženi sa 5 (polje 5, jedna linija 50, čista tabla 1500 + 3× bodovi brisanja).
+- Stari rezultati se množe istim faktorom: rang-lista i rekordi u bazi (migracija `0023_slozi_bodovi_x5.sql`),
+  lokalni rekord na uređaju i nedovršena sačuvana partija.
+
 ## [0.22.7] – 2026-11-30
 
 - Postavke: dugme „Šta je novo“ ispod verzije otvara kratke novosti po verzijama. Prvo se vidi

@@ -14,13 +14,23 @@ export const COLOR_COUNT = 7;
  */
 export const COMBO_GRACE_MOVES = 3;
 
-/** Bonus za brisanje: 1 linija = 10, 2 = 30, 3 = 60, 4 = 100… */
+/**
+ * Svi bodovi su pomnoženi ovim faktorom (od verzije 0.23.0; ranije 1). Stari rezultati
+ * su pomnoženi istim faktorom: baza (0023_slozi_bodovi_x5.sql), lokalni rekord i sačuvana
+ * partija (run.ts, SloziApp.ts).
+ */
+export const SCORE_SCALE = 5;
+
+/** Bodovi po postavljenom polju. */
+export const CELL_POINTS = SCORE_SCALE;
+
+/** Bonus za brisanje: 1 linija = 50, 2 = 150, 3 = 300, 4 = 500… */
 export function lineBonus(lines: number): number {
-  return (10 * lines * (lines + 1)) / 2;
+  return (10 * SCORE_SCALE * lines * (lines + 1)) / 2;
 }
 
 /** Osnovni bonus kad je tabla nakon brisanja potpuno prazna. */
-export const PERFECT_CLEAR_BASE = 300;
+export const PERFECT_CLEAR_BASE = 300 * SCORE_SCALE;
 /** Čista tabla dodatno donosi ovoliko puta bodove za brisanje iz tog poteza. */
 export const PERFECT_CLEAR_MULTIPLIER = 3;
 
@@ -543,7 +553,7 @@ export function placePiece(
   // 1) Postavi komad
   const board = [...state.board];
   for (const [r, c] of shape.cells) board[idx(row + r, col + c)] = piece.color;
-  const placementPoints = shape.cells.length;
+  const placementPoints = shape.cells.length * CELL_POINTS;
 
   // 2) Obriši pune redove i kolone (istovremeno)
   const { rows, cols } = findFullLines(board);

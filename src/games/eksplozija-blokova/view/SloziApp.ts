@@ -14,6 +14,7 @@ import {
   placePiece,
   serializeRun,
   COMBO_GRACE_MOVES,
+  SCORE_SCALE,
   type GameState,
   type MoveResult,
   type SavedRun,
@@ -80,8 +81,13 @@ interface FloatText {
   color: string;
 }
 
-/** Lokalni rekord se pamti posebno za svakog igrača (i za gosta). */
-const bestKey = (playerId: string | null) => `slozi.best.${playerId ?? 'gost'}`;
+/**
+ * Lokalni rekord se pamti posebno za svakog igrača (i za gosta).
+ * Ključ `slozi.best5.*` čuva bodove nakon množenja sa SCORE_SCALE; stari `slozi.best.*`
+ * se pri prvom čitanju pomnoži i prepiše u novi ključ.
+ */
+const bestKey = (playerId: string | null) => `slozi.best5.${playerId ?? 'gost'}`;
+const oldBestKey = (playerId: string | null) => `slozi.best.${playerId ?? 'gost'}`;
 
 function readLocalBest(key: string): number {
   try {
@@ -89,6 +95,19 @@ function readLocalBest(key: string): number {
   } catch {
     return 0;
   }
+}
+
+/** Rekord iz novog ključa; ako ga nema, pomnoženi stari rekord (jednom se prepiše). */
+function readScaledLocalBest(playerId: string | null): number {
+  const key = bestKey(playerId);
+  try {
+    if (localStorage.getItem(key) !== null) return readLocalBest(key);
+  } catch {
+    return 0;
+  }
+  const scaled = readLocalBest(oldBestKey(playerId)) * SCORE_SCALE;
+  if (scaled > 0) writeLocalBest(key, scaled);
+  return scaled;
 }
 
 function writeLocalBest(key: string, v: number) {
@@ -308,7 +327,7 @@ export class SloziApp {
     this.runKey = runKey(ctx.playerId);
     this.sound = new SloziSound(ctx.soundOn);
     vibrationOn = ctx.vibrationOn;
-    this.best = Math.max(ctx.bestScore ?? 0, readLocalBest(this.bestKey));
+    this.best = Math.max(ctx.bestScore ?? 0, readScaledLocalBest(ctx.playerId));
 
     this.root = document.createElement('div');
     this.root.className = 'slozi';

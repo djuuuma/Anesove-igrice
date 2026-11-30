@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPlace, newGame, placePiece, BOARD_SIZE, type GameState } from './game';
+import { canPlace, newGame, placePiece, BOARD_SIZE, SCORE_SCALE, type GameState } from './game';
 import { parseRun, serializeRun, RUN_VERSION } from './run';
 import { getShape } from './shapes';
 
@@ -46,6 +46,16 @@ describe('sačuvana partija', () => {
     expect(parseRun('{nije json')).toBeNull();
     expect(parseRun(JSON.stringify({ ...ok, v: 999 }))).toBeNull();
     expect(parseRun(JSON.stringify({ ...ok, activeMs: -1 }))).toBeNull();
+  });
+
+  it('partiju iz verzije 1 nastavlja s pomnoženim bodovima', () => {
+    const state = playMoves(newGame(5), 3);
+    const old = JSON.parse(save(state, 1000, 40));
+    const v1 = JSON.stringify({ ...old, v: 1, state: { ...old.state, score: 12 } });
+    const run = parseRun(v1)!;
+    expect(run.v).toBe(RUN_VERSION);
+    expect(run.state.score).toBe(12 * SCORE_SCALE);
+    expect(run.bestAtStart).toBe(40 * SCORE_SCALE);
   });
 
   it('odbacuje neispravnu tablu i ladicu', () => {

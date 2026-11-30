@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BOARD_SIZE,
   COMBO_GRACE_MOVES,
+  CELL_POINTS,
   PERFECT_CLEAR_BASE,
   PERFECT_CLEAR_MULTIPLIER,
   perfectClearBonus,
@@ -87,8 +88,8 @@ describe('postavljanje', () => {
 
   it('daje bod po postavljenom polju', () => {
     const res = placePiece(stateWith(emptyBoard(), [p('sq2'), p('dot'), p('dot')]), 0, 3, 3)!;
-    expect(res.points).toBe(4);
-    expect(res.state.score).toBe(4);
+    expect(res.points).toBe(4 * CELL_POINTS);
+    expect(res.state.score).toBe(4 * CELL_POINTS);
     expect(res.state.tray[0]).toBeNull();
   });
 });
@@ -111,7 +112,7 @@ describe('brisanje linija', () => {
   });
 
   it('bonus raste s brojem linija', () => {
-    expect([1, 2, 3, 4].map(lineBonus)).toEqual([10, 30, 60, 100]);
+    expect([1, 2, 3, 4].map(lineBonus)).toEqual([50, 150, 300, 500]);
   });
 
   it('dodaje bonus za potpuno praznu tablu', () => {
@@ -120,7 +121,7 @@ describe('brisanje linija', () => {
     const bonus = PERFECT_CLEAR_BASE + PERFECT_CLEAR_MULTIPLIER * linePoints;
     expect(res.perfectClear).toBe(true);
     expect(res.perfectBonus).toBe(bonus);
-    expect(res.points).toBe(1 + linePoints + bonus);
+    expect(res.points).toBe(CELL_POINTS + linePoints + bonus);
   });
 
   it('bonus za čistu tablu raste srazmjerno vrijednosti poteza (linije i combo)', () => {
@@ -136,7 +137,7 @@ describe('brisanje linija', () => {
     expect(plain.perfectBonus).toBe(perfectClearBonus(lineBonus(2) * 1));
     expect(withCombo.perfectBonus).toBe(perfectClearBonus(lineBonus(2) * 4));
     expect(withCombo.perfectBonus).toBeGreaterThan(plain.perfectBonus);
-    expect(withCombo.points).toBe(1 + lineBonus(2) * 4 + withCombo.perfectBonus);
+    expect(withCombo.points).toBe(CELL_POINTS + lineBonus(2) * 4 + withCombo.perfectBonus);
   });
 
   it('nema bonusa kad tabla ostane djelimično popunjena', () => {
