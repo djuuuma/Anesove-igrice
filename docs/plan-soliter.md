@@ -4,9 +4,9 @@ Klasični soliter (pravila Klondike) za jednog igrača, s bodovima, ličnim reko
 rang-listom. Pravila su tradicionalna. Karte, poleđina, sto, zvukovi i animacije su naši, u
 stilu „šareni bombončići“.
 
-**Status (2026-11-30):** igra je napravljena i provjerena u pregledniku kao gost (0.21.0). Preostalo:
-`0021_soliter.sql` (nije primijenjena), provjera upisa s prijavljenim
-igračem, provjera na pravom telefonu i objava.
+**Status (2026-11-30):** igra je napravljena i provjerena u pregledniku kao gost (0.21.0).
+`0021_soliter.sql` je primijenjena prije objave. Preostalo: provjera upisa s prijavljenim
+igračem i provjera na pravom telefonu.
 
 ## 1. Pravila
 

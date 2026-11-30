@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.21.1] – 2026-11-30
+
+- `0021_soliter.sql` primijenjena na bazu prije objave, pa baza prihvata rezultate Solitera.
+- Dokumentacija: ažurirani `CODEBASE.md` i plan za Soliter.
+
 ## [0.21.0] – 2026-11-30
 
 - Nova igra: **Soliter** (`/soliter`). Klasična pravila s otvaranjem po jedne karte, dodir ili

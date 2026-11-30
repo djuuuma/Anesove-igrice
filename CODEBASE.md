@@ -327,8 +327,8 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
 ## Game: Soliter (`src/games/soliter/`)
 
 Klondike, draw 1, unlimited recycles, random (not always solvable) deals. Plan and decisions:
-`docs/plan-soliter.md`. DB: only `0021_soliter.sql` (row in `games`) — **not applied yet; apply it
-BEFORE pushing to main**, otherwise the FK rejects every score.
+`docs/plan-soliter.md`. DB: only `0021_soliter.sql` (row in `games`, needed by the
+scores FK), applied 2026-11-30 before the release.
 
 - `logic/` (pure, tested): `cards.ts` (card = 0..51, suit = floor(c/13): heart, spade, diamond,
   club; even = red), `game.ts` (immutable `State`, top of a pile = last item; `applyMove` → null if
