@@ -2,7 +2,7 @@
 
 Kolekcija mobilnih igrica (PWA) u stilu „šareni bombončići“. Vite + React + TypeScript.
 
-Trenutna verzija: **0.23.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
+Trenutna verzija: **0.23.1** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Igre
 
@@ -13,7 +13,8 @@ Trenutna verzija: **0.23.0** — šta je mijenjano po verzijama piše u [CHANGEL
 | Soliter | [`src/games/soliter/`](src/games/soliter/) | `/soliter` |
 
 Svaka igra živi u svom folderu `src/games/<ime-igre>/` (njen `index.ts` izvozi `GameModule`)
-i dodaje se u spisak u [`src/games/registry.ts`](src/games/registry.ts).
+i dodaje se u spisak u [`src/games/registry.ts`](src/games/registry.ts). Bilješke o kodu igre su
+u njenom `CODEBASE.md`, a o zajedničkom dijelu u glavnom [`CODEBASE.md`](CODEBASE.md).
 
 ## Pokretanje
 

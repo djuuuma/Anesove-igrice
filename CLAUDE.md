@@ -1,7 +1,26 @@
 # Anesove igrice — upute za rad na projektu
 
-**Prije rada pročitaj [`CODEBASE.md`](CODEBASE.md)** — sažeta mapa koda, arhitekture i baze,
-da ne moraš istraživati repozitorij ispočetka. Ažuriraj je kad mijenjaš arhitekturu.
+**Prije rada pročitaj [`CODEBASE.md`](CODEBASE.md)** (zajednički dio: launcher, baza, pravila)
+**i `src/games/<igra>/CODEBASE.md`** za igru na kojoj radiš. To je sažeta mapa koda, da ne
+moraš istraživati repozitorij ispočetka. Kad mijenjaš arhitekturu, ažuriraj onaj fajl na koji
+se promjena odnosi: detalji igre idu samo u fajl te igre.
+
+## Granice između igara
+
+Na više igara se radi istovremeno, pa zadatak za jednu igru mijenja samo:
+
+- njen folder `src/games/<igra>/` (Šestoboj sa svih šest mini-igara je jedna igra) i
+- fajlove samo te igre u `docs/`, `mockups/`, `scripts/` i `supabase/seed/`.
+
+Igra nikad ne uvozi kod druge igre; zajednički kod ide u `src/lib/`.
+
+- **Zajednički kod** (`src/lib`, `src/launcher`, `src/auth`, `src/games/types.ts`,
+  `src/games/registry.ts`, konfiguracija i paketi): ako ga igra treba mijenjati, to je
+  odvojena, mala promjena koja se završi prva. Ostali zadaci je zatim preuzmu.
+- **Baza:** migracije imaju jedan zajednički niz brojeva i jednu živu bazu. Samo jedna sesija
+  u isto vrijeme priprema ili primjenjuje migraciju. Prije toga provjeri najnoviji
+  `development` i uzmi sljedeći slobodan broj. Ako ne znaš radi li neko drugi na
+  migraciji, pitaj korisnika.
 
 ## Verzija i CHANGELOG (obavezno za svaki commit)
 

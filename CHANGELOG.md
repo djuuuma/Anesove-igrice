@@ -11,6 +11,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.23.1] – 2026-12-02
+
+- Dokumentacija: bilješke o svakoj igri su u njenom folderu (`src/games/<igra>/CODEBASE.md`), a
+  glavni `CODEBASE.md` opisuje samo zajednički dio.
+- `CLAUDE.md`: granice između igara, zajedničkog koda i baze, da se na više igara može raditi
+  istovremeno. Aplikacija je ista.
+
 ## [0.23.0] – 2026-11-30
 
 - Block Blast: svi bodovi su pomnoženi sa 5 (polje 5, jedna linija 50, čista tabla 1500 + 3× bodovi brisanja).
