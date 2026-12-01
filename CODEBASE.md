@@ -24,8 +24,9 @@ npm test         # vitest run — tests are src/**/*.test.ts (pure logic only, n
 npm run build    # tsc -b && vite build
 ```
 
-`npm install` sets `core.hooksPath=.githooks` → pre-commit runs `scripts/check-version.mjs`
-(version +1 step, lockfile in sync, CHANGELOG entry, no direct commits on `main`).
+`npm install` sets `core.hooksPath=.githooks` → pre-commit runs `scripts/check-version.mjs`:
+on `igra/*` the version and CHANGELOG must stay unchanged; on `main` no direct commits; elsewhere
+version +1 step, lockfile in sync, CHANGELOG entry.
 
 ## Layout
 
@@ -139,6 +140,8 @@ them such as `logic/…` and `view/…` are relative to the game folder; `src/�
 - Theme: add colors as CSS variables for both themes; canvas reads theme via `canvasTheme()`.
 - Mobile: safe-area insets, portrait, no zoom, `overscroll-behavior: none`.
 - Version shown in Settings comes from `package.json` via `__APP_VERSION__`.
-- Every commit: version bump + CHANGELOG + README "Trenutna verzija" (see `CLAUDE.md`).
-  Work on `development`; push to `main` = production release, only when asked.
+- Each task has its own `igra/<game>-<task>` branch + worktree and does not touch the version. It
+  is squash-merged into `development` as one commit with version bump + CHANGELOG + README
+  "Trenutna verzija" (+ `novosti.ts` if players notice). Rules: `CLAUDE.md`; commands: README →
+  „Grane“. Push to `main` = production release, only when asked.
 - Files are LF in the working copy (git warns about CRLF conversion; harmless).

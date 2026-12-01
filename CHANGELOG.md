@@ -11,6 +11,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.23.2] – 2026-12-02
+
+- Novi način rada: svaki zadatak ima svoju granu `igra/*` i svoj folder (git worktree). Verzija i
+  CHANGELOG se upisuju tek pri spajanju u `development` (`git merge --squash`).
+- Provjera prije commita na granama `igra/*` odbija promjenu verzije i CHANGELOG-a. Provjere na
+  `development` i `main` su iste kao prije. Aplikacija je ista.
+- `.gitattributes`: rječnik uvijek ima LF, pa testovi Slagalice prolaze i u novom worktreeu na Windowsu.
+
 ## [0.23.1] – 2026-12-02
 
 - Dokumentacija: bilješke o svakoj igri su u njenom folderu (`src/games/<igra>/CODEBASE.md`), a

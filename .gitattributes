@@ -1,0 +1,2 @@
+# Rječnik se u testovima čita red po red, pa mora imati LF i u novom worktreeu na Windowsu.
+scripts/data/*.txt text eol=lf

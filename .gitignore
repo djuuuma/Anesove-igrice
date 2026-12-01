@@ -11,6 +11,9 @@ dev-dist
 skills-lock.json
 .claude/skills/
 
+# Radni folderi paralelnih zadataka (git worktree)
+.claude/worktrees/
+
 # Izvorni rječnik (autorsko pravo) — ne commitati
 scripts/data/*.pdf
 scripts/data/hunspell/

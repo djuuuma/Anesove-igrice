@@ -21,12 +21,19 @@ Igra nikad ne uvozi kod druge igre; zajednički kod ide u `src/lib/`.
   u isto vrijeme priprema ili primjenjuje migraciju. Prije toga provjeri najnoviji
   `development` i uzmi sljedeći slobodan broj. Ako ne znaš radi li neko drugi na
   migraciji, pitaj korisnika.
+- **Nova igra** smije dodati i svoj red u `registry.ts`, u tabelu igara u `README.md` i u
+  tabelu u glavnom `CODEBASE.md`, te svoju migraciju (po pravilu iznad).
 
-## Verzija i CHANGELOG (obavezno za svaki commit)
+## Verzija i CHANGELOG (obavezno za svaki commit na `development`)
 
-Svaki commit mora povećati verziju u `package.json` za tačno jedan korak i upisati promjene
-u `CHANGELOG.md`. Git hook `.githooks/pre-commit` (`scripts/check-version.mjs`) odbija commit
-koji to ne uradi — nikad ga ne zaobilazi (`--no-verify`).
+Na granama `igra/*` **ne mijenjaj** verziju, `CHANGELOG.md`, `src/launcher/novosti.ts` ni
+„Trenutna verzija“ u `README.md`: to se upisuje tek pri spajanju. Šta treba upisati, napiši u
+poruku commita. Promjenu verzije i `CHANGELOG.md` na tim granama hook odbija.
+
+Svaki commit na `development` (i onaj kojim se spaja zadatak) mora povećati verziju u
+`package.json` za tačno jedan korak i upisati promjene u `CHANGELOG.md`. Git hook
+`.githooks/pre-commit` (`scripts/check-version.mjs`) odbija commit koji to ne uradi —
+nikad ga ne zaobilazi (`--no-verify`).
 
 - Sitna promjena ili popravka → `npm version patch --no-git-tag-version` (0.1.0 → 0.1.1)
 - Nova mogućnost ili nova igra → `npm version minor --no-git-tag-version` (0.1.3 → 0.2.0)
@@ -41,12 +48,25 @@ Zatim na vrh `CHANGELOG.md` (ispod uvoda) dodaj:
 ```
 
 i commitaj `package.json`, `package-lock.json` i `CHANGELOG.md` zajedno s promjenom.
-Ažuriraj i „Trenutna verzija“ na vrhu `README.md`.
+Ažuriraj i „Trenutna verzija“ na vrhu `README.md`, a ako igrač primijeti promjenu, i
+`src/launcher/novosti.ts`.
 
 ## Grane
 
-- Sav rad i svi commiti idu na granu `development`. Na `main` se nikad ne commita direktno
-  (hook to odbija).
-- `main` se ažurira samo spajanjem: `git switch main && git merge --ff-only development`.
-  Pri spajanju se verzija ne mijenja ponovo.
+- **Svaki zadatak ide na svoju kratku granu `igra/<igra>-<zadatak>`**, napravljenu iz
+  najnovijeg `development`, u svom worktreeu. Za zajednički kod: `igra/zajednicko-<zadatak>`.
+  Dvije sesije nikad ne mijenjaju fajlove u istom folderu. Ako si već u worktreeu na grani
+  drugog imena, preimenuj je prije prvog commita: `git branch -m igra/<igra>-<zadatak>`.
+- Priprema worktreea, portovi i tačne komande za spajanje su u `README.md` → „Grane“.
+- **Spajanje u `development`:** samo kad korisnik to traži, jedan zadatak u isto vrijeme.
+  Prvo u grani zadatka `git merge development`, pa testovi i build. Zatim na
+  `development` **obavezno** `git merge --squash igra/<…>`, upiši verziju i promjene,
+  ponovo pokreni testove i build i napravi jedan commit. Obično spajanje i fast-forward
+  zaobilaze provjeru verzije, pa se za zadatke ne koriste.
+- Poslije spajanja se grana i worktree brišu. Novi zadatak kreće iz ažuriranog `development`;
+  spojena grana se ne koristi ponovo.
+- Direktan commit na `development` je u redu samo za sitnicu koju korisnik tako zatraži,
+  kad u tom folderu ne radi druga sesija.
+- Na `main` se nikad ne commita direktno (hook to odbija). Ažurira se samo spajanjem:
+  `git switch main && git merge --ff-only development`. Tada se verzija ne mijenja ponovo.
 - Push na `main` je izdavanje u produkciju (Vercel), pa ga radi samo kad korisnik to traži.

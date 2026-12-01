@@ -1,6 +1,8 @@
 // Provjera prije svakog commita (poziva je .githooks/pre-commit):
-// svaki commit mora povećati verziju u package.json za tačno jedan korak
-// (patch, minor ili major) i upisati tu verziju u CHANGELOG.md.
+// - grane igra/*: verzija i CHANGELOG.md se ne smiju mijenjati (upisuju se pri spajanju);
+// - main: direktan commit nije dozvoljen;
+// - development i ostale grane: svaki commit mora povećati verziju u package.json za tačno
+//   jedan korak (patch, minor ili major) i upisati tu verziju u CHANGELOG.md.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
@@ -30,7 +32,8 @@ const gitDir = git('rev-parse', '--git-dir')?.trim();
 if (!git('rev-parse', '--verify', 'HEAD') || (gitDir && existsSync(`${gitDir}/MERGE_HEAD`))) process.exit(0);
 
 // Na main se ne commita direktno: radi se na grani development, a main dobija promjene spajanjem.
-if (git('rev-parse', '--abbrev-ref', 'HEAD')?.trim() === 'main') {
+const branch = git('rev-parse', '--abbrev-ref', 'HEAD')?.trim();
+if (branch === 'main') {
   console.error('\n✖ Commit odbijen: na granu main se ne commita direktno.');
   console.error('  Prebaci se na development (git switch development), commitaj tamo,');
   console.error('  pa kad je spremno za izdavanje spoji u main (vidi README → Grane).\n');
@@ -39,6 +42,26 @@ if (git('rev-parse', '--abbrev-ref', 'HEAD')?.trim() === 'main') {
 
 // Commit koji tek uvodi evidenciju (CHANGELOG.md još ne postoji u HEAD) — dozvoljen bez povećanja.
 if (git('cat-file', '-e', 'HEAD:CHANGELOG.md') === null) process.exit(0);
+
+// Grana jednog zadatka: verzija se određuje tek pri spajanju u development (merge --squash),
+// inače bi paralelne grane uzele isti broj. Ostatak package.json (paketi) smije se mijenjati.
+if (branch?.startsWith('igra/')) {
+  const versions = (rev) =>
+    ['package.json', 'package-lock.json'].map((file) => {
+      const json = JSON.parse(git('show', `${rev}:${file}`) ?? '{}');
+      return [json.version, json.packages?.['']?.version];
+    });
+  const changed = [];
+  if (JSON.stringify(versions('HEAD')) !== JSON.stringify(versions(''))) changed.push('verzija');
+  if (git('rev-parse', 'HEAD:CHANGELOG.md') !== git('rev-parse', ':CHANGELOG.md')) changed.push('CHANGELOG.md');
+  if (changed.length) {
+    console.error(`\n✖ Commit odbijen: na grani ${branch} se ne mijenja: ${changed.join(', ')}.`);
+    console.error('  Verzija i CHANGELOG se upisuju tek pri spajanju u development (vidi README → Grane).\n');
+    process.exit(1);
+  }
+  console.log(`✔ ${branch}: verzija se upisuje pri spajanju u development`);
+  process.exit(0);
+}
 
 const oldVersion = JSON.parse(git('show', 'HEAD:package.json') ?? '{}').version;
 const staged = git('show', ':package.json');

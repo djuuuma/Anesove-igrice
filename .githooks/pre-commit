@@ -1,3 +1,3 @@
 #!/bin/sh
-# Svaki commit mora povećati verziju i upisati je u CHANGELOG.md.
+# Verzija i CHANGELOG.md: pravila po granama su u scripts/check-version.mjs.
 exec node scripts/check-version.mjs
