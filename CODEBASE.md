@@ -49,6 +49,7 @@ src/
     username.ts             validation + usernameToEmail (username → `<lower>@anesove-igrice.local`)
     scores.ts               fetchPersonalBests / fetchPersonalBest / fetchLeaderboard (rpc) / fetchWinsLeaderboard (rpc) / saveScore; 6 s timeout
     scoreUtils.ts           sanitizeResult (limits must match SQL checks), isNewRecord, save error msgs
+    gameModes.ts            score ids, names and leaderboard links for games with or without modes
     icons.ts                shared SVG icon set: `iconSvg(name)` (currentColor, 1em); use instead of emojis
     async.ts                withTimeout
     rng.ts                  seeded `Rng` (mulberry32) shared by games; never change the algorithm (saved runs)
@@ -78,7 +79,7 @@ src/
 | `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + „Šta je novo“ (player news) + update check + install, author credits | public |
 | `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, personal best, „Igraj ▶“; whole card is a link overlay, rang-lista link on top) | RequireAuth |
 | `/:slug` | `Play.tsx` — mounts the game | RequireAuth |
-| `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'` | RequireAuth |
+| `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'`; tabs for games that have modes | RequireAuth |
 
 `RequireAuth`: `loading` → spinner text, `signedOut` → redirect `/prijava`; `unconfigured`
 (no Supabase env) lets the user in as **guest** (nothing saved).
@@ -87,19 +88,26 @@ src/
 
 ```ts
 GameModule { slug, name, description, accent /*CSS bg, dark enough for white text*/, logo /*url*/,
-             leaderboard? /*'best' (default) | 'wins'*/,
+             leaderboard? /*'best' (default) | 'wins'*/, modes?: {id, name}[],
              mount(container, ctx: GameContext): () => void /*cleanup*/ }
-GameContext { bestScore: number|null, playerId: string|null /*null = guest*/, soundOn: boolean, vibrationOn: boolean,
-              onGameOver(r: {score, durationMs}), onExit() }
+GameContext { bestScore: number|null /*for slug*/, bestScores: Record<scoreId, number>,
+              playerId: string|null /*null = guest*/, soundOn: boolean, vibrationOn: boolean,
+              onModeChange(id|null), onGameOver(r: {score, durationMs, mode?}), onExit() }
 ```
 
 `leaderboard: 'wins'` makes the leaderboard call RPC `get_duel_wins_leaderboard(p_limit)` (rows: rank,
 user_id, username, wins, achieved_at) instead of `get_leaderboard`. No game uses it yet: the RPC's
 migration must be applied before a release that turns it on. Personal bests still show points.
 
-`Play.tsx` flow: load personal best → `game.mount()` once per slug (refs avoid remounts) →
+`Play.tsx` flow: load personal bests → `game.mount()` once per slug (refs avoid remounts) →
 on `onGameOver` saves score in background (guest: skip); success is silent, failure shows a
-`Toast`. Games are framework-agnostic (plain DOM/canvas); React renders nothing inside the container.
+`Toast`. A game may call `onGameOver` more than once per mount. Games are framework-agnostic
+(plain DOM/canvas); React renders nothing inside the container.
+
+**Modes (optional):** each mode has its own best score, statistics and leaderboard
+(`/:slug/rang-lista?mod=<id>`). `mode.id` is a score id (`games.id`, so it needs its own DB row), and
+the **first one must equal `slug`**. A result without `mode` is saved under `slug`; an unknown mode is
+never saved. `onModeChange` only sets which leaderboard the trophy opens. Helpers: `lib/gameModes.ts`.
 
 **Adding a game:** folder `src/games/<name>/` with `index.ts` exporting a `GameModule` and its own
 `CODEBASE.md`, add it to `registry.ts`, add a row to the README games table and to **Games** below, and the DB needs

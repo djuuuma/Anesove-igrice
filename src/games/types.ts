@@ -2,18 +2,31 @@
 export interface GameResult {
   score: number;
   durationMs: number;
+  /** Mod u kojem je rezultat postignut (GameMode.id). Bez njega se čuva pod slugom igre. */
+  mode?: string;
+}
+
+/** Mod igre s vlastitim rekordom i rang-listom. */
+export interface GameMode {
+  /** games.id u bazi; ne mijenjati nakon prvih rezultata. */
+  id: string;
+  name: string;
 }
 
 /** Ono što launcher daje igri kad je pokrene. */
 export interface GameContext {
   /** Najbolji rezultat trenutnog korisnika (null ako još nema). */
   bestScore: number | null;
+  /** Rekordi ove igre po ID-u (slug ili GameMode.id), samo za one koji postoje. */
+  bestScores: Readonly<Record<string, number>>;
   /** ID prijavljenog igrača (null = gost). Igra ga koristi za lokalno pamćenje po igraču. */
   playerId: string | null;
   /** Da li je zvuk uključen (postavka launchera). */
   soundOn: boolean;
   /** Da li je vibracija uključena (postavka launchera). */
   vibrationOn: boolean;
+  /** Igra s modovima javlja koji je otvoren (null = izbor moda), za dugme rang-liste. */
+  onModeChange(mode: string | null): void;
   /** Igra ovo pozove kad partija završi. */
   onGameOver(result: GameResult): void;
   /** Igra traži povratak na početni ekran launchera. */
@@ -35,6 +48,8 @@ export interface GameModule {
    * 'wins' = ukupan broj pobjeda u dvobojima (samo za igru koja koristi tabelu `duels`).
    */
   leaderboard?: 'best' | 'wins';
+  /** Modovi s odvojenim rezultatima. ID prvog mora biti isti kao slug. */
+  modes?: readonly GameMode[];
   /** Pokreni igru u zadatom elementu; vraća funkciju za gašenje. */
   mount(container: HTMLElement, ctx: GameContext): () => void;
 }

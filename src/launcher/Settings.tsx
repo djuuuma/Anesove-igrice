@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
-import { findGame } from '../games/registry';
+import { games } from '../games/registry';
 import {
   canPromptInstall,
   checkForUpdate,
@@ -11,6 +11,7 @@ import {
   subscribeInstall,
   type UpdateCheck,
 } from '../lib/pwa';
+import { scoreName } from '../lib/gameModes';
 import { fetchMyStats, type GameStats } from '../lib/scores';
 import { getSoundOn, setSoundOn } from '../lib/sound';
 import { getThemePref, setThemePref, type ThemePref } from '../lib/theme';
@@ -328,7 +329,7 @@ function StatsPanel() {
           <ul className="stats-list">
             {stats.map((s) => (
               <li key={s.gameId} className="stats-item">
-                <span className="stats-name">{findGame(s.gameId)?.name ?? s.gameId}</span>
+                <span className="stats-name">{statsName(s.gameId)}</span>
                 <span className="stats-detail">
                   <Icon name="trofej" /> {s.bestScore.toLocaleString('bs')} · {s.gamesPlayed}{' '}
                   {partijaWord(s.gamesPlayed)} · {formatDate(s.lastPlayedAt)}
@@ -340,6 +341,15 @@ function StatsPanel() {
       )}
     </section>
   );
+}
+
+/** Naziv igre (i moda); nepoznat ID (npr. iz novije verzije) prikazuje se kakav jeste. */
+function statsName(id: string): string {
+  for (const game of games) {
+    const name = scoreName(game, id);
+    if (name) return name;
+  }
+  return id;
 }
 
 /** 1 partija, 2–4 partije, 5+ partija (11–14 partija). */

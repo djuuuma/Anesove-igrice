@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { findGame } from '../games/registry';
 import type { GameContext, GameResult } from '../games/types';
 import { useAuth } from '../auth/useAuth';
-import { fetchPersonalBest, saveScore } from '../lib/scores';
+import { leaderboardPath, resolveScoreId, scoreIds } from '../lib/gameModes';
+import { fetchPersonalBest, fetchPersonalBests, saveScore } from '../lib/scores';
 import { getSoundOn } from '../lib/sound';
 import { getVibrationOn } from '../lib/vibration';
 import { isNewRecord, scoreSaveErrorMessage } from '../lib/scoreUtils';
@@ -26,11 +27,13 @@ function PlayGame({ slug }: { slug: string }) {
   const userId = user?.id ?? null;
 
   // Najsvježije vrijednosti čitamo kroz refove da ne bismo remountali igru.
-  const bestRef = useRef<number | null>(null);
+  // Rekordi su po ID-u rezultata (slug ili mod).
+  const bestsRef = useRef<Record<string, number>>({});
   const userIdRef = useRef<string | null>(userId);
   userIdRef.current = userId;
 
   const [bestLoaded, setBestLoaded] = useState(false);
+  const [mode, setMode] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -41,19 +44,22 @@ function PlayGame({ slug }: { slug: string }) {
   }, []);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
-  // 1) Učitaj lični rekord prije pokretanja igre (gost / greška → null).
+  // 1) Učitaj lične rekorde prije pokretanja igre (gost / greška → null).
   useEffect(() => {
     if (!game || status === 'loading') return;
     if (!userId) {
-      bestRef.current = null;
+      bestsRef.current = {};
       setBestLoaded(true);
       return;
     }
     let active = true;
-    fetchPersonalBest(userId, game.slug)
+    fetchPersonalBests(userId)
       .then(
-        (b) => {
-          if (active) bestRef.current = b;
+        (all) => {
+          if (!active) return;
+          bestsRef.current = Object.fromEntries(
+            scoreIds(game).flatMap((id) => (all[id] === undefined ? [] : [[id, all[id]]])),
+          );
         },
         () => {},
       )
@@ -71,23 +77,35 @@ function PlayGame({ slug }: { slug: string }) {
       if (!game) return;
       const uid = userIdRef.current;
       if (!uid) return; // gost: ništa se ne čuva
-      const previous = bestRef.current;
+      const id = resolveScoreId(game, result.mode);
+      if (id === null) {
+        // Nikad ne upisuj u pogrešnu rang-listu.
+        console.error('Nepoznat mod igre:', result.mode);
+        showToast(scoreSaveErrorMessage(null), 'error');
+        return;
+      }
+      const previous = bestsRef.current[id] ?? null;
+      const score = Math.round(result.score);
       const record = isNewRecord(result.score, previous);
-      if (record) bestRef.current = Math.round(result.score);
-      saveScore(game.slug, result).then(
+      if (record) bestsRef.current[id] = score;
+      saveScore(id, result).then(
         () => {
           // Uspješno čuvanje je tiho — igra sama prikazuje rezultat i rekord.
-          fetchPersonalBest(uid, game.slug).then(
+          fetchPersonalBest(uid, id).then(
             (b) => {
               if (b !== null && userIdRef.current === uid) {
-                bestRef.current = Math.max(b, bestRef.current ?? 0);
+                bestsRef.current[id] = Math.max(b, bestsRef.current[id] ?? 0);
               }
             },
             () => {},
           );
         },
         (err: { message?: string }) => {
-          if (record) bestRef.current = previous;
+          // Kasna greška ne smije poništiti noviji, bolji rezultat.
+          if (record && bestsRef.current[id] === score) {
+            if (previous === null) delete bestsRef.current[id];
+            else bestsRef.current[id] = previous;
+          }
           console.warn('Čuvanje rezultata nije uspjelo:', err);
           showToast(scoreSaveErrorMessage(err), 'error');
         },
@@ -98,14 +116,16 @@ function PlayGame({ slug }: { slug: string }) {
   const gameOverRef = useRef(handleGameOver);
   gameOverRef.current = handleGameOver;
 
-  // 3) Pokreni igru jednom po igri (bestScore je snimak u trenutku pokretanja).
+  // 3) Pokreni igru jednom po igri (bestScore i bestScores su snimak pri pokretanju).
   useEffect(() => {
     if (!game || !bestLoaded || !ref.current) return;
     const ctx: GameContext = {
-      bestScore: bestRef.current,
+      bestScore: bestsRef.current[game.slug] ?? null,
+      bestScores: { ...bestsRef.current },
       playerId: userIdRef.current,
       soundOn: getSoundOn(),
       vibrationOn: getVibrationOn(),
+      onModeChange: (m) => setMode(m === null ? null : resolveScoreId(game, m)),
       onGameOver: (r) => gameOverRef.current(r),
       onExit: () => navigate('/'),
     };
@@ -131,7 +151,7 @@ function PlayGame({ slug }: { slug: string }) {
         </Link>
         <span className="play-title">{game.name}</span>
         {status === 'signedIn' && (
-          <Link to={`/${game.slug}/rang-lista`} className="icon-btn" aria-label="Rang-lista">
+          <Link to={leaderboardPath(game, mode)} className="icon-btn" aria-label="Rang-lista">
             <Icon name="trofej" />
           </Link>
         )}

@@ -53,7 +53,7 @@ export function Home() {
 
       <ul className="cards">
         {games.map((g) => {
-          const best = bests?.[g.slug];
+          const bestOf = (id: string) => (bests === null ? '…' : (bests[id] ?? '—'));
           return (
             <li key={g.slug} className="card" style={{ background: g.accent }}>
               {/* Cijela kartica je link na igru; rang-lista je posebno dugme iznad njega. */}
@@ -65,7 +65,17 @@ export function Home() {
                 <div className="card-row">
                   {signedIn ? (
                     <span className="card-best">
-                      <Icon name="rekord" /> {bests === null ? '…' : best !== undefined ? best : '—'}
+                      {g.modes?.length ? (
+                        g.modes.map((m) => (
+                          <span key={m.id} className="card-mode">
+                            {m.name} <b>{bestOf(m.id)}</b>
+                          </span>
+                        ))
+                      ) : (
+                        <>
+                          <Icon name="rekord" /> {bestOf(g.slug)}
+                        </>
+                      )}
                     </span>
                   ) : (
                     <span />

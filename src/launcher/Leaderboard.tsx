@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { findGame } from '../games/registry';
 import { useAuth } from '../auth/useAuth';
+import { resolveScoreId } from '../lib/gameModes';
 import { fetchLeaderboard, fetchWinsLeaderboard, type LeaderboardRow } from '../lib/scores';
 import { Icon } from './Icon';
 
@@ -9,16 +10,19 @@ export function Leaderboard() {
   const { slug = '' } = useParams();
   const game = findGame(slug);
   const byWins = game?.leaderboard === 'wins';
+  const [params, setParams] = useSearchParams();
+  // Nepoznat ili izostavljen mod otvara prvi.
+  const scoreId = game ? (resolveScoreId(game, params.get('mod')) ?? game.slug) : null;
   const { user, status } = useAuth();
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
   const [error, setError] = useState(false);
 
   const load = useCallback(() => {
-    if (!game || status !== 'signedIn') return () => {};
+    if (!scoreId || status !== 'signedIn') return () => {};
     let active = true;
     setError(false);
     setRows(null);
-    const request = byWins ? fetchWinsLeaderboard(50) : fetchLeaderboard(game.slug, 50);
+    const request = byWins ? fetchWinsLeaderboard(50) : fetchLeaderboard(scoreId, 50);
     request.then(
       (r) => active && setRows(r),
       () => {
@@ -30,7 +34,7 @@ export function Leaderboard() {
     return () => {
       active = false;
     };
-  }, [game, byWins, status]);
+  }, [scoreId, byWins, status]);
 
   useEffect(() => load(), [load]);
 
@@ -56,6 +60,22 @@ export function Leaderboard() {
         </h1>
       </header>
       {byWins && <p className="muted center board-note">Broj pobjeda</p>}
+
+      {game.modes && game.modes.length > 1 && (
+        <nav className="tabs board-tabs" aria-label="Mod igre">
+          {game.modes.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={m.id === scoreId ? 'tab active' : 'tab'}
+              aria-current={m.id === scoreId ? 'page' : undefined}
+              onClick={() => setParams(m.id === game.slug ? {} : { mod: m.id }, { replace: true })}
+            >
+              {m.name}
+            </button>
+          ))}
+        </nav>
+      )}
 
       {status === 'unconfigured' ? (
         <div className="notice">Rang-lista radi tek kad se podesi prijava (Supabase).</div>

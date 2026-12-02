@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.23.5] – 2026-12-02
+
+- Tehnička priprema: igra može imati modove s odvojenim rekordima, statistikom i rang-listama
+  (kartice na rang-listi). Postojeće igre rade kao prije.
+- Popravljeno: kasna greška pri čuvanju rezultata više ne poništava noviji, bolji rekord tokom igre.
+
 ## [0.23.4] – 2026-12-02
 
 - Rang-lista može rangirati igrače po ukupnom broju pobjeda u dvobojima (opcija

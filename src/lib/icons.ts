@@ -31,6 +31,9 @@ const SHAPES = {
     '<path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.7 6.5-9.5 6.5S5 16.5 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>',
   sakrij:
     '<path d="M2.5 12C5 7.5 8.2 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.7 6.5-9.5 6.5S5 16.5 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/><path d="m4 20.5 16-17"/>',
+  savjet:
+    '<path d="M9 17.5c0-2-3.5-3.6-3.5-8a6.5 6.5 0 0 1 13 0c0 4.4-3.5 6-3.5 8Z"/><path d="M9.5 21h5"/>',
+  modovi: '<rect x="3" y="3.5" width="11" height="14" rx="3"/><path d="M17.5 7A3.5 3.5 0 0 1 21 10.5V17a3.5 3.5 0 0 1-3.5 3.5H12"/>',
 } as const;
 
 export type IconName = keyof typeof SHAPES;
