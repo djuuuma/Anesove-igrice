@@ -47,7 +47,7 @@ src/
   lib/
     supabase.ts             client or null (guest mode if env missing/invalid); authEmailDomain
     username.ts             validation + usernameToEmail (username → `<lower>@anesove-igrice.local`)
-    scores.ts               fetchPersonalBests / fetchPersonalBest / fetchLeaderboard (rpc) / saveScore; 6 s timeout
+    scores.ts               fetchPersonalBests / fetchPersonalBest / fetchLeaderboard (rpc) / fetchWinsLeaderboard (rpc) / saveScore; 6 s timeout
     scoreUtils.ts           sanitizeResult (limits must match SQL checks), isNewRecord, save error msgs
     icons.ts                shared SVG icon set: `iconSvg(name)` (currentColor, 1em); use instead of emojis
     async.ts                withTimeout
@@ -78,7 +78,7 @@ src/
 | `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + „Šta je novo“ (player news) + update check + install, author credits | public |
 | `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, personal best, „Igraj ▶“; whole card is a link overlay, rang-lista link on top) | RequireAuth |
 | `/:slug` | `Play.tsx` — mounts the game | RequireAuth |
-| `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 | RequireAuth |
+| `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'` | RequireAuth |
 
 `RequireAuth`: `loading` → spinner text, `signedOut` → redirect `/prijava`; `unconfigured`
 (no Supabase env) lets the user in as **guest** (nothing saved).
@@ -87,10 +87,15 @@ src/
 
 ```ts
 GameModule { slug, name, description, accent /*CSS bg, dark enough for white text*/, logo /*url*/,
+             leaderboard? /*'best' (default) | 'wins'*/,
              mount(container, ctx: GameContext): () => void /*cleanup*/ }
 GameContext { bestScore: number|null, playerId: string|null /*null = guest*/, soundOn: boolean, vibrationOn: boolean,
               onGameOver(r: {score, durationMs}), onExit() }
 ```
+
+`leaderboard: 'wins'` makes the leaderboard call RPC `get_duel_wins_leaderboard(p_limit)` (rows: rank,
+user_id, username, wins, achieved_at) instead of `get_leaderboard`. No game uses it yet: the RPC's
+migration must be applied before a release that turns it on. Personal bests still show points.
 
 `Play.tsx` flow: load personal best → `game.mount()` once per slug (refs avoid remounts) →
 on `onGameOver` saves score in background (guest: skip); success is silent, failure shows a

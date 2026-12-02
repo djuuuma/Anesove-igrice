@@ -30,6 +30,11 @@ export interface GameModule {
   accent: string; // CSS background: boja ili gradijent, dovoljno taman za bijeli tekst
   /** URL logoa igre (kvadratna slika, prikazuje se na kartici). */
   logo: string;
+  /**
+   * Šta rang-lista broji: 'best' = najbolji rezultat (podrazumijevano),
+   * 'wins' = ukupan broj pobjeda u dvobojima (samo za igru koja koristi tabelu `duels`).
+   */
+  leaderboard?: 'best' | 'wins';
   /** Pokreni igru u zadatom elementu; vraća funkciju za gašenje. */
   mount(container: HTMLElement, ctx: GameContext): () => void;
 }

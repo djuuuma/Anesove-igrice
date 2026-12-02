@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.23.4] – 2026-12-02
+
+- Rang-lista može rangirati igrače po ukupnom broju pobjeda u dvobojima (opcija
+  `leaderboard: 'wins'` u igri). Još nije uključena ni za jednu igru, pa se ništa ne vidi.
+
 ## [0.23.3] – 2026-12-02
 
 - Plan za novu igru Block Escape (`docs/plan-block-escape.md`): pravila, prepreke, 100 nivoa,

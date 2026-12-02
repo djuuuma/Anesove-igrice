@@ -9,7 +9,8 @@ export interface LeaderboardRow {
   rank: number;
   userId: string;
   username: string;
-  bestScore: number;
+  /** Najbolji rezultat ili broj pobjeda, zavisno od rang-liste. */
+  value: number;
   achievedAt: string;
 }
 
@@ -93,7 +94,31 @@ export async function fetchLeaderboard(gameId: string, limit = 50): Promise<Lead
     rank: Number(r.rank),
     userId: r.user_id,
     username: r.username,
-    bestScore: r.best_score,
+    value: r.best_score,
+    achievedAt: r.achieved_at,
+  }));
+}
+
+/** Rang-lista po ukupnom broju pobjeda u dvobojima (broji ih baza iz tabele duels). */
+export async function fetchWinsLeaderboard(limit = 50): Promise<LeaderboardRow[]> {
+  if (!supabase) return [];
+  const { data, error } = await withTimeout(
+    supabase.rpc('get_duel_wins_leaderboard', { p_limit: limit }),
+    TIMEOUT_MS,
+  );
+  if (error) throw error;
+  const rows = (data ?? []) as {
+    rank: number | string;
+    user_id: string;
+    username: string;
+    wins: number | string;
+    achieved_at: string;
+  }[];
+  return rows.map((r) => ({
+    rank: Number(r.rank),
+    userId: r.user_id,
+    username: r.username,
+    value: Number(r.wins),
     achievedAt: r.achieved_at,
   }));
 }

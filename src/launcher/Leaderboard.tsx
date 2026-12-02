@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { findGame } from '../games/registry';
 import { useAuth } from '../auth/useAuth';
-import { fetchLeaderboard, type LeaderboardRow } from '../lib/scores';
+import { fetchLeaderboard, fetchWinsLeaderboard, type LeaderboardRow } from '../lib/scores';
 import { Icon } from './Icon';
 
 export function Leaderboard() {
   const { slug = '' } = useParams();
   const game = findGame(slug);
+  const byWins = game?.leaderboard === 'wins';
   const { user, status } = useAuth();
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
   const [error, setError] = useState(false);
@@ -17,7 +18,8 @@ export function Leaderboard() {
     let active = true;
     setError(false);
     setRows(null);
-    fetchLeaderboard(game.slug, 50).then(
+    const request = byWins ? fetchWinsLeaderboard(50) : fetchLeaderboard(game.slug, 50);
+    request.then(
       (r) => active && setRows(r),
       () => {
         if (!active) return;
@@ -28,7 +30,7 @@ export function Leaderboard() {
     return () => {
       active = false;
     };
-  }, [game, status]);
+  }, [game, byWins, status]);
 
   useEffect(() => load(), [load]);
 
@@ -53,6 +55,7 @@ export function Leaderboard() {
           <Icon name="trofej" /> {game.name}
         </h1>
       </header>
+      {byWins && <p className="muted center board-note">Broj pobjeda</p>}
 
       {status === 'unconfigured' ? (
         <div className="notice">Rang-lista radi tek kad se podesi prijava (Supabase).</div>
@@ -66,14 +69,16 @@ export function Leaderboard() {
           </button>
         </div>
       ) : rows.length === 0 ? (
-        <div className="notice">Još niko nije igrao. Budi prvi!</div>
+        <div className="notice">
+          {byWins ? 'Još niko nije pobijedio. Budi prvi!' : 'Još niko nije igrao. Budi prvi!'}
+        </div>
       ) : (
         <ol className="board-list">
           {rows.map((r) => (
             <li key={r.userId} className={r.userId === user?.id ? 'board-row me' : 'board-row'}>
               <span className={r.rank <= 3 ? `board-rank board-medal board-medal-${r.rank}` : 'board-rank'}>{r.rank}</span>
               <span className="board-name">{r.username}</span>
-              <span className="board-score">{r.bestScore.toLocaleString('bs-BA')}</span>
+              <span className="board-score">{r.value.toLocaleString('bs-BA')}</span>
             </li>
           ))}
         </ol>
