@@ -11,6 +11,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.23.3] – 2026-12-02
+
+- Plan za novu igru Block Escape (`docs/plan-block-escape.md`): pravila, prepreke, 100 nivoa,
+  bodovi, čuvanje napretka i koraci izrade.
+- Mockupi: tri prijedloga izgleda, od kojih je izabrano Putovanje (`mockups/block-escape.html`),
+  i mapa putovanja za izbor nivoa (`mockups/block-escape-mapa.html`). Aplikacija je ista.
+
 ## [0.23.2] – 2026-12-02
 
 - Novi način rada: svaki zadatak ima svoju granu `igra/*` i svoj folder (git worktree). Verzija i
