@@ -1,6 +1,6 @@
 // Pokretanje: u praznom folderu `npm i @electric-sql/pglite@0.5.16`, kopiraj ovaj fajl tamo pa
 // `node block-escape.mjs <putanja do repoa>`.
-// Test 0026 u PGlite (Supabase stub): block_escape_sync spaja napredak (veće zvjezdice i bodovi,
+// Test 0026 i 0027 u PGlite (Supabase stub): block_escape_sync spaja napredak (veće zvjezdice i bodovi,
 // posebno), odbija loše podatke bez djelimičnog upisa, čuva granicu od 500 nivoa, ne otkriva tuđi
 // napredak i radi samo za prijavljene. PGlite ima jednu vezu, pa istovremeni pozivi ovdje nisu
 // provjereni (savjetodavno zaključavanje to rješava u pravoj bazi).
@@ -28,6 +28,7 @@ await db.exec(`
 const migDir = join(repo, 'supabase/migrations');
 for (const f of readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort()) await db.exec(readFileSync(join(migDir, f), 'utf8'));
 await db.exec(readFileSync(join(migDir, '0026_block_escape.sql'), 'utf8')); // ponovno pokretanje
+await db.exec(readFileSync(join(migDir, '0027_block_escape_rang_nivoi.sql'), 'utf8'));
 
 const A = '00000000-0000-0000-0000-00000000000a';
 const B = '00000000-0000-0000-0000-00000000000b';
@@ -102,6 +103,35 @@ const seen = (await db.query('select user_id from public.block_escape_progress')
 await db.exec(`reset role`);
 ok(/permission denied/.test(direct), 'direktan upis je odbijen');
 ok(seen.length === 2 && seen.every((x) => x.user_id === A), `igrač čita samo svoje redove (${seen.length})`);
+
+console.log('rang-lista po nivou (0027)');
+const C = '00000000-0000-0000-0000-00000000000c';
+const D = '00000000-0000-0000-0000-00000000000d';
+await db.exec(`insert into auth.users values
+  ('${C}', 'cica@anesove-igrice.local', '{"username":"cica"}'),
+  ('${D}', 'dado@anesove-igrice.local', '{"username":"dado"}');`);
+await sync(C, [{ level_id: 'k1-02', stars: 1, points: 600 }]);
+await sync(D, [{ level_id: 'k2-01', stars: 1, points: 500 }, { level_id: 'k1-01', stars: 1, points: 500 }]);
+const board = async (uid, role = 'authenticated', limit = 50) => {
+  await db.exec('reset role');
+  await db.query(`select set_config('test.uid', $1, false)`, [uid]);
+  await db.exec(`set role ${role}`);
+  try {
+    return { rows: (await db.query('select * from public.get_block_escape_leaderboard($1)', [limit])).rows };
+  } catch (e) {
+    return { error: e.message };
+  } finally {
+    await db.exec('reset role');
+  }
+};
+const lb = await board(C);
+const line = (lb.rows ?? []).map((x) => `${x.rank}.${x.username}:${x.furthest}`).join(' ');
+ok(line === '1.bobo:179 2.dado:21 3.ana:2 3.cica:2', `poredak po najdaljem nivou, k2-01 = 21., isti nivo dijeli mjesto (${line})`);
+ok(lb.rows?.[2]?.username === 'ana' && Number(lb.rows[2].stars) === 4, 'unutar istog nivoa prvo više zvjezdica');
+ok((await board(A, 'authenticated', 2)).rows?.length === 2, 'granica broja redova');
+ok((await board(A, 'authenticated', 1000)).rows?.length === 4, 'velika granica vraća sve (najviše 100)');
+ok((await board('')).rows?.length === 0, 'bez prijave prazno');
+ok(/permission denied/.test((await board(A, 'anon')).error ?? ''), 'anon ne smije pozvati rang-listu');
 
 console.log(fails ? `\n${fails} neuspjelo` : '\nsve prošlo');
 process.exit(fails ? 1 : 0);

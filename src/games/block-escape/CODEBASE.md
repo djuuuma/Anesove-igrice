@@ -3,7 +3,14 @@
 100-level sliding-block puzzle: drag each block out through a door of its colour. Plan, rules,
 decisions and history: `docs/plan-block-escape.md` (Bosnian). Look: design „Putovanje“
 (`mockups/block-escape.html`) and the journey map (`mockups/block-escape-mapa.html`).
-DB: `0026_block_escape.sql` (row in `games`, table `block_escape_progress`, RPC `block_escape_sync`).
+DB: `0026_block_escape.sql` (row in `games`, table `block_escape_progress`, RPC `block_escape_sync`),
+`0027_block_escape_rang_nivoi.sql` (RPC `get_block_escape_leaderboard`).
+
+**Leaderboard = level the player is on**, not points: `leaderboard: levelLeaderboard`
+(`net/leaderboard.ts`, a `CustomLeaderboard`). The RPC ranks by the furthest solved level from
+`block_escape_progress` (`kW-NN` → `(W-1)*20 + NN`; ties share the rank, ordered by stars, then
+points) and the list shows the next one („Nivo 38“, „Sve završeno“ after the last). So only
+account-synced progress counts. Points still go to `scores` (personal best in settings).
 
 - `index.ts` — GameModule (slug **`block-escape`**, never change), mounts `view/BlockEscapeApp`.
 - `logic/` (pure, tested; no DOM):
@@ -20,7 +27,7 @@ DB: `0026_block_escape.sql` (row in `games`, table `block_escape_progress`, RPC 
   - `score.ts`: level points 500 + time (≤300) + moves (≤200), stars 1–3. Changing it changes
     saved results.
   - `progress.ts`: best stars/points per level id; merge = max of each (idempotent); total =
-    leaderboard score; first 3 unsolved levels are open (`isPlayable`, `toOpen`, `firstUnsolved`).
+    score sent to `onGameOver` (personal best, not the leaderboard); first 3 unsolved levels are open (`isPlayable`, `toOpen`, `firstUnsolved`).
   - `run.ts`: saved unfinished level = level id + hash + moves + madeMoves + activeMs, replayed on load.
   - `solver.ts`: tools/tests only, never imported by the app. `staged` (no cycling doors/paint),
     `events` (cell steps + DFS over irreversible events), `bfs` (reference). A *safe exit* (single-colour

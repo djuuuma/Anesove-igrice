@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.26.2] – 2026-12-02
+
+- Block Escape: rang-lista pokazuje nivo na kojem je igrač („Nivo 38“, „Sve završeno“) umjesto bodova; isti nivo dijeli mjesto, a unutar njega odlučuju zvjezdice pa bodovi.
+- Baza: migracija `0027_block_escape_rang_nivoi.sql` (RPC `get_block_escape_leaderboard`), mora se primijeniti prije objave.
+
 ## [0.26.1] – 2026-12-02
 
 - Rang-lista: igra može imati vlastitu rang-listu i sama birati kako se vrijednost prikazuje (osnova za rang-listu Block Escapea po nivou).
