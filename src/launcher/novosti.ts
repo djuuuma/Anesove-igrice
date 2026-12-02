@@ -13,6 +13,11 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.26.0',
+    date: '2026-12-02',
+    items: ['Nova igra Block Escape: 100 nivoa na putu od vrta do svemira.', 'Izvedi blokove kroz vrata njihove boje i skupljaj zvjezdice.'],
+  },
+  {
     version: '0.25.0',
     date: '2026-12-02',
     items: ['Slagalica: rang-lista sada pokazuje ko ima najviše pobjeda.'],

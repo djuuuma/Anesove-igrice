@@ -3,9 +3,11 @@
 Logička igra s nivoima za jednog igrača. Blokovi su zatvoreni na tabli. Igrač
 ih prevlači po tabli i svaki izvodi kroz vrata njegove boje. Nivo je riješen kad su svi vani.
 
-**Status (2026-12-02):** potvrđeno je da se igra nastavlja kad vrijeme istekne i da se
-dizajn mijenja na svakih 20 nivoa. Odobreni su prijedlog **Putovanje** i mapa za izbor nivoa,
-pa je korak 1 iz §9 završen. Ostale odluke iz §11 čekaju potvrdu. Kod igre, nivoi i migracija još ne postoje.
+**Status (2026-12-02):** igra je napravljena (koraci 2–6 na grani `igra/block-escape-pravila`):
+pravila, 100 nivoa, mapa putovanja, ekran nivoa, bodovi, napredak na uređaju i na nalogu i
+migracija `0026`. Na zahtjev korisnika („napravi cijelu igru, pa spoji i objavi“) prihvaćeni su
+svi prijedlozi iz §11. **Odstupanja od plana** su u §9 (najvažnije: nivoe nije odigrao čovjek i
+igra nije probana na pravom telefonu).
 
 ## 1. Inspiracija i šta je naše
 
@@ -75,7 +77,7 @@ blok može zatvoriti put do rješenja. Zato dolaze posljednji, uz objašnjenje i
 | 1 (1–20) | boje, veličina vrata, L-oblici | 4×5 → 6×7 | 2–9 |
 | 2 (21–40) | šine | 5×6 → 6×8 | 6–12 |
 | 3 (41–60) | zid s brojem (od 1. nivoa svijeta), zvono (od 8.) | 6×7 → 7×9 | 8–14 |
-| 4 (61–80) | vrata koja mijenjaju boju | 5×6 → 7×8 | 6–10 |
+| 4 (61–80) | vrata koja mijenjaju boju | 5×6 → 7×8 | 6–8 (vidi provjeru niže) |
 | 5 (81–100) | boja na podu, na kraju i sve zajedno | 5×6 → 8×10 | 6–12 |
 
 - **Ručno se pravi oko 25 nivoa:** kratki uvodni nivoi za svaku novost (osnovna pravila i pet
@@ -96,25 +98,26 @@ Tabla se piše kao tekst, pa se vidi i u kodu i u pregledu promjena. Ilustracija
 {
   id: 'k2-01',
   map: ['AA.#',
-        '.B..',
-        '.BCC'],            // slovo = blok, . = pod, # = van table
+        '.B.x',
+        '.BCC'],            // veliko slovo = blok, malo = prepreka, . = pod, # = van table
   blocks: {
-    A: { color: 'malina' },
-    B: { color: 'limun', axis: 'v' },
-    C: { color: 'malina' },
+    A: { color: 'crvena' },
+    B: { color: 'zuta', axis: 'v' },
+    C: { color: 'crvena' },
   },
   doors: [                   // prvo polje uz vrata, strana, dužina, boje ukrug
-    { at: [2, 1], side: 'down', len: 1, colors: ['limun'] },
-    { at: [1, 3], side: 'right', len: 2, colors: ['malina'] },
+    { at: [2, 1], side: 'down', len: 1, colors: ['zuta'] },
+    { at: [2, 3], side: 'right', len: 1, colors: ['crvena', 'zuta'] },
   ],
-  barriers: [],              // { cells, opens: { after: 3 } } ili { cells, opens: { block: 'A' } }
-  paint: null,               // { color, cells }
+  barriers: { x: { after: 1 } },  // zid s brojem; kapija: { block: 'A' }
+  paint: null,               // { color, cells: [[r, c], …] }
   timeSec: 45,
   targetMoves: 4,
 }
 ```
 
-`levels.ts` pri testiranju provjerava cijeli zapis: spojenost svakog bloka, da su sva polja vrata na
+Boje su `crvena`, `narandzasta`, `zuta`, `zelena`, `tirkizna`, `plava`, `ljubicasta` i `bijela`.
+`logic/level.ts` pri učitavanju provjerava cijeli zapis: spojenost svakog bloka, da su sva polja vrata na
 ivici poda, preklapanja vrata i polja, postojeće blokove i boje, uslove prepreka, granice table
 i jedinstven `id`.
 
@@ -125,10 +128,14 @@ Alati rade **samo na računaru**, ne na telefonu. Koriste ista pravila kao igra
 
 - **Solver** kao jedan potez broji pomjeranje do bilo kog dostupnog polja, isto kao igra. Blokovi istog
   oblika, boje i osobina smiju se zamijeniti pri prepoznavanju istih stanja.
-  - *Bez šarenih vrata i boje na podu:* BFS do prvog mogućeg izlaska, zadrži taj izlazak, pa ponovi.
-    Prema §3 ovo ne gubi rješenje, ali ne mora naći najkraće.
-  - *Sa šarenim vratima ili bojom na podu:* puna pretraga stanja (položaji, boje, stanje vrata i ko je
-    izašao). Zato te table imaju manje blokova. Vraćanje unazad je ovdje obavezno.
+  - *Bez šarenih vrata i boje na podu* (`staged`): BFS do prvog mogućeg izlaska, zadrži taj
+    izlazak, pa ponovi. Prema §3 ovo ne gubi rješenje, ali ne mora naći najkraće.
+  - *Sa šarenim vratima ili bojom na podu* (`events`): blokovi se pomjeraju polje po polje, a
+    svaki nepovratni događaj (izlazak, bojenje) se odmah proba do kraja; ako vodi u stanje bez
+    rješenja, pretraga se vraća. **Siguran izlazak** (kroz vrata jedne boje, blokom čija boja i
+    boja s poda nisu na šarenim vratima) je jedini nastavak, jer nikad ne zatvara put.
+  - Testovi upoređuju obje pretrage s običnom pretragom svih stanja na stotinama malih nasumičnih
+    nivoa, a poseban test čuva pravilo sigurnog izlaska (prvo pravilo je imalo grešku).
   - Granica je **broj stanja, ne vrijeme**, da rezultat bude isti na svakom računaru. Ako je
     solver dostigne, nivo je „nepoznat“ i ne ulazi u igru.
 - **Generator** iz seeda (`src/lib/rng.ts`) pravi tablu, blokove, vrata i prepreke. Zatim
@@ -138,8 +145,8 @@ Alati rade **samo na računaru**, ne na telefonu. Koriste ista pravila kao igra
   broja blokova koji odmah mogu izaći i broja pregledanih stanja. To je samo pomoć pri
   redoslijedu; konačnu ocjenu daje probno igranje.
 - Za svaki nivo se čuva **provjereno rješenje**. Običan test ga ponovi kroz pravila igre i
-  tako dokaže da je nivo rješiv, bez sporog solvera. Rješenja su u testnim podacima i ne
-  ulaze u aplikaciju.
+  tako dokaže da je nivo rješiv, bez sporog solvera. Rješenja su u
+  `levels/rjesenja.ts` i ne ulaze u aplikaciju.
 
 **Provjera izvodljivosti (2026-12-02).** Privremeni probni solver za osnovna pravila, nasumične
 table 6×7 s 5 boja i po jednim vratima za svaku, po 200 tabli, najviše 20 000 stanja po tabli:
@@ -155,9 +162,27 @@ table 6×7 s 5 boja i po jednim vratima za svaku, po 200 tabli, najviše 20 000 
 nije ocjena zabavnosti. Broj poteza je iz nađenog rješenja i ne mora biti najmanji.
 
 Dakle, kandidata za **osnovna pravila** ima dovoljno, a najveći posao je izbor i probno igranje.
-**Nije provjereno:** prepreke, table nepravilnog oblika i veličine do 8×10. Prepreke iz svjetova
-4 i 5 traže drugu pretragu, pa se prvo prave njihovi probni nivoi (§9, korak 2). Ako solver ne
-stigne, smanjuju se te table ili broj blokova, a zahtjev da nivo bude dokazano rješiv ostaje.
+
+**Korak 2 (2026-12-02): probni nivoi.** Privremeni generator je napravio po tri nivoa za svaku
+vrstu, a pravi solver ih je provjerio (`node scripts/build_block_escape.mjs`). Svaki se zadržao
+samo ako je rješiv, ima bar 3 poteza više nego blokova i ako se bez prepreke rješava drukčije.
+
+| Vrsta | Najveća tabla | Blokova | Rješenje | Stanja | Vrijeme |
+|---|---|---|---|---|---|
+| osnove | 6×7 | 8 | 29 poteza | 525 | < 0,1 s |
+| šine | 6×8 | 12 | 27 poteza | 5 716 | 0,4 s |
+| zid s brojem | 7×9 | 11 | 23 poteza | 5 452 | 0,2 s |
+| zvono | 7×9 | 11 | 21 potez | 13 487 | 4,8 s |
+| šarena vrata | 7×8 | 8 | 17 poteza | 7 356 | 0,1 s |
+| boja na podu | 8×10 | 12 | 38 poteza | 129 071 | 3,5 s |
+
+- **Veličine iz tabele u §4 važe.** Za svijet 4 gornja granica je **8 blokova**: od nasumičnih
+  tabli 7×8 sa šarenim vratima njih oko 60 % dostigne granicu od 150 000 stanja, pa ih generator
+  odbaci. Nivoi s 9–10 blokova ulaze samo ako ih solver ipak riješi u koraku 5.
+- Šine trebaju vrata u liniji bloka; generator ih tako i postavlja, inače su skoro sve table nerješive.
+- Na najgušćim tablama 7×9 (zvono, 12–13 blokova) dokaz da tabla nije rješiva traje dugo, pa
+  generator tamo koristi 9–11 blokova.
+- Izgled tabli u ovom koraku nije ocjenjivan; probni nivoi služe samo za provjeru pravila i alata.
 
 ## 5. Vrijeme, zvjezdice i bodovi
 
@@ -287,30 +312,30 @@ Sve je u `src/games/block-escape/`. Ništa se ne uvozi iz druge igre, a zajedni�
 | `logic/progress.ts` | spajanje napretka, otključavanje i lokalni zapis |
 | `logic/run.ts` | započet nivo: čuvanje, provjera i ponavljanje poteza |
 | `logic/solver.ts` | samo za alate i testove; aplikacija ga ne uvozi |
-| `levels/` | pet fajlova s nivoima i `index.ts` s trajnim redoslijedom |
-| `levels/rjesenja.json` | provjerena rješenja; čitaju ih samo alati i testovi |
+| `levels/` | `index.ts` s trajnim redoslijedom, kasnije pet fajlova s nivoima; `probni.ts` = 18 probnih nivoa |
+| `levels/rjesenja.ts` | provjerena rješenja (generiše skripta); čitaju ih samo testovi |
 | `net/progress.ts` | sinhronizacija preko `src/lib/supabase.ts` i `withTimeout` |
 | `view/BlockEscapeApp.ts` | životni ciklus, ekrani, sat, čuvanje i kraj nivoa |
 | `view/themes/` | pet dizajna; svaki crta pod, blokove i vrata, a izbor zavisi samo od broja nivoa |
 | `view/boardView.ts`, `view/layout.ts`, `view/drag.ts` | SVG tabla; čista računica veličine i prevlačenja |
 | `view/map/` | mapa: raspored staze (čista računica s testovima), pet crtanih svjetova, kamera, balon i oblaci |
 | `view/sounds.ts`, `view/icons.ts` | zvuk i ikonice samo ove igre |
-| `scripts/build_block_escape.mjs` | pravi kandidate, provjerava nivoe i pravi `docs/block-escape-pregled.md` |
+| `scripts/build_block_escape.mjs` | provjerava nivoe i piše rješenja; u koraku 5 i kandidate i `docs/block-escape-pregled.md` |
 
 Skripta učitava TypeScript pravila preko Viteovog `ssrLoadModule` (`configFile: false`), pa nije
 potreban novi paket. Proba na postojećoj logici Solitera je uspjela (2026-12-02). Kandidati idu u
 `scripts/data/block-escape/` i ne ulaze u build dok nisu odobreni.
 
 ```ts
-type Pos = [row: number, col: number];
+type Pos = readonly [row: number, col: number];
 type Move =
   | { t: 'move'; block: string; to: Pos }
   | { t: 'exit'; block: string; from: Pos; door: number };   // from = dostupno polje prije izlaza
 
-interface State {
-  pos: Record<string, Pos | null>;      // null = izašao
-  colors: Record<string, ColorId>;
-  doorIndex: number[];                  // trenutna boja vrata
+interface State {                       // nizovi idu redom blokova i vrata iz nivoa
+  pos: (Pos | null)[];                  // null = izašao
+  colors: ColorId[];
+  doorTurn: number[];                   // izlasci kroz vrata; boja = colors[turn % broj boja]
 }
 ```
 
@@ -361,9 +386,8 @@ igrač na novom telefonu počeo ispočetka. Zato **prva verzija čuva napredak i
 
 - `registry.ts` dobija igru „Block Escape“, a postojeći kod rješava karticu, `/block-escape`,
   rang-listu i statistiku. Dodaju se i dozvoljeni redovi u tabele u `README.md` i glavnom `CODEBASE.md`.
-- **Migracija** je `supabase/migrations/NNNN_block_escape.sql`. Sada je zadnja `0023`, pa je sljedeći
-  broj **0024**. To nije rezervacija: prije pisanja se broj ponovo provjerava na najnovijem
-  `development` i potvrđuje se da na migraciji ne radi druga sesija.
+- **Migracija** je `supabase/migrations/0026_block_escape.sql` (0024 i 0025 su u međuvremenu
+  uzele druge igre).
   1. `games` dobija red `('block-escape', 'Block Escape')`.
   2. `block_escape_progress`: `user_id → profiles` (`on delete cascade`), `level_id`
      (`^k[1-9][0-9]?-[0-9]{2}$`), `stars` 1–3, `points` 500–1000 i `updated_at`; primarni ključ
@@ -389,25 +413,27 @@ Ako se spajaju odvojeno, igra ne ide u `registry.ts` prije koraka 6.
 1. ✔ **Izgled (završeno 2026-12-02):** odobreni su Putovanje (`mockups/block-escape.html`) i mapa
    (`mockups/block-escape-mapa.html`). Izbor
    nivoa iz prvog mockupa više ne važi; njegovi ekrani igre i kraja ostaju uzor.
-2. **Pravila i dokaz alata:** `logic/` za sva pravila, solver, osnova skripte i po tri
-   probna nivoa za svaku prepreku, uključujući najveće planirane table. *Gotovo kad* testovi
-   prolaze i za svaku vrstu table iz §4 postoji dokazano rješiv primjer. Tada se potvrđuju
-   veličine za svjetove 4 i 5.
-3. **Igriv uzorak:** tabla, prevlačenje, izlazi i 10 nivoa (osnovna pravila i svaka prepreka).
-   *Gotovo kad* prevlačenje radi dobro na pravom Android i iPhone telefonu. **Ovdje odlučujemo da
-   li je igra zabavna**, prije pravljenja 100 nivoa. Za ovu probu igra se privremeno registruje
-   samo na svojoj grani.
-4. **Cijela petlja i napredak:** mapa s prvim svijetom, sat, pauza, poništavanje, nastavak, zvjezdice, bodovi,
-   kraj, lokalni napredak, sinhronizacija i fajl migracije (bez primjene na živu bazu).
-   *Gotovo kad* gost može preći sve probne nivoe, a spajanje napretka i SQL prolaze testove.
-5. **Nivoi:** generator, ručni nivoi, izbor, pregled, probno igranje i podešavanje. Prvo se završe
-   svjetovi 1–3, zatim 4–5. *Gotovo kad* svih 100 nivoa ima provjereno rješenje, a čovjek je odigrao
-   svaki do kraja i odobrio njegov limit. Barem dvije osobe probaju uvodne nivoe bez objašnjenja.
-6. **Dotjerivanje i spajanje:** svih pet svjetova na mapi, logo, zvuk, animacije, cijela provjera iz §10, `CODEBASE.md` igre,
-   registracija i dokumentacija. Na zahtjev slijedi `--squash` u `development`; tek tada se radi
-   `minor` verzija, `CHANGELOG.md`, `novosti.ts` i verzija u `README.md`.
-7. **Izdavanje, samo na zahtjev:** odobrenje → migracija → provjera baze → `main` → provjera igre,
-   napretka i rang-liste u produkciji.
+2. ✔ **Pravila i dokaz alata (napravljeno 2026-12-02, grana `igra/block-escape-pravila`):**
+   `logic/` (zapis, pravila, solver), `scripts/build_block_escape.mjs` i 18 probnih nivoa, po tri
+   za svaku vrstu, s najvećom tablom svakog svijeta. Rezultati su u §4. `logic/score.ts`,
+   `progress.ts` i `run.ts` dolaze u koraku 4.
+3. ✔ **Igriv uzorak** — napravljen kao dio cijele igre. Prevlačenje je provjereno u pregledniku
+   (miš i simulirani dodir), **ne na pravom telefonu**; odluka „da li je zabavno“ nije donesena prije
+   pravljenja svih nivoa, jer je korisnik tražio cijelu igru odjednom.
+4. ✔ **Cijela petlja i napredak:** mapa, sat, pauza, poništavanje, nastavak, zvjezdice, bodovi, kraj,
+   lokalni napredak, sinhronizacija (`net/progress.ts`) i `0026_block_escape.sql` sa SQL testom
+   (`scripts/sql-tests/block-escape.mjs`, 25 provjera u PGliteu).
+5. ✔ **Nivoi:** 100 nivoa. Šest uvodnih je ručno (`levels/rucni.ts`: k1-01, k2-01, k3-01, k3-08,
+   k4-01, k5-01), ostale je napravio generator (`scripts/block_escape_generator.mjs`,
+   `node scripts/build_block_escape.mjs --generate <svijet>`) po planu svakog mjesta: veličina,
+   broj blokova, prepreke i željena težina. Svaki ima provjereno rješenje, a prepreka mora
+   mijenjati rješenje. **Odstupanje:** planirano je oko 25 ručnih nivoa, probno igranje svakog nivoa
+   i proba uvodnih nivoa s dvije osobe; ništa od toga nije urađeno. Završni nivoi svjetova su
+   generisani. Nivoi se poslije objave ne mijenjaju, pa se slabi nivoi zamjenjuju novim paketom.
+6. ✔ **Dotjerivanje i spajanje:** svih pet svjetova na mapi, logo, zvuk, vibracija, animacije,
+   dokumentacija i registracija. Nije napravljeno: `window.__blockEscape.debugLoad` (samo za razvoj).
+7. **Izdavanje** (zatraženo 2026-12-02): migracija `0026` na projekat Anesove-igrice → spajanje u
+   `development` → `main`. Prijavljeni igrač u produkciji nije probao jer agent nema nalog.
 
 ## 10. Provjera
 
@@ -434,7 +460,7 @@ Ako se spajaju odvojeno, igra ne ide u `registry.ts` prije koraka 6.
 **Baza** (`scripts/sql-tests/block-escape.mjs`, po uzoru na postojeće testove): dva igrača ne vide
 tuđe redove, direktan upis je odbijen, `anon` je odbijen, loši podaci ne ostavljaju djelimičan upis,
 slabiji rezultat ne mijenja bolji, dupli nivoi se spajaju, a granica od 500 važi i kroz više poziva.
-PGlite ima samo jednu vezu, pa se istovremeni pozivi posebno provjeravaju na lokalnom Postgresu s dvije veze.
+PGlite ima samo jednu vezu, pa istovremeni pozivi nisu provjereni testom; čuva ih zaključavanje po igraču.
 
 **U pregledniku i na telefonu**
 
@@ -456,14 +482,14 @@ PGlite ima samo jednu vezu, pa se istovremeni pozivi posebno provjeravaju na lok
 |---|---|
 | Naziv i adresa | **Block Escape**, `/block-escape` |
 | Kad vrijeme istekne | ✔ **potvrđeno 2026-12-02: igra se nastavlja**, najviše ★ |
-| Rang-lista | **zbir najboljih bodova po nivou** (ne samo broj zadnjeg nivoa) |
+| Rang-lista | ✔ **zbir najboljih bodova po nivou** |
 | Dizajn | ✔ **potvrđeno 2026-12-02: mijenja se na svakih 20 nivoa**, prijedlog **Putovanje** |
 | Izbor nivoa | ✔ **potvrđeno 2026-12-02: mapa putovanja** (§6) |
-| Broj nivoa | **100** u pet svjetova, uz odluku nakon 10 probnih |
-| Napredak | **na nalogu**, uz rad bez interneta; traži jednu novu tabelu |
-| Težak nivo | **tri otvorena neriješena nivoa**, bez kupovine pomoći |
+| Broj nivoa | ✔ **100** u pet svjetova |
+| Napredak | ✔ **na nalogu**, uz rad bez interneta (tabela `block_escape_progress`) |
+| Težak nivo | ✔ **tri otvorena neriješena nivoa**, bez kupovine pomoći |
 
-Ostali prijedlozi još čekaju potvrdu. Rad na pravilima (§9, korak 2) ne zavisi od mape.
+Sve odluke su potvrđene 2026-12-02 (preostale zahtjevom da se napravi i objavi cijela igra).
 
 ## 12. Nije u prvoj verziji
 

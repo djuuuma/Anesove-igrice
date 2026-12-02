@@ -69,6 +69,7 @@ src/
     eksplozija-blokova/     block puzzle (slug `slozi`)
     sestoboj/               live 1v1 duel of mini-games (slug `sestoboj`)
     soliter/                solitaire: modes Klasični (slug `soliter`) and Spider (`soliter-spider`)
+    block-escape/           100-level sliding-block puzzle with a journey map (slug `block-escape`, DB 0026)
 ```
 
 ## Routes (`src/main.tsx`)
@@ -144,6 +145,7 @@ them such as `logic/…` and `view/…` are relative to the game folder; `src/�
 | Eksplozija Blokova | `slozi` | [`src/games/eksplozija-blokova/CODEBASE.md`](src/games/eksplozija-blokova/CODEBASE.md) |
 | Šestoboj (all six mini-games) | `sestoboj` | [`src/games/sestoboj/CODEBASE.md`](src/games/sestoboj/CODEBASE.md) |
 | Soliter | `soliter` | [`src/games/soliter/CODEBASE.md`](src/games/soliter/CODEBASE.md) |
+| Block Escape | `block-escape` | [`src/games/block-escape/CODEBASE.md`](src/games/block-escape/CODEBASE.md) |
 
 ## Conventions / gotchas
 

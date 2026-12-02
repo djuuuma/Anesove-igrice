@@ -11,6 +11,19 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.26.0] – 2026-12-02
+
+- Nova igra **Block Escape**: 100 nivoa u kojima se blokovi izvode kroz vrata svoje boje, u pet
+  svjetova (vrt, luka, čaršija, led, svemir) s novim dizajnom na svakih 20 nivoa. Prepreke: šine,
+  zid s brojem, zvono i kapija, vrata koja mijenjaju boju i boja na podu.
+- Izbor nivoa je mapa putovanja s balonom; zaključani svjetovi su pod oblacima, a mapa ima dan i noć.
+- Zvjezdice za vrijeme i broj poteza; kad vrijeme istekne, nivo se može završiti za jednu zvjezdicu.
+  Rang-lista broji zbir najboljih bodova po nivou. Napredak se čuva na uređaju i na nalogu.
+- Nivoi: 6 ručnih uvodnih, ostali iz generatora; svaki je provjeren solverom
+  (`node scripts/build_block_escape.mjs`). Nivoe nije odigrao čovjek.
+- Baza: migracija `0026_block_escape.sql` (red u `games`, tabela `block_escape_progress`,
+  funkcija `block_escape_sync`), mora se primijeniti prije objave.
+
 ## [0.25.0] – 2026-12-02
 
 - Slagalica: rang-lista prikazuje ukupan broj pobjeda umjesto najboljeg rezultata. Broje se
