@@ -80,7 +80,7 @@ src/
 | `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + „Šta je novo“ (player news) + update check + install, author credits | public |
 | `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, personal best, „Igraj ▶“; whole card is a link overlay, rang-lista link on top) | RequireAuth |
 | `/:slug` | `Play.tsx` — mounts the game | RequireAuth |
-| `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'`; tabs for games that have modes | RequireAuth |
+| `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'`, or the game's own list (`CustomLeaderboard`); tabs for games that have modes | RequireAuth |
 
 `RequireAuth`: `loading` → spinner text, `signedOut` → redirect `/prijava`; `unconfigured`
 (no Supabase env) lets the user in as **guest** (nothing saved).
@@ -89,7 +89,7 @@ src/
 
 ```ts
 GameModule { slug, name, description, accent /*CSS bg, dark enough for white text*/, logo /*url*/,
-             leaderboard? /*'best' (default) | 'wins'*/, modes?: {id, name}[],
+             leaderboard? /*'best' (default) | 'wins' | CustomLeaderboard*/, modes?: {id, name}[],
              mount(container, ctx: GameContext): () => void /*cleanup*/ }
 GameContext { bestScore: number|null /*for slug*/, bestScores: Record<scoreId, number>,
               playerId: string|null /*null = guest*/, soundOn: boolean, vibrationOn: boolean,
@@ -99,6 +99,10 @@ GameContext { bestScore: number|null /*for slug*/, bestScores: Record<scoreId, n
 `leaderboard: 'wins'` makes the leaderboard call RPC `get_duel_wins_leaderboard(p_limit)` (rows: rank,
 user_id, username, wins, achieved_at) instead of `get_leaderboard`. Used by Slagalica (`sestoboj`, migration 0025).
 The RPC's migration must be applied before a release that turns it on. Personal bests still show points.
+
+`leaderboard: CustomLeaderboard` (`{ note, load(limit), format(value) }`, in `games/types.ts`) lets a game
+load its own already-ranked `LeaderboardRow[]` (usually from its own RPC) and choose how `value` is shown;
+`note` is the caption above the list. Modes tabs still show, but `load` gets no mode.
 
 `Play.tsx` flow: load personal bests → `game.mount()` once per slug (refs avoid remounts) →
 on `onGameOver` saves score in background (guest: skip); success is silent, failure shows a

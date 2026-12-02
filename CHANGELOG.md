@@ -11,6 +11,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.26.1] – 2026-12-02
+
+- Rang-lista: igra može imati vlastitu rang-listu i sama birati kako se vrijednost prikazuje (osnova za rang-listu Block Escapea po nivou).
+
 ## [0.26.0] – 2026-12-02
 
 - Nova igra **Block Escape**: 100 nivoa u kojima se blokovi izvode kroz vrata svoje boje, u pet

@@ -1,3 +1,15 @@
+import type { LeaderboardRow } from '../lib/scores';
+
+/** Rang-lista koju igra sama učitava (npr. iz svoje tabele napretka). */
+export interface CustomLeaderboard {
+  /** Kratki natpis iznad liste, npr. „Nivo na kojem je igrač“. */
+  note: string;
+  /** Učitaj najviše `limit` redova, već poredanih. */
+  load(limit: number): Promise<LeaderboardRow[]>;
+  /** Kako se prikazuje vrijednost reda, npr. „Nivo 37“. */
+  format(value: number): string;
+}
+
 /** Rezultat jedne odigrane partije koji igra javlja launcheru. */
 export interface GameResult {
   score: number;
@@ -45,9 +57,10 @@ export interface GameModule {
   logo: string;
   /**
    * Šta rang-lista broji: 'best' = najbolji rezultat (podrazumijevano),
-   * 'wins' = ukupan broj pobjeda u dvobojima (samo za igru koja koristi tabelu `duels`).
+   * 'wins' = ukupan broj pobjeda u dvobojima (samo za igru koja koristi tabelu `duels`),
+   * ili vlastita rang-lista igre (CustomLeaderboard).
    */
-  leaderboard?: 'best' | 'wins';
+  leaderboard?: 'best' | 'wins' | CustomLeaderboard;
   /** Modovi s odvojenim rezultatima. ID prvog mora biti isti kao slug. */
   modes?: readonly GameMode[];
   /** Pokreni igru u zadatom elementu; vraća funkciju za gašenje. */

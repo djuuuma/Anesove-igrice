@@ -9,7 +9,7 @@ export interface LeaderboardRow {
   rank: number;
   userId: string;
   username: string;
-  /** Najbolji rezultat ili broj pobjeda, zavisno od rang-liste. */
+  /** Najbolji rezultat, broj pobjeda ili vrijednost vlastite rang-liste igre. */
   value: number;
   achievedAt: string;
 }

@@ -10,6 +10,7 @@ export function Leaderboard() {
   const { slug = '' } = useParams();
   const game = findGame(slug);
   const byWins = game?.leaderboard === 'wins';
+  const custom = typeof game?.leaderboard === 'object' ? game.leaderboard : null;
   const [params, setParams] = useSearchParams();
   // Nepoznat ili izostavljen mod otvara prvi.
   const scoreId = game ? (resolveScoreId(game, params.get('mod')) ?? game.slug) : null;
@@ -22,7 +23,7 @@ export function Leaderboard() {
     let active = true;
     setError(false);
     setRows(null);
-    const request = byWins ? fetchWinsLeaderboard(50) : fetchLeaderboard(scoreId, 50);
+    const request = custom ? custom.load(50) : byWins ? fetchWinsLeaderboard(50) : fetchLeaderboard(scoreId, 50);
     request.then(
       (r) => active && setRows(r),
       () => {
@@ -34,7 +35,7 @@ export function Leaderboard() {
     return () => {
       active = false;
     };
-  }, [scoreId, byWins, status]);
+  }, [scoreId, byWins, custom, status]);
 
   useEffect(() => load(), [load]);
 
@@ -60,6 +61,7 @@ export function Leaderboard() {
         </h1>
       </header>
       {byWins && <p className="muted center board-note">Broj pobjeda</p>}
+      {custom && <p className="muted center board-note">{custom.note}</p>}
 
       {game.modes && game.modes.length > 1 && (
         <nav className="tabs board-tabs" aria-label="Mod igre">
@@ -98,7 +100,7 @@ export function Leaderboard() {
             <li key={r.userId} className={r.userId === user?.id ? 'board-row me' : 'board-row'}>
               <span className={r.rank <= 3 ? `board-rank board-medal board-medal-${r.rank}` : 'board-rank'}>{r.rank}</span>
               <span className="board-name">{r.username}</span>
-              <span className="board-score">{r.value.toLocaleString('bs-BA')}</span>
+              <span className="board-score">{custom ? custom.format(r.value) : r.value.toLocaleString('bs-BA')}</span>
             </li>
           ))}
         </ol>
