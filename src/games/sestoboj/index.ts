@@ -16,6 +16,8 @@ export const sestoboj: GameModule = {
   description: NAMES.tagline,
   accent: 'linear-gradient(135deg, #8a2bd6 0%, #4a1680 100%)',
   logo,
+  /** Rang-lista = ukupan broj pobjeda na bodove (bez predaja); baza ih broji iz tabele duels. */
+  leaderboard: 'wins',
   mount(container, ctx) {
     const app = new SestobojApp(container, ctx, supabase);
     return () => app.destroy();

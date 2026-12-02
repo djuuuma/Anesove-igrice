@@ -13,6 +13,11 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.25.0',
+    date: '2026-12-02',
+    items: ['Slagalica: rang-lista sada pokazuje ko ima najviše pobjeda.'],
+  },
+  {
     version: '0.24.0',
     date: '2026-12-02',
     items: ['Soliter: novi mod Spider, s etapama i posebnom rang-listom.', 'Dosadašnji Soliter je sada mod „Klasični“.'],

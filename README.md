@@ -2,7 +2,7 @@
 
 Kolekcija mobilnih igrica (PWA) u stilu „šareni bombončići“. Vite + React + TypeScript.
 
-Trenutna verzija: **0.24.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
+Trenutna verzija: **0.25.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Igre
 
@@ -144,7 +144,8 @@ Pravila:
 ## Nalozi i rang-lista (Supabase)
 
 Igrači se prijavljuju samo **korisničkim imenom i lozinkom** (bez emaila). Rezultati se
-čuvaju u Supabase bazi, a svaka igra ima rang-listu (top 50, najbolji rezultat po igraču).
+čuvaju u Supabase bazi, a svaka igra ima rang-listu (top 50, najbolji rezultat po igraču;
+za Slagalicu broj pobjeda).
 
 Ako Supabase nije podešen, aplikacija i dalje radi: na ekranu za prijavu piše obavještenje,
 a igra se može igrati kao gost (rezultati se ne čuvaju).

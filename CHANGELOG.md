@@ -11,6 +11,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.25.0] – 2026-12-02
+
+- Slagalica: rang-lista prikazuje ukupan broj pobjeda umjesto najboljeg rezultata. Broje se
+  samo pobjede na bodove (predaja i neriješeno ne), uključujući i ranije odigrane partije.
+  Lični rekord na početnom ekranu i u postavkama i dalje pokazuje bodove.
+- Baza: migracija `0025_sestoboj_pobjede.sql` (funkcija `get_duel_wins_leaderboard`),
+  primijenjena 2026-12-02.
+
 ## [0.24.0] – 2026-12-02
 
 - Soliter: novi mod **Spider** (jedna boja, 10 kolona) s etapama u kojima se bodovi prenose,

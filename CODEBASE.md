@@ -96,8 +96,8 @@ GameContext { bestScore: number|null /*for slug*/, bestScores: Record<scoreId, n
 ```
 
 `leaderboard: 'wins'` makes the leaderboard call RPC `get_duel_wins_leaderboard(p_limit)` (rows: rank,
-user_id, username, wins, achieved_at) instead of `get_leaderboard`. No game uses it yet: the RPC's
-migration must be applied before a release that turns it on. Personal bests still show points.
+user_id, username, wins, achieved_at) instead of `get_leaderboard`. Used by Slagalica (`sestoboj`, migration 0025).
+The RPC's migration must be applied before a release that turns it on. Personal bests still show points.
 
 `Play.tsx` flow: load personal bests → `game.mount()` once per slug (refs avoid remounts) →
 on `onGameOver` saves score in background (guest: skip); success is silent, failure shows a

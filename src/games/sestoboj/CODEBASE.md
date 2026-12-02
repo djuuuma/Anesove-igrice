@@ -151,6 +151,13 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   animations only lead to it (`fill: backwards`, tap skips); delays use empty animations, not
   `setTimeout`, so totals stay in sync. `render()` skips redrawing while `kraj.shows(duel)`
   (presence changes would stop the animation). PGlite test: `scripts/sql-tests/bodovi-po-rundama.mjs`.
+- **Leaderboard** (`leaderboard: 'wins'` in `index.ts`): all-time wins, not points. RPC
+  `get_duel_wins_leaderboard(p_limit)` (`0025_sestoboj_pobjede.sql`, security definer, authenticated only)
+  counts `duels` with `status = 'finished'`, a `winner` and no `forfeit_by`, so draws, forfeits,
+  cancelled and unfinished matches give no win. Same wins = same rank; earlier `max(updated_at)`
+  is listed first. Must be applied before the release that ships the flag. Matches still save
+  points to `scores` (personal best on Home/Settings). Deleting an account cascades its duels, so
+  opponents lose those wins. PGlite test: `scripts/sql-tests/pobjede.mjs`.
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in
   TS, mark it in `READY_MINI_GAMES`.
