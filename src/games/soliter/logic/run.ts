@@ -1,4 +1,5 @@
 import { applyMove, deal, isMove, isWon, type Move, type State } from './game';
+import { isCount, isDuration, readObject } from './validate';
 
 /** Povećaj ako se promijeni oblik zapisa, podjela ili pravila poteza. */
 export const RUN_VERSION = 1;
@@ -29,22 +30,14 @@ export function serializeRun(run: Omit<SavedRun, 'v'>): string {
   return JSON.stringify({ v: RUN_VERSION, ...run });
 }
 
-const isCount = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0;
-
 /** Vraća null za sve što nije ispravna, započeta i nezavršena partija. */
 export function parseRun(raw: string | null): { run: SavedRun; state: State } | null {
-  if (!raw) return null;
-  let data: unknown;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (typeof data !== 'object' || data === null) return null;
-  const { v, seed, moves, undos, activeMs, bestAtStart } = data as Record<string, unknown>;
+  const data = readObject(raw);
+  if (!data) return null;
+  const { v, seed, moves, undos, activeMs, bestAtStart } = data;
   if (v !== RUN_VERSION || !Number.isSafeInteger(seed)) return null;
   if (!isCount(undos) || !isCount(bestAtStart)) return null;
-  if (typeof activeMs !== 'number' || !Number.isFinite(activeMs) || activeMs < 0) return null;
+  if (!isDuration(activeMs)) return null;
   if (!Array.isArray(moves) || !moves.every(isMove)) return null;
   if (moves.length === 0 && undos === 0) return null;
 

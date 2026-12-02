@@ -1,5 +1,8 @@
 # Plan: nova igra „Soliter“ (`soliter`)
 
+> Ovaj plan sada važi za mod **Klasični** (pravila i bodovi su isti). Modovi, Spider i nova podjela
+> koda su u [`plan-soliter-modovi.md`](plan-soliter-modovi.md).
+
 Klasični soliter (pravila Klondike) za jednog igrača, s bodovima, ličnim rekordom i
 rang-listom. Pravila su tradicionalna. Karte, poleđina, sto, zvukovi i animacije su naši, u
 stilu „šareni bombončići“.

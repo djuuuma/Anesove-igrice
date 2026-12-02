@@ -11,6 +11,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.24.0] – 2026-12-02
+
+- Soliter: novi mod **Spider** (jedna boja, 10 kolona) s etapama u kojima se bodovi prenose,
+  savjetima i posebnom rang-listom. Soliter sada počinje izborom moda; dosadašnja igra je mod
+  „Klasični“, a njeni rezultati i sačuvane partije ostaju.
+- Baza: migracija `0024_soliter_spider.sql` (red za Spider u `games`), primijenjena 2026-12-02.
+
 ## [0.23.5] – 2026-12-02
 
 - Tehnička priprema: igra može imati modove s odvojenim rekordima, statistikom i rang-listama

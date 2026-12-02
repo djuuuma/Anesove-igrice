@@ -50,6 +50,12 @@ export class SoliterSound {
     this.tone(f, 0, 0.16, 0.12, 'sine');
     this.tone(f * 1.5, 0.07, 0.2, 0.1, 'sine');
   }
+  /** Završen niz u Spideru. */
+  run() {
+    [0, 4, 7, 12].forEach((semi, i) =>
+      this.tone(523 * Math.pow(2, semi / 12), i * 0.07, 0.22, 0.12, 'sine'),
+    );
+  }
   undo() {
     this.tone(420, 0, 0.12, 0.09, 'triangle', 260);
   }

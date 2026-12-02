@@ -1,0 +1,91 @@
+import { isCount, isDuration, readObject } from '../validate';
+import { isMove, isWon, linkCount, replay, type SpiderMove, type SpiderState } from './game';
+import { seriesTotal, stagePoints, type WonStage } from './score';
+
+/** Povećaj ako se promijeni oblik zapisa, podjela, pravila poteza ili bodovanje. */
+export const SPIDER_RUN_VERSION = 1;
+
+/** Po etapi. */
+export const MAX_UNDOS = 2;
+export const MAX_HINTS = 10;
+
+/**
+ * Niz etapa. Trenutna etapa = `won.length + 1`. Bodovi se ne pamte, nego se računaju iz
+ * dobijenih etapa i ponovljenih poteza trenutne.
+ */
+export interface SpiderRun {
+  v: typeof SPIDER_RUN_VERSION;
+  won: WonStage[];
+  seed: number;
+  moves: SpiderMove[];
+  undos: number;
+  hints: number;
+  activeMs: number;
+  /** Rekord kad je niz počeo, i da li je „Novi rekord!“ već prikazan. */
+  bestAtStart: number;
+  recordShown: boolean;
+}
+
+/** Etapa je započeta prvim potezom ili savjetom. */
+export const stageStarted = (r: Pick<SpiderRun, 'moves' | 'undos' | 'hints'>) =>
+  r.moves.length > 0 || r.undos > 0 || r.hints > 0;
+
+/** Poništen potez se i dalje broji, pa poništavanje ne smanjuje broj poteza. */
+export const moveCount = (r: Pick<SpiderRun, 'moves' | 'undos'>) => r.moves.length + r.undos;
+
+export const runTotal = (run: SpiderRun, state: SpiderState) =>
+  seriesTotal(run.won, stagePoints(run.won.length + 1, linkCount(state)));
+
+/** Vrijeme cijelog niza. */
+export const seriesMs = (won: readonly WonStage[], activeMs = 0) =>
+  won.reduce((sum, w) => sum + w.activeMs, activeMs);
+
+/** Upiši dobijenu etapu i pripremi sljedeću (nova podjela, sve ispočetka osim bodova i rekorda). */
+export function nextStage(run: SpiderRun, seed: number): SpiderRun {
+  return {
+    ...run,
+    won: [...run.won, { activeMs: run.activeMs, moves: moveCount(run) }],
+    seed,
+    moves: [],
+    undos: 0,
+    hints: 0,
+    activeMs: 0,
+  };
+}
+
+export const serializeSpider = (run: SpiderRun) => JSON.stringify(run);
+
+const isWonStage = (x: unknown): x is WonStage => {
+  if (typeof x !== 'object' || x === null) return false;
+  const { activeMs, moves } = x as Record<string, unknown>;
+  return isDuration(activeMs) && isCount(moves) && moves > 0;
+};
+
+/** Vraća null za sve što nije ispravan, započet niz s nedovršenom etapom. */
+export function parseSpider(raw: string | null): { run: SpiderRun; state: SpiderState } | null {
+  const data = readObject(raw);
+  if (!data) return null;
+  const { v, won, seed, moves, undos, hints, activeMs, bestAtStart, recordShown } = data;
+  if (v !== SPIDER_RUN_VERSION || !Number.isSafeInteger(seed)) return null;
+  if (!Array.isArray(won) || !won.every(isWonStage)) return null;
+  if (!Array.isArray(moves) || !moves.every(isMove)) return null;
+  if (!isCount(undos) || undos > MAX_UNDOS || !isCount(hints) || hints > MAX_HINTS) return null;
+  if (!isDuration(activeMs) || !isCount(bestAtStart) || typeof recordShown !== 'boolean') return null;
+
+  const run: SpiderRun = {
+    v: SPIDER_RUN_VERSION,
+    won: won.map((w) => ({ activeMs: w.activeMs, moves: w.moves })),
+    seed: seed as number,
+    moves,
+    undos,
+    hints,
+    activeMs,
+    bestAtStart,
+    recordShown,
+  };
+  // Nova etapa bez poteza se čuva, ali ne i netaknuta prva.
+  if (run.won.length === 0 && !stageStarted(run)) return null;
+  const state = replay(run.seed, run.moves);
+  if (!state || isWon(state)) return null;
+  return { run, state };
+}

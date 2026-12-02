@@ -15,6 +15,8 @@ export interface CardPos {
   up: boolean;
   /** Karta tačno na drugoj karti: bez sjene, da se sjene u hrpi ne saberu. */
   flat?: boolean;
+  /** Otvorena karta koja se trenutno ne može uzeti (samo Spider). */
+  dim?: boolean;
 }
 
 export interface Layout {

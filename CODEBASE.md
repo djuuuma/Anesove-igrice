@@ -68,7 +68,7 @@ src/
     <game>/CODEBASE.md      notes for that game
     eksplozija-blokova/     block puzzle (slug `slozi`)
     sestoboj/               live 1v1 duel of mini-games (slug `sestoboj`)
-    soliter/                Klondike solitaire (slug `soliter`)
+    soliter/                solitaire: modes Klasični (slug `soliter`) and Spider (`soliter-spider`)
 ```
 
 ## Routes (`src/main.tsx`)

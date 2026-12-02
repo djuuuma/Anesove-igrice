@@ -1,4 +1,4 @@
-import { SUIT_NAMES, isRed, rankLabel, rankOf, suitOf } from '../logic/cards';
+import { SUIT_NAMES, rankLabel } from '../logic/cards';
 
 /** Vlastiti oblici znakova (viewBox 0 0 100 100): srce, pik, karo, tref. */
 const SHAPES = [
@@ -14,13 +14,12 @@ export const suitSvg = (suit: number) =>
   `<svg class="sol-suit" viewBox="0 0 100 100" aria-hidden="true">${SHAPES[suit]}</svg>`;
 
 /** Element karte se pravi jednom; kasnije mu se mijenjaju samo položaj i strana. */
-export function createCard(card: number): HTMLDivElement {
+export function createCard(rank: number, suit: number): HTMLDivElement {
   const el = document.createElement('div');
-  const suit = suitOf(card);
-  const label = rankLabel(card);
+  const label = rankLabel(rank);
   const middle =
-    rankOf(card) >= 10 ? `<span class="sol-face">${CROWN}<b>${label}</b></span>` : suitSvg(suit);
-  el.className = `sol-card ${isRed(card) ? 'sol-red' : 'sol-black'}`;
+    rank >= 10 ? `<span class="sol-face">${CROWN}<b>${label}</b></span>` : suitSvg(suit);
+  el.className = `sol-card ${suit % 2 === 0 ? 'sol-red' : 'sol-black'}`;
   el.dataset.card = `${label} ${SUIT_NAMES[suit]}`;
   el.innerHTML = `
     <div class="sol-inner">

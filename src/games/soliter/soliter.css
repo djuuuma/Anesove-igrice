@@ -4,6 +4,9 @@
   --sol-slot: rgba(255, 255, 255, 0.5);
   --sol-slot-bg: rgba(255, 255, 255, 0.14);
   --sol-card: #fffaf4;
+  --sol-card-dim: #b9b0cc;
+  --sol-info: #2a1650;
+  --sol-info-mult: #7a0a48;
   --sol-card-edge: #cbbfe0;
   --sol-red: #d81e4f;
   --sol-black: #2a2140;
@@ -29,6 +32,9 @@
   --sol-slot: rgba(255, 255, 255, 0.28);
   --sol-slot-bg: rgba(255, 255, 255, 0.06);
   --sol-card: #f8f2fc;
+  --sol-card-dim: #8f85aa;
+  --sol-info: #fff;
+  --sol-info-mult: #ffd23f;
   --sol-card-edge: #a596c4;
   --sol-shadow: rgba(0, 0, 0, 0.45);
   --sol-btn: #2f2944;
@@ -285,6 +291,128 @@
 }
 @keyframes sol-pop { from { transform: scale(0.85); opacity: 0; } }
 
+/* Kratka poruka preko stola (ne prima dodir). */
+.sol-note {
+  position: absolute;
+  left: 50%;
+  bottom: 96px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--sol-gold);
+  color: var(--sol-gold-ink);
+  font-weight: 800;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+.sol-note-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* --- Spider ------------------------------------------------------------- */
+.sol i { font-style: normal; }
+.sol-mult { color: var(--sol-accent); font-size: 0.9rem; font-weight: 800; }
+.sol-info {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--sol-info);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.sol-info b { font-weight: 800; }
+.sol-info .sol-mult { color: var(--sol-info-mult); font-size: inherit; }
+/* Uske karte: krupnija oznaka. Veličina mora odgovarati LABEL u view/spiderLayout.ts. */
+.sol-soliter-spider .sol-corner {
+  left: calc(var(--cw) * 0.05);
+  right: calc(var(--cw) * 0.05);
+  font-size: calc(var(--cw) * 0.5);
+}
+.sol-soliter-spider .sol-corner .sol-suit { width: calc(var(--cw) * 0.24); }
+.sol-soliter-spider .sol-middle { inset: 42% 0 4%; }
+.sol-dim .sol-front { background: var(--sol-card-dim); }
+.sol-card.sol-hint .sol-front,
+.sol-slot.sol-hint {
+  outline: 3px solid var(--sol-gold);
+  outline-offset: -2px;
+  animation: sol-hint 0.5s ease-in-out infinite alternate;
+}
+@keyframes sol-hint { to { outline-color: var(--sol-back); } }
+.sol-limited b {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.3em;
+  border-radius: 999px;
+  background: var(--sol-main);
+  color: var(--sol-main-ink);
+  font-size: 0.85em;
+}
+.sol-dialog .sol-record { margin: 0; font-weight: 800; color: var(--sol-accent); }
+
+@media (max-width: 479px) {
+  .sol-tools .sol-small { flex: 0 0 46px; }
+  .sol-tools .sol-small span,
+  .sol-limited .icon { display: none; }
+}
+
+/* --- Izbor moda --------------------------------------------------------- */
+.sol-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 8px 16px max(16px, env(safe-area-inset-bottom));
+  overflow: auto;
+}
+.sol-menu h2 { margin: 0; text-align: center; font-size: 1.5rem; }
+.sol .sol-mode {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, #7a4fe0 0%, #40248f 100%);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  text-align: left;
+}
+.sol .sol-mode:active { transform: translateY(3px); }
+.sol .sol-mode-last { outline: 4px solid var(--sol-gold); outline-offset: -1px; }
+.sol .sol-mode:focus-visible { outline: 4px solid var(--sol-accent); outline-offset: 3px; }
+.sol-mode-art { display: flex; gap: 6px; }
+.sol-mode-art i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 46px;
+  border-radius: 8px;
+  background: #fffaf4;
+}
+.sol-mode-art .sol-suit { width: 20px; }
+.sol-mode-name { font-size: 1.4rem; font-weight: 900; line-height: 1.1; }
+.sol-mode-about { font-size: 0.92rem; font-weight: 600; line-height: 1.25; }
+.sol-mode-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sol-mode-info { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.sol-mode-info span { white-space: nowrap; }
+.sol-mode-row b {
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: #2a2431;
+  font-weight: 800;
+}
+
 /* Položen telefon: bodovi lijevo, dugmad desno, sto dobija cijelu visinu. */
 @media (max-height: 480px) and (orientation: landscape) {
   .sol-main {
@@ -297,11 +425,17 @@
   .sol-stuck { grid-area: stuck; }
   .sol-tools { grid-area: tools; flex-direction: column; padding: 4px 8px; }
   .sol-tools button,
-  .sol-tools button:last-child { flex: 0 0 44px; min-height: 44px; }
+  .sol-tools .sol-small,
+  .sol-tools button:last-child { flex: 0 1 44px; min-height: 36px; }
+  .sol-limited .icon { display: none; }
+  .sol-note { bottom: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sol-card,
-  .sol-inner { transition: none; }
-  .sol-dialog { animation: none; }
+  .sol-inner,
+  .sol-note { transition: none; }
+  .sol-dialog,
+  .sol-hint .sol-front,
+  .sol-slot.sol-hint { animation: none !important; }
 }

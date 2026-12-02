@@ -1,0 +1,400 @@
+import { iconSvg } from '../../../lib/icons';
+import type { GameContext } from '../../types';
+import { CARD_COUNT, SUIT, rankOf } from '../logic/spider/cards';
+import {
+  COLUMNS,
+  applyMove,
+  bestMove,
+  canDeal,
+  deal,
+  hasAnyMove,
+  hint,
+  isWon,
+  linkCount,
+  moveTo,
+  replay,
+  type SpiderMove,
+  type SpiderSource,
+  type SpiderState,
+} from '../logic/spider/game';
+import {
+  MAX_LINKS,
+  movesMultiplier,
+  seriesTotal,
+  stagePoints,
+  timeMultiplier,
+  winBonus,
+  type WonStage,
+} from '../logic/spider/score';
+import {
+  MAX_HINTS,
+  MAX_UNDOS,
+  SPIDER_RUN_VERSION,
+  moveCount,
+  nextStage,
+  parseSpider,
+  seriesMs,
+  serializeSpider,
+  stageStarted,
+  type SpiderRun,
+} from '../logic/spider/series';
+import { GameTable, formatTime, newSeed, type DropTarget } from './GameTable';
+import type { Rect } from './layout';
+import { SPIDER } from './modes';
+import { computeSpiderLayout, spiderHitTest, type SpiderLayout } from './spiderLayout';
+import { readItem, writeItem } from './storage';
+
+const HINT_MS = 1500;
+const DEAL_CARD_DELAY_MS = 35;
+const RUN_CARD_DELAY_MS = 25;
+
+/** Spider s jednom bojom: niz etapa u kojem se bodovi prenose. */
+export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource, SpiderLayout> {
+  /** Dobijene etape. Kad je etapa upravo dobijena (`ended`), već je u spisku. */
+  private won: WonStage[] = [];
+  private hints = 0;
+  private recordShown = false;
+  private info: HTMLElement | null = null;
+  private hintTimer = 0;
+  private hinted: HTMLElement[] = [];
+
+  constructor(container: HTMLElement, ctx: GameContext, openMenu: () => void) {
+    super(container, ctx, SPIDER, openMenu);
+  }
+
+  destroy() {
+    clearTimeout(this.hintTimer);
+    super.destroy();
+  }
+
+  protected markup() {
+    return {
+      hud: `
+        <div><span>Rekord</span><b data-el="best"></b></div>
+        <div class="sol-score"><span>Bodovi</span><b data-el="score"></b></div>
+        <div><span>Vrijeme</span><b><i data-el="time"></i> <i class="sol-mult" data-el="time-mult"></i></b></div>`,
+      tools: `
+        <button type="button" data-act="undo" data-el="undo" class="sol-limited">${iconSvg('ponisti')} <span>Poništi</span> <b data-el="undos-left"></b></button>
+        <button type="button" data-act="hint" data-el="hint" class="sol-limited">${iconSvg('savjet')} <span>Savjet</span> <b data-el="hints-left"></b></button>
+        <button type="button" data-act="new" class="sol-small" aria-label="Nova igra">${iconSvg('nova')} <span>Nova</span></button>
+        <button type="button" data-act="mode" class="sol-small" aria-label="Promijeni mod">${iconSvg('modovi')} <span>Mod</span></button>
+        <button type="button" data-act="help" aria-label="Pravila i bodovanje">?</button>`,
+    };
+  }
+
+  protected faces() {
+    return Array.from({ length: CARD_COUNT }, (_, c) => ({ rank: rankOf(c), suit: SUIT }));
+  }
+
+  protected slots(): [string, string][] {
+    return [
+      ['done', ''],
+      ['stock', ''],
+      ...Array.from({ length: COLUMNS }, (_, i): [string, string] => [`c${i}`, '']),
+    ];
+  }
+
+  protected computeLayout(s: SpiderState, width: number, height: number) {
+    return computeSpiderLayout(s, width, height);
+  }
+
+  protected slotRects(l: SpiderLayout) {
+    const last = l.columns[COLUMNS - 1];
+    const rects: Record<string, Rect> = { done: l.completed, stock: { ...last, y: l.stock.y } };
+    l.columns.forEach((r, i) => (rects[`c${i}`] = r));
+    return rects;
+  }
+
+  protected hitTest(s: SpiderState, l: SpiderLayout, x: number, y: number) {
+    return spiderHitTest(s, l, x, y);
+  }
+
+  protected dealOrder(s: SpiderState) {
+    const order: number[] = [];
+    for (let row = 0; row < 6; row++) {
+      for (const { down, up } of s.columns) {
+        const card = [...down, ...up][row];
+        if (card !== undefined) order.push(card);
+      }
+    }
+    return order;
+  }
+
+  protected render(animate: boolean, delays?: Map<number, number>) {
+    this.clearHint();
+    if (!this.info) {
+      this.info = document.createElement('div');
+      this.info.className = 'sol-info';
+      this.info.innerHTML = `
+        <span>Etapa <b data-el="stage"></b></span>
+        <span>Potezi <b data-el="moves"></b> <i class="sol-mult" data-el="moves-mult"></i></span>`;
+      this.stage.appendChild(this.info);
+    }
+    super.render(animate, delays);
+    if (!this.layout) return;
+    const { x, y, w, h } = this.layout.info;
+    this.info.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+  }
+
+  protected deal(seed: number) {
+    return deal(seed);
+  }
+  protected applyMove(s: SpiderState, m: SpiderMove) {
+    return applyMove(s, m);
+  }
+  protected replay(seed: number, moves: readonly SpiderMove[]) {
+    return replay(seed, moves);
+  }
+  protected isWon(s: SpiderState) {
+    return isWon(s);
+  }
+  protected hasAnyMove(s: SpiderState) {
+    return hasAnyMove(s);
+  }
+  protected tapMove(source: SpiderSource) {
+    return bestMove(this.state, source);
+  }
+
+  protected stockMove(): SpiderMove | null {
+    if (canDeal(this.state)) return { t: 'deal' };
+    this.note('Prvo popuni prazne kolone.');
+    this.sound.invalid();
+    return null;
+  }
+
+  protected dropTargets(l: SpiderLayout): DropTarget<SpiderMove, SpiderSource>[] {
+    return l.zones.map((rect, i) => ({
+      rect,
+      move: (source) => moveTo(this.state, source, i),
+    }));
+  }
+
+  // ---------- Niz etapa ----------
+
+  private get stageNo() {
+    return this.ended ? this.won.length : this.won.length + 1;
+  }
+
+  private get run(): SpiderRun {
+    const { won, seed, moves, undos, hints, bestAtStart, recordShown } = this;
+    const activeMs = this.playedMs();
+    return { v: SPIDER_RUN_VERSION, won, seed, moves, undos, hints, activeMs, bestAtStart, recordShown };
+  }
+
+  protected points(s: SpiderState) {
+    if (this.ended) return seriesTotal(this.won);
+    return seriesTotal(this.won, stagePoints(this.stageNo, linkCount(s)));
+  }
+
+  protected canUndo() {
+    return super.canUndo() && this.undos < MAX_UNDOS;
+  }
+
+  protected saveRun() {
+    if (this.ended || this.debug) return;
+    if (this.won.length === 0 && !stageStarted(this.run)) return;
+    writeItem(this.runKey, serializeSpider(this.run));
+  }
+
+  protected restore() {
+    const saved = parseSpider(readItem(this.runKey));
+    if (!saved) return false;
+    const { run, state } = saved;
+    this.won = run.won;
+    this.hints = run.hints;
+    this.recordShown = run.recordShown;
+    this.begin({ ...run, state, bestAtStart: Math.min(run.bestAtStart, this.best) });
+    if (this.clockStarted) this.startClock();
+    return true;
+  }
+
+  /** Nova igra uvijek počinje novi niz, od prve etape. */
+  protected startRound() {
+    this.won = [];
+    this.hints = 0;
+    this.recordShown = false;
+    super.startRound();
+  }
+
+  protected beforeSave() {
+    if (this.recordShown || this.bestAtStart === 0 || this.debug) return;
+    if (this.points(this.state) <= this.bestAtStart) return;
+    this.recordShown = true;
+    this.note('Novi rekord!');
+    this.sound.win();
+  }
+
+  /**
+   * Prvo se jednim zapisom sačuvaju dobijena i sljedeća etapa, pa se javi rezultat, pa animacija.
+   * Tako se pobjeda ne može ni izgubiti ni upisati dvaput ako se aplikacija zatvori.
+   */
+  protected onWin(frames: SpiderState[]) {
+    this.stopClock();
+    const stage = this.stageNo;
+    const next = nextStage(this.run, newSeed());
+    this.ended = true;
+    this.won = next.won;
+    const total = seriesTotal(next.won);
+    const isRecord = !this.recordShown && total > this.bestAtStart;
+    next.recordShown = this.recordShown = this.recordShown || isRecord;
+    if (!this.debug) writeItem(this.runKey, serializeSpider(next));
+    this.report(total, seriesMs(next.won));
+    this.playWin(frames, () => this.showStageCard(stage, total, isRecord, next.seed));
+  }
+
+  private startNextStage(seed: number) {
+    const { debug } = this;
+    this.hints = 0;
+    this.beginDeal(seed, this.bestAtStart);
+    this.debug = debug;
+  }
+
+  protected moveDelays(move: SpiderMove, prev: SpiderState, next: SpiderState) {
+    const delays = new Map<number, number>();
+    if (move.t === 'deal') {
+      next.columns.forEach((_, i) =>
+        delays.set(prev.stock[prev.stock.length - 1 - i], i * DEAL_CARD_DELAY_MS),
+      );
+    }
+    for (const run of next.completed.slice(prev.completed.length)) {
+      // Niz se skuplja od asa do kralja.
+      run.forEach((card, k) => delays.set(card, (run.length - 1 - k) * RUN_CARD_DELAY_MS));
+    }
+    return delays;
+  }
+
+  protected onMove(move: SpiderMove, prev: SpiderState, next: SpiderState) {
+    if (next.completed.length > prev.completed.length) {
+      this.sound.run();
+      this.vibrate([20, 30, 20]);
+    } else if (move.t === 'deal') this.sound.shuffle();
+    else this.sound.place();
+  }
+
+  // ---------- Savjet ----------
+
+  protected onAction(act: string) {
+    if (act === 'hint') this.showHint();
+  }
+
+  private showHint() {
+    if (this.ended || this.hints >= MAX_HINTS || this.hinted.length > 0) return;
+    const m = hint(this.state);
+    if (!m) {
+      this.note(canDeal(this.state) ? 'Podijeli nove karte.' : 'Nema korisnog poteza.');
+      return;
+    }
+    this.cancelDrag();
+    this.hints++;
+    this.saveRun();
+    this.updateHud();
+    const target = this.state.columns[m.to].up;
+    this.hinted = this.state.columns[m.from].up.slice(-m.count).map((card) => this.cardEls[card]);
+    this.hinted.push(
+      target.length ? this.cardEls[target[target.length - 1]] : this.slotEls.get(`c${m.to}`)!,
+    );
+    this.hinted.forEach((el) => el.classList.add('sol-hint'));
+    this.hintTimer = window.setTimeout(() => this.clearHint(), HINT_MS);
+  }
+
+  private clearHint() {
+    clearTimeout(this.hintTimer);
+    this.hinted.forEach((el) => el.classList.remove('sol-hint'));
+    this.hinted = [];
+  }
+
+  // ---------- Bodovi i prozori ----------
+
+  protected updateHud() {
+    super.updateHud();
+    const undosLeft = MAX_UNDOS - this.undos;
+    const hintsLeft = MAX_HINTS - this.hints;
+    this.el('[data-el="undos-left"]').textContent = String(undosLeft);
+    this.el('[data-el="hints-left"]').textContent = String(hintsLeft);
+    this.el('[data-el="undo"]').setAttribute('aria-label', `Poništi potez, preostalo ${undosLeft}`);
+    const hintBtn = this.el<HTMLButtonElement>('[data-el="hint"]');
+    hintBtn.setAttribute('aria-label', `Savjet, preostalo ${hintsLeft}`);
+    hintBtn.disabled = this.ended || hintsLeft === 0;
+    const moves = moveCount(this.run);
+    this.el('[data-el="stage"]').textContent = String(this.stageNo);
+    this.el('[data-el="moves"]').textContent = String(moves);
+    this.el('[data-el="moves-mult"]').textContent = movesMultiplier(moves);
+  }
+
+  protected updateTime() {
+    super.updateTime();
+    this.el('[data-el="time-mult"]').textContent = timeMultiplier(this.playedMs());
+  }
+
+  protected confirmNew() {
+    const started = stageStarted(this.run);
+    if (this.debug || (!started && this.won.length === 0)) {
+      this.startRound();
+      return;
+    }
+    const note = started && this.ctx.playerId ? ' Rezultat se upisuje na rang-listu.' : '';
+    this.openDialog(
+      `<h2>Nova igra?</h2>
+       <div class="sol-total">${this.points(this.state)}</div>
+       <p>Niz se završava. Nova igra počinje od etape 1.${note}</p>
+       <button type="button" class="sol-btn" data-act="keep">Nastavi ovaj niz</button>
+       <button type="button" class="sol-btn sol-btn-main" data-act="new">Nova igra</button>`,
+      'Nova igra',
+      { keep: () => this.closeDialog(), new: () => this.endSeries() },
+      'keep',
+    );
+  }
+
+  /** Nezapočeta etapa ne donosi ništa novo: ukupni bodovi su već poslani poslije pobjede. */
+  private endSeries() {
+    if (stageStarted(this.run)) {
+      this.stopClock();
+      const total = this.points(this.state);
+      writeItem(this.runKey, null);
+      this.report(total, seriesMs(this.won, this.activeMs));
+    }
+    this.startRound();
+  }
+
+  protected showHelp() {
+    this.openHelp(
+      `<h2>Kako se igra</h2>
+       <ul>
+         <li>Slaži karte naniže, od kralja do asa. Završen niz se sam sklanja. Složi svih 8 nizova.</li>
+         <li>Možeš prenijeti niz ili njegov donji dio. Potamnjene karte se ne mogu uzeti. U praznu kolonu ide svaka karta ili niz.</li>
+         <li>Dodirni kartu da sama ode na najbolje mjesto ili je prevuci. Dodirni špil za po jednu kartu na svaku kolonu. Prije toga popuni prazne kolone, osim kad je na stolu manje od 10 karata.</li>
+         <li>Kad složiš sve, počinje nova etapa, a bodovi se prenose. Niz se završava tek kad izabereš „Nova igra“.</li>
+         <li>U svakoj etapi imaš ${MAX_UNDOS} poništavanja i ${MAX_HINTS} savjeta. Poništen potez se i dalje broji.</li>
+         <li>Podjela je slučajna, pa se neke partije ne mogu riješiti.</li>
+       </ul>
+       <h2>Bodovi</h2>
+       <dl>
+         <dt>Karta na kartu za jedan veću</dt><dd>60 × etapa</dd>
+         <dt>Razdvojene karte</dt><dd>−60 × etapa</dd>
+         <dt>Završen niz</dt><dd>ostaje u bodovima</dd>
+         <dt>Dobijena etapa</dt><dd>1000 × etapa × vrijeme × potezi</dd>
+       </dl>
+       <p>Množioci važe <b>samo za bonus na kraju etape</b> i u svakoj etapi kreću od ×3. Vrijeme pada na ×1 od 4. do 16. minute, a potezi od 120. do 240. poteza. Vrijeme teče i dok čitaš pravila.</p>`,
+    );
+  }
+
+  private showStageCard(stage: number, total: number, isRecord: boolean, seed: number) {
+    const won = this.won[stage - 1];
+    this.openDialog(
+      `<h2>Etapa ${stage} završena!</h2>
+       ${isRecord ? '<p class="sol-record">Novi rekord!</p>' : ''}
+       <div class="sol-total">${total}</div>
+       <dl>
+         <dt>Karte u etapi</dt><dd>+${stagePoints(stage, MAX_LINKS)}</dd>
+         <dt>Vrijeme ${formatTime(won.activeMs)}</dt><dd>${timeMultiplier(won.activeMs)}</dd>
+         <dt>Potezi ${won.moves}</dt><dd>${movesMultiplier(won.moves)}</dd>
+         <dt>Bonus za pobjedu</dt><dd>+${winBonus(stage, won)}</dd>
+       </dl>
+       <p>Ukupno ${total} · Rekord ${this.best}</p>
+       <button type="button" class="sol-btn sol-btn-main" data-act="next">Sljedeća etapa</button>
+       <button type="button" class="sol-btn" data-act="exit">Izlaz</button>`,
+      `Etapa ${stage} završena`,
+      { next: () => this.startNextStage(seed), exit: () => this.ctx.onExit() },
+    );
+  }
+}
