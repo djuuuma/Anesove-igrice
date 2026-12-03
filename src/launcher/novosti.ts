@@ -13,6 +13,11 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.26.3',
+    date: '2026-12-03',
+    items: ['Soliter Spider: na početku imaš 5 savjeta, svaka dobijena etapa donosi još jedan, a neiskorišteni se prenose.'],
+  },
+  {
     version: '0.26.2',
     date: '2026-12-02',
     items: ['Block Escape: rang-lista sada pokazuje do kojeg je nivoa ko stigao.'],

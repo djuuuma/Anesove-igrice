@@ -27,9 +27,10 @@ import {
   type WonStage,
 } from '../logic/spider/score';
 import {
-  MAX_HINTS,
+  HINTS_PER_STAGE,
   MAX_UNDOS,
   SPIDER_RUN_VERSION,
+  START_HINTS,
   moveCount,
   nextStage,
   parseSpider,
@@ -52,6 +53,8 @@ const RUN_CARD_DELAY_MS = 25;
 export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource, SpiderLayout> {
   /** Dobijene etape. Kad je etapa upravo dobijena (`ended`), već je u spisku. */
   private won: WonStage[] = [];
+  /** Savjeti na početku etape i iskorišteni u njoj; ostatak se prenosi u sljedeću etapu. */
+  private hintBank = START_HINTS;
   private hints = 0;
   private recordShown = false;
   private info: HTMLElement | null = null;
@@ -176,9 +179,20 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
   }
 
   private get run(): SpiderRun {
-    const { won, seed, moves, undos, hints, bestAtStart, recordShown } = this;
+    const { won, seed, moves, undos, hintBank, hints, bestAtStart, recordShown } = this;
     const activeMs = this.playedMs();
-    return { v: SPIDER_RUN_VERSION, won, seed, moves, undos, hints, activeMs, bestAtStart, recordShown };
+    return {
+      v: SPIDER_RUN_VERSION,
+      won,
+      seed,
+      moves,
+      undos,
+      hintBank,
+      hints,
+      activeMs,
+      bestAtStart,
+      recordShown,
+    };
   }
 
   protected points(s: SpiderState) {
@@ -201,6 +215,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
     if (!saved) return false;
     const { run, state } = saved;
     this.won = run.won;
+    this.hintBank = run.hintBank;
     this.hints = run.hints;
     this.recordShown = run.recordShown;
     this.begin({ ...run, state, bestAtStart: Math.min(run.bestAtStart, this.best) });
@@ -211,6 +226,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
   /** Nova igra uvijek počinje novi niz, od prve etape. */
   protected startRound() {
     this.won = [];
+    this.hintBank = START_HINTS;
     this.hints = 0;
     this.recordShown = false;
     super.startRound();
@@ -234,6 +250,8 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
     const next = nextStage(this.run, newSeed());
     this.ended = true;
     this.won = next.won;
+    this.hintBank = next.hintBank;
+    this.hints = 0;
     const total = seriesTotal(next.won);
     const isRecord = !this.recordShown && total > this.bestAtStart;
     next.recordShown = this.recordShown = this.recordShown || isRecord;
@@ -278,7 +296,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
   }
 
   private showHint() {
-    if (this.ended || this.hints >= MAX_HINTS || this.hinted.length > 0) return;
+    if (this.ended || this.hintBank - this.hints === 0 || this.hinted.length > 0) return;
     const m = hint(this.state);
     if (!m) {
       this.note(canDeal(this.state) ? 'Podijeli nove karte.' : 'Nema korisnog poteza.');
@@ -308,13 +326,13 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
   protected updateHud() {
     super.updateHud();
     const undosLeft = MAX_UNDOS - this.undos;
-    const hintsLeft = MAX_HINTS - this.hints;
+    const hintsAvail = this.hintBank - this.hints;
     this.el('[data-el="undos-left"]').textContent = String(undosLeft);
-    this.el('[data-el="hints-left"]').textContent = String(hintsLeft);
+    this.el('[data-el="hints-left"]').textContent = String(hintsAvail);
     this.el('[data-el="undo"]').setAttribute('aria-label', `Poništi potez, preostalo ${undosLeft}`);
     const hintBtn = this.el<HTMLButtonElement>('[data-el="hint"]');
-    hintBtn.setAttribute('aria-label', `Savjet, preostalo ${hintsLeft}`);
-    hintBtn.disabled = this.ended || hintsLeft === 0;
+    hintBtn.setAttribute('aria-label', `Savjet, preostalo ${hintsAvail}`);
+    hintBtn.disabled = this.ended || hintsAvail === 0;
     const moves = moveCount(this.run);
     this.el('[data-el="stage"]').textContent = String(this.stageNo);
     this.el('[data-el="moves"]').textContent = String(moves);
@@ -364,7 +382,8 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
          <li>Možeš prenijeti niz ili njegov donji dio. Potamnjene karte se ne mogu uzeti. U praznu kolonu ide svaka karta ili niz.</li>
          <li>Dodirni kartu da sama ode na najbolje mjesto ili je prevuci. Dodirni špil za po jednu kartu na svaku kolonu. Prije toga popuni prazne kolone, osim kad je na stolu manje od 10 karata.</li>
          <li>Kad složiš sve, počinje nova etapa, a bodovi se prenose. Niz se završava tek kad izabereš „Nova igra“.</li>
-         <li>U svakoj etapi imaš ${MAX_UNDOS} poništavanja i ${MAX_HINTS} savjeta. Poništen potez se i dalje broji.</li>
+         <li>U svakoj etapi imaš ${MAX_UNDOS} poništavanja. Poništen potez se i dalje broji.</li>
+         <li>Na početku imaš ${START_HINTS} savjeta, a svaka dobijena etapa donosi još ${HINTS_PER_STAGE}. Neiskorišteni savjeti se prenose u sljedeću etapu.</li>
          <li>Podjela je slučajna, pa se neke partije ne mogu riješiti.</li>
        </ul>
        <h2>Bodovi</h2>
@@ -391,6 +410,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
          <dt>Bonus za pobjedu</dt><dd>+${winBonus(stage, won)}</dd>
        </dl>
        <p>Ukupno ${total} · Rekord ${this.best}</p>
+       <p>Savjeti: ${this.hintBank} (+${HINTS_PER_STAGE} za ovu etapu)</p>
        <button type="button" class="sol-btn sol-btn-main" data-act="next">Sljedeća etapa</button>
        <button type="button" class="sol-btn" data-act="exit">Izlaz</button>`,
       `Etapa ${stage} završena`,

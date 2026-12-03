@@ -31,7 +31,9 @@ is in `0024_soliter_spider.sql`, **not applied yet**. Apply it before any signed
   points, a win beats the same stage unfinished (below the cap), but **the score doesn't show how
   many stages were won**.
 - `series.ts`: `SpiderRun` = won stages (time, moves) + the current stage's seed and moves. Totals
-  are always recalculated, never saved. 2 undos and 10 hints per stage; m = moves + undos. From stage
+  are always recalculated, never saved. 2 undos per stage. Hints: 5 at
+  the start of a series, +1 per won stage, unused ones carry over (`hintBank` = hints at stage start,
+  `hints` = used this stage; v1 saves are upgraded on load); m = moves + undos. From stage
   2, a stage with no moves is also saved.
 - `spider.test.ts` includes the 10 moves from the reference video and a full 109-move win (seed 2).
 

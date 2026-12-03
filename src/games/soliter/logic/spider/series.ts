@@ -3,11 +3,13 @@ import { isMove, isWon, linkCount, replay, type SpiderMove, type SpiderState } f
 import { seriesTotal, stagePoints, type WonStage } from './score';
 
 /** Povećaj ako se promijeni oblik zapisa, podjela, pravila poteza ili bodovanje. */
-export const SPIDER_RUN_VERSION = 1;
+export const SPIDER_RUN_VERSION = 2;
 
 /** Po etapi. */
 export const MAX_UNDOS = 2;
-export const MAX_HINTS = 10;
+/** Savjeti na početku niza; svaka dobijena etapa doda još jedan, a neiskorišteni se prenose. */
+export const START_HINTS = 5;
+export const HINTS_PER_STAGE = 1;
 
 /**
  * Niz etapa. Trenutna etapa = `won.length + 1`. Bodovi se ne pamte, nego se računaju iz
@@ -19,6 +21,9 @@ export interface SpiderRun {
   seed: number;
   moves: SpiderMove[];
   undos: number;
+  /** Savjeti na raspolaganju na početku ove etape. */
+  hintBank: number;
+  /** Savjeti iskorišteni u ovoj etapi. */
   hints: number;
   activeMs: number;
   /** Rekord kad je niz počeo, i da li je „Novi rekord!“ već prikazan. */
@@ -31,6 +36,11 @@ export const stageStarted = (r: Pick<SpiderRun, 'moves' | 'undos' | 'hints'>) =>
   r.moves.length > 0 || r.undos > 0 || r.hints > 0;
 
 /** Poništen potez se i dalje broji, pa poništavanje ne smanjuje broj poteza. */
+/** Najviše savjeta koje niz može imati u ovoj etapi. */
+export const maxHintBank = (wonStages: number) => START_HINTS + HINTS_PER_STAGE * wonStages;
+
+export const hintsLeft = (r: Pick<SpiderRun, 'hintBank' | 'hints'>) => r.hintBank - r.hints;
+
 export const moveCount = (r: Pick<SpiderRun, 'moves' | 'undos'>) => r.moves.length + r.undos;
 
 export const runTotal = (run: SpiderRun, state: SpiderState) =>
@@ -48,6 +58,7 @@ export function nextStage(run: SpiderRun, seed: number): SpiderRun {
     seed,
     moves: [],
     undos: 0,
+    hintBank: hintsLeft(run) + HINTS_PER_STAGE,
     hints: 0,
     activeMs: 0,
   };
@@ -65,11 +76,16 @@ const isWonStage = (x: unknown): x is WonStage => {
 export function parseSpider(raw: string | null): { run: SpiderRun; state: SpiderState } | null {
   const data = readObject(raw);
   if (!data) return null;
-  const { v, won, seed, moves, undos, hints, activeMs, bestAtStart, recordShown } = data;
-  if (v !== SPIDER_RUN_VERSION || !Number.isSafeInteger(seed)) return null;
+  const { v, won, seed, moves, undos, activeMs, bestAtStart, recordShown } = data;
+  if ((v !== 1 && v !== SPIDER_RUN_VERSION) || !Number.isSafeInteger(seed)) return null;
   if (!Array.isArray(won) || !won.every(isWonStage)) return null;
   if (!Array.isArray(moves) || !moves.every(isMove)) return null;
-  if (!isCount(undos) || undos > MAX_UNDOS || !isCount(hints) || hints > MAX_HINTS) return null;
+  if (!isCount(undos) || undos > MAX_UNDOS || !isCount(data.hints)) return null;
+  // Stari zapis (10 savjeta po etapi) dobije savjete po novom pravilu.
+  const hintBank = v === 1 ? maxHintBank(won.length) : data.hintBank;
+  if (!isCount(hintBank) || hintBank > maxHintBank(won.length)) return null;
+  const hints = v === 1 ? Math.min(data.hints, hintBank) : data.hints;
+  if (hints > hintBank) return null;
   if (!isDuration(activeMs) || !isCount(bestAtStart) || typeof recordShown !== 'boolean') return null;
 
   const run: SpiderRun = {
@@ -78,6 +94,7 @@ export function parseSpider(raw: string | null): { run: SpiderRun; state: Spider
     seed: seed as number,
     moves,
     undos,
+    hintBank,
     hints,
     activeMs,
     bestAtStart,

@@ -31,8 +31,10 @@ import {
   winBonus,
 } from './score';
 import {
-  MAX_HINTS,
+  HINTS_PER_STAGE,
   MAX_UNDOS,
+  START_HINTS,
+  hintsLeft,
   moveCount,
   nextStage,
   parseSpider,
@@ -450,11 +452,12 @@ describe('bodovi', () => {
 
 describe('niz etapa i zapis', () => {
   const run = (p: Partial<SpiderRun> = {}): SpiderRun => ({
-    v: 1,
+    v: 2,
     won: [],
     seed: WIN_SEED,
     moves: WIN.slice(0, 40),
     undos: 1,
+    hintBank: START_HINTS,
     hints: 3,
     activeMs: 65_000,
     bestAtStart: 500,
@@ -466,11 +469,12 @@ describe('niz etapa i zapis', () => {
   it('sljedeća etapa čuva niz, a ostalo kreće ispočetka', () => {
     const next = nextStage(run({ moves: WIN, undos: 2, activeMs: 600_000 }), 99);
     expect(next).toEqual({
-      v: 1,
+      v: 2,
       won: [{ activeMs: 600_000, moves: 111 }],
       seed: 99,
       moves: [],
       undos: 0,
+      hintBank: START_HINTS - 3 + HINTS_PER_STAGE,
       hints: 0,
       activeMs: 0,
       bestAtStart: 500,
@@ -478,6 +482,23 @@ describe('niz etapa i zapis', () => {
     });
     expect(runTotal(next, deal(99))).toBe(seriesTotal(next.won));
     expect(seriesMs(next.won, 5000)).toBe(605_000);
+  });
+
+  it('savjeti: 5 na početku, +1 po dobijenoj etapi, neiskorišteni se prenose', () => {
+    expect(hintsLeft(run())).toBe(2);
+    const second = nextStage(run({ hints: 0 }), 1);
+    expect(hintsLeft(second)).toBe(START_HINTS + 1);
+    const third = nextStage({ ...second, hints: START_HINTS + 1 }, 2);
+    expect(hintsLeft(third)).toBe(1);
+  });
+
+  it('stari zapis (v1) dobije savjete po novom pravilu', () => {
+    const old = { ...run({ won: [{ activeMs: 1000, moves: 109 }] }), v: 1, hints: 9 } as Record<string, unknown>;
+    delete old.hintBank;
+    const saved = parseSpider(JSON.stringify(old))!;
+    expect(saved.run.v).toBe(2);
+    expect(saved.run.hintBank).toBe(START_HINTS + 1);
+    expect(hintsLeft(saved.run)).toBe(0);
   });
 
   it('snimi pa pročita isto stanje i iste bodove', () => {
@@ -505,13 +526,16 @@ describe('niz etapa i zapis', () => {
 
   it('odbija pokvaren, prekoračen i već dobijen zapis', () => {
     expect(parse({})).not.toBeNull();
-    expect(parse({ undos: MAX_UNDOS, hints: MAX_HINTS })).not.toBeNull();
+    expect(parse({ undos: MAX_UNDOS, hints: START_HINTS })).not.toBeNull();
     for (const bad of [
-      { v: 2 },
+      { v: 3 },
       { seed: 1.5 },
       { undos: MAX_UNDOS + 1 },
-      { hints: MAX_HINTS + 1 },
+      { hints: START_HINTS + 1 },
       { hints: -1 },
+      { hintBank: START_HINTS + 1 },
+      { hintBank: -1 },
+      { hintBank: undefined },
       { activeMs: -1 },
       { activeMs: 'x' },
       { bestAtStart: null },

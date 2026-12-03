@@ -11,6 +11,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.26.3] – 2026-12-03
+
+- Soliter Spider: na početku niza imaš 5 savjeta, a svaka dobijena etapa donosi još jedan; neiskorišteni savjeti se prenose u sljedeću etapu (ranije 10 po etapi). Započeti nizovi se pri učitavanju prevode na novo pravilo; bodovanje je nepromijenjeno.
+
 ## [0.26.2] – 2026-12-02
 
 - Block Escape: rang-lista pokazuje nivo na kojem je igrač („Nivo 38“, „Sve završeno“) umjesto bodova; isti nivo dijeli mjesto, a unutar njega odlučuju zvjezdice pa bodovi.
