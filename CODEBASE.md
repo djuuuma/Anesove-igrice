@@ -41,7 +41,7 @@ scripts/data/               slagalica-rijeci.txt (+ weights, report, blocklist);
 supabase/seed/              slagalica_words.csv / _1..12.sql (generated, load after 0007)
 public/                     icon.svg, icon-192/512.png, apple-touch-icon.png
 src/
-  main.tsx                  routes + AuthProvider + applyTheme + registerSW
+  main.tsx                  routes + AuthProvider + applyTheme + registerSW + Vercel `<Analytics />`
   env.d.ts / lib/env.d.ts   __APP_VERSION__, VITE_* env types
   auth/                     AuthProvider.tsx, context.ts (AuthState), useAuth.ts, errors.ts (→ Bosnian msgs)
   lib/

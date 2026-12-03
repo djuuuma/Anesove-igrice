@@ -520,18 +520,19 @@ s.sb-res-word { opacity: 0.6; }
 }
 
 .sb-asoc-last { text-align: center; font-size: 0.85rem; min-height: 1.3em; margin: 0; }
-.sb-asoc-last.good { color: var(--sb-good); font-weight: 700; }
-.sb-asoc-last.bad { color: var(--sb-hurry); font-weight: 700; }
-/* Unos ostaje pri dnu ekrana (iznad tastature) i dok je tabla duža od ekrana. */
-.sb-asoc-input {
-  display: flex; flex-direction: column; gap: 6px; position: sticky; bottom: 8px; z-index: 5;
-  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.25), 0 4px 0 var(--shadow-soft);
-}
+/* Unos odgovora u samom izabranom rješenju (kolona ili konačno). */
+.sb-asoc-sol.editing, .sb-asoc-final.editing { padding: 3px; gap: 3px; scroll-margin: 80px; }
 .sb-asoc-text {
-  font: inherit; font-size: 1.1rem; font-weight: 700; padding: 10px 12px; border-radius: 12px;
-  border: 2px solid var(--sb-accent); background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box;
+  flex: 1; min-width: 0; font: inherit; font-weight: 700; font-size: 1rem; padding: 6px 8px; border-radius: 8px;
+  border: 0; background: var(--surface); color: var(--ink); box-sizing: border-box;
 }
-.sb-asoc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sb-asoc-mini {
+  flex: none; width: 32px; height: 32px; border: 0; border-radius: 8px; font: inherit; font-weight: 800;
+  background: color-mix(in srgb, var(--sb-accent-ink) 18%, transparent); color: var(--sb-accent-ink); cursor: pointer;
+}
+.sb-asoc-mini.go { background: var(--surface); color: var(--sb-accent); }
+.sb-asoc-mini:disabled { opacity: 0.45; cursor: default; }
+.sb-asoc-tried { color: var(--sb-hurry); text-decoration: line-through; }
 .sb-asoc-pass { align-self: center; }
 
 /* Animacije: otvaranje polja (okretanje), pogodak (poskok), promašaj (crveno tresenje), ulaz. */

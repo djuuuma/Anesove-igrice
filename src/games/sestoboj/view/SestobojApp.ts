@@ -1826,24 +1826,49 @@ export class SestobojApp {
       // Kolona koju je otkrilo konačno rješenje: boja onoga ko je pogodio konačno.
       const byFinal = !solved && t !== FINAL && word ? (data?.final?.by ?? null) : null;
       const flipNow = t !== FINAL && !!fx?.cols.includes(t);
+      // Unos odgovora stoji u samom izabranom rješenju (kolona ili konačno).
+      const editing =
+        !!opts?.play && !!data && !spinning && data.turn === me && this.asocTarget === t && canGuessTarget(data, t);
+      // Zadnji promašaj ostaje upisan u polju koje je pogađano, dok ne dođe sljedeći potez.
+      const tried =
+        !word && !editing && data?.last?.kind === 'guess' && data.last.target === t && !data.last.ok
+          ? (data.last.text ?? '')
+          : null;
       const cls = [
         t === FINAL ? 'sb-asoc-final' : 'sb-asoc-sol',
         solved ? `solved sb-side-${solved.by}` : byFinal ? `solved sb-side-${byFinal}` : word ? 'missed' : '',
         flipNow ? 'turn' : '',
         can ? 'pickable' : '',
         this.asocTarget === t ? 'active' : '',
+        editing ? 'editing' : '',
+        tried !== null ? 'tried' : '',
         fx?.hit === t ? 'hit' : '',
         fx?.miss === t ? 'miss' : '',
         spinning ? 'drop' : '',
       ].join(' ');
       const empty = t === FINAL ? 'Konačno rješenje' : `${COLUMN_LETTERS[t]} ?`;
       const pts = solved ? `<i class="sb-asoc-pts">+${solved.pts}</i>` : '';
-      const inner = word ? `<span>${esc(word)}</span>${pts}` : `<span class="sb-asoc-lbl">${empty}</span>`;
+      const inner = word
+        ? `<span>${esc(word)}</span>${pts}`
+        : tried !== null
+          ? `<span class="sb-asoc-tried">„${esc(tried)}“ ✗</span>`
+          : `<span class="sb-asoc-lbl">${empty}</span>`;
       const delay = spinning
         ? `style="--d:${Math.round((t === FINAL ? 1900 : 1650) - elapsed)}ms"`
         : flipNow
           ? `style="--d:${(fx?.opened.length ?? 0) * 70 + fx!.cols.indexOf(t) * 120}ms"`
           : '';
+      if (editing) {
+        const what = t === FINAL ? 'Konačno rješenje' : `Rješenje kolone ${COLUMN_LETTERS[t]}`;
+        const off = this.asocPending ? 'disabled' : '';
+        return `<div class="${cls}" ${delay} data-asoc-t="${t}">
+          <input data-field="asoc" class="sb-asoc-text" type="text" maxlength="${MAX_GUESS}" aria-label="${what}"
+            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"
+            placeholder="${t === FINAL ? 'Konačno?' : `${COLUMN_LETTERS[t]}?`}" ${off}>
+          <button class="sb-asoc-mini" data-act="asoc-cancel" aria-label="Odustani" ${off}>✕</button>
+          <button class="sb-asoc-mini go" data-act="asoc-guess" aria-label="Pogodi" ${off || (this.asocText.trim() ? '' : 'disabled')}>✓</button>
+        </div>`;
+      }
       return can
         ? `<button class="${cls}" ${delay} data-act="asoc-pick" data-t="${t}" data-asoc-t="${t}">${inner}</button>`
         : `<div class="${cls}" ${delay} data-asoc-t="${t}">${inner}</div>`;
@@ -1891,31 +1916,18 @@ export class SestobojApp {
 
     const target = this.asocTarget;
     const showInput = myTurn && target !== null && canGuessTarget(data, target);
-    const what = target === FINAL ? 'Konačno rješenje' : `Rješenje kolone ${COLUMN_LETTERS[target ?? 0]}`;
-    const input = showInput
-      ? `<div class="sb-asoc-input sb-card">
-          <label class="sb-small sb-muted" for="sb-asoc-in">${what}</label>
-          <input id="sb-asoc-in" data-field="asoc" class="sb-asoc-text" type="text" maxlength="${MAX_GUESS}"
-            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"
-            placeholder="Upiši odgovor" ${this.asocPending ? 'disabled' : ''}>
-          <div class="sb-asoc-btns">
-            <button class="sb-btn" data-act="asoc-cancel">Odustani</button>
-            <button class="sb-btn sb-btn-main" data-act="asoc-guess" ${this.asocPending || !this.asocText.trim() ? 'disabled' : ''}>Pogodi</button>
-          </div>
-        </div>`
-      : '';
     const canPass = myTurn && mayGuess(data) && !showInput;
     const pass = canPass
       ? `<button class="sb-btn sb-asoc-pass" data-act="asoc-pass" ${this.asocPending ? 'disabled' : ''}>Dalje</button>`
       : '';
-    const lastLine = this.asocLastLine(d, data.last, me);
-    const tone = data.last?.kind === 'guess' ? (data.last.ok ? 'good' : 'bad') : '';
+    // Pokušaji odgovora se vide u samoj tabli; ispod ostaju samo „dalje“ i isteklo vrijeme.
+    const lastLine = data.last?.kind === 'guess' ? '' : this.asocLastLine(d, data.last, me);
     return `
       <div class="sb-broj sb-asoc">
         <div class="sb-par-banner ${myTurn ? 'mine' : ''} sb-side-${data.turn}">${banner}</div>
         ${this.renderAsocBoard(d, { play: true })}
-        <p class="sb-asoc-last ${tone}">${lastLine || '&nbsp;'}</p>
-        ${input}${pass}
+        <p class="sb-asoc-last">${lastLine || '&nbsp;'}</p>
+        ${pass}
         ${this.asocPending ? `<p class="sb-center sb-muted sb-small">Šaljem…</p>` : ''}
       </div>`;
   }

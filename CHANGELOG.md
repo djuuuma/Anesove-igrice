@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.26.8] – 2026-12-03
+
+- Šestoboj, Asocijacije: odgovor se upisuje u samoj izabranoj koloni ili konačnom rješenju (umjesto kartice ispod table), a promašen pokušaj ostaje vidljiv u tom polju do sljedećeg poteza.
+- Dodana Vercel Web Analytics (broj posjeta i pregleda stranica).
+
 ## [0.26.7] – 2026-12-03
 
 - Šestoboj, Skočko: igrač na potezu ima 90 s za pogađanje (ranije 60 s), a protivnik za 7. pokušaj 25 s (ranije 15 s).

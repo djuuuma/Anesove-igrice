@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Analytics } from '@vercel/analytics/react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 import { AuthProvider } from './auth/AuthProvider';
@@ -30,6 +31,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/:slug/rang-lista" element={<RequireAuth><Leaderboard /></RequireAuth>} />
         </Routes>
       </BrowserRouter>
+      <Analytics />
     </AuthProvider>
   </StrictMode>,
 );

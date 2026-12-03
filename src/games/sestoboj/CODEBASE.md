@@ -109,7 +109,7 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   `_asoc_timeout` in `_duel_tick` (opens a random field if the player did not). PGlite test:
   `scripts/sql-tests/asocijacije.mjs` (also compares `_asoc_match` with the TS). UI in `SestobojApp.ts`:
   `renderAsocBoard` (2×2 quadrants, final in the middle), `renderAsocPlay`/`renderAsocReveal`,
-  `asocMoves` (flip / hit / miss fx + „+N“ via `flyAsoc`), `asocAct`, typed answer kept across
+  `asocMoves` (flip / hit / miss fx + „+N“ via `flyAsoc`), `asocAct`. The answer input sits inside the picked solution cell (`editing`), and a missed guess stays in that cell (`tried`) until the next move; typed answer kept across
   re-renders (`asocText`, focus restored in `render`). Dev: `__sestoboj.debugAsocSim({set, follow})`
   (`view/asocSim.ts`, a fake server using the TS logic; messages go through the non-forced path).
   Enters the duel only via `0014_asocijacije_on.sql` after release.
