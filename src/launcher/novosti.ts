@@ -13,6 +13,11 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.26.4',
+    date: '2026-12-03',
+    items: ['Slagalica: nova animacija ulaska, pločice slažu ime igre.'],
+  },
+  {
     version: '0.26.3',
     date: '2026-12-03',
     items: ['Soliter Spider: na početku imaš 5 savjeta, svaka dobijena etapa donosi još jedan, a neiskorišteni se prenose.'],

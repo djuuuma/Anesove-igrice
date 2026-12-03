@@ -11,6 +11,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.26.4] – 2026-12-03
+
+- Slagalica: animacija ulaska „Slaganje“ – pločice s imenom igre padnu i slože se u red, prođe zlatni talas, pa se zavjesa skupi u krug. Dodir je preskače; isključena uz „manje pokreta“.
+
 ## [0.26.3] – 2026-12-03
 
 - Soliter Spider: na početku niza imaš 5 savjeta, a svaka dobijena etapa donosi još jedan; neiskorišteni savjeti se prenose u sljedeću etapu (ranije 10 po etapi). Započeti nizovi se pri učitavanju prevode na novo pravilo; bodovanje je nepromijenjeno.

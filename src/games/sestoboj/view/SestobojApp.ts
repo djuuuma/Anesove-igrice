@@ -53,6 +53,7 @@ import { MINI_GAME_ORDER, miniGameIntro, miniGameName, NAMES, READY_MINI_GAMES }
 import { DuelApi, duelErrorMessage, type DuelSnapshot } from '../net/api';
 import { KVIZ_FAST, KVIZ_WRONG } from '../logic/kviz';
 import { HOST_PLAY_MS, OPPONENT_PLAY_MS } from '../logic/skocko';
+import { playIntro } from './intro';
 import { KrajPart } from './krajView';
 import { KvizPart } from './kvizView';
 import { SkockoPart } from './skockoView';
@@ -200,6 +201,8 @@ export class SestobojApp {
   private readonly skocko: SkockoPart;
   /** Kraj partije (bodovi po igrama, animacija pobjede): view/krajView.ts. */
   private readonly kraj: KrajPart;
+  /** Gasi uvod „Slaganje“ ako još traje (view/intro.ts). */
+  private stopIntro: () => void = () => {};
 
   constructor(
     container: HTMLElement,
@@ -214,6 +217,7 @@ export class SestobojApp {
     this.fx.className = 'sb sb-fx';
     this.host.append(this.root, this.fx);
     container.appendChild(this.host);
+    if (!reducedMotion()) this.stopIntro = playIntro(this.host, ctx.soundOn);
     this.root.addEventListener('click', this.onClick);
     this.root.addEventListener('input', this.onInput);
     this.root.addEventListener('keydown', this.onKeyDown);
@@ -402,6 +406,7 @@ export class SestobojApp {
 
   destroy() {
     this.destroyed = true;
+    this.stopIntro();
     clearInterval(this.tickTimer);
     clearInterval(this.pollTimer);
     this.stopSpin();

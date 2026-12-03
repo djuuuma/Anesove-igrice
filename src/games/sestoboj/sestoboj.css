@@ -549,3 +549,22 @@ s.sb-res-word { opacity: 0.6; }
   .sb-asoc-f.turn, .sb-asoc-sol.turn, .sb-asoc-f.pickable, .sb-asoc-sol.hit, .sb-asoc-final.hit,
   .sb-asoc-sol.miss, .sb-asoc-final.miss, .sb-asoc-board .drop { animation: none; }
 }
+
+/* Uvod „Slaganje“ pri ulasku u igru (view/intro.ts) */
+.sb.sb-intro {
+  position: absolute; inset: 0; z-index: 7; height: auto; overflow: hidden; cursor: pointer; touch-action: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  padding: 24px 12px 15vh;
+  background: radial-gradient(circle at 50% 40%, var(--sb-accent) 0%, var(--sb-accent-edge) 100%);
+  color: var(--sb-accent-ink);
+}
+.sb-intro-row { display: flex; gap: 5px; }
+.sb-intro-row i {
+  --s: min(calc((100vw - 40px) / var(--n) - 5px), 44px);
+  width: var(--s); height: calc(var(--s) * 1.15); display: grid; place-items: center; border-radius: 10px;
+  font-style: normal; font-weight: 800; font-size: calc(var(--s) * 0.62);
+  background: var(--sb-tile-1); color: var(--sb-tile-1-ink); box-shadow: 0 5px 0 var(--sb-tile-1-edge);
+  text-shadow: var(--sb-tile-text-shadow);
+}
+.sb-intro-row i.sb-intro-v { background: var(--sb-tile-2); color: var(--sb-tile-2-ink); box-shadow: 0 5px 0 var(--sb-tile-2-edge); }
+.sb-intro-tag { font-weight: 800; font-size: 1.15rem; opacity: 0.92; text-align: center; }

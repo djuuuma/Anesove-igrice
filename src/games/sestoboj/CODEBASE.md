@@ -49,6 +49,9 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   spin length) + `renderSlotLetters` + `data-stop` (server time) in `startSpin`; broj spin does the
   same in `renderBrojPlay` (target stops last). Scoreboard = player halves in p1/p2 colours +
   ring timer (`[data-clock]`, arc `pathLength=100`, set in `updateTimer`).
+- `view/intro.ts` — entry intro „Slaganje“ (~2.5 s): tiles with `NAMES.game` fall and line up, gold wave,
+  tagline, curtain shrinks to a circle. Overlay `.sb-intro` in `.sb-wrap` above `.sb-fx`; started in the
+  `SestobojApp` constructor, tap skips, off with reduced motion; own small Web Audio sound.
 - **Colors: `colorway.css`** holds every `--sb-*` color (accent, good/hurry/gold, tiles 1–3 with
   -edge/-ink, keys, players p1/p2, confetti). New mini-games use only these tokens; no hex in
   `sestoboj.css` or new CSS. Imported in `index.ts` before `sestoboj.css`.
