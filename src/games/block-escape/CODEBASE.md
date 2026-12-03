@@ -51,6 +51,9 @@ account-synced progress counts. Points still go to `scores` (personal best in se
   - `themes.ts` (5 world designs, every 20 levels), `art.ts` (shapes, colour signs, patterns).
   - `MapView.ts` + `mapLayout.ts` (pure, tested) + `mapArt.ts`: journey map (balloon at first
     unsolved level, clouds over locked worlds, day/night from `data-theme`, dock of worlds).
+  - `intro.ts`: entry intro „Polijetanje“ (~2.4 s, overlay `.be-intro` over the map: balloon rises from
+    clouds, title from colour blocks, clouds part). Started in the `BlockEscapeApp` constructor, tap skips,
+    off with reduced motion; sound `BeSound.intro()`.
   - `sounds.ts` (Web Audio), `icons.ts`.
 - Tests: `logic/*.test.ts`, `levels/levels.test.ts`, `view/drag.test.ts`, `view/mapLayout.test.ts`;
   DB: `scripts/sql-tests/block-escape.mjs` (PGlite).

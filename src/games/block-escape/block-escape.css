@@ -161,3 +161,19 @@
 @media (prefers-reduced-motion: reduce) {
   .be *, .be *::before, .be *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- uvod „Polijetanje“ (view/intro.ts) ---------- */
+.be-intro { position: absolute; inset: 0; z-index: 30; overflow: hidden; cursor: pointer; touch-action: none; }
+.be-intro-sky { position: absolute; inset: 0; background: linear-gradient(180deg, #7fd0e6 0%, #c4ecf4 60%, #eef9fb 100%); }
+:root[data-theme='dark'] .be-intro-sky { background: linear-gradient(180deg, #0d2338 0%, #1b4560 65%, #2b6a7e 100%); }
+.be-intro-cloud { position: absolute; fill: #fff; filter: drop-shadow(0 6px 10px rgba(30, 70, 100, .18)); }
+:root[data-theme='dark'] .be-intro-cloud { fill: #c9d6ee; }
+.be-intro-c1 { width: 78%; left: -22%; top: 6%; }
+.be-intro-c2 { width: 70%; right: -18%; top: 20%; }
+.be-intro-c3 { width: 95%; left: -30%; bottom: 4%; z-index: 2; }
+.be-intro-c4 { width: 90%; right: -28%; bottom: -6%; z-index: 2; }
+.be-intro-balloon { position: absolute; z-index: 1; left: 50%; top: 14%; width: min(30vw, 120px); }
+.be-intro-balloon svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .25)); }
+.be-intro-title { position: absolute; z-index: 3; left: 0; right: 0; top: 52%; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.be-intro-title div { display: flex; gap: 5px; }
+.be-intro-title i { width: min(11vw, 46px); height: min(11vw, 46px); display: grid; place-items: center; border-radius: 11px; font-style: normal; font-weight: 800; font-size: min(7vw, 1.75rem); color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .25); box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .22), 0 4px 8px rgba(0, 0, 0, .2); }

@@ -34,6 +34,11 @@ export class BeSound {
   exit() { this.tone(520, 160, 'sine', 0.08, 0, 1.8); }
   open() { this.tone(392, 120, 'triangle', 0.06); this.tone(523, 160, 'triangle', 0.06, 90); }
   paint() { this.tone(700, 140, 'sine', 0.05, 0, 0.6); }
+  /** Uvod: balon se diže (klizni ton), pa blokovi iskaču u akordu. */
+  intro() {
+    this.tone(180, 900, 'sine', 0.05, 0, 2.6);
+    [523, 587, 659, 784, 880, 1047].forEach((f, i) => this.tone(f, 140, 'triangle', 0.045, 520 + i * 110));
+  }
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 260, 'triangle', 0.07, i * 110)); }
 
   destroy() {

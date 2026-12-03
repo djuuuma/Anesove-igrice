@@ -9,6 +9,7 @@ import { firstUnsolved, isPlayable, mergeProgress, parseProgress, record, serial
 import { runLevelId } from '../logic/run';
 import { syncProgress } from '../net/progress';
 import { PATTERNS } from './art';
+import { playIntro } from './intro';
 import { GameView, type LevelEntry, type SolvedInfo } from './GameView';
 import { MapView } from './MapView';
 import { BeSound } from './sounds';
@@ -56,6 +57,7 @@ export class BlockEscapeApp {
   private destroyed = false;
   private pageWorld = 0;
   private themeWatch: MutationObserver;
+  private stopIntro: () => void = () => {};
 
   constructor(container: HTMLElement, private readonly ctx: GameContext) {
     const who = ctx.playerId ?? 'gost';
@@ -79,11 +81,13 @@ export class BlockEscapeApp {
     this.themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     window.addEventListener('online', this.onOnline);
     this.paint();
+    if (!reduced()) this.stopIntro = playIntro(this.root, this.sound);
     void this.sync();
   }
 
   destroy() {
     this.destroyed = true;
+    this.stopIntro();
     this.game?.destroy();
     this.map.destroy();
     this.sound.destroy();

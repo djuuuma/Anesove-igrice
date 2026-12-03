@@ -13,6 +13,11 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.26.6',
+    date: '2026-12-03',
+    items: ['Block Escape: nova animacija ulaska, balon izlazi iz oblaka.'],
+  },
+  {
     version: '0.26.5',
     date: '2026-12-03',
     items: ['Soliter: nova animacija ulaska s lepezom asova.'],
