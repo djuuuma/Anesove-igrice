@@ -14,8 +14,8 @@ export const COMBO_LENGTH = 4;
 export const HOST_ATTEMPTS = 6;
 export const OPPONENT_ATTEMPT = HOST_ATTEMPTS + 1;
 /** Vrijeme za igrača na potezu i za protivnikov 7. pokušaj (SQL: _duel_play_seconds, _skocko_extra_seconds). */
-export const HOST_PLAY_MS = 60_000;
-export const OPPONENT_PLAY_MS = 15_000;
+export const HOST_PLAY_MS = 90_000;
+export const OPPONENT_PLAY_MS = 25_000;
 
 export interface Feedback {
   /** Znakovi na pravom mjestu (crveni krugovi). */

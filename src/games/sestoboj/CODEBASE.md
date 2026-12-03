@@ -128,8 +128,8 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   `duel_sync` when a step expires), `kviz.css`; dev fake server `view/kvizSim.ts`
   (`__sestoboj.debugKvizSim({bot})`). In the duel since `0016_asocijacije_kviz_on.sql` (applied 2026-11-28 after the 0.17.3 release).
 - **Skocko (`sifra`)** — Mastermind-type code, 4 of 6 symbols with repeats. Plan: `docs/plan-skocko.md`.
-  Round host guesses (6 tries, 60 s total); on failure or timeout the opponent gets a 7th try
-  (3 s handover via `play_from`, then 15 s). Points 20/20/20/20/15/10, 7th = 10. DB `0018_skocko.sql`
+  Round host guesses (6 tries, 90 s total); on failure or timeout the opponent gets a 7th try
+  (3 s handover via `play_from`, then 25 s; times since `0028_skocko_vrijeme.sql`). Points 20/20/20/20/15/10, 7th = 10. DB `0018_skocko.sql`
   (applied 2026-11-29): secret in `duel_secrets.data.secret`; `stage_data = {turn: host|opponent,
   guesses: [{by, combo, red, yellow}]}`; RPC `duel_skocko_guess(id, stage, combo)`; timeouts in
   `_duel_tick`; auto start. `logic/skocko.ts` mirrors `_skocko_feedback`/`_skocko_points` (PGlite

@@ -23,7 +23,7 @@ igriva proba svih animacija: [`mockups/skocko-znakovi.html`](../mockups/skocko-z
   | 7. pokušaj (protivnik) | 10 |
   | niko | 0 |
 
-- Vrijeme: **60 s** za igrača na potezu (svih 6 pokušaja), **15 s** za
+- Vrijeme: **90 s** za igrača na potezu (svih 6 pokušaja), **25 s** za
   protivnikov 7. pokušaj. Nepotvrđen red se ne računa.
 
 ### Povratna informacija (ista u SQL-u i TS-u)
@@ -88,7 +88,7 @@ U mockupu se mogu isprobati 1–8; 9 i 10 koriste postojeće obrasce.
 
 - **Baza:** `0018_skocko.sql` je primijenjena 2026-11-29. Tajna je u postojećoj tabeli
   `duel_secrets` (`data.secret`), a pokušaji idu kroz RPC `duel_skocko_guess`. Runda kreće sama
-  nakon 5 s. Najava 7. pokušaja traje 3 s, pa protivnik ima 15 s.
+  nakon 5 s. Najava 7. pokušaja traje 3 s, pa protivnik ima 25 s.
 - **Testovi:** `logic/skocko.test.ts` i `scripts/sql-tests/skocko.mjs` (PGlite, poredi SQL i TS).
 - **Ekran:** `view/skockoView.ts`, `skocko.css` i boje u `colorway.css`. Proba bez baze:
   `__sestoboj.debugSkockoSim({ bot: 'slucajan' })` (konfiguracija `dev-guest`).
@@ -104,5 +104,5 @@ U mockupu se mogu isprobati 1–8; 9 i 10 koriste postojeće obrasce.
 ## 6. Odluke
 
 - Izgled: **1 · Karte na stolu**.
-- Vrijeme: 60 s za 6 pokušaja i 15 s za 7. pokušaj.
+- Vrijeme: 90 s za 6 pokušaja i 25 s za 7. pokušaj (od 0028_skocko_vrijeme.sql; ranije 60 s i 15 s).
 - Protivnik vidi samo potvrđene redove.

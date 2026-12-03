@@ -11,6 +11,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.26.7] – 2026-12-03
+
+- Šestoboj, Skočko: igrač na potezu ima 90 s za pogađanje (ranije 60 s), a protivnik za 7. pokušaj 25 s (ranije 15 s).
+- Baza: migracija `0028_skocko_vrijeme.sql` (`_duel_play_seconds('sifra')`, `_skocko_extra_seconds`), mora se primijeniti prije objave.
+
 ## [0.26.6] – 2026-12-03
 
 - Block Escape: animacija ulaska „Polijetanje“ – balon izroni iz oblaka, ime igre se složi od blokova, pa se oblaci razmaknu i otkriju mapu. Dodir je preskače; isključena uz „manje pokreta“.

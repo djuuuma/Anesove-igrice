@@ -13,6 +13,11 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.26.7',
+    date: '2026-12-03',
+    items: ['Skočko: više vremena — 90 s za pogađanje i 25 s za protivnikov pokušaj.'],
+  },
+  {
     version: '0.26.6',
     date: '2026-12-03',
     items: ['Block Escape: nova animacija ulaska, balon izlazi iz oblaka.'],
