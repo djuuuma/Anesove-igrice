@@ -11,6 +11,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.26.5] – 2026-12-03
+
+- Soliter: animacija ulaska „Lepeza asova“ – četiri asa padnu na sto, rašire se u lepezu i okrenu, pa odlete i otkriju izbor igre. Dodir je preskače; isključena uz „manje pokreta“.
+
 ## [0.26.4] – 2026-12-03
 
 - Slagalica: animacija ulaska „Slaganje“ – pločice s imenom igre padnu i slože se u red, prođe zlatni talas, pa se zavjesa skupi u krug. Dodir je preskače; isključena uz „manje pokreta“.

@@ -44,7 +44,9 @@ visible time only. `view/storage.ts` falls back to memory when `localStorage` is
 
 ## View (`view/`)
 
-- `SoliterApp.ts` shows `modeMenu.ts` or one table, and calls `ctx.onModeChange`. Changing modes saves
+- `SoliterApp.ts` shows `modeMenu.ts` or one table inside its own `.sol-host` (position: relative), and calls `ctx.onModeChange`.
+  On mount it plays `intro.ts` „Lepeza asova“ (~2.4 s overlay `.sol-intro`: four aces fall, fan out, flip,
+  fly away) over the menu; tap skips, off with reduced motion. Changing modes saves
   the game and never submits. Mode ids and names are in `modes.ts`.
 - `GameTable.ts` is the shared base: DOM cards moved with `transform`, input, clock, undo, dialogs
   and effects. `klasicni.ts` and `spider.ts` add the rules, layout, HUD and game flow. **Call `start()`

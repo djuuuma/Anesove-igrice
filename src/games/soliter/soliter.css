@@ -439,3 +439,36 @@
   .sol-hint .sol-front,
   .sol-slot.sol-hint { animation: none !important; }
 }
+
+/* --- Uvod „Lepeza asova“ (view/intro.ts) --------------------------------- */
+.sol.sol-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  height: auto;
+  background: var(--sol-table);
+  cursor: pointer;
+  touch-action: none;
+  --cw: min(21vw, 88px);
+  --ch: calc(var(--cw) * 1.4);
+}
+.sol-intro .sol-card {
+  left: calc(50% - var(--cw) / 2);
+  top: calc(40% - var(--ch) / 2);
+  transform-origin: 50% 160%;
+  transition: none;
+}
+.sol-intro .sol-inner { transition: none; }
+.sol-intro .sol-front,
+.sol-intro .sol-back { box-shadow: 0 6px 14px var(--sol-shadow); }
+.sol-intro-title {
+  position: absolute;
+  left: 50%;
+  top: calc(40% + var(--ch) * 0.95);
+  font-size: 2.6rem;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 3px 0 var(--sol-main-edge), 0 6px 14px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+}
+.sol-host { position: relative; height: 100%; }
