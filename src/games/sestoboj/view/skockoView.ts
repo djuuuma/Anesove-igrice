@@ -198,14 +198,15 @@ export class SkockoPart {
     this.host.render();
   }
 
-  private del() {
+  /** Briše znak na mjestu `at` (bez njega: zadnji); znakovi iza se pomjere ulijevo. */
+  private del(at?: number) {
     const d = this.host.duel();
     const data = skData(d);
     if (!d || !data || !this.canInput(d, data) || !this.input.length) return;
-    const pos = this.input.length - 1;
+    const pos = at !== undefined && at >= 0 && at < this.input.length ? at : this.input.length - 1;
     const slot = this.host.root.querySelector(`[data-sk-slot="${pos}"]`);
     const k = this.input[pos];
-    this.input = this.input.slice(0, -1);
+    this.input = this.input.filter((_, i) => i !== pos);
     if (slot) {
       const w = this.host.wrap.getBoundingClientRect();
       const r = slot.getBoundingClientRect();
@@ -238,7 +239,7 @@ export class SkockoPart {
   /** Klik na `[data-act]`; true ako je Skocko obradio. */
   onAct(act: string, el: HTMLElement): boolean {
     if (act === 'sk-key') this.press(Number(el.dataset.k));
-    else if (act === 'sk-del') this.del();
+    else if (act === 'sk-del') this.del(el.dataset.pos !== undefined ? Number(el.dataset.pos) : undefined);
     else if (act === 'sk-ok') void this.send();
     else return false;
     return true;
@@ -487,7 +488,8 @@ export class SkockoPart {
             return `<span class="sb-sk-slot" style="${this.delay(t0 + i * FLIP_STEP)}${jump}">${card(g.combo[i])}</span>`;
           }
           if (cur && opts.mine && i < this.input.length) {
-            return `<span class="sb-sk-slot" data-sk-slot="${i}">${card(this.input[i])}</span>`;
+            return `<span class="sb-sk-slot sb-sk-filled" data-sk-slot="${i}" data-act="sk-del" data-pos="${i}"
+                role="button" aria-label="Obriši ${SYMBOL_NAMES[this.input[i]]}">${card(this.input[i])}</span>`;
           }
           return `<span class="sb-sk-slot empty" ${cur && opts.mine ? `data-sk-slot="${i}"` : ''}></span>`;
         }).join('');

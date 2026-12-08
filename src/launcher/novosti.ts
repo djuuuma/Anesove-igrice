@@ -13,6 +13,11 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.26.9',
+    date: '2026-12-08',
+    items: ['Skočko: klikni na uneseni znak da ga obrišeš.'],
+  },
+  {
     version: '0.26.8',
     date: '2026-12-03',
     items: ['Asocijacije: odgovor kucaš direktno u izabranu kolonu ili konačno rješenje.'],

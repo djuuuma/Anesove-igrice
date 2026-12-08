@@ -11,6 +11,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.26.9] – 2026-12-08
+
+- Šestoboj Skočko: uneseni znak se briše i klikom na njega (ostali se pomjere ulijevo), uz dugme za brisanje.
+
 ## [0.26.8] – 2026-12-03
 
 - Šestoboj, Asocijacije: odgovor se upisuje u samoj izabranoj koloni ili konačnom rješenju (umjesto kartice ispod table), a promašen pokušaj ostaje vidljiv u tom polju do sljedećeg poteza.
