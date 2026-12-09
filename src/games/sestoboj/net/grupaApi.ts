@@ -1,7 +1,7 @@
 /**
  * Veza s bazom za grupnu igru (2–6 igrača): RPC pozivi (sve izmjene) + Realtime (izmjene uživo
  * i prisustvo). Isti obrazac kao DuelApi; RPC-ovi su u 0029_sestoboj_grupe.sql
- * (kviz: 0030_sestoboj_grupa_kviz.sql).
+ * (kviz: 0030_sestoboj_grupa_kviz.sql, Skocko i grupa_moje: 0032_sestoboj_grupa_skocko.sql).
  */
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { withTimeout } from '../../../lib/async';
@@ -14,6 +14,11 @@ export interface GrupaSnapshot {
   grupa: Grupa;
   /** Razlika sat servera − lokalni sat (ms). */
   clockOffset: number;
+  /**
+   * Moj odgovor u trenutnoj rundi (sirovo iz baze), samo iz grupa_skocko_guess / grupa_moje:
+   * Skocko {guesses}. Undefined = RPC ga ne vraća; null = još nemam odgovor.
+   */
+  moje?: unknown;
 }
 
 /** Ono što ekran grupne igre koristi (pravi server ili razvojni simulator). */
@@ -29,6 +34,10 @@ export interface GrupaBackend {
   submitBroj(id: string, stage: number, rpn: RpnItem[] | null): Promise<GrupaSnapshot>;
   /** Kviz: odgovor na pitanje q (0..3 ili −1 = „Ne znam“). */
   kvizAnswer(id: string, stage: number, q: number, choice: number): Promise<GrupaSnapshot>;
+  /** Skocko: pokušaj na mojoj tabli (4 znaka 0..5); vraća i `moje`. */
+  skockoGuess(id: string, stage: number, combo: number[]): Promise<GrupaSnapshot>;
+  /** Stanje + moj odgovor u trenutnoj rundi (`moje`), npr. tabla Skocka poslije ponovnog ulaska. */
+  moje(id: string): Promise<GrupaSnapshot>;
   checkWord(word: string): Promise<boolean>;
   watch(
     id: string,
@@ -46,12 +55,12 @@ export class GrupaApi implements GrupaBackend {
     const t1 = Date.now();
     if (error) throw error;
     if (data === null || data === undefined) return null;
-    const raw = data as { grupa?: unknown; now?: unknown };
+    const raw = data as { grupa?: unknown; now?: unknown; moje?: unknown };
     const grupa = parseGrupa(raw.grupa);
     if (!grupa) throw new Error('bad_response');
     const serverNow = typeof raw.now === 'string' ? Date.parse(raw.now) : NaN;
     const clockOffset = Number.isFinite(serverNow) ? serverNow - (t0 + t1) / 2 : 0;
-    return { grupa, clockOffset };
+    return 'moje' in raw ? { grupa, clockOffset, moje: raw.moje } : { grupa, clockOffset };
   }
 
   private async must(fn: string, args?: Record<string, unknown>): Promise<GrupaSnapshot> {
@@ -89,6 +98,12 @@ export class GrupaApi implements GrupaBackend {
   }
   kvizAnswer(id: string, stage: number, q: number, choice: number) {
     return this.must('grupa_kviz_answer', { p_id: id, p_stage: stage, p_q: q, p_choice: choice });
+  }
+  skockoGuess(id: string, stage: number, combo: number[]) {
+    return this.must('grupa_skocko_guess', { p_id: id, p_stage: stage, p_combo: combo });
+  }
+  moje(id: string) {
+    return this.must('grupa_moje', { p_id: id });
   }
   async checkWord(word: string): Promise<boolean> {
     const { data, error } = await withTimeout(this.sb.rpc('slagalica_check', { p_word: word }), TIMEOUT_MS);

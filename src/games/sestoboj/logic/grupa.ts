@@ -1,11 +1,13 @@
 /**
  * Grupna igra (2–6 igrača): pravila koja računa baza (supabase/migrations/0029_sestoboj_grupe.sql;
- * kviz: 0030_sestoboj_grupa_kviz.sql + logic/grupaKviz.ts).
+ * kviz: 0030_sestoboj_grupa_kviz.sql + logic/grupaKviz.ts; Skocko: 0032_sestoboj_grupa_skocko.sql
+ * + logic/grupaSkocko.ts).
  * Ovdje su ista pravila u TS-u — za prikaz i testove. **SQL i TS moraju se poklapati.**
  */
 import type { RpnItem } from './broj';
 import { parseStageData, parseTime, type StageData } from './duel';
 import { parseGrupaKvizData, type GrupaKvizData } from './grupaKviz';
+import { parseGrupaSkockoData, parseGrupaSkockoResult, type GrupaSkockoData, type GrupaSkockoResult } from './grupaSkocko';
 import { COMPUTER_BEAT_BONUS, COMPUTER_EQUAL_BONUS, LONGER_BONUS } from './slagalica';
 
 export const GRUPA_MIN_PLAYERS = 2;
@@ -16,12 +18,12 @@ export const GRUPA_LOBBY_MS = 15 * 60_000;
 export const GRUPA_BROJ_POINTS = 10;
 
 /**
- * Runde grupne partije za n igrača (_grupa_stages; kviz od 0031). Kasnije: + sifra, parovi,
- * asocijacije × n.
+ * Runde grupne partije za n igrača (_grupa_stages; kviz od 0031, Skocko od 0033). Kasnije:
+ * + parovi (prije kviza), asocijacije × n.
  */
 export function grupaStages(n: number): string[] {
   void n;
-  return ['rijec', 'rijec', 'broj', 'broj', 'kviz'];
+  return ['rijec', 'rijec', 'broj', 'broj', 'sifra', 'kviz'];
 }
 
 export interface GrupaRijecScore {
@@ -120,7 +122,8 @@ export interface GrupaBrojRes {
 }
 export type GrupaStageResult =
   | { type: 'rijec'; computer: { word: string | null; len: number }; igraci: GrupaRijecRes[] }
-  | { type: 'broj'; igraci: GrupaBrojRes[] };
+  | { type: 'broj'; igraci: GrupaBrojRes[] }
+  | GrupaSkockoResult;
 
 export interface Grupa {
   id: string;
@@ -131,10 +134,12 @@ export interface Grupa {
   stages: string[];
   stage: number;
   phase: GrupaPhase;
-  /** Zadatak runde za Slagalicu i Moj broj (null za kviz — on je u `kviz`). */
+  /** Zadatak runde za Slagalicu i Moj broj (null za kviz i Skocko — oni su u `kviz` / `skocko`). */
   stageData: StageData | null;
   /** Stanje grupnog kviza (drugačiji oblik nego u dvoboju: odgovori i bodovi po mjestu). */
   kviz: GrupaKvizData | null;
+  /** Skocko: javni napredak po mjestu (svoju tablu igrač dobija iz RPC-a, `moje`). */
+  skocko: GrupaSkockoData | null;
   stageResult: GrupaStageResult | null;
   /** Bodovi po rundi i mjestu: {"0": [14, 14, 0]}. */
   stagePoints: Record<string, number[]>;
@@ -185,6 +190,7 @@ function parseResult(x: unknown): GrupaStageResult | null {
       igraci: rows.map((r) => ({ word: str(r.word), len: num(r.len), valid: r.valid === true, points: num(r.points) })),
     };
   }
+  if (x.type === 'sifra') return parseGrupaSkockoResult(x);
   if (x.type === 'broj') {
     return {
       type: 'broj',
@@ -212,6 +218,7 @@ export function parseGrupa(x: unknown): Grupa | null {
   const status = str(x.status) as GrupaStatus | null;
   if (!id || !owner || !status || !STATUSES.includes(status)) return null;
   const isKviz = isObj(x.stage_data) && x.stage_data.type === 'kviz';
+  const isSkocko = isObj(x.stage_data) && x.stage_data.type === 'sifra';
   return {
     id,
     code: str(x.code) ?? '',
@@ -221,8 +228,9 @@ export function parseGrupa(x: unknown): Grupa | null {
     stages: strArray(x.stages),
     stage: num(x.stage),
     phase: PHASES.includes(x.phase as GrupaPhase) ? (x.phase as GrupaPhase) : 'lobby',
-    stageData: isKviz ? null : parseStageData(x.stage_data),
+    stageData: isKviz || isSkocko ? null : parseStageData(x.stage_data),
     kviz: isKviz ? parseGrupaKvizData(x.stage_data, parseTime) : null,
+    skocko: isSkocko ? parseGrupaSkockoData(x.stage_data) : null,
     stageResult: parseResult(x.stage_result),
     stagePoints: parsePoints(x.stage_points),
     playFrom: parseTime(x.play_from),

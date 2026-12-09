@@ -32,6 +32,7 @@ import {
   OPPONENT_PLAY_MS,
   pointsFor,
   SYMBOL_COUNT,
+  type Feedback,
   type SkockoGuess,
   type SkockoStageData,
 } from '../logic/skocko';
@@ -59,20 +60,21 @@ const SHAPES = [
 export function symbolSvg(k: number): string {
   return `<svg class="sb-sk-sym" viewBox="0 0 100 100" aria-hidden="true">${SHAPES[k] ?? ''}</svg>`;
 }
-const card = (k: number, extra = '', attrs = '') =>
+/** Karta sa znakom (tabla, tastatura, letovi; i grupni Skocko). */
+export const card = (k: number, extra = '', attrs = '') =>
   `<span class="sb-sk-card sb-sk-${SUIT[k]} ${extra}" ${attrs}>${symbolSvg(k)}</span>`;
 
 // ---------------------------------------------------------------------------
 // Pomoćno
 // ---------------------------------------------------------------------------
 
-const buzz = (ms: number | number[]) => {
+export const buzz = (ms: number | number[]) => {
   const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
   if (ua && !ua.hasBeenActive) return;
   navigator.vibrate?.(ms);
 };
 /** Ukloni element kad animacija završi — najkasnije trajanje + 400 ms (skrivena kartica). */
-const removeAfter = (el: Element, anim: Animation) => {
+export const removeAfter = (el: Element, anim: Animation) => {
   const t = anim.effect?.getTiming();
   const ms = (Number(t?.duration) || 0) + (Number(t?.delay) || 0);
   void Promise.race([anim.finished, wait(ms + 400)])
@@ -81,11 +83,106 @@ const removeAfter = (el: Element, anim: Animation) => {
 };
 
 /** Trajanja animacije reda (ms od trenutka kad je pokušaj stigao). */
-const FLIP_STEP = 90;
-const DOTS_AT = 450;
-const DOT_STEP = 150;
-const ROW_DONE = DOTS_AT + COMBO_LENGTH * DOT_STEP + 100; // 1150
-const COVER_STEP = 170;
+export const FLIP_STEP = 90;
+export const DOTS_AT = 450;
+export const DOT_STEP = 150;
+export const ROW_DONE = DOTS_AT + COMBO_LENGTH * DOT_STEP + 100; // 1150
+export const COVER_STEP = 170;
+
+/** CSS kašnjenje za animaciju koja počinje u `start` (ms klijenta). */
+export const skDelay = (start: number) => `--d:${Math.round(start - Date.now())}ms`;
+
+/** Poklopci tajne (rješenje se otkriva okretanjem; `intro` = poklopci padnu na početku runde). */
+export function skSecretHtml(open: number[] | null, start: number, shake: boolean, intro: number | null) {
+  const covers = Array.from({ length: COMBO_LENGTH }, (_, i) => {
+    const back = open ? card(open[i], 'sb-sk-back') : '';
+    const style = open ? skDelay(start + i * COVER_STEP) : intro !== null ? skDelay(intro + i * 90) : '';
+    const sw = intro !== null ? `style="${skDelay(intro + 800)};--sx:${[3, 1, -1, -3][i]}"` : '';
+    return `<span class="sb-sk-cv ${open ? 'open' : ''} ${intro !== null ? 'drop' : ''}" style="${style}">
+        <span class="sb-sk-cv-in" ${sw}><span class="sb-sk-front">?</span>${back}</span>
+      </span>`;
+  }).join('');
+  const sh = shake ? `style="${skDelay(start + COMBO_LENGTH * COVER_STEP + 450)}"` : '';
+  return `<div class="sb-sk-secret ${shake ? 'shake' : ''}" ${sh} aria-label="Tajna kombinacija">
+      <span class="sb-sk-n"></span><span class="sb-sk-slots">${covers}</span><span class="sb-sk-fb"></span>
+    </div>`;
+}
+
+/** Crveni pa žuti krugovi pokušaja; kapnu jedan po jedan od `t0`. */
+export function skDotsHtml(g: Feedback | null, t0: number) {
+  const kinds = g ? [...Array(g.red).fill('r'), ...Array(g.yellow).fill('y')] : [];
+  let html = '';
+  for (let j = 0; j < COMBO_LENGTH; j++) {
+    const k = kinds[j];
+    html += k ? `<i class="sb-sk-dot ${k}" style="${skDelay(t0 + DOTS_AT + j * DOT_STEP)}"></i>` : '<i class="sb-sk-dot"></i>';
+  }
+  const none = g && !kinds.length ? `style="${skDelay(t0 + DOTS_AT)}"` : '';
+  return `<span class="sb-sk-fb ${g && !kinds.length ? 'none' : ''}" ${none}>${html}</span>`;
+}
+
+/** Konfete iz pogođenog reda. */
+export function skConfettiHtml(t0: number) {
+  let html = '';
+  for (let i = 0; i < 18; i++) {
+    const ang = (i / 18) * Math.PI * 2 + (i % 3) * 0.3;
+    const dist = 60 + ((i * 37) % 70);
+    html += `<i style="--x:${Math.round(Math.cos(ang) * dist)}px;--y:${Math.round(Math.sin(ang) * dist * 0.7 + 30)}px;--r:${(i * 97) % 540}deg;--c:var(--sb-confetti-${(i % 6) + 1});${skDelay(t0 + i * 12)}"></i>`;
+  }
+  return `<span class="sb-sk-confetti" aria-hidden="true">${html}</span>`;
+}
+
+/** Unos / brisanje znaka: `add` = znak doleti iz tastature, `del` = znak se zavrti i nestane. */
+export type SkockoFx = { kind: 'add'; pos: number; k: number } | { kind: 'del'; k: number; x: number; y: number; w: number };
+
+/**
+ * Poslije crtanja: let znaka iz tipke `[data-sk-key]` u polje `[data-sk-slot]` ili brisanje.
+ * `wrap` = element prema kojem je sloj `layer` (.sb-fx) pozicioniran.
+ */
+export function playSkockoFx(fx: SkockoFx | null, root: HTMLElement, wrap: HTMLElement, layer: HTMLElement) {
+  if (!fx || reducedMotion() || document.hidden) return;
+  const w = wrap.getBoundingClientRect();
+  const fly = (k: number) => {
+    const el = document.createElement('div');
+    el.className = 'sb-sk-fly';
+    el.innerHTML = card(k);
+    layer.appendChild(el);
+    return el;
+  };
+  if (fx.kind === 'add') {
+    const slot = root.querySelector<HTMLElement>(`[data-sk-slot="${fx.pos}"]`);
+    const key = root.querySelector<HTMLElement>(`[data-sk-key="${fx.k}"]`);
+    const inner = slot?.querySelector('.sb-sk-card');
+    if (!slot || !key || !inner) return;
+    const s = slot.getBoundingClientRect();
+    const kr = key.getBoundingClientRect();
+    const el = fly(fx.k);
+    Object.assign(el.style, { left: `${s.left - w.left}px`, top: `${s.top - w.top}px`, width: `${s.width}px`, height: `${s.height}px` });
+    const dx = kr.left + kr.width / 2 - (s.left + s.width / 2);
+    const dy = kr.top + kr.height / 2 - (s.top + s.height / 2);
+    const DUR = 260;
+    removeAfter(el, el.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(1.05)` },
+        { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 40}px) scale(1.25) rotate(-8deg)`, offset: 0.5 },
+        { transform: 'none' },
+      ],
+      { duration: DUR, easing: 'cubic-bezier(.4,0,.6,1)' },
+    ));
+    inner.animate([{ opacity: 0 }, { opacity: 0, offset: 0.99 }, { opacity: 1 }], { duration: DUR });
+    inner.animate(
+      [{ transform: 'scale(1.25, .75)' }, { transform: 'scale(.92, 1.08)' }, { transform: 'none' }],
+      { duration: 220, delay: DUR, easing: 'ease-out' },
+    );
+  } else {
+    const el = fly(fx.k);
+    el.classList.add('sb-sk-gone');
+    Object.assign(el.style, { left: `${fx.x}px`, top: `${fx.y}px`, width: `${fx.w}px`, height: `${fx.w}px` });
+    removeAfter(el, el.animate(
+      [{ transform: 'none', opacity: 1 }, { transform: 'scale(0) rotate(-120deg)', opacity: 0 }],
+      { duration: 200, easing: 'ease-in', fill: 'forwards' },
+    ));
+  }
+}
 
 /** Šta SkockoPart treba od SestobojApp-a. */
 export interface SkockoHost {
@@ -118,8 +215,6 @@ export interface SkockoHost {
 
 const skData = (d: Duel | null): SkockoStageData | null => (d?.stageData?.type === 'sifra' ? d.stageData : null);
 
-type Fx = { kind: 'add'; pos: number; k: number } | { kind: 'del'; k: number; x: number; y: number; w: number };
-
 export class SkockoPart {
   /** Kombinacija koju upravo slažem. */
   private input: number[] = [];
@@ -129,7 +224,7 @@ export class SkockoPart {
   private inputKey = '';
   /** Kad smo neko stanje prvi put vidjeli (ms klijenta); 0 = viđeno pri nastavku → bez animacije. */
   private seen = new Map<string, number>();
-  private fx: Fx | null = null;
+  private fx: SkockoFx | null = null;
   private countKey = '';
 
   constructor(private readonly host: SkockoHost) {}
@@ -162,7 +257,7 @@ export class SkockoPart {
 
   /** CSS kašnjenje za animaciju koja počinje u `start` (ms klijenta). */
   private delay(start: number) {
-    return `--d:${Math.round(start - Date.now())}ms`;
+    return skDelay(start);
   }
 
   private turnSide(d: Duel, data: SkockoStageData): Side {
@@ -310,49 +405,7 @@ export class SkockoPart {
   afterRender() {
     const fx = this.fx;
     this.fx = null;
-    if (!fx || reducedMotion() || document.hidden) return;
-    const w = this.host.wrap.getBoundingClientRect();
-    const fly = (k: number) => {
-      const el = document.createElement('div');
-      el.className = 'sb-sk-fly';
-      el.innerHTML = card(k);
-      this.host.fx.appendChild(el);
-      return el;
-    };
-    if (fx.kind === 'add') {
-      const slot = this.host.root.querySelector<HTMLElement>(`[data-sk-slot="${fx.pos}"]`);
-      const key = this.host.root.querySelector<HTMLElement>(`[data-sk-key="${fx.k}"]`);
-      const inner = slot?.querySelector('.sb-sk-card');
-      if (!slot || !key || !inner) return;
-      const s = slot.getBoundingClientRect();
-      const kr = key.getBoundingClientRect();
-      const el = fly(fx.k);
-      Object.assign(el.style, { left: `${s.left - w.left}px`, top: `${s.top - w.top}px`, width: `${s.width}px`, height: `${s.height}px` });
-      const dx = kr.left + kr.width / 2 - (s.left + s.width / 2);
-      const dy = kr.top + kr.height / 2 - (s.top + s.height / 2);
-      const DUR = 260;
-      removeAfter(el, el.animate(
-        [
-          { transform: `translate(${dx}px, ${dy}px) scale(1.05)` },
-          { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 40}px) scale(1.25) rotate(-8deg)`, offset: 0.5 },
-          { transform: 'none' },
-        ],
-        { duration: DUR, easing: 'cubic-bezier(.4,0,.6,1)' },
-      ));
-      inner.animate([{ opacity: 0 }, { opacity: 0, offset: 0.99 }, { opacity: 1 }], { duration: DUR });
-      inner.animate(
-        [{ transform: 'scale(1.25, .75)' }, { transform: 'scale(.92, 1.08)' }, { transform: 'none' }],
-        { duration: 220, delay: DUR, easing: 'ease-out' },
-      );
-    } else {
-      const el = fly(fx.k);
-      el.classList.add('sb-sk-gone');
-      Object.assign(el.style, { left: `${fx.x}px`, top: `${fx.y}px`, width: `${fx.w}px`, height: `${fx.w}px` });
-      removeAfter(el, el.animate(
-        [{ transform: 'none', opacity: 1 }, { transform: 'scale(0) rotate(-120deg)', opacity: 0 }],
-        { duration: 200, easing: 'ease-in', fill: 'forwards' },
-      ));
-    }
+    playSkockoFx(fx, this.host.root, this.host.wrap, this.host.fx);
   }
 
   /** „+N“ leti iz pogođenog reda na rezultat, kad talas pobjede završi. */
@@ -424,43 +477,15 @@ export class SkockoPart {
 
   /** Poklopci tajne (rješenje se otkriva okretanjem). */
   private secretHtml(open: number[] | null, start: number, shake: boolean, intro: number | null) {
-    const covers = Array.from({ length: COMBO_LENGTH }, (_, i) => {
-      const back = open ? card(open[i], 'sb-sk-back') : '';
-      const style = open
-        ? this.delay(start + i * COVER_STEP)
-        : intro !== null
-          ? this.delay(intro + i * 90)
-          : '';
-      const sw = intro !== null ? `style="${this.delay(intro + 800)};--sx:${[3, 1, -1, -3][i]}"` : '';
-      return `<span class="sb-sk-cv ${open ? 'open' : ''} ${intro !== null ? 'drop' : ''}" style="${style}">
-          <span class="sb-sk-cv-in" ${sw}><span class="sb-sk-front">?</span>${back}</span>
-        </span>`;
-    }).join('');
-    const sh = shake ? `style="${this.delay(start + COMBO_LENGTH * COVER_STEP + 450)}"` : '';
-    return `<div class="sb-sk-secret ${shake ? 'shake' : ''}" ${sh} aria-label="Tajna kombinacija">
-        <span class="sb-sk-n"></span><span class="sb-sk-slots">${covers}</span><span class="sb-sk-fb"></span>
-      </div>`;
+    return skSecretHtml(open, start, shake, intro);
   }
 
   private dotsHtml(g: SkockoGuess | null, t0: number) {
-    const kinds = g ? [...Array(g.red).fill('r'), ...Array(g.yellow).fill('y')] : [];
-    let html = '';
-    for (let j = 0; j < COMBO_LENGTH; j++) {
-      const k = kinds[j];
-      html += k ? `<i class="sb-sk-dot ${k}" style="${this.delay(t0 + DOTS_AT + j * DOT_STEP)}"></i>` : '<i class="sb-sk-dot"></i>';
-    }
-    const none = g && !kinds.length ? `style="${this.delay(t0 + DOTS_AT)}"` : '';
-    return `<span class="sb-sk-fb ${g && !kinds.length ? 'none' : ''}" ${none}>${html}</span>`;
+    return skDotsHtml(g, t0);
   }
 
   private confetti(t0: number) {
-    let html = '';
-    for (let i = 0; i < 18; i++) {
-      const ang = (i / 18) * Math.PI * 2 + (i % 3) * 0.3;
-      const dist = 60 + ((i * 37) % 70);
-      html += `<i style="--x:${Math.round(Math.cos(ang) * dist)}px;--y:${Math.round(Math.sin(ang) * dist * 0.7 + 30)}px;--r:${(i * 97) % 540}deg;--c:var(--sb-confetti-${(i % 6) + 1});${this.delay(t0 + i * 12)}"></i>`;
-    }
-    return `<span class="sb-sk-confetti" aria-hidden="true">${html}</span>`;
+    return skConfettiHtml(t0);
   }
 
   private boardHtml(d: Duel, data: SkockoStageData | null, opts: { cur: number | null; mine: boolean; reveal: number[] | null }) {

@@ -1,6 +1,6 @@
 /**
  * Grupna igra (2–6 igrača): čekaonica, semafor „Kartice“, runde Slagalice i Mog broja, pregled
- * runde, Ko ne zna, ne zna (view/grupaKviz.ts) i kraj s podijem. SestobojApp prepušta ovom dijelu ekran (screen 'grupa') i prosljeđuje
+ * runde, Skocko (view/grupaSkocko.ts), Ko ne zna, ne zna (view/grupaKviz.ts) i kraj s podijem. SestobojApp prepušta ovom dijelu ekran (screen 'grupa') i prosljeđuje
  * klikove, tastaturu i tajmere. Stanje partije je jedan red `grupe` (logic/grupa.ts).
  */
 import { iconSvg } from '../../../lib/icons';
@@ -36,19 +36,21 @@ import { playCurtain } from './shared/curtain';
 import { esc, reducedMotion, wait } from './shared/dom';
 import { flyGain } from './shared/fly';
 import { GrupaKvizPart } from './grupaKviz';
+import { GrupaSkockoPart, type SkockoChip } from './grupaSkocko';
 import { letterTile, pickByKeyIndex, renderIdleLetters, renderRijecPanel, renderRijecSpin, shuffleOrder } from './shared/rijecPanel';
 import { slotStops, SpinTicker } from './shared/spin';
 
 /** Mora odgovarati public._duel_grace() u bazi. */
 const GRACE_MS = 2000;
 const SYNC_THROTTLE_MS = 1500;
-const PLAY_MS: Record<string, number> = { rijec: 60_000, broj: 90_000 };
+const PLAY_MS: Record<string, number> = { rijec: 60_000, broj: 90_000, sifra: 90_000 };
 const REVEAL_MS = 10_000;
 
 /** Pravilo runde u grupi (zavjesa i ekran prije izvlačenja). */
 const GROUP_RULE: Record<string, string> = {
   rijec: 'Svako slaže svoju riječ. Najduža riječ: +6 svima koji je imaju.',
   broj: 'Svako računa sam. 10 bodova svima koji su najbliže cilju.',
+  sifra: 'Ista tajna za sve, svako pogađa na svojoj tabli. Ranije pogodiš — više bodova.',
   kviz: 'Svi odgovaraju odjednom. Najbrži tačan +6, netačan −3.',
 };
 
@@ -107,6 +109,7 @@ export class GrupaApp {
   private fresh = new Set<number>();
   private freshTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly kviz: GrupaKvizPart;
+  private readonly skocko: GrupaSkockoPart;
 
   constructor(private readonly ctx: GrupaCtx) {
     this.spin = new SpinTicker(ctx.root, () => this.serverNow());
@@ -116,6 +119,23 @@ export class GrupaApp {
       fx: ctx.fx,
       scoreShow: this.scoreShow,
       soundOn: () => ctx.soundOn,
+      vibrationOn: () => ctx.vibrationOn,
+      backend: () => ctx.backend(),
+      grupa: () => this.g,
+      me: () => this.me(),
+      serverNow: () => this.serverNow(),
+      isSpinning: (g) => this.isSpinning(g),
+      render: () => this.render(),
+      applySnapshot: (s) => this.applySnapshot(s),
+      sync: (force) => void this.sync(force),
+      setError: (msg) => {
+        this.error = msg;
+      },
+    });
+    this.skocko = new GrupaSkockoPart({
+      host: ctx.host,
+      root: ctx.root,
+      fx: ctx.fx,
       vibrationOn: () => ctx.vibrationOn,
       backend: () => ctx.backend(),
       grupa: () => this.g,
@@ -155,6 +175,7 @@ export class GrupaApp {
     this.spin.stop();
     clearTimeout(this.checkTimer);
     this.kviz.reset();
+    this.skocko.reset();
     this.g = null;
     this.scoreShow.clear();
     this.ctx.fx.replaceChildren();
@@ -164,6 +185,7 @@ export class GrupaApp {
     this.destroyed = true;
     this.close();
     this.kviz.destroy();
+    this.skocko.destroy();
   }
 
   private startWatching(id: string) {
@@ -229,6 +251,7 @@ export class GrupaApp {
       this.autoSubmitted = false;
       this.scoreShow.clear();
       this.kviz.reset();
+      this.skocko.reset();
     }
     if (g.status === 'playing' && this.playStartedAt === null) this.playStartedAt = Date.now();
     if (cur && cur.id === g.id && cur.stage === g.stage && g.phase === 'play') {
@@ -252,6 +275,7 @@ export class GrupaApp {
     }
     if (g.status === 'finished') this.reportResult(g, me);
     const kvizAfter = this.kviz.onGrupa(cur, g, live);
+    this.skocko.onGrupa(cur, g, live);
 
     this.render();
     kvizAfter?.();
@@ -313,6 +337,7 @@ export class GrupaApp {
         void this.submit(true);
       }
       if (now > g.deadline + GRACE_MS + 300) void this.sync();
+      if (g.skocko) this.skocko.tick(g);
     } else if (now >= g.deadline + 300) {
       void this.sync();
     }
@@ -497,6 +522,7 @@ export class GrupaApp {
     if (!g) return;
     const me = this.me();
     if (this.kviz.onAct(el.dataset.act ?? '', el)) return;
+    if (this.skocko.onAct(el.dataset.act ?? '', el)) return;
     switch (el.dataset.act) {
       case 'g-share':
         void this.ctx.share(g.code).then((msg) => {
@@ -569,6 +595,7 @@ export class GrupaApp {
       return;
     }
     if (this.kviz.onKey(ev)) return;
+    if (this.skocko.onKey(ev)) return;
     const g = this.g;
     if (!g || g.stageData?.type !== 'rijec' || g.phase !== 'play' || this.mySubmitted()) return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey || (ev.target as HTMLElement).closest('input, textarea')) return;
@@ -602,6 +629,7 @@ export class GrupaApp {
     if (spinning) this.spin.start();
     else this.spin.stop();
     this.spinShown = spinning;
+    this.skocko.afterRender();
     this.updateTimer();
     if (g.status === 'playing' && g.phase === 'play' && g.stageData?.type === 'rijec') this.scheduleCheck();
   }
@@ -664,7 +692,7 @@ export class GrupaApp {
         <div class="sb-card">
           <h2>Igre u partiji</h2>
           <ol class="sb-list sb-glist">${list}</ol>
-          <p class="sb-muted sb-small">Skočko, Parovi i Asocijacije stižu uskoro.</p>
+          <p class="sb-muted sb-small">Parovi i Asocijacije stižu uskoro.</p>
         </div>
       </div>`;
   }
@@ -676,7 +704,9 @@ export class GrupaApp {
     const res = g.phase === 'reveal' ? g.stageResult : null;
     const chip = (p: GrupaIgrac, i: number) => {
       const score = this.scoreShow.get(i) ?? p.score;
-      if (type === 'kviz' && g.phase !== 'generate') return this.kvizChip(g, p, i, score, me);
+      if (type === 'kviz' && g.phase !== 'generate') return this.partChip(p, i, score, me, this.kviz.chip(g, i));
+      const sk = type === 'sifra' ? this.skocko.chip(g, i) : null;
+      if (sk) return this.partChip(p, i, score, me, sk);
       const state = p.left
         ? 'izašao'
         : g.phase === 'play' && p.submitted
@@ -718,9 +748,11 @@ export class GrupaApp {
       </div>`;
   }
 
-  /** Kartica igrača u kvizu: „odgovorio“ (pečat) / „razmišlja…“, poslije pitanja njegovi bodovi. */
-  private kvizChip(g: Grupa, p: GrupaIgrac, i: number, score: number, me: number | null) {
-    const c = this.kviz.chip(g, i);
+  /**
+   * Kartica igrača sa stanjem koje daje dio igre: kviz („odgovorio“ s pečatom / „razmišlja…“,
+   * poslije pitanja bodovi) ili Skocko („3. pokušaj“, „u 3. · +20“ s pečatom, „✗ promašaj“).
+   */
+  private partChip(p: GrupaIgrac, i: number, score: number, me: number | null, c: SkockoChip) {
     const fresh = c.done && this.fresh.has(i) && !reducedMotion() ? ' fresh' : '';
     return `
         <div class="sb-gchip sb-seat-${i} ${i === me ? 'me' : ''} ${c.cls}${fresh}">
@@ -742,6 +774,8 @@ export class GrupaApp {
         ? this.renderGenerate(g)
         : type === 'kviz'
           ? this.kviz.html(g)
+          : type === 'sifra'
+          ? this.skocko.html(g)
           : type === 'rijec'
           ? g.phase === 'play'
             ? this.renderRijecPlay(g)
@@ -763,6 +797,8 @@ export class GrupaApp {
     const top =
       type === 'kviz'
         ? this.kviz.idleHtml(g)
+        : type === 'sifra'
+        ? this.skocko.idleHtml()
         : type === 'rijec'
         ? `<div class="sb-word sb-word-idle"></div>
            <div class="sb-tiles sb-letters">${renderIdleLetters()}</div>`
@@ -1016,7 +1052,7 @@ export class GrupaApp {
         seats.map(async (i, k) => {
           await wait(k * (fast ? 260 : 500));
           if (stale()) return;
-          const src = this.ctx.root.querySelector(`.sb-gres[data-seat="${i}"] .sb-gpts`);
+          const src = this.ctx.root.querySelector(`[data-seat="${i}"] .sb-gpts`);
           const dst = this.ctx.root.querySelector(`[data-score="s${i}"]`);
           if (!src || !dst) return;
           const from = g.igraci[i].score - gained[i];
@@ -1065,7 +1101,9 @@ export class GrupaApp {
         g.phase === 'play'
           ? g.kviz
             ? this.kviz.clockTotal(g)
-            : (PLAY_MS[g.stages[g.stage] ?? ''] ?? 90_000)
+            : g.skocko
+              ? this.skocko.clockTotal()
+              : (PLAY_MS[g.stages[g.stage] ?? ''] ?? 90_000)
           : g.phase === 'generate'
             ? AUTO_START_MS
             : revealMs;

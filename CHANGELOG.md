@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.31.0] – 2026-12-09
+
+- Šestoboj, grupna igra: novi **Skocko** za 2–6 igrača — svi pogađaju istu tajnu, svako na svojoj tabli (6 pokušaja, 90 s; pogodak iz 1.–4. pokušaja 20, iz 5. 15, iz 6. 10 bodova, bez 7. pokušaja). Za vrijeme runde se od drugih vidi samo napredak („3. pokušaj“, „u 3. · +20“), a na kraju runde se otkrije tajna i sve table, poredane po bodovima.
+- Baza: migracija 0032_sestoboj_grupa_skocko (RPC grupa_skocko_guess i grupa_moje; tuđi pokušaji su tajni do kraja runde). Skocko ulazi u grupnu partiju tek s 0033_sestoboj_grupa_skocko_on (zamjenjuje 0031), koja se primjenjuje POSLIJE izdanja ove verzije na main.
+- Dijelovi table Skocka iz dvoboja su izdvojeni da ih koristi i grupa (dvoboj radi isto).
+
 ## [0.30.0] – 2026-12-09
 
 - Šestoboj, grupna igra: nova igra **Ko ne zna, ne zna** za 2–6 igrača — 15 pitanja (6 lakih, 6 srednjih, 3 teška), svi odgovaraju odjednom. Najbrži tačan +6 (isto vrijeme do ms → svi najbrži), sporiji tačan 0, netačan −3. Poslije pitanja se vidi ko je šta odgovorio i za koliko, na dvije decimale.

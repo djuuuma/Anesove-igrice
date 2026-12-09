@@ -1,10 +1,12 @@
 /**
  * Samo za razvoj: grupna igra bez baze. Lažni server s istim tokom kao 0029_sestoboj_grupe.sql
  * (čekaonica → izvlačenje 5 s → okretanje 5 s → igra → pregled → …) i kviz kao
- * 0030_sestoboj_grupa_kviz.sql (uvod → pitanje 10 s → prikaz 4 s → …, bez pregleda na kraju),
- * s botovima koji ulaze u sobu, spremni su i odgovaraju. Ti si u1 (osnivač). Pokretanje u konzoli:
+ * 0030_sestoboj_grupa_kviz.sql (uvod → pitanje 10 s → prikaz 4 s → …, bez pregleda na kraju) i
+ * Skocko kao 0032_sestoboj_grupa_skocko.sql (svako svoja tabla, ista tajna, 90 s), s botovima koji
+ * ulaze u sobu, spremni su i odgovaraju. Ti si u1 (osnivač). Pokretanje u konzoli:
  *   __sestoboj.debugGrupaSim({ bots: 4 })
  *   __sestoboj.debugGrupaSim({ bots: 5, only: ['kviz'] })   // samo kviz
+ *   __sestoboj.debugGrupaSim({ bots: 5, only: ['sifra'] })  // samo Skocko
  * Izmjene stižu kao Realtime poruke (watch → onGrupa), kao s pravim serverom.
  */
 import { evalRpn, solve, type RpnItem } from '../logic/broj';
@@ -26,12 +28,14 @@ import {
   type GrupaKvizData,
 } from '../logic/grupaKviz';
 import { KVIZ_ANSWER_SECONDS, KVIZ_GRACE_MS, type KvizPick } from '../logic/kviz';
+import { GRUPA_SKOCKO_ATTEMPTS, scoreSkockoGrupa, solvedAttempt, type GrupaSkockoGuess, type GrupaSkockoResult } from '../logic/grupaSkocko';
+import { COMBO_LENGTH, feedback, isValidCombo } from '../logic/skocko';
 import type { GrupaBackend, GrupaSnapshot } from '../net/grupaApi';
 import type { KvizQuestionRaw } from './kvizSim';
 
 const AUTO_S = 5;
 const SPIN_S = 5;
-const PLAY_S: Record<string, number> = { rijec: 60, broj: 90 };
+const PLAY_S: Record<string, number> = { rijec: 60, broj: 90, sifra: 90 };
 const REVEAL_S = 10;
 const GRACE_MS = 2000;
 const BOT_NAMES = ['Bobo', 'Ceca', 'Dino', 'Ema', 'Faruk'];
@@ -84,6 +88,9 @@ export class GrupaSim implements GrupaBackend {
   /** Tajni dio kviza: pitanja s tačnim odgovorom i izbori po mjestu dok pitanje traje. */
   private kvizQs: KvizSecretQ[] = [];
   private kvizPicks: (KvizPick | null)[] = [];
+  /** Tajni dio Skocka: tajna i table po igraču (id). */
+  private skSecret: number[] = [];
+  private skBoards = new Map<string, GrupaSkockoGuess[]>();
   private last = 0;
 
   constructor(words: string[], opts: GrupaSimOpts = {}, kviz: KvizQuestionRaw[] = []) {
@@ -107,6 +114,7 @@ export class GrupaSim implements GrupaBackend {
       phase: 'lobby',
       stageData: null,
       kviz: null,
+      skocko: null,
       stageResult: null,
       stagePoints: {},
       playFrom: null,
@@ -188,6 +196,16 @@ export class GrupaSim implements GrupaBackend {
     this.kvizPick('u1', stage, q, choice);
     return this.snap();
   }
+  async skockoGuess(_id: string, stage: number, combo: number[]) {
+    this.skGuess('u1', stage, combo);
+    return { ...this.snap(), moje: { guesses: structuredClone(this.skBoards.get('u1') ?? []) } };
+  }
+  async moje() {
+    this.tick();
+    const g = this.g;
+    const sk = g.skocko !== null || g.stageResult?.type === 'sifra';
+    return { ...this.snap(), moje: sk && this.skBoards.has('u1') ? { guesses: structuredClone(this.skBoards.get('u1')!) } : null };
+  }
   async checkWord(word: string) {
     return this.dict.has(word);
   }
@@ -263,6 +281,7 @@ export class GrupaSim implements GrupaBackend {
   private startStage() {
     const type = this.g.stages[this.g.stage];
     if (type === 'kviz') return this.kvizStart();
+    if (type === 'sifra') return this.skStart();
     const data = type === 'rijec' ? { type: 'rijec' as const, letters: this.drawRack() } : this.drawBroj();
     this.answers.clear();
     const pf = this.stamp() + SPIN_S * 1000;
@@ -348,6 +367,7 @@ export class GrupaSim implements GrupaBackend {
 
   private resolve() {
     const g = this.g;
+    if (g.phase === 'play' && g.skocko) return this.skResolve();
     const data = g.stageData;
     if (g.phase !== 'play' || !data) return;
     let result: GrupaStageResult;
@@ -505,6 +525,99 @@ export class GrupaSim implements GrupaBackend {
     }));
   }
 
+  // ---- Skocko (kao 0032_sestoboj_grupa_skocko.sql) ---------------------------
+
+  private skStart() {
+    const r = () => Math.floor(Math.random() * 6);
+    this.skSecret = [r(), r(), r(), r()];
+    this.skBoards.clear();
+    const n = this.g.igraci.length;
+    const pf = this.stamp() + SPIN_S * 1000;
+    this.mutate((g) => ({
+      ...g,
+      phase: 'play',
+      stageData: null,
+      kviz: null,
+      skocko: { type: 'sifra', tries: new Array<number>(n).fill(0), solved: new Array<boolean>(n).fill(false) },
+      stageResult: null,
+      playFrom: pf,
+      deadline: pf + PLAY_S.sifra * 1000,
+      igraci: g.igraci.map((p) => ({ ...p, submitted: false })),
+    }));
+    // Bot unaprijed „zna“ u kojem pokušaju pogađa (bolji bot ranije, ponekad nikad).
+    const stage = this.g.stage;
+    this.g.igraci.forEach((p) => {
+      if (p.id === 'u1' || p.left) return;
+      const solveAt = Math.random() < 0.2 ? null : 2 + Math.floor(Math.random() * (5 - 3 * this.skill));
+      let t = SPIN_S * 1000;
+      for (let a = 1; a <= GRUPA_SKOCKO_ATTEMPTS; a++) {
+        t += (5000 + Math.random() * 9000) / this.botSpeed;
+        const hit = a === solveAt;
+        this.later(t, () => this.skGuess(p.id, stage, hit ? this.skSecret : this.skWrong()));
+        if (hit) break;
+      }
+    });
+  }
+
+  private skWrong(): number[] {
+    for (;;) {
+      const c = Array.from({ length: COMBO_LENGTH }, () => Math.floor(Math.random() * 6));
+      if (c.join() !== this.skSecret.join()) return c;
+    }
+  }
+
+  private skGuess(id: string, stage: number, combo: number[]) {
+    const g = this.g;
+    const d = g.skocko;
+    const fail = (code: string) => {
+      if (id === 'u1') throw new Error(code);
+    };
+    if (g.phase !== 'play' || g.stage !== stage || !d) return fail('round_closed');
+    const now = Date.now();
+    if (g.playFrom !== null && now < g.playFrom - 1000) return fail('too_early');
+    if (g.deadline !== null && now > g.deadline + GRACE_MS) return fail('round_closed');
+    if (!isValidCombo(combo)) return fail('invalid_answer');
+    const seat = g.igraci.findIndex((p) => p.id === id);
+    const p = g.igraci[seat];
+    if (!p || p.left || p.submitted) return fail('round_closed');
+    const list = this.skBoards.get(id) ?? [];
+    if (list.length >= GRUPA_SKOCKO_ATTEMPTS) return fail('round_closed');
+    const next = [...list, { combo: [...combo], ...feedback(this.skSecret, combo) }];
+    this.skBoards.set(id, next);
+    const solved = next[next.length - 1].red === COMBO_LENGTH;
+    const fin = solved || next.length >= GRUPA_SKOCKO_ATTEMPTS;
+    this.mutate((x) => ({
+      ...x,
+      skocko: {
+        type: 'sifra',
+        tries: x.skocko!.tries.map((t, i) => (i === seat ? next.length : t)),
+        solved: x.skocko!.solved.map((v, i) => (i === seat ? solved : v)),
+      },
+      igraci: fin ? x.igraci.map((q, i) => (i === seat ? { ...q, submitted: true } : q)) : x.igraci,
+    }));
+    if (fin && this.allSubmitted()) this.skResolve();
+  }
+
+  private skResolve() {
+    const g = this.g;
+    if (g.phase !== 'play' || !g.skocko) return;
+    const boards = g.igraci.map((p) => (p.left ? [] : (this.skBoards.get(p.id) ?? [])));
+    const points = boards.map((b) => scoreSkockoGrupa(b));
+    const result: GrupaSkockoResult = {
+      type: 'sifra',
+      secret: [...this.skSecret],
+      igraci: boards.map((b, i) => ({ guesses: structuredClone(b), attempt: solvedAttempt(b), points: points[i] })),
+    };
+    this.mutate((x) => ({
+      ...x,
+      phase: 'reveal',
+      stageResult: result,
+      stagePoints: { ...x.stagePoints, [x.stage]: points },
+      deadline: this.stamp() + REVEAL_S * 1000,
+      igraci: x.igraci.map((p, i) => ({ ...p, score: p.score + points[i] })),
+    }));
+  }
+
   private advance() {
     if (this.g.stage + 1 >= this.g.stages.length) return this.finish(false);
     this.mutate((g) => ({
@@ -513,6 +626,7 @@ export class GrupaSim implements GrupaBackend {
       phase: 'generate',
       stageData: null,
       kviz: null,
+      skocko: null,
       stageResult: null,
       playFrom: null,
       deadline: this.stamp() + AUTO_S * 1000,

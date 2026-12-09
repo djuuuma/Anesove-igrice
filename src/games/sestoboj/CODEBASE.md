@@ -147,7 +147,9 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   guesses: [{by, combo, red, yellow}]}`; RPC `duel_skocko_guess(id, stage, combo)`; timeouts in
   `_duel_tick`; auto start. `logic/skocko.ts` mirrors `_skocko_feedback`/`_skocko_points` (PGlite
   test `scripts/sql-tests/skocko.mjs`). UI: `view/skockoView.ts` (`SkockoPart`, same hooks as
-  `KvizPart`; animations use `--d` relative to when a state was first seen), `skocko.css`; dev fake
+  `KvizPart`; animations use `--d` relative to when a state was first seen; board pieces `card`,
+  `skSecretHtml`, `skDotsHtml`, `skConfettiHtml`, `playSkockoFx` are exported for the group
+  Skocko), `skocko.css`; dev fake
   server `view/skockoSim.ts` (`__sestoboj.debugSkockoSim({bot: 'pametan'|'slucajan'|false})`).
   In the duel since `0019_skocko_on.sql` (applied 2026-11-30 after the 0.20.1 release).
 - **Auto start** (`0017_auto_start.sql`, applied 2026-11-28): parovi/asocijacije/kviz (and sifra since 0018) spend only
@@ -194,8 +196,25 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   `logic/grupa.ts` (`scoreRijecGrupa`, `scoreBrojGrupa`, `grupaWinner`, `grupaPlaces`): rijec = own
   letters, everyone with the longest word +6 and +3/+6 vs computer; broj = 10 to everyone nearest;
   winner = the only active player with the top score. `_grupa_stages(n)` is rijec ×2, broj ×2
-  (0029), + kviz since `0031_sestoboj_grupa_kviz_on.sql` (apply only AFTER the client with group
-  Kviz is on main). PGlite test `scripts/sql-tests/grupa.mjs`; vitest `logic/grupa.test.ts`.
+  (0029), + kviz since `0031_sestoboj_grupa_kviz_on.sql`, then rijec ×2, broj ×2, sifra, kviz
+  since `0033_sestoboj_grupa_skocko_on.sql` (each `_on` migration is applied only AFTER the client
+  that can show the game is on main). PGlite test `scripts/sql-tests/grupa.mjs`; vitest
+  `logic/grupa.test.ts`.
+  **Group Skocko** (`0032_sestoboj_grupa_skocko.sql`, mirrored in `logic/grupaSkocko.ts`, PGlite
+  test `scripts/sql-tests/grupa-skocko.mjs`): same secret for all (`grupa_secrets.data.secret`),
+  everyone guesses on their own board, 6 tries, 90 s, no host and no 7th try; points per solving
+  try 20/20/20/20/15/10 (`_skocko_points`), else 0. Public `stage_data` = `{type, tries: [per
+  seat], solved: [per seat]}` only; tries go to `grupa_answers.answer = {guesses: [{combo, red,
+  yellow}]}`. RPC `grupa_skocko_guess(id, stage, combo)` and `grupa_moje(id)` return
+  `{grupa, now, moje}` (my own board; `GrupaSnapshot.moje`). `igraci[].submitted` = board done
+  (solved or 6 tries); the round resolves when all active players are done (also on
+  `grupa_leave`) or at deadline + grace (`_grupa_skocko_resolve` from `_grupa_tick`) → `reveal`
+  10 s with `stage_result = {type, secret, igraci: [{guesses, attempt, points}]}`; a player who
+  left gets an empty board and 0. Client: `parseGrupa` puts it in `Grupa.skocko` (`stageData`
+  null), `view/grupaSkocko.ts` = `GrupaSkockoPart` (my board as in the duel; the board is
+  re-fetched with `grupa_moje` when `tries[me]` is ahead of it, e.g. after a reload; chips
+  „3. pokušaj“ / „u 3. · +20“ with stamp / „✗ promašaj“; reveal = secret flip + all boards as
+  mini boards ranked by `rankSkockoBoards`), CSS `.sb-gsk-*` in `grupa.css`.
   **Group Kviz** (`0030_sestoboj_grupa_kviz.sql`, mirrored in `logic/grupaKviz.ts`, PGlite test
   `scripts/sql-tests/grupa-kviz.mjs`): 15 questions 6/6/3, fastest correct +6 (same ms → all
   fastest +6), slower correct 0, wrong −3, skip/none 0. Steps like the duel (`intro` → `ask` 10 s
@@ -223,7 +242,8 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   when the game changes (`view/shared/curtain.ts`, rule text `GROUP_RULE`). `onGameOver` once per
   group (localStorage `sestoboj.grupa.reported.<id>`). Dev: `__sestoboj.debugGrupaSim({bots,
   skill, botSpeed, quitter, only})` — `view/grupaSim.ts` fake server with bots, the real dictionary
-  and `scripts/data/kviz.json` (works in guest mode); `only: ['kviz']` plays just those rounds;
+  and `scripts/data/kviz.json` (works in guest mode); `only: ['kviz']` / `only: ['sifra']` plays
+  just those rounds;
   the sim is `__sestoboj.grupa` (`quit(id)`, `submitRijec`, …).
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in

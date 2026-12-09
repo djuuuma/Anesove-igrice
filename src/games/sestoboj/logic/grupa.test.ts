@@ -73,8 +73,8 @@ describe('grupaPlaces', () => {
 });
 
 describe('grupaStages', () => {
-  it('faza 4: dvije Slagalice, dva Moja broja i kviz (0031)', () => {
-    expect(grupaStages(4)).toEqual(['rijec', 'rijec', 'broj', 'broj', 'kviz']);
+  it('faza 5: dvije Slagalice, dva Moja broja, Skocko i kviz (0033)', () => {
+    expect(grupaStages(4)).toEqual(['rijec', 'rijec', 'broj', 'broj', 'sifra', 'kviz']);
   });
 });
 
