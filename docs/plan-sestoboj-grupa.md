@@ -3,9 +3,11 @@
 Cilj: u Slagalici (`src/games/sestoboj/`, slug `sestoboj`) do **6 ljudi igra istu partiju
 istovremeno**, svako na svom telefonu. Postojeći dvoboj 1 na 1 ostaje kakav jeste.
 
-Status (2026-12-09): pravila potvrđena; faza 0 gotova — mockup
-[`mockups/sestoboj-grupa.html`](../mockups/sestoboj-grupa.html), izabran **semafor A „Kartice“**.
-Sljedeća je faza 1 (refaktor dijeljenih prikaza).
+Status (2026-12-09): faze 0–3 izašle u 0.28.0 (čekaonica, Slagalica, Moj broj, kraj; baza 0029).
+Faza 4 (Kviz) urađena na grani `igra/sestoboj-grupa-kviz`: baza `0030_sestoboj_grupa_kviz.sql`,
+uključivanje `0031_sestoboj_grupa_kviz_on.sql` tek poslije izdanja klijenta. Prikaz tačnog
+odgovora u grupi traje 4 s (u dvoboju 3 s), jer je na listi do 6 igrača.
+Sljedeća je faza 5 (Skocko).
 
 ## 1. Polazno stanje (zašto ovo nije sitna promjena)
 
@@ -165,8 +167,8 @@ grupa.css             samo tokeni iz colorway.css
 | 0 | Mockup ✓ | potvrđen izgled, semafor A | — |
 | 1 | Refaktor dijeljenih prikaza | dvoboj radi isto, kod spreman za grupu | — |
 | 2 | Baza: sobe, Slagalica, Moj broj, pobjede u rang-listi | tabele, lobby RPC-ovi, bodovanje, nova `get_duel_wins_leaderboard`, PGlite testovi | da |
-| 3 | Klijent: čekaonica, semafor, Slagalica, Moj broj, kraj | **prva igriva verzija** (4 runde), izdanje | — |
-| 4 | Kviz (15 pitanja, brzina na dvije decimale) | + kviz | da |
+| 3 | Klijent: čekaonica, semafor, Slagalica, Moj broj, kraj ✓ | **prva igriva verzija** (4 runde), izdanje | — |
+| 4 | Kviz (15 pitanja, brzina na dvije decimale) ✓ | + kviz (0030, uključuje 0031) | da |
 | 5 | Skocko (svako svoju tablu) + `grupa_moje` | + skocko | da |
 | 6 | Parovi (svako svoju tablu, isti parovi) | + parovi | da |
 | 7 | Asocijacije (N rundi, redom) | + asocijacije → puna partija | da |

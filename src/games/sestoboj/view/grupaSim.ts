@@ -1,8 +1,10 @@
 /**
  * Samo za razvoj: grupna igra bez baze. Lažni server s istim tokom kao 0029_sestoboj_grupe.sql
- * (čekaonica → izvlačenje 5 s → okretanje 5 s → igra → pregled → …) i botovima koji ulaze u
- * sobu, spremni su i predaju odgovore. Ti si u1 (osnivač). Pokretanje u konzoli:
+ * (čekaonica → izvlačenje 5 s → okretanje 5 s → igra → pregled → …) i kviz kao
+ * 0030_sestoboj_grupa_kviz.sql (uvod → pitanje 10 s → prikaz 4 s → …, bez pregleda na kraju),
+ * s botovima koji ulaze u sobu, spremni su i odgovaraju. Ti si u1 (osnivač). Pokretanje u konzoli:
  *   __sestoboj.debugGrupaSim({ bots: 4 })
+ *   __sestoboj.debugGrupaSim({ bots: 5, only: ['kviz'] })   // samo kviz
  * Izmjene stižu kao Realtime poruke (watch → onGrupa), kao s pravim serverom.
  */
 import { evalRpn, solve, type RpnItem } from '../logic/broj';
@@ -16,7 +18,16 @@ import {
   type GrupaStageResult,
 } from '../logic/grupa';
 import { computerTargetLen, COMPUTER_MIN_LEN, drawLetters, findTiles, MIN_BEST_LEN, MAX_REROLLS, wordFromIdx } from '../logic/slagalica';
+import {
+  GRUPA_KVIZ_MIX,
+  GRUPA_KVIZ_QUESTIONS,
+  GRUPA_KVIZ_SHOW_SECONDS,
+  scoreKvizGrupa,
+  type GrupaKvizData,
+} from '../logic/grupaKviz';
+import { KVIZ_ANSWER_SECONDS, KVIZ_GRACE_MS, type KvizPick } from '../logic/kviz';
 import type { GrupaBackend, GrupaSnapshot } from '../net/grupaApi';
+import type { KvizQuestionRaw } from './kvizSim';
 
 const AUTO_S = 5;
 const SPIN_S = 5;
@@ -36,7 +47,25 @@ export interface GrupaSimOpts {
   botSpeed?: number;
   /** Bot izađe iz partije nakon prve runde. */
   quitter?: boolean;
+  /** Samo ove runde (npr. ['kviz']), umjesto pravog spiska. */
+  only?: string[];
 }
+
+interface KvizSecretQ {
+  k: string;
+  p: string;
+  o: string[];
+  c: number;
+}
+
+const shuffle = <T>(a: readonly T[]) => {
+  const o = [...a];
+  for (let i = o.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [o[i], o[j]] = [o[j], o[i]];
+  }
+  return o;
+};
 
 export class GrupaSim implements GrupaBackend {
   private g: Grupa;
@@ -50,15 +79,22 @@ export class GrupaSim implements GrupaBackend {
   private readonly skill: number;
   private readonly botSpeed: number;
   private readonly quitter: boolean;
+  private readonly only: string[] | null;
+  private readonly kvizAll: KvizQuestionRaw[];
+  /** Tajni dio kviza: pitanja s tačnim odgovorom i izbori po mjestu dok pitanje traje. */
+  private kvizQs: KvizSecretQ[] = [];
+  private kvizPicks: (KvizPick | null)[] = [];
   private last = 0;
 
-  constructor(words: string[], opts: GrupaSimOpts = {}) {
+  constructor(words: string[], opts: GrupaSimOpts = {}, kviz: KvizQuestionRaw[] = []) {
     this.words = words;
     this.dict = new Set(words);
     this.bots = Math.max(1, Math.min(5, opts.bots ?? 3));
     this.skill = Math.max(0, Math.min(1, opts.skill ?? 0.6));
     this.botSpeed = Math.max(0.2, opts.botSpeed ?? 1);
     this.quitter = opts.quitter ?? false;
+    this.only = opts.only?.length ? opts.only : null;
+    this.kvizAll = kviz;
     const now = this.stamp();
     this.g = {
       id: 'g-sim',
@@ -70,6 +106,7 @@ export class GrupaSim implements GrupaBackend {
       stage: 0,
       phase: 'lobby',
       stageData: null,
+      kviz: null,
       stageResult: null,
       stagePoints: {},
       playFrom: null,
@@ -122,7 +159,7 @@ export class GrupaSim implements GrupaBackend {
     this.mutate((x) => ({
       ...x,
       status: 'playing',
-      stages: grupaStages(x.igraci.length),
+      stages: this.only ?? grupaStages(x.igraci.length),
       stage: 0,
       phase: 'generate',
       deadline: this.stamp() + AUTO_S * 1000,
@@ -147,6 +184,10 @@ export class GrupaSim implements GrupaBackend {
     this.submit('u1', stage, { rpn });
     return this.snap();
   }
+  async kvizAnswer(_id: string, stage: number, q: number, choice: number) {
+    this.kvizPick('u1', stage, q, choice);
+    return this.snap();
+  }
   async checkWord(word: string) {
     return this.dict.has(word);
   }
@@ -167,7 +208,9 @@ export class GrupaSim implements GrupaBackend {
     if (g.status !== 'playing') return;
     this.mutate((x) => ({ ...x, igraci: x.igraci.map((p) => (p.id === id ? { ...p, left: true } : p)) }));
     if (this.g.igraci.filter((p) => !p.left).length < 2) return this.finish(true);
-    if (this.g.phase === 'play' && this.allSubmitted()) this.resolve();
+    if (this.g.phase === 'play' && this.g.kviz) {
+      if (this.g.kviz.step === 'ask' && this.allSubmitted()) this.kvizClose();
+    } else if (this.g.phase === 'play' && this.allSubmitted()) this.resolve();
   }
 
   // ---- „Server“ ------------------------------------------------------------
@@ -212,12 +255,14 @@ export class GrupaSim implements GrupaBackend {
     if (g.status !== 'playing' || g.deadline === null) return;
     const now = Date.now();
     if (g.phase === 'generate' && now >= g.deadline) this.startStage();
+    else if (g.phase === 'play' && g.kviz) this.kvizAdvance();
     else if (g.phase === 'play' && now >= g.deadline + GRACE_MS) this.resolve();
     else if (g.phase === 'reveal' && now >= g.deadline) this.advance();
   }
 
   private startStage() {
     const type = this.g.stages[this.g.stage];
+    if (type === 'kviz') return this.kvizStart();
     const data = type === 'rijec' ? { type: 'rijec' as const, letters: this.drawRack() } : this.drawBroj();
     this.answers.clear();
     const pf = this.stamp() + SPIN_S * 1000;
@@ -356,6 +401,110 @@ export class GrupaSim implements GrupaBackend {
     }
   }
 
+  // ---- Kviz (kao 0030_sestoboj_grupa_kviz.sql) --------------------------------
+
+  private kvizStart() {
+    const pool = (t: number) => shuffle(this.kvizAll.filter((q) => q.tezina === t)).slice(0, GRUPA_KVIZ_MIX[t as 1 | 2 | 3]);
+    const chosen = [...pool(1), ...pool(2), ...pool(3)].slice(0, GRUPA_KVIZ_QUESTIONS);
+    if (!chosen.length) throw new Error('no_sets');
+    this.kvizQs = chosen.map((q) => {
+      const o = shuffle([q.tacan, ...q.netacni]);
+      return { k: q.kategorija, p: q.pitanje, o, c: o.indexOf(q.tacan) };
+    });
+    this.kvizPicks = this.g.igraci.map(() => null);
+    const pf = this.stamp() + SPIN_S * 1000;
+    const kviz: GrupaKvizData = {
+      type: 'kviz',
+      n: this.kvizQs.length,
+      q: 0,
+      step: 'intro',
+      qFrom: null,
+      kategorija: null,
+      pitanje: null,
+      odgovori: null,
+      last: null,
+      hist: [],
+    };
+    this.mutate((g) => ({ ...g, phase: 'play', stageData: null, kviz, stageResult: null, playFrom: pf, deadline: pf }));
+  }
+
+  /** Istekli koraci (bez sustizanja više pitanja odjednom — sim se tiče svakih 200 ms). */
+  private kvizAdvance() {
+    const g = this.g;
+    const d = g.kviz;
+    if (!d || g.deadline === null) return;
+    const now = Date.now();
+    if ((d.step === 'intro' || d.step === 'show') && now >= g.deadline) {
+      if (d.step === 'show' && d.q + 1 >= d.n) return this.advance();
+      this.kvizAsk(d.step === 'intro' ? 0 : d.q + 1);
+    } else if (d.step === 'ask' && now > g.deadline + KVIZ_GRACE_MS) this.kvizClose();
+  }
+
+  private kvizAsk(q: number) {
+    const sq = this.kvizQs[q];
+    const from = this.stamp();
+    this.kvizPicks = this.g.igraci.map(() => null);
+    this.mutate((g) => ({
+      ...g,
+      kviz: { ...g.kviz!, q, step: 'ask', qFrom: from, kategorija: sq.k, pitanje: sq.p, odgovori: sq.o, last: null },
+      deadline: from + KVIZ_ANSWER_SECONDS * 1000,
+      igraci: g.igraci.map((p) => ({ ...p, submitted: false })),
+    }));
+    // Botovi odgovaraju u nasumično vrijeme; bolji bot češće tačno.
+    const stage = this.g.stage;
+    this.g.igraci.forEach((p) => {
+      if (p.id === 'u1' || p.left) return;
+      const ms = (1200 + Math.random() * 7500) / this.botSpeed;
+      if (ms > KVIZ_ANSWER_SECONDS * 1000 - 200 || Math.random() < 0.06) return; // ne stigne
+      this.later(ms, () => {
+        const r = Math.random();
+        const choice = r < 0.07 ? -1 : r < 0.35 + 0.55 * this.skill ? sq.c : (sq.c + 1 + Math.floor(Math.random() * 3)) % 4;
+        this.kvizPick(p.id, stage, q, choice);
+      });
+    });
+  }
+
+  private kvizPick(id: string, stage: number, q: number, choice: number) {
+    const g = this.g;
+    const d = g.kviz;
+    if (g.phase !== 'play' || g.stage !== stage || !d) {
+      if (id === 'u1') throw new Error('round_closed');
+      return; // bot zakasnio u sljedeću rundu
+    }
+    if (d.step !== 'ask' || d.q !== q || d.qFrom === null || g.deadline === null) return;
+    const now = Date.now();
+    if (now < d.qFrom || now > g.deadline + KVIZ_GRACE_MS) return;
+    const seat = g.igraci.findIndex((p) => p.id === id);
+    const p = g.igraci[seat];
+    if (!p || p.left || this.kvizPicks[seat]) return;
+    this.kvizPicks[seat] = { c: choice, ms: Math.max(0, now - d.qFrom) };
+    this.mutate((x) => ({ ...x, igraci: x.igraci.map((y) => (y.id === id ? { ...y, submitted: true } : y)) }));
+    if (this.allSubmitted()) this.kvizClose();
+  }
+
+  private kvizClose() {
+    const g = this.g;
+    const d = g.kviz;
+    if (!d || d.step !== 'ask') return;
+    const picks = g.igraci.map((p, i) => (p.left ? null : (this.kvizPicks[i] ?? null)));
+    const correct = this.kvizQs[d.q].c;
+    const pts = scoreKvizGrupa(correct, picks);
+    const prev = g.stagePoints[g.stage] ?? g.igraci.map(() => 0);
+    this.kvizPicks = g.igraci.map(() => null);
+    this.mutate((x) => ({
+      ...x,
+      kviz: {
+        ...d,
+        step: 'show',
+        last: { correct, igraci: picks.map((p, i) => ({ c: p?.c ?? null, ms: p?.ms ?? null, pts: pts[i] })) },
+        hist: [...d.hist, pts],
+      },
+      stagePoints: { ...x.stagePoints, [x.stage]: prev.map((v, i) => v + pts[i]) },
+      deadline: this.stamp() + GRUPA_KVIZ_SHOW_SECONDS * 1000,
+      igraci: x.igraci.map((p, i) => ({ ...p, score: p.score + pts[i] })),
+    }));
+  }
+
   private advance() {
     if (this.g.stage + 1 >= this.g.stages.length) return this.finish(false);
     this.mutate((g) => ({
@@ -363,6 +512,7 @@ export class GrupaSim implements GrupaBackend {
       stage: g.stage + 1,
       phase: 'generate',
       stageData: null,
+      kviz: null,
       stageResult: null,
       playFrom: null,
       deadline: this.stamp() + AUTO_S * 1000,

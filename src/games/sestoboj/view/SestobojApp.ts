@@ -278,6 +278,8 @@ export class SestobojApp {
         }
       },
       share: (code) => this.shareText(grupaShareText(code), code),
+      soundOn: ctx.soundOn,
+      vibrationOn: ctx.vibrationOn,
     });
 
     this.tickTimer = setInterval(() => this.tick(), TICK_MS);
@@ -402,12 +404,13 @@ export class SestobojApp {
         },
         /**
          * Grupna igra bez baze: lažni server s botovima (view/grupaSim.ts). Ti si u1 (osnivač).
-         * Opcije: bots (1–5), skill (0–1), botSpeed, quitter. Sim je u __sestoboj.grupa.
+         * Opcije: bots (1–5), skill (0–1), botSpeed, quitter, only (npr. ['kviz']). Sim je u __sestoboj.grupa.
          */
         debugGrupaSim: async (opts: import('./grupaSim').GrupaSimOpts = {}) => {
-          const [{ GrupaSim }, raw] = await Promise.all([
+          const [{ GrupaSim }, raw, kvizRaw] = await Promise.all([
             import('./grupaSim'),
             import('../../../../scripts/data/slagalica-rijeci.txt?raw'),
+            import('../../../../scripts/data/kviz.json?raw'),
           ]);
           const words = raw.default
             .split('\n')
@@ -415,7 +418,8 @@ export class SestobojApp {
             .filter((w) => w.length >= 3);
           const w = window as unknown as { __sestoboj: Record<string, unknown> };
           (w.__sestoboj.grupa as { destroy?: () => void } | undefined)?.destroy?.();
-          const sim = new GrupaSim(words, opts);
+          const kviz = JSON.parse(kvizRaw.default) as import('./kvizSim').KvizQuestionRaw[];
+          const sim = new GrupaSim(words, opts, kviz);
           w.__sestoboj.grupa = sim;
           this.grupaApi = sim;
           this.userId = 'u1';

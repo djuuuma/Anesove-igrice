@@ -1,6 +1,7 @@
 /**
  * Veza s bazom za grupnu igru (2–6 igrača): RPC pozivi (sve izmjene) + Realtime (izmjene uživo
- * i prisustvo). Isti obrazac kao DuelApi; RPC-ovi su u 0029_sestoboj_grupe.sql.
+ * i prisustvo). Isti obrazac kao DuelApi; RPC-ovi su u 0029_sestoboj_grupe.sql
+ * (kviz: 0030_sestoboj_grupa_kviz.sql).
  */
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { withTimeout } from '../../../lib/async';
@@ -26,6 +27,8 @@ export interface GrupaBackend {
   leave(id: string): Promise<GrupaSnapshot>;
   submitRijec(id: string, stage: number, idx: number[] | null): Promise<GrupaSnapshot>;
   submitBroj(id: string, stage: number, rpn: RpnItem[] | null): Promise<GrupaSnapshot>;
+  /** Kviz: odgovor na pitanje q (0..3 ili −1 = „Ne znam“). */
+  kvizAnswer(id: string, stage: number, q: number, choice: number): Promise<GrupaSnapshot>;
   checkWord(word: string): Promise<boolean>;
   watch(
     id: string,
@@ -83,6 +86,9 @@ export class GrupaApi implements GrupaBackend {
   }
   submitBroj(id: string, stage: number, rpn: RpnItem[] | null) {
     return this.must('grupa_submit', { p_id: id, p_stage: stage, p_answer: { rpn } });
+  }
+  kvizAnswer(id: string, stage: number, q: number, choice: number) {
+    return this.must('grupa_kviz_answer', { p_id: id, p_stage: stage, p_q: q, p_choice: choice });
   }
   async checkWord(word: string): Promise<boolean> {
     const { data, error } = await withTimeout(this.sb.rpc('slagalica_check', { p_word: word }), TIMEOUT_MS);

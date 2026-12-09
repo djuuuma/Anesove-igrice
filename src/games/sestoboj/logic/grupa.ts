@@ -1,9 +1,11 @@
 /**
- * Grupna igra (2–6 igrača): pravila koja računa baza (supabase/migrations/0029_sestoboj_grupe.sql).
+ * Grupna igra (2–6 igrača): pravila koja računa baza (supabase/migrations/0029_sestoboj_grupe.sql;
+ * kviz: 0030_sestoboj_grupa_kviz.sql + logic/grupaKviz.ts).
  * Ovdje su ista pravila u TS-u — za prikaz i testove. **SQL i TS moraju se poklapati.**
  */
 import type { RpnItem } from './broj';
 import { parseStageData, parseTime, type StageData } from './duel';
+import { parseGrupaKvizData, type GrupaKvizData } from './grupaKviz';
 import { COMPUTER_BEAT_BONUS, COMPUTER_EQUAL_BONUS, LONGER_BONUS } from './slagalica';
 
 export const GRUPA_MIN_PLAYERS = 2;
@@ -13,10 +15,13 @@ export const GRUPA_LOBBY_MS = 15 * 60_000;
 /** Moj broj: bodovi za sve koji su najbliže cilju. */
 export const GRUPA_BROJ_POINTS = 10;
 
-/** Runde grupne partije za n igrača (_grupa_stages). Kasnije: + sifra, parovi, kviz, asocijacije × n. */
+/**
+ * Runde grupne partije za n igrača (_grupa_stages; kviz od 0031). Kasnije: + sifra, parovi,
+ * asocijacije × n.
+ */
 export function grupaStages(n: number): string[] {
   void n;
-  return ['rijec', 'rijec', 'broj', 'broj'];
+  return ['rijec', 'rijec', 'broj', 'broj', 'kviz'];
 }
 
 export interface GrupaRijecScore {
@@ -126,7 +131,10 @@ export interface Grupa {
   stages: string[];
   stage: number;
   phase: GrupaPhase;
+  /** Zadatak runde za Slagalicu i Moj broj (null za kviz — on je u `kviz`). */
   stageData: StageData | null;
+  /** Stanje grupnog kviza (drugačiji oblik nego u dvoboju: odgovori i bodovi po mjestu). */
+  kviz: GrupaKvizData | null;
   stageResult: GrupaStageResult | null;
   /** Bodovi po rundi i mjestu: {"0": [14, 14, 0]}. */
   stagePoints: Record<string, number[]>;
@@ -203,6 +211,7 @@ export function parseGrupa(x: unknown): Grupa | null {
   const owner = str(x.owner);
   const status = str(x.status) as GrupaStatus | null;
   if (!id || !owner || !status || !STATUSES.includes(status)) return null;
+  const isKviz = isObj(x.stage_data) && x.stage_data.type === 'kviz';
   return {
     id,
     code: str(x.code) ?? '',
@@ -212,7 +221,8 @@ export function parseGrupa(x: unknown): Grupa | null {
     stages: strArray(x.stages),
     stage: num(x.stage),
     phase: PHASES.includes(x.phase as GrupaPhase) ? (x.phase as GrupaPhase) : 'lobby',
-    stageData: parseStageData(x.stage_data),
+    stageData: isKviz ? null : parseStageData(x.stage_data),
+    kviz: isKviz ? parseGrupaKvizData(x.stage_data, parseTime) : null,
     stageResult: parseResult(x.stage_result),
     stagePoints: parsePoints(x.stage_points),
     playFrom: parseTime(x.play_from),

@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.30.0] – 2026-12-09
+
+- Šestoboj, grupna igra: nova igra **Ko ne zna, ne zna** za 2–6 igrača — 15 pitanja (6 lakih, 6 srednjih, 3 teška), svi odgovaraju odjednom. Najbrži tačan +6 (isto vrijeme do ms → svi najbrži), sporiji tačan 0, netačan −3. Poslije pitanja se vidi ko je šta odgovorio i za koliko, na dvije decimale.
+- Baza: migracija 0030_sestoboj_grupa_kviz (RPC grupa_kviz_answer, koraci pitanja kao u dvoboju, pitanje se zatvara čim svi odgovore). Kviz ulazi u grupnu partiju tek s 0031_sestoboj_grupa_kviz_on, koja se primjenjuje POSLIJE izdanja ove verzije na main.
+
 ## [0.28.0] – 2026-12-09
 
 - Slagalica: nova **Grupna igra** za 2–6 igrača. Osnivač pravi sobu s kodom, ostali ulaze istim poljem kao za dvoboj, a partija kreće kad su svi spremni. Za sada 2× Slagalica i 2× Moj broj, bez domaćina: svi igraju istovremeno, najduža riječ (+6) i najbliži broj (10) boduju se svima koji ih imaju.
