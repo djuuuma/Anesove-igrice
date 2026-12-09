@@ -11,6 +11,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.27.0] – 2026-12-09
+
+- Šestoboj, Asocijacije: 50 novih asocijacija o Sarajevu (ukupno 90) — Baščaršija, Grbavica, Trebević, Vijećnica, ćevapi i burek, Olimpijada '84, Koševo, Jala Brat, Dino Merlin, Bijelo dugme, Indexi, Mujo i Haso i druge.
+
 ## [0.26.10] – 2026-12-09
 
 - Šestoboj, Parovi: 40 novih kompleta (ukupno 80), među njima šest muzičkih — izvođači i njihove pjesme (YU rok, velikani, novi hitovi, YU hitovi, Eurosong, svjetski izvođači).

@@ -13,6 +13,11 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.27.0',
+    date: '2026-12-09',
+    items: ['Asocijacije: 50 novih asocijacija o Sarajevu — od Baščaršije i ćevapa do Dine Merlina.'],
+  },
+  {
     version: '0.26.10',
     date: '2026-12-09',
     items: ['Parovi: 40 novih kompleta, među njima pjesme i izvođači.'],

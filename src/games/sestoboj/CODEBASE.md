@@ -98,7 +98,7 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   `flyTally`) — the main score is not re-animated (already flown per move). In the duel since
   `0012_parovi_on.sql` (applied 2026-11-28, after the 0.14.1 release).
 - **Asocijacije (`asocijacije`)** — turn-based: 4 columns × 4 fields + final answer. Plan/status:
-  `docs/plan-asocijacije.md`. Content: `scripts/data/asocijacije.json` (40 sets, accepted forms in
+  `docs/plan-asocijacije.md`. Content: `scripts/data/asocijacije.json` (90 sets, accepted forms in
   `prihvata`) → `node scripts/build_asocijacije.mjs` → `supabase/seed/asocijacije_sets.sql` +
   `docs/asocijacije-pregled.md`. `logic/asocijacije.ts` mirrors SQL: `normalizeAnswer`/`matchesAnswer`
   (no diacritics needed, stem of 5+ letter answers + up to 3 letters), `applyOpen`/`applyGuess`/

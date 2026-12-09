@@ -438,5 +438,555 @@
       { "polja": ["Ribolov", "Čamac", "Labuđe", "Boračko"], "rjesenje": "Jezero", "prihvata": ["jezera"] },
       { "polja": ["Ponavljanje", "Pećina", "Zvuk", "Vikati"], "rjesenje": "Odjek", "prihvata": ["eho", "jeka"] }
     ]
+  },
+  {
+    "id": "jala-brat",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Jala Brat", "prihvata": ["jala", "jasmin fazlić", "fazlić"],
+    "kolone": [
+      { "polja": ["Edo Maajka", "Rima", "Beat", "Mikrofon"], "rjesenje": "Rep", "prihvata": ["rap", "hip hop", "reper"] },
+      { "polja": ["Krvni", "Blizanac", "Buraz", "Sestra"], "rjesenje": "Brat", "prihvata": ["braća", "brata", "bratić"] },
+      { "polja": ["Snimanje", "Kamera", "Pregledi", "YouTube"], "rjesenje": "Spot", "prihvata": ["spotovi", "video", "video spot"] },
+      { "polja": ["Zetra", "Karta", "Publika", "Bina"], "rjesenje": "Koncert", "prihvata": ["koncerti", "nastup", "svirka"] }
+    ]
+  },
+  {
+    "id": "bakir-izetbegovic",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Bakir Izetbegović", "prihvata": ["bakir", "izetbegović"],
+    "kolone": [
+      { "polja": ["Sjećanja", "Dedo", "Kovači", "Prvi predsjednik"], "rjesenje": "Alija", "prihvata": ["alija izetbegović"] },
+      { "polja": ["Kongres", "Zelena", "Izbori", "Stranka"], "rjesenje": "SDA", "prihvata": ["stranka demokratske akcije"] },
+      { "polja": ["Rotacija", "Bošnjački", "Član", "Tročlano"], "rjesenje": "Predsjedništvo", "prihvata": ["predsjednik", "predsjedništva"] },
+      { "polja": ["Le Corbusier", "Zgrada", "Nacrt", "Projekt"], "rjesenje": "Arhitekta", "prihvata": ["arhitektura", "arhitekt"] }
+    ]
+  },
+  {
+    "id": "grbavica",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Grbavica", "prihvata": ["grbavici"],
+    "kolone": [
+      { "polja": ["Ivica Osim", "Manijaci", "Plavi", "Pruga"], "rjesenje": "Željo", "prihvata": ["željezničar", "fk željezničar"] },
+      { "polja": ["Reflektori", "Navijači", "Teren", "Tribina"], "rjesenje": "Stadion", "prihvata": ["stadioni"] },
+      { "polja": ["Režiserka", "Oscar", "Zlatni medvjed", "Quo vadis, Aida?"], "rjesenje": "Jasmila Žbanić", "prihvata": ["žbanić", "jasmila"] },
+      { "polja": ["Obala", "Rijeka", "Latinska ćuprija", "Vrbanja most"], "rjesenje": "Miljacka", "prihvata": [] }
+    ]
+  },
+  {
+    "id": "breka",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Breka", "prihvata": [],
+    "kolone": [
+      { "polja": ["Asim Ferhatović", "Olimpijski", "Bolnica", "Stadion"], "rjesenje": "Koševo", "prihvata": ["kosevo"] },
+      { "polja": ["Brijeg", "Strmina", "Padina", "Uzbrdica"], "rjesenje": "Brdo", "prihvata": ["brda", "brežuljak"] },
+      { "polja": ["Sokak", "Avlija", "Komšiluk", "Kvart"], "rjesenje": "Mahala", "prihvata": ["mahale", "naselje"] },
+      { "polja": ["Marijin Dvor", "Skenderija", "Gradski", "Općina"], "rjesenje": "Centar", "prihvata": ["općina centar"] }
+    ]
+  },
+  {
+    "id": "bascarsija",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Baščaršija", "prihvata": ["čaršija"],
+    "kolone": [
+      { "polja": ["Drveni", "Česma", "Golubovi", "Simbol"], "rjesenje": "Sebilj", "prihvata": [] },
+      { "polja": ["Desetka", "Luk", "Kajmak", "Somun"], "rjesenje": "Ćevapi", "prihvata": ["ćevapčići", "ćevap"] },
+      { "polja": ["Čekić", "Kazandžiluk", "Tepsija", "Džezva"], "rjesenje": "Bakar", "prihvata": ["bakarni", "bakreni"] },
+      { "polja": ["Hurmašica", "Ružica", "Tufahija", "Baklava"], "rjesenje": "Kolači", "prihvata": ["kolač", "slatkiši", "tatlije"] }
+    ]
+  },
+  {
+    "id": "trebevic",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Trebević", "prihvata": [],
+    "kolone": [
+      { "polja": ["1959.", "Obnova 2018.", "Sajla", "Kabina"], "rjesenje": "Žičara", "prihvata": ["žičare", "gondola"] },
+      { "polja": ["Olimpijada 1984.", "Beton", "Grafiti", "Sanke"], "rjesenje": "Bob staza", "prihvata": ["bob", "bobsleigh"] },
+      { "polja": ["Ruksak", "Izlet", "Šuma", "Vrh"], "rjesenje": "Planina", "prihvata": ["planine", "brdo"] },
+      { "polja": ["Dvogled", "Klupa", "Panorama", "Pogled"], "rjesenje": "Vidikovac", "prihvata": ["vidikovci"] }
+    ]
+  },
+  {
+    "id": "vijecnica",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Vijećnica", "prihvata": ["gradska vijećnica"],
+    "kolone": [
+      { "polja": ["Rukopisi", "Katalog", "Knjige", "Čitaonica"], "rjesenje": "Biblioteka", "prihvata": ["biblioteke", "knjižnica"] },
+      { "polja": ["Ferdinand", "Carevina", "Franjo Josip", "Beč"], "rjesenje": "Austro-Ugarska", "prihvata": ["austrougarska", "austrija"] },
+      { "polja": ["Vatrogasci", "Pepeo", "1992.", "Plamen"], "rjesenje": "Požar", "prihvata": ["vatra", "paljevina"] },
+      { "polja": ["Kupola", "Fasada", "Pruge", "Maurski"], "rjesenje": "Stil", "prihvata": ["arhitektura", "pseudomaurski"] }
+    ]
+  },
+  {
+    "id": "dino-merlin",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Dino Merlin", "prihvata": ["dino", "merlin"],
+    "kolone": [
+      { "polja": ["Putnici", "Dvanaest bodova", "Glasanje", "Love in Rewind"], "rjesenje": "Eurosong", "prihvata": ["eurovizija", "pjesma eurovizije"] },
+      { "polja": ["Rasprodato", "Upaljači", "Koševo", "Bina"], "rjesenje": "Koncert", "prihvata": ["koncerti", "nastup"] },
+      { "polja": ["Krsno", "Lično", "Dervišhalidović", "Edin"], "rjesenje": "Ime", "prihvata": ["imena", "pravo ime"] },
+      { "polja": ["Melodija", "Refren", "Tekst", "Album"], "rjesenje": "Pjesma", "prihvata": ["pjesme", "muzika", "hit"] }
+    ]
+  },
+  {
+    "id": "edin-dzeko",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Edin Džeko", "prihvata": ["džeko", "dzeko"],
+    "kolone": [
+      { "polja": ["Vučica", "Koloseum", "Totti", "Tibar"], "rjesenje": "Rim", "prihvata": ["roma", "as roma", "italija"] },
+      { "polja": ["Osim", "Manijaci", "Plavi", "Grbavica"], "rjesenje": "Željo", "prihvata": ["željezničar", "fk željezničar"] },
+      { "polja": ["Himna", "Kapiten", "Dres", "Zmajevi"], "rjesenje": "Reprezentacija", "prihvata": ["reprezentacije", "zmajevi bih"] },
+      { "polja": ["Šesnaesterac", "Udarac glavom", "Napadač", "Gol"], "rjesenje": "Golgeter", "prihvata": ["strijelac", "golovi", "centarfor"] }
+    ]
+  },
+  {
+    "id": "filmski-festival",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Filmski festival", "prihvata": ["sff", "sarajevo film festival", "festival"],
+    "kolone": [
+      { "polja": ["Organ", "Kucanje", "Ljubav", "Nagrada"], "rjesenje": "Srce", "prihvata": ["srca", "srce sarajeva"] },
+      { "polja": ["Gala", "Fotografi", "Crveno", "Zvijezde"], "rjesenje": "Tepih", "prihvata": ["crveni tepih"] },
+      { "polja": ["Sala", "Kokice", "Platno", "Projekcija"], "rjesenje": "Kino", "prihvata": ["bioskop", "kina"] },
+      { "polja": ["Bašta", "Odmor", "Vrućina", "Avgust"], "rjesenje": "Ljeto", "prihvata": ["ljetni", "ljetna"] }
+    ]
+  },
+  {
+    "id": "cevapi",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Ćevapi", "prihvata": ["ćevapčići", "ćevap", "ćevape"],
+    "kolone": [
+      { "polja": ["Okrugli", "Tijesto", "Pekara", "Peć"], "rjesenje": "Somun", "prihvata": ["somuni", "lepinja"] },
+      { "polja": ["Kora", "Mazanje", "Mlijeko", "Bijeli"], "rjesenje": "Kajmak", "prihvata": [] },
+      { "polja": ["Ljut", "Ljuska", "Suze", "Glavica"], "rjesenje": "Luk", "prihvata": ["crveni luk"] },
+      { "polja": ["Ražanj", "Ćumur", "Žar", "Dim"], "rjesenje": "Roštilj", "prihvata": ["roštilja", "gril"] }
+    ]
+  },
+  {
+    "id": "burek",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Burek", "prihvata": ["bureka", "pita s mesom"],
+    "kolone": [
+      { "polja": ["Oklagija", "Razvlačenje", "Tanko", "Tijesto"], "rjesenje": "Jufka", "prihvata": ["jufke", "kora", "kore"] },
+      { "polja": ["Faširano", "Junetina", "Mljeveno", "Mesar"], "rjesenje": "Meso", "prihvata": ["mesa", "mesni"] },
+      { "polja": ["Sač", "Lim", "Okrugla", "Pećnica"], "rjesenje": "Tepsija", "prihvata": ["tepsije", "pleh"] },
+      { "polja": ["Ajran", "Kiselo", "Čaša", "Bijelo"], "rjesenje": "Jogurt", "prihvata": ["kiselo mlijeko", "jogurta"] }
+    ]
+  },
+  {
+    "id": "tufahija",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Tufahija", "prihvata": ["tufahije"],
+    "kolone": [
+      { "polja": ["Newton", "Snjeguljica", "Voćnjak", "Crvena"], "rjesenje": "Jabuka", "prihvata": ["jabuke"] },
+      { "polja": ["Krcalica", "Mozak", "Lješnik", "Ljuska"], "rjesenje": "Orah", "prihvata": ["orasi", "oraha"] },
+      { "polja": ["Mikser", "Pjena", "Vrhnje", "Torta"], "rjesenje": "Šlag", "prihvata": ["šlaga"] },
+      { "polja": ["Trska", "Kristal", "Kocka", "Slatko"], "rjesenje": "Šećer", "prihvata": ["šećera"] }
+    ]
+  },
+  {
+    "id": "bosanski-lonac",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Bosanski lonac", "prihvata": ["lonac"],
+    "kolone": [
+      { "polja": ["Kotlet", "Govedina", "Junetina", "Mesar"], "rjesenje": "Meso", "prihvata": ["mesa", "mesni"] },
+      { "polja": ["Pijaca", "Kupus", "Mrkva", "Krompir"], "rjesenje": "Povrće", "prihvata": ["povrća"] },
+      { "polja": ["Verige", "Pepeo", "Drva", "Plamen"], "rjesenje": "Ognjište", "prihvata": ["ognjišta", "vatra"] },
+      { "polja": ["Ćup", "Cigla", "Grnčar", "Keramika"], "rjesenje": "Glina", "prihvata": ["ilovača", "zemljano"] }
+    ]
+  },
+  {
+    "id": "rahatlokum",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Rahatlokum", "prihvata": ["lokum", "ratluk"],
+    "kolone": [
+      { "polja": ["Rubik", "Jamb", "Led", "Šećer"], "rjesenje": "Kocka", "prihvata": ["kocke", "kockica"] },
+      { "polja": ["Mlin", "Zrno", "Pržiti", "Šoljica"], "rjesenje": "Kafa", "prihvata": ["kahva", "kava", "kafu"] },
+      { "polja": ["Valentinovo", "Buket", "Latica", "Trn"], "rjesenje": "Ruža", "prihvata": ["ruže", "ruža"] },
+      { "polja": ["Musafir", "Komšija", "Posjeta", "Dobrodošlica"], "rjesenje": "Gost", "prihvata": ["gosti", "gosta"] }
+    ]
+  },
+  {
+    "id": "dzezva",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Džezva", "prihvata": ["džezve", "ibrik"],
+    "kolone": [
+      { "polja": ["Kofein", "Zrno", "Mlin", "Pržiti"], "rjesenje": "Kafa", "prihvata": ["kahva", "kava", "kafu"] },
+      { "polja": ["Bez drške", "Porculan", "Mali", "Tacna"], "rjesenje": "Fildžan", "prihvata": ["findžan", "fildžani"] },
+      { "polja": ["Kazandžija", "Crvenkasti", "Žica", "Metal"], "rjesenje": "Bakar", "prihvata": ["bakarni", "bakreni"] },
+      { "polja": ["Kuhalo", "Struja", "Vruća", "Šporet"], "rjesenje": "Ringla", "prihvata": ["ringle", "rešo"] }
+    ]
+  },
+  {
+    "id": "sebilj",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Sebilj", "prihvata": [],
+    "kolone": [
+      { "polja": ["Pismonoša", "Mir", "Gugutanje", "Kukuruz"], "rjesenje": "Golub", "prihvata": ["golubovi", "golubica"] },
+      { "polja": ["Mlaz", "Kamena", "Žedan", "Slavina"], "rjesenje": "Česma", "prihvata": ["česme", "fontana"] },
+      { "polja": ["Stolar", "Daska", "Kora", "Hrast"], "rjesenje": "Drvo", "prihvata": ["drveni", "drvena", "drveno"] },
+      { "polja": ["Kujundžije", "Ćilimi", "Stari grad", "Kazandžiluk"], "rjesenje": "Baščaršija", "prihvata": ["čaršija"] }
+    ]
+  },
+  {
+    "id": "golubovi",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Golubovi", "prihvata": ["golub", "golubica"],
+    "kolone": [
+      { "polja": ["Klip", "Polje", "Žuto", "Kokice"], "rjesenje": "Kukuruz", "prihvata": ["kukuruza"] },
+      { "polja": ["Jato", "Perje", "Kljun", "Gnijezdo"], "rjesenje": "Ptica", "prihvata": ["ptice"] },
+      { "polja": ["Okupljanje", "Spomenik", "Fontana", "Gradski"], "rjesenje": "Trg", "prihvata": ["trgovi"] },
+      { "polja": ["Marka", "Adresa", "Koverta", "Poštar"], "rjesenje": "Pismo", "prihvata": ["pisma", "pošta"] }
+    ]
+  },
+  {
+    "id": "sahat-kula",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Sahat-kula", "prihvata": ["sahat kula", "sat kula"],
+    "kolone": [
+      { "polja": ["Švicarska", "Kukavica", "Budilica", "Ručni"], "rjesenje": "Sat", "prihvata": ["satovi", "sahat"] },
+      { "polja": ["Babilon", "Stražar", "Pisa", "Dvorac"], "rjesenje": "Kula", "prihvata": ["kule", "toranj"] },
+      { "polja": ["Sekundara", "Brojčanik", "Mala", "Velika"], "rjesenje": "Kazaljka", "prihvata": ["kazaljke"] },
+      { "polja": ["Mašina", "Prolazi", "Prošlost", "Budućnost"], "rjesenje": "Vrijeme", "prihvata": ["vremena"] }
+    ]
+  },
+  {
+    "id": "kazandziluk",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Kazandžiluk", "prihvata": ["kazandžije", "kazandžija"],
+    "kolone": [
+      { "polja": ["Novčić", "Crvenkasti", "Žica", "Metal"], "rjesenje": "Bakar", "prihvata": ["bakarni", "bakreni"] },
+      { "polja": ["Thor", "Kovač", "Ekser", "Nakovanj"], "rjesenje": "Čekić", "prihvata": ["čekići"] },
+      { "polja": ["Kalfa", "Šegrt", "Radionica", "Zanat"], "rjesenje": "Majstor", "prihvata": ["majstori", "zanatlija"] },
+      { "polja": ["Kaldrma", "Trotoar", "Sokak", "Adresa"], "rjesenje": "Ulica", "prihvata": ["ulice"] }
+    ]
+  },
+  {
+    "id": "latinska-cuprija",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Latinska ćuprija", "prihvata": ["latinski most", "principov most"],
+    "kolone": [
+      { "polja": ["Ferdinand", "Princip", "Pištolj", "1914."], "rjesenje": "Atentat", "prihvata": ["atentati"] },
+      { "polja": ["Spajati", "Prelaz", "Ograda", "Stari"], "rjesenje": "Most", "prihvata": ["mostovi", "ćuprija"] },
+      { "polja": ["Vrbanja", "Bentbaša", "Kej", "Obala"], "rjesenje": "Miljacka", "prihvata": [] },
+      { "polja": ["Klesar", "Šljunak", "Stijena", "Tvrd"], "rjesenje": "Kamen", "prihvata": ["kamenje", "kameni"] }
+    ]
+  },
+  {
+    "id": "inat-kuca",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Inat kuća", "prihvata": ["kuća inata"],
+    "kolone": [
+      { "polja": ["Baš neću", "Uporan", "Prkos", "Tvrdoglavost"], "rjesenje": "Inat", "prihvata": ["inata"] },
+      { "polja": ["Napojnica", "Rezervacija", "Jelovnik", "Konobar"], "rjesenje": "Restoran", "prihvata": ["restorani", "restorana"] },
+      { "polja": ["Pruge", "Austro-Ugarska", "Maurski stil", "Biblioteka"], "rjesenje": "Vijećnica", "prihvata": ["gradska vijećnica"] },
+      { "polja": ["Ciglu po ciglu", "Kombi", "Kutije", "Novi stan"], "rjesenje": "Preseljenje", "prihvata": ["selidba", "seliti"] }
+    ]
+  },
+  {
+    "id": "kozija-cuprija",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Kozija ćuprija", "prihvata": ["kozji most", "kozja ćuprija"],
+    "kolone": [
+      { "polja": ["Meketanje", "Brada", "Rogovi", "Jarac"], "rjesenje": "Koza", "prihvata": ["koze", "kozu"] },
+      { "polja": ["Stubovi", "Spojiti", "Prelaz", "Luk"], "rjesenje": "Most", "prihvata": ["mostovi", "ćuprija"] },
+      { "polja": ["Vrbanja", "Kej", "Obala", "Rijeka"], "rjesenje": "Miljacka", "prihvata": [] },
+      { "polja": ["Nedjelja", "Sendvič", "Ruksak", "Priroda"], "rjesenje": "Izlet", "prihvata": ["izleti", "šetnja"] }
+    ]
+  },
+  {
+    "id": "ferhadija",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Ferhadija", "prihvata": [],
+    "kolone": [
+      { "polja": ["Lagano", "Pješak", "Promenada", "Korzo"], "rjesenje": "Šetnja", "prihvata": ["šetalište", "šetati"] },
+      { "polja": ["Lutka", "Staklo", "Sniženje", "Prodavnica"], "rjesenje": "Izlog", "prihvata": ["izlozi"] },
+      { "polja": ["Vanila", "Kugla", "Kornet", "Ljeto"], "rjesenje": "Sladoled", "prihvata": ["sladoledi"] },
+      { "polja": ["Espresso", "Terasa", "Bašta", "Konobar"], "rjesenje": "Kafić", "prihvata": ["kafići", "kafana"] }
+    ]
+  },
+  {
+    "id": "vjecna-vatra",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Vječna vatra", "prihvata": ["vječni plamen"],
+    "kolone": [
+      { "polja": ["Šibica", "Baklja", "Upaljač", "Svijeća"], "rjesenje": "Plamen", "prihvata": ["plamena", "oganj"] },
+      { "polja": ["Postolje", "Bronza", "Bista", "Kip"], "rjesenje": "Spomenik", "prihvata": ["spomenici"] },
+      { "polja": ["Pješačka zona", "Šetalište", "Promenada", "Korzo"], "rjesenje": "Ferhadija", "prihvata": [] },
+      { "polja": ["Cijev", "Boca", "Šporet", "Gas"], "rjesenje": "Plin", "prihvata": ["plinovi"] }
+    ]
+  },
+  {
+    "id": "sah",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Šah", "prihvata": ["šahist", "šahisti", "šaha"],
+    "kolone": [
+      { "polja": ["Okupljanje", "Spomenik", "Fontana", "Gradski"], "rjesenje": "Trg", "prihvata": ["trgovi", "trg oslobođenja"] },
+      { "polja": ["Skakač", "Lovac", "Top", "Pješak"], "rjesenje": "Figure", "prihvata": ["figura", "figurice"] },
+      { "polja": ["Žezlo", "Dvor", "Prijesto", "Kruna"], "rjesenje": "Kralj", "prihvata": ["kralja", "kraljevi"] },
+      { "polja": ["Sijede", "Klupa", "Djed", "Penzija"], "rjesenje": "Penzioneri", "prihvata": ["penzioner", "penzionerka"] }
+    ]
+  },
+  {
+    "id": "zuta-tabija",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Žuta tabija", "prihvata": ["tabija"],
+    "kolone": [
+      { "polja": ["Opsada", "Kapija", "Bedem", "Zidine"], "rjesenje": "Tvrđava", "prihvata": ["tvrđave", "utvrda"] },
+      { "polja": ["Razglednica", "Fotografija", "Vidikovac", "Pogled"], "rjesenje": "Panorama", "prihvata": ["pogled na grad"] },
+      { "polja": ["Romantika", "Horizont", "Večer", "Narandžasto"], "rjesenje": "Zalazak", "prihvata": ["zalazak sunca"] },
+      { "polja": ["Đule", "Barut", "Cijev", "Pucanj"], "rjesenje": "Top", "prihvata": ["topovi"] }
+    ]
+  },
+  {
+    "id": "bentbasa",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Bentbaša", "prihvata": ["bentbaši"],
+    "kolone": [
+      { "polja": ["Peškir", "Kupaći", "Bazen", "Plivanje"], "rjesenje": "Kupanje", "prihvata": ["kupalište", "kupati se"] },
+      { "polja": ["Hidrocentrala", "Akumulacija", "Zid", "Jezero"], "rjesenje": "Brana", "prihvata": ["brane"] },
+      { "polja": ["Juli", "Sunčanje", "Vrućina", "Raspust"], "rjesenje": "Ljeto", "prihvata": ["ljetni", "ljetna"] },
+      { "polja": ["Vrbanja", "Kej", "Obala", "Rijeka"], "rjesenje": "Miljacka", "prihvata": [] }
+    ]
+  },
+  {
+    "id": "vrelo-bosne",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Vrelo Bosne", "prihvata": ["vrelo", "izvor bosne"],
+    "kolone": [
+      { "polja": ["Kopita", "Kočijaš", "Konj", "Kočija"], "rjesenje": "Fijaker", "prihvata": ["fijakeri"] },
+      { "polja": ["Ružno pače", "Balet", "Jezero", "Bijeli"], "rjesenje": "Labud", "prihvata": ["labudovi"] },
+      { "polja": ["Kesteni", "Platane", "Drvored", "Šetnja"], "rjesenje": "Aleja", "prihvata": ["velika aleja", "aleje"] },
+      { "polja": ["Studenac", "Bistra", "Hladna", "Pitka"], "rjesenje": "Izvor", "prihvata": ["izvori"] }
+    ]
+  },
+  {
+    "id": "ilidza",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Ilidža", "prihvata": ["ilidži"],
+    "kolone": [
+      { "polja": ["Sumpor", "Masaža", "Ljekovita", "Termalna"], "rjesenje": "Banja", "prihvata": ["banje", "toplice"] },
+      { "polja": ["Zvjezdice", "Ključ", "Soba", "Recepcija"], "rjesenje": "Hotel", "prihvata": ["hoteli"] },
+      { "polja": ["Pantograf", "Linija 3", "Konduktor", "Šine"], "rjesenje": "Tramvaj", "prihvata": ["tramvaji"] },
+      { "polja": ["Fijakeri", "Labudovi", "Aleja", "Izvor"], "rjesenje": "Vrelo Bosne", "prihvata": ["vrelo"] }
+    ]
+  },
+  {
+    "id": "fijaker",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Fijaker", "prihvata": ["fijakeri", "kočija"],
+    "kolone": [
+      { "polja": ["Ergela", "Galop", "Potkova", "Griva"], "rjesenje": "Konj", "prihvata": ["konji", "konja"] },
+      { "polja": ["Žbica", "Osovina", "Okretati", "Guma"], "rjesenje": "Točak", "prihvata": ["točkovi", "kotač"] },
+      { "polja": ["Kesteni", "Platane", "Drvored", "Šetnja"], "rjesenje": "Aleja", "prihvata": ["velika aleja", "aleje"] },
+      { "polja": ["Suvenir", "Vodič", "Razglednica", "Kamera"], "rjesenje": "Turist", "prihvata": ["turisti", "turizam"] }
+    ]
+  },
+  {
+    "id": "tramvaj",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Tramvaj", "prihvata": ["tramvaji"],
+    "kolone": [
+      { "polja": ["Pragovi", "Skretnica", "Željezo", "Pruga"], "rjesenje": "Šine", "prihvata": ["tračnice"] },
+      { "polja": ["Legitimacija", "Švercer", "Uniforma", "Kazna"], "rjesenje": "Kontrola", "prihvata": ["kontrolor", "konduktor"] },
+      { "polja": ["Kiosk", "Kupon", "Pokaznica", "Bušiti"], "rjesenje": "Karta", "prihvata": ["karte", "kartica"] },
+      { "polja": ["Nadstrešnica", "Red vožnje", "Čekanje", "Klupa"], "rjesenje": "Stanica", "prihvata": ["stajalište", "stanice"] }
+    ]
+  },
+  {
+    "id": "igman",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Igman", "prihvata": [],
+    "kolone": [
+      { "polja": ["Telemark", "Doskok", "Zalet", "Let"], "rjesenje": "Skakaonica", "prihvata": ["skakaonice", "skokovi"] },
+      { "polja": ["Krugovi", "Baklja", "Medalja", "1984."], "rjesenje": "Olimpijada", "prihvata": ["olimpijske igre", "zoi"] },
+      { "polja": ["Gljive", "Medvjed", "Bukva", "Drveće"], "rjesenje": "Šuma", "prihvata": ["šume"] },
+      { "polja": ["Lopata", "Grudva", "Pahulja", "Bijelo"], "rjesenje": "Snijeg", "prihvata": ["snježni"] }
+    ]
+  },
+  {
+    "id": "bjelasnica",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Bjelašnica", "prihvata": [],
+    "kolone": [
+      { "polja": ["Vez", "Štapovi", "Pancerice", "Staza"], "rjesenje": "Skijanje", "prihvata": ["skije", "skijaš", "skijati"] },
+      { "polja": ["Livada", "Štala", "Seljak", "Lukomir"], "rjesenje": "Selo", "prihvata": ["sela"] },
+      { "polja": ["Kota", "Planinar", "Osvojiti", "Najviši"], "rjesenje": "Vrh", "prihvata": ["vrhovi", "vrhu"] },
+      { "polja": ["Ski-pas", "Sidro", "Sajla", "Kabina"], "rjesenje": "Žičara", "prihvata": ["žičare", "ski lift", "lift"] }
+    ]
+  },
+  {
+    "id": "jahorina",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Jahorina", "prihvata": [],
+    "kolone": [
+      { "polja": ["Vosak", "Rentanje", "Štapovi", "Pancerice"], "rjesenje": "Skije", "prihvata": ["skijanje", "skija"] },
+      { "polja": ["Doručak", "Ključ", "Soba", "Recepcija"], "rjesenje": "Hotel", "prihvata": ["hoteli"] },
+      { "polja": ["Ratrak", "Crna", "Crvena", "Plava"], "rjesenje": "Staza", "prihvata": ["staze", "pista"] },
+      { "polja": ["Bijelo", "Grudva", "Snjegović", "Pahulja"], "rjesenje": "Snijeg", "prihvata": ["snježni"] }
+    ]
+  },
+  {
+    "id": "vucko",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Vučko", "prihvata": [],
+    "kolone": [
+      { "polja": ["Talisman", "Plišana", "Kostim", "Simbol"], "rjesenje": "Maskota", "prihvata": ["maskote"] },
+      { "polja": ["Mjesec", "Čopor", "Zavijanje", "Crvenkapica"], "rjesenje": "Vuk", "prihvata": ["vukovi"] },
+      { "polja": ["Krugovi", "Medalja", "Baklja", "1984."], "rjesenje": "Olimpijada", "prihvata": ["olimpijske igre", "zoi"] },
+      { "polja": ["Sanke", "Rukavice", "Šal", "Hladno"], "rjesenje": "Zima", "prihvata": ["zimski", "zimi"] }
+    ]
+  },
+  {
+    "id": "zetra",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Zetra", "prihvata": ["dvorana zetra"],
+    "kolone": [
+      { "polja": ["Krov", "Parket", "Sportska", "Tribine"], "rjesenje": "Dvorana", "prihvata": ["dvorane", "hala"] },
+      { "polja": ["Torvill", "Hokej", "Piruete", "Led"], "rjesenje": "Klizanje", "prihvata": ["klizalište", "klizaljke"] },
+      { "polja": ["Mikrofon", "Karta", "Publika", "Bina"], "rjesenje": "Koncert", "prihvata": ["koncerti", "nastup"] },
+      { "polja": ["Španac", "MOK", "Predsjednik", "Juan Antonio"], "rjesenje": "Samaranch", "prihvata": ["samaranč"] }
+    ]
+  },
+  {
+    "id": "jure-franko",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Jure Franko", "prihvata": ["franko", "jure"],
+    "kolone": [
+      { "polja": ["Ag", "Kašike", "Nakit", "Drugo mjesto"], "rjesenje": "Srebro", "prihvata": ["srebrna", "srebrna medalja"] },
+      { "polja": ["Štoperica", "Disciplina", "Zavoji", "Kapije"], "rjesenje": "Veleslalom", "prihvata": ["slalom"] },
+      { "polja": ["Babin do", "Lukomir", "Igman", "Planina"], "rjesenje": "Bjelašnica", "prihvata": [] },
+      { "polja": ["Kranjska kobasica", "Bled", "Triglav", "Ljubljana"], "rjesenje": "Slovenija", "prihvata": ["slovenac", "slovenija"] }
+    ]
+  },
+  {
+    "id": "kosevo",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Koševo", "prihvata": ["koševu", "stadion koševo"],
+    "kolone": [
+      { "polja": ["Reflektori", "Teren", "Navijači", "Tribina"], "rjesenje": "Stadion", "prihvata": ["stadioni"] },
+      { "polja": ["Ambulanta", "Doktor", "Sestra", "Hitna"], "rjesenje": "Bolnica", "prihvata": ["klinika", "kcus"] },
+      { "polja": ["Otvaranje", "Krugovi", "Baklja", "1984."], "rjesenje": "Olimpijada", "prihvata": ["olimpijske igre", "zoi"] },
+      { "polja": ["Hase", "Legenda", "Golgeter", "Bordo"], "rjesenje": "Asim Ferhatović", "prihvata": ["ferhatović", "asim"] }
+    ]
+  },
+  {
+    "id": "fk-sarajevo",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "FK Sarajevo", "prihvata": ["fudbalski klub sarajevo", "sarajevo"],
+    "kolone": [
+      { "polja": ["Vino", "Boja", "Tamnocrvena", "Crvenkasto"], "rjesenje": "Bordo", "prihvata": ["bordo boja"] },
+      { "polja": ["Horde zla", "Bakljada", "Šal", "Tribina"], "rjesenje": "Navijači", "prihvata": ["navijač", "navijanje"] },
+      { "polja": ["Bolnica", "Olimpijski", "Asim Ferhatović", "Stadion"], "rjesenje": "Koševo", "prihvata": ["koševu"] },
+      { "polja": ["Bodovi", "Tabela", "Titula", "Liga"], "rjesenje": "Prvenstvo", "prihvata": ["šampion", "šampionat"] }
+    ]
+  },
+  {
+    "id": "skenderija",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Skenderija", "prihvata": [],
+    "kolone": [
+      { "polja": ["Rolba", "Pirueta", "Hokej", "Klizaljke"], "rjesenje": "Ledena dvorana", "prihvata": ["dvorana", "klizalište"] },
+      { "polja": ["Pasaž", "Stepenice", "Tunel", "Podzemni"], "rjesenje": "Prolaz", "prihvata": ["podzemni prolaz"] },
+      { "polja": ["Žurka", "Bina", "Omladina", "Koncert"], "rjesenje": "Dom mladih", "prihvata": ["omladinski dom"] },
+      { "polja": ["Butik", "Kesa", "Kasa", "Sniženje"], "rjesenje": "Šoping", "prihvata": ["kupovina", "trgovina"] }
+    ]
+  },
+  {
+    "id": "avaz-twist-tower",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Avaz Twist Tower", "prihvata": ["avaz", "twist tower", "avazov toranj"],
+    "kolone": [
+      { "polja": ["Lift", "Staklo", "Spratovi", "Visina"], "rjesenje": "Neboder", "prihvata": ["neboderi", "kula"] },
+      { "polja": ["Dvogled", "Grad ispod", "Panorama", "Pogled"], "rjesenje": "Vidikovac", "prihvata": ["vidikovci"] },
+      { "polja": ["Urednik", "Članak", "Kiosk", "Naslovnica"], "rjesenje": "Novine", "prihvata": ["novina", "dnevne novine"] },
+      { "polja": ["Puž", "Opruga", "Vijak", "Kovrdža"], "rjesenje": "Spirala", "prihvata": ["uvijeno", "zavrnuto"] }
+    ]
+  },
+  {
+    "id": "zabranjeno-pusenje",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Zabranjeno pušenje", "prihvata": ["pušenje", "zabranjeno"],
+    "kolone": [
+      { "polja": ["Pepeljara", "Filter", "Kutija", "Upaljač"], "rjesenje": "Cigareta", "prihvata": ["cigarete", "cigara"] },
+      { "polja": ["Garaža", "Proba", "Gitarista", "Bubnjar"], "rjesenje": "Bend", "prihvata": ["grupa", "bendovi"] },
+      { "polja": ["Distorzija", "Kožna jakna", "Pojačalo", "Elvis"], "rjesenje": "Rokenrol", "prihvata": ["rock", "rok", "rock and roll"] },
+      { "polja": ["Sarajevska scena", "Pokret", "Osamdesete", "Nele Karajlić"], "rjesenje": "Novi primitivizam", "prihvata": ["primitivizam"] }
+    ]
+  },
+  {
+    "id": "bijelo-dugme",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Bijelo dugme", "prihvata": ["dugme"],
+    "kolone": [
+      { "polja": ["Naprstak", "Mašina", "Konac", "Igla"], "rjesenje": "Šivanje", "prihvata": ["šiti", "krojač"] },
+      { "polja": ["Mesečina", "Kalašnjikov", "Kompozitor", "Goran"], "rjesenje": "Goran Bregović", "prihvata": ["bregović"] },
+      { "polja": ["Rifovi", "Hard", "Gitarski solo", "Bubnjevi"], "rjesenje": "Rok", "prihvata": ["rock", "rokenrol"] },
+      { "polja": ["Frontmen", "Brkovi", "Pjevač", "Željko"], "rjesenje": "Željko Bebek", "prihvata": ["bebek"] }
+    ]
+  },
+  {
+    "id": "indexi",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Indexi", "prihvata": ["indeksi"],
+    "kolone": [
+      { "polja": ["Pimpek", "Frontmen", "Glas", "Davorin"], "rjesenje": "Davorin Popović", "prihvata": ["popović"] },
+      { "polja": ["Garaža", "Proba", "Gitarista", "Bubnjar"], "rjesenje": "Bend", "prihvata": ["grupa", "bendovi"] },
+      { "polja": ["Žiri", "1995.", "Glasanje", "Dvanaest bodova"], "rjesenje": "Eurosong", "prihvata": ["eurovizija"] },
+      { "polja": ["Menza", "Potpis profesora", "Ispit", "Fakultet"], "rjesenje": "Student", "prihvata": ["studenti", "studij"] }
+    ]
+  },
+  {
+    "id": "kemal-monteno",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Kemal Monteno", "prihvata": ["monteno", "kemo"],
+    "kolone": [
+      { "polja": ["Šansona", "Autor", "Stihovi", "Svoje pjesme"], "rjesenje": "Kantautor", "prihvata": ["kantautori"] },
+      { "polja": ["Trzalica", "Akordi", "Žice", "Akustična"], "rjesenje": "Gitara", "prihvata": ["gitare", "gitarista"] },
+      { "polja": ["Čizma", "Pasta", "Venecija", "Pizza"], "rjesenje": "Italija", "prihvata": ["italijan", "italijanski"] },
+      { "polja": ["Ljubavi moja", "Trebević", "Miljacka", "Baščaršija"], "rjesenje": "Sarajevo", "prihvata": ["sarajevu"] }
+    ]
+  },
+  {
+    "id": "halid-beslic",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Halid Bešlić", "prihvata": ["halid", "bešlić"],
+    "kolone": [
+      { "polja": ["Pomada", "Gornja usna", "Brijač", "Brada"], "rjesenje": "Brkovi", "prihvata": ["brk", "brkova"] },
+      { "polja": ["Sokolac", "Glasinac", "Hajduci", "Planina"], "rjesenje": "Romanija", "prihvata": [] },
+      { "polja": ["Sevdah", "Svadba", "Kafana", "Harmonika"], "rjesenje": "Narodna muzika", "prihvata": ["narodna", "narodnjaci", "folk"] },
+      { "polja": ["Upaljači", "Rasprodato", "Zetra", "Bina"], "rjesenje": "Koncert", "prihvata": ["koncerti", "nastup"] }
+    ]
+  },
+  {
+    "id": "sevdalinka",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Sevdalinka", "prihvata": ["sevdah", "sevdalinke"],
+    "kolone": [
+      { "polja": ["Trzanje", "Tambura", "Žice", "Instrument"], "rjesenje": "Saz", "prihvata": [] },
+      { "polja": ["Psihijatar", "Emina", "Himzo", "Pjevač"], "rjesenje": "Himzo Polovina", "prihvata": ["polovina"] },
+      { "polja": ["Žal", "Čežnja", "Plakati", "Suze"], "rjesenje": "Tuga", "prihvata": ["sjeta", "tuge"] },
+      { "polja": ["Simpatija", "Zaljubljen", "Poljubac", "Srce"], "rjesenje": "Ljubav", "prihvata": ["ljubavi"] }
+    ]
+  },
+  {
+    "id": "nadrealisti",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Nadrealisti", "prihvata": ["top lista nadrealista", "top lista"],
+    "kolone": [
+      { "polja": ["Komičar", "Vic", "Šala", "Smijeh"], "rjesenje": "Humor", "prihvata": ["komedija", "humora"] },
+      { "polja": ["Gag", "Kostim", "Scena", "Glumac"], "rjesenje": "Skeč", "prihvata": ["skečevi"] },
+      { "polja": ["Antena", "Kanal", "Daljinski", "Ekran"], "rjesenje": "Televizija", "prihvata": ["tv", "televizor"] },
+      { "polja": ["Tranzistor", "Emisija", "Spiker", "Frekvencija"], "rjesenje": "Radio", "prihvata": ["radija"] }
+    ]
+  },
+  {
+    "id": "mujo-i-haso",
+    "tema": "Bosna i Hercegovina",
+    "konacno": "Mujo i Haso", "prihvata": ["mujo", "haso", "mujo haso"],
+    "kolone": [
+      { "polja": ["Doskočica", "Ha-ha", "Fora", "Poenta"], "rjesenje": "Vic", "prihvata": ["vicevi", "viceva"] },
+      { "polja": ["Kuhinja", "Marama", "Pita", "Supruga"], "rjesenje": "Fata", "prihvata": ["fatima"] },
+      { "polja": ["Društvo", "Treći", "Komšija", "Ortak"], "rjesenje": "Suljo", "prihvata": [] },
+      { "polja": ["Klovn", "Kikotanje", "Cerekanje", "Grohot"], "rjesenje": "Smijeh", "prihvata": ["smijati se", "smiješno"] }
+    ]
   }
 ]
