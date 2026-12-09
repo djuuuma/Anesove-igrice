@@ -1,7 +1,8 @@
 /**
  * Veza s bazom za grupnu igru (2–6 igrača): RPC pozivi (sve izmjene) + Realtime (izmjene uživo
  * i prisustvo). Isti obrazac kao DuelApi; RPC-ovi su u 0029_sestoboj_grupe.sql
- * (kviz: 0030_sestoboj_grupa_kviz.sql, Skocko i grupa_moje: 0032_sestoboj_grupa_skocko.sql).
+ * (kviz: 0030_sestoboj_grupa_kviz.sql, Skocko i grupa_moje: 0032_sestoboj_grupa_skocko.sql,
+ * Parovi: 0034_sestoboj_grupa_parovi.sql).
  */
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { withTimeout } from '../../../lib/async';
@@ -15,8 +16,9 @@ export interface GrupaSnapshot {
   /** Razlika sat servera − lokalni sat (ms). */
   clockOffset: number;
   /**
-   * Moj odgovor u trenutnoj rundi (sirovo iz baze), samo iz grupa_skocko_guess / grupa_moje:
-   * Skocko {guesses}. Undefined = RPC ga ne vraća; null = još nemam odgovor.
+   * Moj odgovor u trenutnoj rundi (sirovo iz baze), samo iz grupa_skocko_guess /
+   * grupa_parovi_pick / grupa_moje: Skocko {guesses}, Parovi {picks}. Undefined = RPC ga ne
+   * vraća; null = još nemam odgovor.
    */
   moje?: unknown;
 }
@@ -36,7 +38,9 @@ export interface GrupaBackend {
   kvizAnswer(id: string, stage: number, q: number, choice: number): Promise<GrupaSnapshot>;
   /** Skocko: pokušaj na mojoj tabli (4 znaka 0..5); vraća i `moje`. */
   skockoGuess(id: string, stage: number, combo: number[]): Promise<GrupaSnapshot>;
-  /** Stanje + moj odgovor u trenutnoj rundi (`moje`), npr. tabla Skocka poslije ponovnog ulaska. */
+  /** Parovi: za lijevi pojam `l` (moj sljedeći) biram desni `r`; vraća i `moje`. */
+  paroviPick(id: string, stage: number, l: number, r: number): Promise<GrupaSnapshot>;
+  /** Stanje + moj odgovor u trenutnoj rundi (`moje`), npr. tabla Skocka/Parova poslije ponovnog ulaska. */
   moje(id: string): Promise<GrupaSnapshot>;
   checkWord(word: string): Promise<boolean>;
   watch(
@@ -101,6 +105,9 @@ export class GrupaApi implements GrupaBackend {
   }
   skockoGuess(id: string, stage: number, combo: number[]) {
     return this.must('grupa_skocko_guess', { p_id: id, p_stage: stage, p_combo: combo });
+  }
+  paroviPick(id: string, stage: number, l: number, r: number) {
+    return this.must('grupa_parovi_pick', { p_id: id, p_stage: stage, p_l: l, p_right: r });
   }
   moje(id: string) {
     return this.must('grupa_moje', { p_id: id });

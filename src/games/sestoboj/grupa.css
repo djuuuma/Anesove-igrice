@@ -289,6 +289,28 @@
 .sb-gsk-fb i.y { background: var(--sb-near); }
 .sb-gsk-note { font-size: 0.68rem; font-weight: 700; opacity: 0.8; text-align: center; }
 
+/* --- Parovi (view/grupaParovi.ts; tabla, linije i animacije su u sestoboj.css .sb-par-*) ---
+   Moja boja (--pc) dolazi iz .sb-seat-N na omotaču; u listi rezultata iz reda igrača. */
+.sb-gpar-step { font-weight: 700; opacity: 0.75; font-size: 0.8rem; }
+.sb-gpar-pts { font-weight: 900; color: var(--sb-good); }
+.sb-gpar-wait { margin: 2px 0 0; }
+.sb-gpar-q { font-size: 0.95rem; }
+/* Pregled: zbijena tabla (tačni parovi) + lista svih igrača. */
+.sb-gpar-sum { row-gap: 4px; }
+.sb-gpar-sum .sb-par-item { min-height: 30px; padding: 3px 8px; font-size: 0.78rem; }
+.sb-gpar-list .sb-gres { min-height: 40px; padding-top: 4px; padding-bottom: 4px; }
+.sb-gpar-row .sb-gmid { display: flex; flex-direction: column; gap: 3px; }
+.sb-gpar-dots { display: flex; gap: 3px; }
+.sb-gpar-dots i {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  background: var(--soft);
+  box-shadow: inset 0 0 0 1.5px var(--shadow-soft);
+}
+.sb-gpar-dots i.ok { background: var(--sb-good); box-shadow: none; }
+.sb-gpar-dots i.bad { background: var(--sb-hurry); box-shadow: none; opacity: 0.8; }
+
 @media (prefers-reduced-motion: reduce) {
   .sb-gsk-mini,
   .sb-gkv-who .sb-av,

@@ -74,7 +74,7 @@ describe('grupaPlaces', () => {
 
 describe('grupaStages', () => {
   it('faza 5: dvije Slagalice, dva Moja broja, Skocko i kviz (0033)', () => {
-    expect(grupaStages(4)).toEqual(['rijec', 'rijec', 'broj', 'broj', 'sifra', 'kviz']);
+    expect(grupaStages(4)).toEqual(['rijec', 'rijec', 'broj', 'broj', 'sifra', 'parovi', 'kviz']);
   });
 });
 

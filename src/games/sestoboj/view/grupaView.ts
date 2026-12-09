@@ -1,6 +1,7 @@
 /**
  * Grupna igra (2–6 igrača): čekaonica, semafor „Kartice“, runde Slagalice i Mog broja, pregled
- * runde, Skocko (view/grupaSkocko.ts), Ko ne zna, ne zna (view/grupaKviz.ts) i kraj s podijem. SestobojApp prepušta ovom dijelu ekran (screen 'grupa') i prosljeđuje
+ * runde, Skocko (view/grupaSkocko.ts), Parovi (view/grupaParovi.ts), Ko ne zna, ne zna
+ * (view/grupaKviz.ts) i kraj s podijem. SestobojApp prepušta ovom dijelu ekran (screen 'grupa') i prosljeđuje
  * klikove, tastaturu i tajmere. Stanje partije je jedan red `grupe` (logic/grupa.ts).
  */
 import { iconSvg } from '../../../lib/icons';
@@ -36,6 +37,7 @@ import { playCurtain } from './shared/curtain';
 import { esc, reducedMotion, wait } from './shared/dom';
 import { flyGain } from './shared/fly';
 import { GrupaKvizPart } from './grupaKviz';
+import { GrupaParoviPart } from './grupaParovi';
 import { GrupaSkockoPart, type SkockoChip } from './grupaSkocko';
 import { letterTile, pickByKeyIndex, renderIdleLetters, renderRijecPanel, renderRijecSpin, shuffleOrder } from './shared/rijecPanel';
 import { slotStops, SpinTicker } from './shared/spin';
@@ -43,7 +45,7 @@ import { slotStops, SpinTicker } from './shared/spin';
 /** Mora odgovarati public._duel_grace() u bazi. */
 const GRACE_MS = 2000;
 const SYNC_THROTTLE_MS = 1500;
-const PLAY_MS: Record<string, number> = { rijec: 60_000, broj: 90_000, sifra: 90_000 };
+const PLAY_MS: Record<string, number> = { rijec: 60_000, broj: 90_000, sifra: 90_000, parovi: 60_000 };
 const REVEAL_MS = 10_000;
 
 /** Pravilo runde u grupi (zavjesa i ekran prije izvlačenja). */
@@ -51,6 +53,7 @@ const GROUP_RULE: Record<string, string> = {
   rijec: 'Svako slaže svoju riječ. Najduža riječ: +6 svima koji je imaju.',
   broj: 'Svako računa sam. 10 bodova svima koji su najbliže cilju.',
   sifra: 'Ista tajna za sve, svako pogađa na svojoj tabli. Ranije pogodiš — više bodova.',
+  parovi: 'Isti parovi za sve, svako spaja na svojoj tabli. Jedan pokušaj po pojmu, 2 boda po paru.',
   kviz: 'Svi odgovaraju odjednom. Najbrži tačan +6, netačan −3.',
 };
 
@@ -110,6 +113,7 @@ export class GrupaApp {
   private freshTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly kviz: GrupaKvizPart;
   private readonly skocko: GrupaSkockoPart;
+  private readonly parovi: GrupaParoviPart;
 
   constructor(private readonly ctx: GrupaCtx) {
     this.spin = new SpinTicker(ctx.root, () => this.serverNow());
@@ -136,6 +140,21 @@ export class GrupaApp {
       host: ctx.host,
       root: ctx.root,
       fx: ctx.fx,
+      vibrationOn: () => ctx.vibrationOn,
+      backend: () => ctx.backend(),
+      grupa: () => this.g,
+      me: () => this.me(),
+      serverNow: () => this.serverNow(),
+      isSpinning: (g) => this.isSpinning(g),
+      render: () => this.render(),
+      applySnapshot: (s) => this.applySnapshot(s),
+      sync: (force) => void this.sync(force),
+      setError: (msg) => {
+        this.error = msg;
+      },
+    });
+    this.parovi = new GrupaParoviPart({
+      root: ctx.root,
       vibrationOn: () => ctx.vibrationOn,
       backend: () => ctx.backend(),
       grupa: () => this.g,
@@ -176,6 +195,7 @@ export class GrupaApp {
     clearTimeout(this.checkTimer);
     this.kviz.reset();
     this.skocko.reset();
+    this.parovi.reset();
     this.g = null;
     this.scoreShow.clear();
     this.ctx.fx.replaceChildren();
@@ -186,6 +206,7 @@ export class GrupaApp {
     this.close();
     this.kviz.destroy();
     this.skocko.destroy();
+    this.parovi.destroy();
   }
 
   private startWatching(id: string) {
@@ -252,6 +273,7 @@ export class GrupaApp {
       this.scoreShow.clear();
       this.kviz.reset();
       this.skocko.reset();
+      this.parovi.reset();
     }
     if (g.status === 'playing' && this.playStartedAt === null) this.playStartedAt = Date.now();
     if (cur && cur.id === g.id && cur.stage === g.stage && g.phase === 'play') {
@@ -276,6 +298,7 @@ export class GrupaApp {
     if (g.status === 'finished') this.reportResult(g, me);
     const kvizAfter = this.kviz.onGrupa(cur, g, live);
     this.skocko.onGrupa(cur, g, live);
+    this.parovi.onGrupa(cur, g, live);
 
     this.render();
     kvizAfter?.();
@@ -338,6 +361,7 @@ export class GrupaApp {
       }
       if (now > g.deadline + GRACE_MS + 300) void this.sync();
       if (g.skocko) this.skocko.tick(g);
+      if (g.parovi) this.parovi.tick(g);
     } else if (now >= g.deadline + 300) {
       void this.sync();
     }
@@ -523,6 +547,7 @@ export class GrupaApp {
     const me = this.me();
     if (this.kviz.onAct(el.dataset.act ?? '', el)) return;
     if (this.skocko.onAct(el.dataset.act ?? '', el)) return;
+    if (this.parovi.onAct(el.dataset.act ?? '', el)) return;
     switch (el.dataset.act) {
       case 'g-share':
         void this.ctx.share(g.code).then((msg) => {
@@ -630,6 +655,7 @@ export class GrupaApp {
     else this.spin.stop();
     this.spinShown = spinning;
     this.skocko.afterRender();
+    this.parovi.afterRender();
     this.updateTimer();
     if (g.status === 'playing' && g.phase === 'play' && g.stageData?.type === 'rijec') this.scheduleCheck();
   }
@@ -692,7 +718,7 @@ export class GrupaApp {
         <div class="sb-card">
           <h2>Igre u partiji</h2>
           <ol class="sb-list sb-glist">${list}</ol>
-          <p class="sb-muted sb-small">Parovi i Asocijacije stižu uskoro.</p>
+          <p class="sb-muted sb-small">Asocijacije stižu uskoro.</p>
         </div>
       </div>`;
   }
@@ -705,7 +731,7 @@ export class GrupaApp {
     const chip = (p: GrupaIgrac, i: number) => {
       const score = this.scoreShow.get(i) ?? p.score;
       if (type === 'kviz' && g.phase !== 'generate') return this.partChip(p, i, score, me, this.kviz.chip(g, i));
-      const sk = type === 'sifra' ? this.skocko.chip(g, i) : null;
+      const sk = type === 'sifra' ? this.skocko.chip(g, i) : type === 'parovi' ? this.parovi.chip(g, i) : null;
       if (sk) return this.partChip(p, i, score, me, sk);
       const state = p.left
         ? 'izašao'
@@ -776,6 +802,8 @@ export class GrupaApp {
           ? this.kviz.html(g)
           : type === 'sifra'
           ? this.skocko.html(g)
+          : type === 'parovi'
+          ? this.parovi.html(g)
           : type === 'rijec'
           ? g.phase === 'play'
             ? this.renderRijecPlay(g)
@@ -799,6 +827,8 @@ export class GrupaApp {
         ? this.kviz.idleHtml(g)
         : type === 'sifra'
         ? this.skocko.idleHtml()
+        : type === 'parovi'
+        ? this.parovi.idleHtml()
         : type === 'rijec'
         ? `<div class="sb-word sb-word-idle"></div>
            <div class="sb-tiles sb-letters">${renderIdleLetters()}</div>`
@@ -1103,7 +1133,9 @@ export class GrupaApp {
             ? this.kviz.clockTotal(g)
             : g.skocko
               ? this.skocko.clockTotal()
-              : (PLAY_MS[g.stages[g.stage] ?? ''] ?? 90_000)
+              : g.parovi
+                ? this.parovi.clockTotal()
+                : (PLAY_MS[g.stages[g.stage] ?? ''] ?? 90_000)
           : g.phase === 'generate'
             ? AUTO_START_MS
             : revealMs;

@@ -197,7 +197,8 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   letters, everyone with the longest word +6 and +3/+6 vs computer; broj = 10 to everyone nearest;
   winner = the only active player with the top score. `_grupa_stages(n)` is rijec ×2, broj ×2
   (0029), + kviz since `0031_sestoboj_grupa_kviz_on.sql`, then rijec ×2, broj ×2, sifra, kviz
-  since `0033_sestoboj_grupa_skocko_on.sql` (each `_on` migration is applied only AFTER the client
+  since `0033_sestoboj_grupa_skocko_on.sql`, then + parovi before kviz since
+  `0035_sestoboj_grupa_parovi_on.sql` (each `_on` migration is applied only AFTER the client
   that can show the game is on main). PGlite test `scripts/sql-tests/grupa.mjs`; vitest
   `logic/grupa.test.ts`.
   **Group Skocko** (`0032_sestoboj_grupa_skocko.sql`, mirrored in `logic/grupaSkocko.ts`, PGlite
@@ -215,6 +216,21 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   re-fetched with `grupa_moje` when `tries[me]` is ahead of it, e.g. after a reload; chips
   „3. pokušaj“ / „u 3. · +20“ with stamp / „✗ promašaj“; reveal = secret flip + all boards as
   mini boards ranked by `rankSkockoBoards`), CSS `.sb-gsk-*` in `grupa.css`.
+  **Group Parovi** (`0034_sestoboj_grupa_parovi.sql`, mirrored in `logic/grupaParovi.ts`, PGlite
+  test `scripts/sql-tests/grupa-parovi.mjs`): same set for all (same left order, same shuffled
+  right column; `grupa_secrets.data = {set_id, key}`), everyone links on their own board, left
+  terms top-down, ONE try per term (hit +2, miss = stays unlinked), a linked right term can't be
+  picked again; 60 s (`_grupa_parovi_seconds`, not the duel's 12 s per move), max 16. Public
+  `stage_data` = `{type, pitanje, left, right, done: [per seat], hits: [per seat]}`; picks go to
+  `grupa_answers.answer = {picks: [{l, r, ok}]}`. RPC `grupa_parovi_pick(id, stage, l, right)`
+  (`l` = my next term; a stale `l` is ignored and returns the current state) returns
+  `{grupa, now, moje}`; `grupa_moje` (0032) also returns `{picks}`. `igraci[].submitted` = all 8
+  done; resolve when all active are done (also on `grupa_leave`) or at deadline + grace
+  (`_grupa_parovi_resolve`) → `reveal` 10 s with `stage_result = {type, key, igraci: [{picks,
+  points}]}`. Client: `Grupa.parovi`, `view/grupaParovi.ts` = `GrupaParoviPart` (board like the
+  duel in my seat colour, lines via `view/shared/paroviLines.ts`; chips „5/8 · +8“ / stamp at
+  8/8; reveal = right column slides into the correct pairs (lines for my hits) + ranked list
+  with 8 squares per player), CSS `.sb-gpar-*` in `grupa.css`.
   **Group Kviz** (`0030_sestoboj_grupa_kviz.sql`, mirrored in `logic/grupaKviz.ts`, PGlite test
   `scripts/sql-tests/grupa-kviz.mjs`): 15 questions 6/6/3, fastest correct +6 (same ms → all
   fastest +6), slower correct 0, wrong −3, skip/none 0. Steps like the duel (`intro` → `ask` 10 s
@@ -242,8 +258,8 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   when the game changes (`view/shared/curtain.ts`, rule text `GROUP_RULE`). `onGameOver` once per
   group (localStorage `sestoboj.grupa.reported.<id>`). Dev: `__sestoboj.debugGrupaSim({bots,
   skill, botSpeed, quitter, only})` — `view/grupaSim.ts` fake server with bots, the real dictionary
-  and `scripts/data/kviz.json` (works in guest mode); `only: ['kviz']` / `only: ['sifra']` plays
-  just those rounds;
+  `scripts/data/kviz.json` and `scripts/data/parovi.json` (works in guest mode); `only: ['kviz']` /
+  `['sifra']` / `['parovi']` plays just those rounds (each sim has its own id `g-sim-<time>`);
   the sim is `__sestoboj.grupa` (`quit(id)`, `submitRijec`, …).
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in

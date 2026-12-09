@@ -2,11 +2,13 @@
  * Samo za razvoj: grupna igra bez baze. Lažni server s istim tokom kao 0029_sestoboj_grupe.sql
  * (čekaonica → izvlačenje 5 s → okretanje 5 s → igra → pregled → …) i kviz kao
  * 0030_sestoboj_grupa_kviz.sql (uvod → pitanje 10 s → prikaz 4 s → …, bez pregleda na kraju) i
- * Skocko kao 0032_sestoboj_grupa_skocko.sql (svako svoja tabla, ista tajna, 90 s), s botovima koji
+ * Skocko kao 0032_sestoboj_grupa_skocko.sql (svako svoja tabla, ista tajna, 90 s) i Parovi kao
+ * 0034_sestoboj_grupa_parovi.sql (svako svoja tabla, isti parovi, 60 s), s botovima koji
  * ulaze u sobu, spremni su i odgovaraju. Ti si u1 (osnivač). Pokretanje u konzoli:
  *   __sestoboj.debugGrupaSim({ bots: 4 })
- *   __sestoboj.debugGrupaSim({ bots: 5, only: ['kviz'] })   // samo kviz
- *   __sestoboj.debugGrupaSim({ bots: 5, only: ['sifra'] })  // samo Skocko
+ *   __sestoboj.debugGrupaSim({ bots: 5, only: ['kviz'] })    // samo kviz
+ *   __sestoboj.debugGrupaSim({ bots: 5, only: ['sifra'] })   // samo Skocko
+ *   __sestoboj.debugGrupaSim({ bots: 5, only: ['parovi'] })  // samo Parovi
  * Izmjene stižu kao Realtime poruke (watch → onGrupa), kao s pravim serverom.
  */
 import { evalRpn, solve, type RpnItem } from '../logic/broj';
@@ -30,12 +32,14 @@ import {
 import { KVIZ_ANSWER_SECONDS, KVIZ_GRACE_MS, type KvizPick } from '../logic/kviz';
 import { GRUPA_SKOCKO_ATTEMPTS, scoreSkockoGrupa, solvedAttempt, type GrupaSkockoGuess, type GrupaSkockoResult } from '../logic/grupaSkocko';
 import { COMBO_LENGTH, feedback, isValidCombo } from '../logic/skocko';
+import { applyGrupaPick, linkedRights, scoreParoviGrupa, type GrupaParoviPick, type GrupaParoviResult } from '../logic/grupaParovi';
+import { PAIR_COUNT, shuffleRound } from '../logic/parovi';
 import type { GrupaBackend, GrupaSnapshot } from '../net/grupaApi';
 import type { KvizQuestionRaw } from './kvizSim';
 
 const AUTO_S = 5;
 const SPIN_S = 5;
-const PLAY_S: Record<string, number> = { rijec: 60, broj: 90, sifra: 90 };
+const PLAY_S: Record<string, number> = { rijec: 60, broj: 90, sifra: 90, parovi: 60 };
 const REVEAL_S = 10;
 const GRACE_MS = 2000;
 const BOT_NAMES = ['Bobo', 'Ceca', 'Dino', 'Ema', 'Faruk'];
@@ -53,6 +57,13 @@ export interface GrupaSimOpts {
   quitter?: boolean;
   /** Samo ove runde (npr. ['kviz']), umjesto pravog spiska. */
   only?: string[];
+}
+
+/** Komplet iz scripts/data/parovi.json. */
+export interface ParoviSetRaw {
+  id: string;
+  pitanje: string;
+  parovi: [string, string][];
 }
 
 interface KvizSecretQ {
@@ -91,9 +102,13 @@ export class GrupaSim implements GrupaBackend {
   /** Tajni dio Skocka: tajna i table po igraču (id). */
   private skSecret: number[] = [];
   private skBoards = new Map<string, GrupaSkockoGuess[]>();
+  private readonly paroviAll: ParoviSetRaw[];
+  /** Tajni dio Parova: ključ (key[l] = tačan desni) i table po igraču (id). */
+  private parKey: number[] = [];
+  private parBoards = new Map<string, GrupaParoviPick[]>();
   private last = 0;
 
-  constructor(words: string[], opts: GrupaSimOpts = {}, kviz: KvizQuestionRaw[] = []) {
+  constructor(words: string[], opts: GrupaSimOpts = {}, kviz: KvizQuestionRaw[] = [], parovi: ParoviSetRaw[] = []) {
     this.words = words;
     this.dict = new Set(words);
     this.bots = Math.max(1, Math.min(5, opts.bots ?? 3));
@@ -102,9 +117,11 @@ export class GrupaSim implements GrupaBackend {
     this.quitter = opts.quitter ?? false;
     this.only = opts.only?.length ? opts.only : null;
     this.kvizAll = kviz;
+    this.paroviAll = parovi.filter((x) => Array.isArray(x.parovi) && x.parovi.length === PAIR_COUNT);
     const now = this.stamp();
     this.g = {
-      id: 'g-sim',
+      // Svaki sim ima svoj id: s istim id-em bi ekran ostao vezan za prethodni (ugašeni) sim.
+      id: `g-sim-${now}`,
       code: 'GRP42',
       status: 'waiting',
       owner: 'u1',
@@ -115,6 +132,7 @@ export class GrupaSim implements GrupaBackend {
       stageData: null,
       kviz: null,
       skocko: null,
+      parovi: null,
       stageResult: null,
       stagePoints: {},
       playFrom: null,
@@ -200,10 +218,16 @@ export class GrupaSim implements GrupaBackend {
     this.skGuess('u1', stage, combo);
     return { ...this.snap(), moje: { guesses: structuredClone(this.skBoards.get('u1') ?? []) } };
   }
+  async paroviPick(_id: string, stage: number, l: number, r: number) {
+    this.parPick('u1', stage, l, r);
+    return { ...this.snap(), moje: { picks: structuredClone(this.parBoards.get('u1') ?? []) } };
+  }
   async moje() {
     this.tick();
     const g = this.g;
     const sk = g.skocko !== null || g.stageResult?.type === 'sifra';
+    const par = g.parovi !== null || g.stageResult?.type === 'parovi';
+    if (par) return { ...this.snap(), moje: this.parBoards.has('u1') ? { picks: structuredClone(this.parBoards.get('u1')!) } : null };
     return { ...this.snap(), moje: sk && this.skBoards.has('u1') ? { guesses: structuredClone(this.skBoards.get('u1')!) } : null };
   }
   async checkWord(word: string) {
@@ -282,6 +306,7 @@ export class GrupaSim implements GrupaBackend {
     const type = this.g.stages[this.g.stage];
     if (type === 'kviz') return this.kvizStart();
     if (type === 'sifra') return this.skStart();
+    if (type === 'parovi') return this.parStart();
     const data = type === 'rijec' ? { type: 'rijec' as const, letters: this.drawRack() } : this.drawBroj();
     this.answers.clear();
     const pf = this.stamp() + SPIN_S * 1000;
@@ -368,6 +393,7 @@ export class GrupaSim implements GrupaBackend {
   private resolve() {
     const g = this.g;
     if (g.phase === 'play' && g.skocko) return this.skResolve();
+    if (g.phase === 'play' && g.parovi) return this.parResolve();
     const data = g.stageData;
     if (g.phase !== 'play' || !data) return;
     let result: GrupaStageResult;
@@ -618,6 +644,112 @@ export class GrupaSim implements GrupaBackend {
     }));
   }
 
+  // ---- Parovi (kao 0034_sestoboj_grupa_parovi.sql) ---------------------------
+
+  private parStart() {
+    const set = this.paroviAll[Math.floor(Math.random() * this.paroviAll.length)] ?? {
+      id: 'x',
+      pitanje: 'Spoji broj s njegovim imenom',
+      parovi: ['jedan', 'dva', 'tri', 'četiri', 'pet', 'šest', 'sedam', 'osam'].map((w, i) => [String(i + 1), w] as [string, string]),
+    };
+    const round = shuffleRound(set.parovi);
+    this.parKey = round.key;
+    this.parBoards.clear();
+    const n = this.g.igraci.length;
+    const pf = this.stamp() + SPIN_S * 1000;
+    this.mutate((g) => ({
+      ...g,
+      phase: 'play',
+      stageData: null,
+      kviz: null,
+      skocko: null,
+      parovi: {
+        type: 'parovi',
+        pitanje: set.pitanje,
+        left: round.left,
+        right: round.right,
+        done: new Array<number>(n).fill(0),
+        hits: new Array<number>(n).fill(0),
+      },
+      stageResult: null,
+      playFrom: pf,
+      deadline: pf + PLAY_S.parovi * 1000,
+      igraci: g.igraci.map((p) => ({ ...p, submitted: false })),
+    }));
+    // Bot spaja pojam po pojam (2–7 s po potezu); bolji bot češće pogodi.
+    const stage = this.g.stage;
+    this.g.igraci.forEach((p) => {
+      if (p.id === 'u1' || p.left) return;
+      let t = SPIN_S * 1000;
+      for (let l = 0; l < PAIR_COUNT; l++) {
+        t += (2000 + Math.random() * 5000) / this.botSpeed;
+        const hit = Math.random() < 0.4 + 0.55 * this.skill;
+        this.later(t, () => {
+          const list = this.parBoards.get(p.id) ?? [];
+          if (list.length !== l) return;
+          const used = linkedRights(list);
+          const wrong = [...Array(PAIR_COUNT).keys()].filter((r) => r !== this.parKey[l] && !used.has(r));
+          const r = hit || !wrong.length ? this.parKey[l] : wrong[Math.floor(Math.random() * wrong.length)];
+          this.parPick(p.id, stage, l, r);
+        });
+      }
+    });
+  }
+
+  private parPick(id: string, stage: number, l: number, r: number) {
+    const g = this.g;
+    const d = g.parovi;
+    const fail = (code: string) => {
+      if (id === 'u1') throw new Error(code);
+    };
+    if (g.phase !== 'play' || g.stage !== stage || !d) return fail('round_closed');
+    const now = Date.now();
+    if (g.deadline !== null && now > g.deadline + GRACE_MS) return fail('round_closed');
+    if (g.playFrom !== null && now < g.playFrom - 1000) return fail('too_early');
+    if (!Number.isInteger(l) || !Number.isInteger(r) || l < 0 || l >= PAIR_COUNT || r < 0 || r >= PAIR_COUNT) return fail('invalid_answer');
+    const seat = g.igraci.findIndex((p) => p.id === id);
+    const p = g.igraci[seat];
+    if (!p || p.left || p.submitted) return fail('round_closed');
+    const list = this.parBoards.get(id) ?? [];
+    if (list.length >= PAIR_COUNT) return fail('round_closed');
+    if (l !== list.length) return; // zastario potez
+    const next = applyGrupaPick(list, this.parKey, r);
+    if (!next) return fail('invalid_answer');
+    this.parBoards.set(id, next);
+    const fin = next.length >= PAIR_COUNT;
+    const hits = next.filter((x) => x.ok).length;
+    this.mutate((x) => ({
+      ...x,
+      parovi: {
+        ...x.parovi!,
+        done: x.parovi!.done.map((v, i) => (i === seat ? next.length : v)),
+        hits: x.parovi!.hits.map((v, i) => (i === seat ? hits : v)),
+      },
+      igraci: fin ? x.igraci.map((q, i) => (i === seat ? { ...q, submitted: true } : q)) : x.igraci,
+    }));
+    if (fin && this.allSubmitted()) this.parResolve();
+  }
+
+  private parResolve() {
+    const g = this.g;
+    if (g.phase !== 'play' || !g.parovi) return;
+    const boards = g.igraci.map((p) => (p.left ? [] : (this.parBoards.get(p.id) ?? [])));
+    const points = boards.map((b) => scoreParoviGrupa(b));
+    const result: GrupaParoviResult = {
+      type: 'parovi',
+      key: [...this.parKey],
+      igraci: boards.map((b, i) => ({ picks: structuredClone(b), points: points[i] })),
+    };
+    this.mutate((x) => ({
+      ...x,
+      phase: 'reveal',
+      stageResult: result,
+      stagePoints: { ...x.stagePoints, [x.stage]: points },
+      deadline: this.stamp() + REVEAL_S * 1000,
+      igraci: x.igraci.map((p, i) => ({ ...p, score: p.score + points[i] })),
+    }));
+  }
+
   private advance() {
     if (this.g.stage + 1 >= this.g.stages.length) return this.finish(false);
     this.mutate((g) => ({
@@ -627,6 +759,7 @@ export class GrupaSim implements GrupaBackend {
       stageData: null,
       kviz: null,
       skocko: null,
+      parovi: null,
       stageResult: null,
       playFrom: null,
       deadline: this.stamp() + AUTO_S * 1000,

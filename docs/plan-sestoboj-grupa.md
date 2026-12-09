@@ -7,11 +7,15 @@ Status (2026-12-09): faze 0–3 izašle u 0.28.0 (čekaonica, Slagalica, Moj bro
 Faza 4 (Kviz) spojena u development kao 0.30.0: baza `0030_sestoboj_grupa_kviz.sql`,
 uključivanje `0031_sestoboj_grupa_kviz_on.sql` tek poslije izdanja klijenta. Prikaz tačnog
 odgovora u grupi traje 4 s (u dvoboju 3 s), jer je na listi do 6 igrača.
-Faza 5 (Skocko) urađena na grani `igra/sestoboj-grupa-skocko`: baza
-`0032_sestoboj_grupa_skocko.sql` (+ `grupa_moje`), uključivanje `0033_sestoboj_grupa_skocko_on.sql`
-(zamjenjuje 0031: isti spisak + sifra) tek poslije izdanja klijenta. Pregled runde Skocka traje
-10 s (kao ostali pregledi) i pokazuje sve table kao male table, poredane po bodovima.
-Sljedeća je faza 6 (Parovi).
+Faza 5 (Skocko) spojena kao 0.31.0: baza `0032_sestoboj_grupa_skocko.sql` (+ `grupa_moje`),
+uključivanje `0033_sestoboj_grupa_skocko_on.sql` (zamjenjuje 0031: isti spisak + sifra) tek
+poslije izdanja klijenta. Pregled runde Skocka traje 10 s i pokazuje sve table kao male table.
+Faza 6 (Parovi) urađena na grani `igra/sestoboj-grupa-parovi`: baza
+`0034_sestoboj_grupa_parovi.sql`, uključivanje `0035_sestoboj_grupa_parovi_on.sql` (zamjenjuje
+0033: isti spisak + parovi prije kviza) tek poslije izdanja klijenta. Pregled (10 s): desna
+kolona se posloži u tačne parove (linije za moje pogotke), ispod lista svih igrača s 8
+kvadratića (pogodak / promašaj / nije stigao).
+Sljedeća je faza 7 (Asocijacije).
 
 ## 1. Polazno stanje (zašto ovo nije sitna promjena)
 
@@ -174,7 +178,7 @@ grupa.css             samo tokeni iz colorway.css
 | 3 | Klijent: čekaonica, semafor, Slagalica, Moj broj, kraj ✓ | **prva igriva verzija** (4 runde), izdanje | — |
 | 4 | Kviz (15 pitanja, brzina na dvije decimale) ✓ | + kviz (0030, uključuje 0031) | da |
 | 5 | Skocko (svako svoju tablu) + `grupa_moje` ✓ | + skocko (0032, uključuje 0033) | da |
-| 6 | Parovi (svako svoju tablu, isti parovi) | + parovi | da |
+| 6 | Parovi (svako svoju tablu, isti parovi) ✓ | + parovi (0034, uključuje 0035) | da |
 | 7 | Asocijacije (N rundi, redom) | + asocijacije → puna partija | da |
 | 8 | Dorada | trajanje, animacije, statistika | po potrebi |
 

@@ -407,10 +407,11 @@ export class SestobojApp {
          * Opcije: bots (1–5), skill (0–1), botSpeed, quitter, only (npr. ['kviz']). Sim je u __sestoboj.grupa.
          */
         debugGrupaSim: async (opts: import('./grupaSim').GrupaSimOpts = {}) => {
-          const [{ GrupaSim }, raw, kvizRaw] = await Promise.all([
+          const [{ GrupaSim }, raw, kvizRaw, paroviRaw] = await Promise.all([
             import('./grupaSim'),
             import('../../../../scripts/data/slagalica-rijeci.txt?raw'),
             import('../../../../scripts/data/kviz.json?raw'),
+            import('../../../../scripts/data/parovi.json?raw'),
           ]);
           const words = raw.default
             .split('\n')
@@ -419,7 +420,8 @@ export class SestobojApp {
           const w = window as unknown as { __sestoboj: Record<string, unknown> };
           (w.__sestoboj.grupa as { destroy?: () => void } | undefined)?.destroy?.();
           const kviz = JSON.parse(kvizRaw.default) as import('./kvizSim').KvizQuestionRaw[];
-          const sim = new GrupaSim(words, opts, kviz);
+          const parovi = JSON.parse(paroviRaw.default) as import('./grupaSim').ParoviSetRaw[];
+          const sim = new GrupaSim(words, opts, kviz, parovi);
           w.__sestoboj.grupa = sim;
           this.grupaApi = sim;
           this.userId = 'u1';

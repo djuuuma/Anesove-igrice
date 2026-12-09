@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.32.0] – 2026-12-09
+
+- Šestoboj, grupna igra: novi **Parovi** za 2–6 igrača — isti parovi za sve, svako spaja na svojoj tabli redom odozgo (jedan pokušaj po pojmu, 2 boda po paru, najviše 16, 60 s). Za vrijeme runde se od drugih vidi samo napredak („5/8 · +8“), a na kraju runde se desna kolona posloži u tačne parove i pokaže lista svih igrača s pogocima i promašajima.
+- Baza: migracija 0034_sestoboj_grupa_parovi (RPC grupa_parovi_pick; tuđi potezi su tajni do kraja runde). Parovi ulaze u grupnu partiju tek s 0035_sestoboj_grupa_parovi_on (zamjenjuje 0033), koja se primjenjuje POSLIJE izdanja ove verzije na main.
+- Razvoj: svaki grupni sim ima svoj id (drugi sim na istoj stranici više ne ostaje bez poruka).
+
 ## [0.31.0] – 2026-12-09
 
 - Šestoboj, grupna igra: novi **Skocko** za 2–6 igrača — svi pogađaju istu tajnu, svako na svojoj tabli (6 pokušaja, 90 s; pogodak iz 1.–4. pokušaja 20, iz 5. 15, iz 6. 10 bodova, bez 7. pokušaja). Za vrijeme runde se od drugih vidi samo napredak („3. pokušaj“, „u 3. · +20“), a na kraju runde se otkrije tajna i sve table, poredane po bodovima.
