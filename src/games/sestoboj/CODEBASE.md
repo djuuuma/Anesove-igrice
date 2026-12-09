@@ -77,7 +77,7 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
     gets their own letters. Play 60 s. `logic/slagalica.ts` mirrors all of this (`scoreRijec`,
     `computerTargetLen`, `drawLetters`) — **keep the SQL and the TS in sync**.
 - **Parovi (`parovi`)** — turn-based: match 8 left terms (fixed order) to shuffled right terms.
-  Plan/status: `docs/plan-parovi.md`. Content: `scripts/data/parovi.json` (40 sets) →
+  Plan/status: `docs/plan-parovi.md`. Content: `scripts/data/parovi.json` (80 sets) →
   `node scripts/build_parovi.mjs` → `supabase/seed/parovi_sets.sql` + `docs/parovi-pregled.md`.
   `logic/parovi.ts` (`applyPick`, `roundPoints`, `shuffleRound`) mirrors SQL. DB `0010_parovi.sql`
   (applied with the 40-set seed; `_duel_stages()` unchanged): `parovi_sets` and `duel_secrets` (hidden key, RLS no

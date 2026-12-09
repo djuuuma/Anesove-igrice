@@ -377,5 +377,365 @@
       ["Burek", "Mljeveno meso"], ["Sirnica", "Sir"], ["Zeljanica", "Špinat"], ["Krompiruša", "Krompir"],
       ["Tufahija", "Jabuke"], ["Baklava", "Orasi"], ["Sarma", "Kiseli kupus"], ["Begova čorba", "Piletina"]
     ]
+  },
+  {
+    "id": "muzika-yu-rok",
+    "tema": "Film i muzika",
+    "pitanje": "Spoji izvođača s njegovom pjesmom",
+    "parovi": [
+      ["Bijelo dugme", "Đurđevdan"], ["Indexi", "Sanjam"], ["Zabranjeno pušenje", "Zenica blues"], ["Plavi orkestar", "Suada"],
+      ["Azra", "Balkan"], ["Parni valjak", "Jesen u meni"], ["Riblja čorba", "Lutka sa naslovne strane"], ["Crvena jabuka", "Bježi kišo s prozora"]
+    ]
+  },
+  {
+    "id": "muzika-velikani",
+    "tema": "Film i muzika",
+    "pitanje": "Spoji izvođača s njegovom pjesmom",
+    "parovi": [
+      ["Dino Merlin", "Kad zamirišu jorgovani"], ["Zdravko Čolić", "Ti si mi u krvi"], ["Halid Bešlić", "Romanija"], ["Lepa Brena", "Čačak, Čačak"],
+      ["Toše Proeski", "Igra bez granica"], ["Željko Joksimović", "Lane moje"], ["Oliver Dragojević", "Cesarica"], ["Kemal Monteno", "Sarajevo, ljubavi moja"]
+    ]
+  },
+  {
+    "id": "muzika-novi-hitovi",
+    "tema": "Film i muzika",
+    "pitanje": "Spoji izvođača s njegovom pjesmom",
+    "parovi": [
+      ["Jala Brat i Buba Corelli", "Mafia"], ["Senidah", "Slađana"], ["Relja", "Adrenalina"], ["Coby", "Crni sin"],
+      ["Elena Kitić", "Better Days"], ["Aca Lukas", "Lična karta"], ["Ceca", "Pile"], ["Severina", "Moja štikla"]
+    ]
+  },
+  {
+    "id": "muzika-yu-hitovi",
+    "tema": "Film i muzika",
+    "pitanje": "Spoji izvođača s njegovom pjesmom",
+    "parovi": [
+      ["Đorđe Balašević", "Ringišpil"], ["Gibonni", "Ovo mi je škola"], ["Prljavo kazalište", "Mi plešemo"], ["Doris Dragović", "Marija Magdalena"],
+      ["Goran Bregović", "Kalašnjikov"], ["Bajaga i instruktori", "Moji drugovi"], ["EKV", "Ti si sav moj bol"], ["Laka", "Pokušaj"]
+    ]
+  },
+  {
+    "id": "muzika-eurosong",
+    "tema": "Film i muzika",
+    "pitanje": "Spoji izvođača s pjesmom s kojom je nastupio na Eurosongu",
+    "parovi": [
+      ["ABBA", "Waterloo"], ["Riva", "Rock Me"], ["Lordi", "Hard Rock Hallelujah"], ["Loreen", "Euphoria"],
+      ["Conchita Wurst", "Rise Like a Phoenix"], ["Måneskin", "Zitti e buoni"], ["Marija Šerifović", "Molitva"], ["Hari Mata Hari", "Lejla"]
+    ]
+  },
+  {
+    "id": "muzika-svijet",
+    "tema": "Film i muzika",
+    "pitanje": "Spoji izvođača s njegovom pjesmom",
+    "parovi": [
+      ["Michael Jackson", "Thriller"], ["Queen", "Bohemian Rhapsody"], ["Adele", "Hello"], ["The Beatles", "Yesterday"],
+      ["Madonna", "Like a Virgin"], ["Eminem", "Lose Yourself"], ["Elvis Presley", "Jailhouse Rock"], ["Nirvana", "Smells Like Teen Spirit"]
+    ]
+  },
+  {
+    "id": "instrumenti",
+    "tema": "Film i muzika",
+    "pitanje": "Spoji muzički instrument s krajem iz kojeg potiče",
+    "parovi": [
+      ["Balalajka", "Rusija"], ["Gajde", "Škotska"], ["Sitar", "Indija"], ["Didžeridu", "Australija"],
+      ["Ukulele", "Havaji"], ["Bandoneon", "Argentina"], ["Šargija", "Bosna i Hercegovina"], ["Kastanjete", "Španija"]
+    ]
+  },
+  {
+    "id": "serije-likovi",
+    "tema": "Film i muzika",
+    "pitanje": "Spoji lik sa serijom u kojoj se pojavljuje",
+    "parovi": [
+      ["Walter White", "Breaking Bad"], ["Jon Snow", "Igra prijestolja"], ["Sheldon Cooper", "Teorija velikog praska"], ["Ross Geller", "Prijatelji"],
+      ["Tommy Shelby", "Peaky Blinders"], ["Eleven", "Stranger Things"], ["Michael Scott", "The Office"], ["El Profesor", "La casa de papel"]
+    ]
+  },
+  {
+    "id": "domaci-filmovi",
+    "tema": "Film i muzika",
+    "pitanje": "Spoji domaći film s njegovim režiserom",
+    "parovi": [
+      ["Otac na službenom putu", "Emir Kusturica"], ["Ničija zemlja", "Danis Tanović"], ["Grbavica", "Jasmila Žbanić"], ["Kod amidže Idriza", "Pjer Žalica"],
+      ["Ko to tamo peva", "Slobodan Šijan"], ["Valter brani Sarajevo", "Hajrudin Krvavac"], ["Bitka na Neretvi", "Veljko Bulajić"], ["Savršeni krug", "Ademir Kenović"]
+    ]
+  },
+  {
+    "id": "animirani-filmovi",
+    "tema": "Film i muzika",
+    "pitanje": "Spoji animirani film s njegovim junakom",
+    "parovi": [
+      ["Kralj lavova", "Simba"], ["Snježno kraljevstvo", "Elsa"], ["Toy Story", "Woody"], ["Ratatouille", "Remy"],
+      ["Ledeno doba", "Sid"], ["Madagaskar", "Alex"], ["Kung Fu Panda", "Po"], ["Cars", "Munja McQueen"]
+    ]
+  },
+  {
+    "id": "filmovi-glumci",
+    "tema": "Film i muzika",
+    "pitanje": "Spoji film s glumcem u glavnoj ulozi",
+    "parovi": [
+      ["Titanik", "Leonardo DiCaprio"], ["Terminator", "Arnold Schwarzenegger"], ["Rocky", "Sylvester Stallone"], ["Gladijator", "Russell Crowe"],
+      ["Forrest Gump", "Tom Hanks"], ["Pirati s Kariba", "Johnny Depp"], ["Matrix", "Keanu Reeves"], ["Umri muški", "Bruce Willis"]
+    ]
+  },
+  {
+    "id": "gradovi-nadimci",
+    "tema": "Geografija",
+    "pitanje": "Spoji grad s njegovim nadimkom",
+    "parovi": [
+      ["Pariz", "Grad svjetlosti"], ["Rim", "Vječni grad"], ["Njujork", "Velika jabuka"], ["Venecija", "Grad kanala"],
+      ["Čikago", "Vjetroviti grad"], ["Las Vegas", "Grad grijeha"], ["Dubrovnik", "Biser Jadrana"], ["Sarajevo", "Evropski Jerusalem"]
+    ]
+  },
+  {
+    "id": "drzave-zivotinje",
+    "tema": "Geografija",
+    "pitanje": "Spoji državu sa životinjom koja je njen simbol",
+    "parovi": [
+      ["Australija", "Klokan"], ["Kina", "Panda"], ["Novi Zeland", "Kivi"], ["SAD", "Bjeloglavi orao"],
+      ["Kanada", "Dabar"], ["Francuska", "Pijetao"], ["Rusija", "Medvjed"], ["Indija", "Bengalski tigar"]
+    ]
+  },
+  {
+    "id": "ostrva",
+    "tema": "Geografija",
+    "pitanje": "Spoji ostrvo s državom kojoj pripada",
+    "parovi": [
+      ["Sicilija", "Italija"], ["Krf", "Grčka"], ["Majorka", "Španija"], ["Grenland", "Danska"],
+      ["Korzika", "Francuska"], ["Hvar", "Hrvatska"], ["Tasmanija", "Australija"], ["Havaji", "SAD"]
+    ]
+  },
+  {
+    "id": "rijeke-usca",
+    "tema": "Geografija",
+    "pitanje": "Spoji rijeku s morem ili jezerom u koje se uliva",
+    "parovi": [
+      ["Neretva", "Jadransko more"], ["Dunav", "Crno more"], ["Nil", "Sredozemno more"], ["Amazon", "Atlantski okean"],
+      ["Volga", "Kaspijsko jezero"], ["Temza", "Sjeverno more"], ["Gang", "Bengalski zaljev"], ["Jangce", "Istočnokinesko more"]
+    ]
+  },
+  {
+    "id": "naucnici",
+    "tema": "Nauka",
+    "pitanje": "Spoji naučnika s njegovim otkrićem",
+    "parovi": [
+      ["Isaac Newton", "Zakon gravitacije"], ["Charles Darwin", "Teorija evolucije"], ["Marie Curie", "Radioaktivnost"], ["Arhimed", "Zakon uzgona"],
+      ["Mendeljejev", "Periodni sistem"], ["Kopernik", "Heliocentrizam"], ["Gregor Mendel", "Zakoni nasljeđivanja"], ["Edwin Hubble", "Širenje svemira"]
+    ]
+  },
+  {
+    "id": "racunar",
+    "tema": "Tehnologija",
+    "pitanje": "Spoji dio računara s njegovim zadatkom",
+    "parovi": [
+      ["Procesor", "Izvršava naredbe"], ["RAM", "Radna memorija"], ["Hard disk", "Trajno čuva podatke"], ["Monitor", "Prikazuje sliku"],
+      ["Tastatura", "Unos teksta"], ["Miš", "Pomjera kursor"], ["Zvučnik", "Reprodukuje zvuk"], ["Ruter", "Bežični internet"]
+    ]
+  },
+  {
+    "id": "aplikacije",
+    "tema": "Tehnologija",
+    "pitanje": "Spoji aplikaciju s onim za šta služi",
+    "parovi": [
+      ["WhatsApp", "Poruke"], ["YouTube", "Video snimci"], ["Instagram", "Fotografije"], ["Spotify", "Muzika"],
+      ["Google Maps", "Navigacija"], ["Netflix", "Filmovi i serije"], ["Duolingo", "Učenje jezika"], ["Shazam", "Prepoznaje pjesme"]
+    ]
+  },
+  {
+    "id": "osnivaci",
+    "tema": "Tehnologija",
+    "pitanje": "Spoji osnivača s kompanijom koju je pokrenuo",
+    "parovi": [
+      ["Bill Gates", "Microsoft"], ["Steve Jobs", "Apple"], ["Mark Zuckerberg", "Facebook"], ["Elon Musk", "SpaceX"],
+      ["Jeff Bezos", "Amazon"], ["Larry Page", "Google"], ["Ingvar Kamprad", "IKEA"], ["Jack Ma", "Alibaba"]
+    ]
+  },
+  {
+    "id": "brojevi",
+    "tema": "Opće znanje",
+    "pitanje": "Spoji pojam s brojem koji mu odgovara",
+    "parovi": [
+      ["Dana u prestupnoj godini", "366"], ["Igrača u fudbalskom timu", "11"], ["Nogu kod pauka", "8"], ["Strana kocke", "6"],
+      ["Kostiju odrasle osobe", "206"], ["Zuba odrasle osobe", "32"], ["Sati u sedmici", "168"], ["Polja na šahovskoj tabli", "64"]
+    ]
+  },
+  {
+    "id": "praznici",
+    "tema": "Opće znanje",
+    "pitanje": "Spoji praznik s datumom kada se obilježava",
+    "parovi": [
+      ["Nova godina", "1. januar"], ["Dan žena", "8. mart"], ["Praznik rada", "1. maj"], ["Katolički Božić", "25. decembar"],
+      ["Valentinovo", "14. februar"], ["Noć vještica", "31. oktobar"], ["Dan nezavisnosti BiH", "1. mart"], ["Dan državnosti BiH", "25. novembar"]
+    ]
+  },
+  {
+    "id": "pjesnici",
+    "tema": "Književnost",
+    "pitanje": "Spoji pjesnika s njegovim djelom",
+    "parovi": [
+      ["Ivan Gundulić", "Osman"], ["Marko Marulić", "Judita"], ["Petar II Petrović Njegoš", "Gorski vijenac"], ["Desanka Maksimović", "Krvava bajka"],
+      ["Tin Ujević", "Svakidašnja jadikovka"], ["Đura Jakšić", "Otadžbina"], ["Dobriša Cesarić", "Oblak"], ["Antun Branko Šimić", "Pjesnici"]
+    ]
+  },
+  {
+    "id": "knjizevni-likovi",
+    "tema": "Književnost",
+    "pitanje": "Spoji književni lik s piscem koji ga je stvorio",
+    "parovi": [
+      ["Hamlet", "William Shakespeare"], ["Don Kihot", "Miguel de Cervantes"], ["Sherlock Holmes", "Arthur Conan Doyle"], ["Harry Potter", "J. K. Rowling"],
+      ["Mali princ", "Saint-Exupéry"], ["Robinson Crusoe", "Daniel Defoe"], ["Raskoljnikov", "Fjodor Dostojevski"], ["Hercule Poirot", "Agatha Christie"]
+    ]
+  },
+  {
+    "id": "nadimci-vladara",
+    "tema": "Historija",
+    "pitanje": "Spoji vladara s njegovim nadimkom",
+    "parovi": [
+      ["Aleksandar Makedonski", "Veliki"], ["Rikard I", "Lavljeg Srca"], ["Ivan IV", "Grozni"], ["Sulejman I", "Veličanstveni"],
+      ["Vlad III", "Nabijač na kolac"], ["Erik", "Crveni"], ["Fridrih I", "Barbarossa"], ["Pipin", "Mali"]
+    ]
+  },
+  {
+    "id": "bosanska-historija",
+    "tema": "Historija",
+    "pitanje": "Spoji historijsku ličnost s onim po čemu je pamtimo",
+    "parovi": [
+      ["Kulin ban", "Povelja Dubrovniku"], ["Tvrtko I", "Prvi kralj Bosne"], ["Stjepan Tomašević", "Posljednji kralj Bosne"], ["Katarina Kosača", "Bosanska kraljica"],
+      ["Gazi Husrev-beg", "Begova džamija"], ["Husein Gradaščević", "Zmaj od Bosne"], ["Isa-beg Isaković", "Osnivač Sarajeva"], ["Mehmed-paša Sokolović", "Most na Drini"]
+    ]
+  },
+  {
+    "id": "civilizacije",
+    "tema": "Historija",
+    "pitanje": "Spoji drevnu civilizaciju s njenom građevinom",
+    "parovi": [
+      ["Egipćani", "Piramide"], ["Grci", "Partenon"], ["Rimljani", "Koloseum"], ["Maje", "Chichen Itza"],
+      ["Inke", "Machu Picchu"], ["Kinezi", "Veliki zid"], ["Babilonci", "Viseći vrtovi"], ["Asteci", "Tenochtitlan"]
+    ]
+  },
+  {
+    "id": "istrazivaci",
+    "tema": "Historija",
+    "pitanje": "Spoji istraživača s njegovim podvigom",
+    "parovi": [
+      ["Kristofor Kolumbo", "Amerika"], ["Vasco da Gama", "Morski put do Indije"], ["Ferdinand Magellan", "Plovidba oko svijeta"], ["Neil Armstrong", "Hod po Mjesecu"],
+      ["Roald Amundsen", "Južni pol"], ["Edmund Hillary", "Mount Everest"], ["Marco Polo", "Putovanje u Kinu"], ["Jurij Gagarin", "Prvi let u svemir"]
+    ]
+  },
+  {
+    "id": "bih-klubovi",
+    "tema": "Sport",
+    "pitanje": "Spoji fudbalski klub iz BiH s njegovim gradom",
+    "parovi": [
+      ["Čelik", "Zenica"], ["Sloboda", "Tuzla"], ["Borac", "Banja Luka"], ["Velež", "Mostar"],
+      ["Igman", "Konjic"], ["Rudar", "Prijedor"], ["Leotar", "Trebinje"], ["Radnik", "Bijeljina"]
+    ]
+  },
+  {
+    "id": "bih-sportisti",
+    "tema": "Sport",
+    "pitanje": "Spoji sportistu iz BiH s njegovom disciplinom",
+    "parovi": [
+      ["Amel Tuka", "Trčanje na 800 m"], ["Hamza Alić", "Bacanje kugle"], ["Lana Pudar", "Plivanje"], ["Larisa Cerić", "Džudo"],
+      ["Damir Džumhur", "Tenis"], ["Mirza Teletović", "Košarka"], ["Miralem Pjanić", "Fudbal"], ["Borki Predojević", "Šah"]
+    ]
+  },
+  {
+    "id": "broj-igraca",
+    "tema": "Sport",
+    "pitanje": "Spoji sport s brojem igrača jedne ekipe na terenu",
+    "parovi": [
+      ["Fudbal", "11"], ["Košarka", "5"], ["Odbojka", "6"], ["Rukomet", "7"],
+      ["Ragbi", "15"], ["Bejzbol", "9"], ["Odbojka na pijesku", "2"], ["Tenis (singl)", "1"]
+    ]
+  },
+  {
+    "id": "sportska-oprema",
+    "tema": "Sport",
+    "pitanje": "Spoji opremu sa sportom u kojem se koristi",
+    "parovi": [
+      ["Pak", "Hokej na ledu"], ["Floret", "Mačevanje"], ["Loptica s perjem", "Badminton"], ["Kimono", "Džudo"],
+      ["Daska", "Surfanje"], ["Sedlo", "Jahanje"], ["Peraje", "Ronjenje"], ["Ring", "Boks"]
+    ]
+  },
+  {
+    "id": "reprezentacije",
+    "tema": "Sport",
+    "pitanje": "Spoji nadimak fudbalske reprezentacije s državom",
+    "parovi": [
+      ["Zmajevi", "Bosna i Hercegovina"], ["Vatreni", "Hrvatska"], ["Orlovi", "Srbija"], ["Seleção", "Brazil"],
+      ["Azzurri", "Italija"], ["Les Bleus", "Francuska"], ["La Roja", "Španija"], ["Oranje", "Nizozemska"]
+    ]
+  },
+  {
+    "id": "sinonimi",
+    "tema": "Jezik",
+    "pitanje": "Spoji riječ s riječju sličnog značenja",
+    "parovi": [
+      ["Hrabar", "Odvažan"], ["Pametan", "Mudar"], ["Tužan", "Žalostan"], ["Lijep", "Krasan"],
+      ["Govoriti", "Pričati"], ["Brzo", "Hitro"], ["Bolest", "Boljka"], ["Pobjeda", "Trijumf"]
+    ]
+  },
+  {
+    "id": "frazeologizmi",
+    "tema": "Jezik",
+    "pitanje": "Spoji izreku s njenim značenjem",
+    "parovi": [
+      ["Imati putra na glavi", "Biti kriv"], ["Gledati kroz prste", "Opraštati"], ["Kupiti mačka u vreći", "Kupiti bez gledanja"], ["Okrenuti ćurak", "Promijeniti mišljenje"],
+      ["Držati jezik za zubima", "Šutjeti"], ["Pasti u vodu", "Propasti"], ["Ići na živce", "Nervirati"], ["Mlatiti praznu slamu", "Pričati bez koristi"]
+    ]
+  },
+  {
+    "id": "germanizmi",
+    "tema": "Jezik",
+    "pitanje": "Spoji germanizam s riječju istog značenja",
+    "parovi": [
+      ["Šraf", "Vijak"], ["Šrafciger", "Odvijač"], ["Šporet", "Štednjak"], ["Šoferšajbna", "Vjetrobransko staklo"],
+      ["Escajg", "Pribor za jelo"], ["Fajrunt", "Kraj radnog vremena"], ["Šnicla", "Odrezak"], ["Ofinger", "Vješalica"]
+    ]
+  },
+  {
+    "id": "kuca-prostorije",
+    "tema": "Svakodnevica",
+    "pitanje": "Spoji stvar s prostorijom u kojoj joj je mjesto",
+    "parovi": [
+      ["Krevet", "Spavaća soba"], ["Kada", "Kupatilo"], ["Šporet", "Kuhinja"], ["Kauč", "Dnevna soba"],
+      ["Automobil", "Garaža"], ["Zimnica", "Podrum"], ["Cipelarnik", "Hodnik"], ["Stare stvari", "Tavan"]
+    ]
+  },
+  {
+    "id": "slatkisi-svijeta",
+    "tema": "Hrana",
+    "pitanje": "Spoji slatkiš sa zemljom iz koje potiče",
+    "parovi": [
+      ["Tiramisu", "Italija"], ["Sacher torta", "Austrija"], ["Crème brûlée", "Francuska"], ["Churros", "Španija"],
+      ["Brownie", "SAD"], ["Tufahija", "Bosna i Hercegovina"], ["Mochi", "Japan"], ["Baklava", "Turska"]
+    ]
+  },
+  {
+    "id": "od-cega",
+    "tema": "Hrana",
+    "pitanje": "Spoji namirnicu s onim od čega se pravi",
+    "parovi": [
+      ["Kečap", "Paradajz"], ["Čips", "Krompir"], ["Sir", "Mlijeko"], ["Kokice", "Kukuruz"],
+      ["Čokolada", "Kakao"], ["Ajvar", "Paprika"], ["Tofu", "Soja"], ["Pekmez", "Šljive"]
+    ]
+  },
+  {
+    "id": "biljke-dijelovi",
+    "tema": "Priroda",
+    "pitanje": "Spoji biljku s dijelom koji jedemo",
+    "parovi": [
+      ["Krompir", "Gomolj"], ["Mrkva", "Korijen"], ["Salata", "List"], ["Brokula", "Cvijet"],
+      ["Šparoga", "Stabljika"], ["Paradajz", "Plod"], ["Luk", "Lukovica"], ["Grašak", "Sjemenka"]
+    ]
+  },
+  {
+    "id": "zivotinje-grupe",
+    "tema": "Priroda",
+    "pitanje": "Spoji životinju s grupom kojoj pripada",
+    "parovi": [
+      ["Kit", "Sisar"], ["Pingvin", "Ptica"], ["Krokodil", "Gmizavac"], ["Žaba", "Vodozemac"],
+      ["Ajkula", "Riba"], ["Leptir", "Insekt"], ["Hobotnica", "Mekušac"], ["Pauk", "Paučnjak"]
+    ]
   }
 ]

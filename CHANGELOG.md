@@ -11,6 +11,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.26.10] – 2026-12-09
+
+- Šestoboj, Parovi: 40 novih kompleta (ukupno 80), među njima šest muzičkih — izvođači i njihove pjesme (YU rok, velikani, novi hitovi, YU hitovi, Eurosong, svjetski izvođači).
+
 ## [0.26.9] – 2026-12-08
 
 - Šestoboj Skočko: uneseni znak se briše i klikom na njega (ostali se pomjere ulijevo), uz dugme za brisanje.
