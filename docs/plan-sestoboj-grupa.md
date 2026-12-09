@@ -10,12 +10,18 @@ odgovora u grupi traje 4 s (u dvoboju 3 s), jer je na listi do 6 igrača.
 Faza 5 (Skocko) spojena kao 0.31.0: baza `0032_sestoboj_grupa_skocko.sql` (+ `grupa_moje`),
 uključivanje `0033_sestoboj_grupa_skocko_on.sql` (zamjenjuje 0031: isti spisak + sifra) tek
 poslije izdanja klijenta. Pregled runde Skocka traje 10 s i pokazuje sve table kao male table.
-Faza 6 (Parovi) urađena na grani `igra/sestoboj-grupa-parovi`: baza
+Faza 6 (Parovi) spojena kao 0.32.0: baza
 `0034_sestoboj_grupa_parovi.sql`, uključivanje `0035_sestoboj_grupa_parovi_on.sql` (zamjenjuje
 0033: isti spisak + parovi prije kviza) tek poslije izdanja klijenta. Pregled (10 s): desna
 kolona se posloži u tačne parove (linije za moje pogotke), ispod lista svih igrača s 8
 kvadratića (pogodak / promašaj / nije stigao).
-Sljedeća je faza 7 (Asocijacije).
+Faza 7 (Asocijacije) urađena na grani `igra/sestoboj-grupa-asocijacije`: baza
+`0036_sestoboj_grupa_asocijacije.sql`, uključivanje `0037_sestoboj_grupa_asocijacije_on.sql`
+(zamjenjuje 0035: isti spisak + asocijacije × N → puna partija) tek poslije izdanja klijenta.
+Rok poteza ostaje 30 s / 20 s poslije pogotka (kao u dvoboju). Igrač na potezu koji izađe odmah
+predaje potez sljedećem. Iznad table traka „Red:“, na semaforu igrač na potezu pulsira, a
+domaćin runde ima krunu; bodovi dolete poslije svakog pogotka.
+Ostaje faza 8 (dorada) po potrebi.
 
 ## 1. Polazno stanje (zašto ovo nije sitna promjena)
 
@@ -179,7 +185,7 @@ grupa.css             samo tokeni iz colorway.css
 | 4 | Kviz (15 pitanja, brzina na dvije decimale) ✓ | + kviz (0030, uključuje 0031) | da |
 | 5 | Skocko (svako svoju tablu) + `grupa_moje` ✓ | + skocko (0032, uključuje 0033) | da |
 | 6 | Parovi (svako svoju tablu, isti parovi) ✓ | + parovi (0034, uključuje 0035) | da |
-| 7 | Asocijacije (N rundi, redom) | + asocijacije → puna partija | da |
+| 7 | Asocijacije (N rundi, redom) ✓ | + asocijacije → puna partija (0036, uključuje 0037) | da |
 | 8 | Dorada | trajanje, animacije, statistika | po potrebi |
 
 `_grupa_stages(n)` se proširuje u svakoj fazi tek **poslije** izdanja klijenta koji tu igru zna

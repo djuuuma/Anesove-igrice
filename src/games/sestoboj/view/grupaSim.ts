@@ -3,12 +3,14 @@
  * (čekaonica → izvlačenje 5 s → okretanje 5 s → igra → pregled → …) i kviz kao
  * 0030_sestoboj_grupa_kviz.sql (uvod → pitanje 10 s → prikaz 4 s → …, bez pregleda na kraju) i
  * Skocko kao 0032_sestoboj_grupa_skocko.sql (svako svoja tabla, ista tajna, 90 s) i Parovi kao
- * 0034_sestoboj_grupa_parovi.sql (svako svoja tabla, isti parovi, 60 s), s botovima koji
+ * 0034_sestoboj_grupa_parovi.sql (svako svoja tabla, isti parovi, 60 s) i Asocijacije kao
+ * 0036_sestoboj_grupa_asocijacije.sql (N rundi, red poteza po mjestima), s botovima koji
  * ulaze u sobu, spremni su i odgovaraju. Ti si u1 (osnivač). Pokretanje u konzoli:
  *   __sestoboj.debugGrupaSim({ bots: 4 })
  *   __sestoboj.debugGrupaSim({ bots: 5, only: ['kviz'] })    // samo kviz
  *   __sestoboj.debugGrupaSim({ bots: 5, only: ['sifra'] })   // samo Skocko
  *   __sestoboj.debugGrupaSim({ bots: 5, only: ['parovi'] })  // samo Parovi
+ *   __sestoboj.debugGrupaSim({ bots: 2, only: ['asocijacije'] })  // samo Asocijacije (× N)
  * Izmjene stižu kao Realtime poruke (watch → onGrupa), kao s pravim serverom.
  */
 import { evalRpn, solve, type RpnItem } from '../logic/broj';
@@ -34,6 +36,23 @@ import { GRUPA_SKOCKO_ATTEMPTS, scoreSkockoGrupa, solvedAttempt, type GrupaSkock
 import { COMBO_LENGTH, feedback, isValidCombo } from '../logic/skocko';
 import { applyGrupaPick, linkedRights, scoreParoviGrupa, type GrupaParoviPick, type GrupaParoviResult } from '../logic/grupaParovi';
 import { PAIR_COUNT, shuffleRound } from '../logic/parovi';
+import { FINAL, TURN_SECONDS, HIT_SECONDS, type AsocSecret } from '../logic/asocijacije';
+import {
+  applyGuessGrupa,
+  applyLeaveGrupa,
+  applyOpenGrupa,
+  applyPassGrupa,
+  applyTimeoutGrupa,
+  canGuessTargetGrupa,
+  firstAsocStage,
+  grupaAsocInitial,
+  isFinishedGrupa,
+  mayOpenGrupa,
+  roundPointsGrupa,
+  type GrupaAsocData,
+  type GrupaAsocStep,
+} from '../logic/grupaAsocijacije';
+import type { AsocSetRaw } from './asocSim';
 import type { GrupaBackend, GrupaSnapshot } from '../net/grupaApi';
 import type { KvizQuestionRaw } from './kvizSim';
 
@@ -106,9 +125,19 @@ export class GrupaSim implements GrupaBackend {
   /** Tajni dio Parova: ključ (key[l] = tačan desni) i table po igraču (id). */
   private parKey: number[] = [];
   private parBoards = new Map<string, GrupaParoviPick[]>();
+  private readonly asocAll: AsocSetRaw[];
+  /** Tajni dio Asocijacija: tabla i prihvaćeni oblici; korištene asocijacije u partiji. */
+  private asocSecret: AsocSecret | null = null;
+  private asocUsed = new Set<string>();
   private last = 0;
 
-  constructor(words: string[], opts: GrupaSimOpts = {}, kviz: KvizQuestionRaw[] = [], parovi: ParoviSetRaw[] = []) {
+  constructor(
+    words: string[],
+    opts: GrupaSimOpts = {},
+    kviz: KvizQuestionRaw[] = [],
+    parovi: ParoviSetRaw[] = [],
+    asoc: AsocSetRaw[] = [],
+  ) {
     this.words = words;
     this.dict = new Set(words);
     this.bots = Math.max(1, Math.min(5, opts.bots ?? 3));
@@ -118,6 +147,7 @@ export class GrupaSim implements GrupaBackend {
     this.only = opts.only?.length ? opts.only : null;
     this.kvizAll = kviz;
     this.paroviAll = parovi.filter((x) => Array.isArray(x.parovi) && x.parovi.length === PAIR_COUNT);
+    this.asocAll = asoc.filter((x) => Array.isArray(x.kolone) && x.kolone.length === 4);
     const now = this.stamp();
     this.g = {
       // Svaki sim ima svoj id: s istim id-em bi ekran ostao vezan za prethodni (ugašeni) sim.
@@ -133,6 +163,7 @@ export class GrupaSim implements GrupaBackend {
       kviz: null,
       skocko: null,
       parovi: null,
+      asoc: null,
       stageResult: null,
       stagePoints: {},
       playFrom: null,
@@ -185,7 +216,10 @@ export class GrupaSim implements GrupaBackend {
     this.mutate((x) => ({
       ...x,
       status: 'playing',
-      stages: this.only ?? grupaStages(x.igraci.length),
+      // only: ['asocijacije'] → Asocijacije × N (svako jednom domaćin), kao u pravoj partiji.
+      stages: this.only
+        ? this.only.flatMap((t) => (t === 'asocijacije' ? x.igraci.map(() => t) : [t]))
+        : grupaStages(x.igraci.length),
       stage: 0,
       phase: 'generate',
       deadline: this.stamp() + AUTO_S * 1000,
@@ -222,6 +256,18 @@ export class GrupaSim implements GrupaBackend {
     this.parPick('u1', stage, l, r);
     return { ...this.snap(), moje: { picks: structuredClone(this.parBoards.get('u1') ?? []) } };
   }
+  async asocOpen(_id: string, stage: number, move: number, field: number) {
+    this.asocMove('u1', stage, move, (s, gone) => applyOpenGrupa(s, gone, this.asocSecret!, field));
+    return this.snap();
+  }
+  async asocGuess(_id: string, stage: number, move: number, target: number, text: string) {
+    this.asocMove('u1', stage, move, (s, gone) => applyGuessGrupa(s, gone, this.asocSecret!, target, text));
+    return this.snap();
+  }
+  async asocPass(_id: string, stage: number, move: number) {
+    this.asocMove('u1', stage, move, (s, gone) => applyPassGrupa(s, gone));
+    return this.snap();
+  }
   async moje() {
     this.tick();
     const g = this.g;
@@ -250,7 +296,14 @@ export class GrupaSim implements GrupaBackend {
     if (g.status !== 'playing') return;
     this.mutate((x) => ({ ...x, igraci: x.igraci.map((p) => (p.id === id ? { ...p, left: true } : p)) }));
     if (this.g.igraci.filter((p) => !p.left).length < 2) return this.finish(true);
-    if (this.g.phase === 'play' && this.g.kviz) {
+    if (this.g.phase === 'play' && this.g.asoc) {
+      // Asocijacije: ako je bio na potezu, potez odmah ide dalje.
+      const s = this.g.asoc;
+      const seat = this.g.igraci.findIndex((p) => p.id === id);
+      const gone = this.gone();
+      if (s.turn === seat) this.asocCommit(applyLeaveGrupa(s, gone), seat, 0, Math.max(Date.now(), this.g.playFrom ?? 0) + TURN_SECONDS * 1000);
+      else if (isFinishedGrupa(s, gone)) this.asocCommit(s, seat, 0, this.g.deadline ?? Date.now());
+    } else if (this.g.phase === 'play' && this.g.kviz) {
       if (this.g.kviz.step === 'ask' && this.allSubmitted()) this.kvizClose();
     } else if (this.g.phase === 'play' && this.allSubmitted()) this.resolve();
   }
@@ -307,6 +360,7 @@ export class GrupaSim implements GrupaBackend {
     if (type === 'kviz') return this.kvizStart();
     if (type === 'sifra') return this.skStart();
     if (type === 'parovi') return this.parStart();
+    if (type === 'asocijacije') return this.asocStart();
     const data = type === 'rijec' ? { type: 'rijec' as const, letters: this.drawRack() } : this.drawBroj();
     this.answers.clear();
     const pf = this.stamp() + SPIN_S * 1000;
@@ -394,6 +448,7 @@ export class GrupaSim implements GrupaBackend {
     const g = this.g;
     if (g.phase === 'play' && g.skocko) return this.skResolve();
     if (g.phase === 'play' && g.parovi) return this.parResolve();
+    if (g.phase === 'play' && g.asoc) return this.asocTimeout();
     const data = g.stageData;
     if (g.phase !== 'play' || !data) return;
     let result: GrupaStageResult;
@@ -750,6 +805,158 @@ export class GrupaSim implements GrupaBackend {
     }));
   }
 
+  // ---- Asocijacije (kao 0036_sestoboj_grupa_asocijacije.sql) ------------------
+
+  private gone() {
+    return this.g.igraci.map((p) => p.left);
+  }
+
+  private asocStart() {
+    // Runda domaćina koji je izašao se preskače (Asocijacije su zadnje u partiji).
+    const first = firstAsocStage(this.g.stages);
+    let st = this.g.stage;
+    while (st < this.g.stages.length && this.g.igraci[st - first]?.left !== false) st++;
+    if (st >= this.g.stages.length) return this.finish(false);
+    const fresh = this.asocAll.filter((x) => !this.asocUsed.has(x.id));
+    const set = (fresh.length ? fresh : this.asocAll)[Math.floor(Math.random() * (fresh.length || this.asocAll.length))];
+    if (!set) throw new Error('no_sets');
+    this.asocUsed.add(set.id);
+    this.asocSecret = {
+      fields: set.kolone.flatMap((k) => k.polja),
+      cols: set.kolone.map((k) => [k.rjesenje, ...k.prihvata]),
+      final: [set.konacno, ...set.prihvata],
+    };
+    const pf = this.stamp() + SPIN_S * 1000;
+    this.mutate((g) => ({
+      ...g,
+      stage: st,
+      phase: 'play',
+      stageData: null,
+      kviz: null,
+      skocko: null,
+      parovi: null,
+      asoc: grupaAsocInitial(g.igraci.length, st - first),
+      stageResult: null,
+      playFrom: pf,
+      deadline: pf + TURN_SECONDS * 1000,
+    }));
+    this.asocBotLater();
+  }
+
+  /** Potez igrača `id` (provjere kao _grupa_asoc_check); zastario potez se tiho ignoriše. */
+  private asocMove(
+    id: string,
+    stage: number,
+    move: number,
+    fn: (s: GrupaAsocData, gone: boolean[]) => GrupaAsocStep | null,
+  ) {
+    const g = this.g;
+    const s = g.asoc;
+    const fail = (code: string) => {
+      if (id === 'u1') throw new Error(code);
+    };
+    if (g.phase !== 'play' || g.stage !== stage || !s || !this.asocSecret) return fail('round_closed');
+    const seat = g.igraci.findIndex((p) => p.id === id);
+    if (seat < 0 || g.igraci[seat].left) return fail('round_closed');
+    const now = Date.now();
+    if (g.deadline !== null && now > g.deadline + GRACE_MS) return this.asocTimeout();
+    if ((g.playFrom !== null && now < g.playFrom) || move !== s.move) return; // zastario / prerani potez
+    if (s.turn !== seat) return fail('not_your_turn');
+    const step = fn(s, this.gone());
+    if (!step) return fail('invalid_answer');
+    const kind = step.state.last?.kind;
+    const next = kind === 'open' ? (g.deadline ?? now) : now + (step.hit ? HIT_SECONDS : TURN_SECONDS) * 1000;
+    this.asocCommit(step.state, seat, step.points, next);
+  }
+
+  /** Jedna izmjena: bodovi poteza + sljedeći rok, ili kraj runde (kao _grupa_asoc_commit). */
+  private asocCommit(s: GrupaAsocData, seat: number, pts: number, next: number) {
+    const gone = this.gone();
+    const round = this.g.igraci.map((_, i) => roundPointsGrupa(s, i));
+    const fin = isFinishedGrupa(s, gone);
+    const sec = this.asocSecret!;
+    this.mutate((x) => ({
+      ...x,
+      asoc: s,
+      igraci: x.igraci.map((p, i) => (i === seat ? { ...p, score: p.score + pts } : p)),
+      stagePoints: { ...x.stagePoints, [x.stage]: round },
+      ...(fin
+        ? {
+            phase: 'reveal' as const,
+            stageResult: {
+              type: 'asocijacije' as const,
+              host: s.host,
+              fields: [...sec.fields],
+              cols: sec.cols.map((c) => c[0]),
+              final: sec.final[0],
+              igraci: round.map((points) => ({ points })),
+            },
+            deadline: this.stamp() + REVEAL_S * 1000,
+          }
+        : { deadline: next }),
+    }));
+    if (!fin) this.asocBotLater();
+  }
+
+  /** Istekao rok poteza (sim se tiče svakih 200 ms, pa najviše jedan propušten potez). */
+  private asocTimeout() {
+    const g = this.g;
+    const s = g.asoc;
+    if (g.phase !== 'play' || !s || !this.asocSecret || g.deadline === null) return;
+    const closed = s.fields.flatMap((f, i) => (f === null ? [i] : []));
+    const field = mayOpenGrupa(s, this.gone()) ? closed[Math.floor(Math.random() * closed.length)] : null;
+    const step = applyTimeoutGrupa(s, this.gone(), this.asocSecret, field);
+    if (!step) return;
+    this.asocCommit(step.state, s.turn, 0, g.deadline + GRACE_MS + TURN_SECONDS * 1000);
+  }
+
+  /** Bot na potezu odigra korak nakon malo „razmišljanja“ (poslije vrtnje). */
+  private asocBotLater() {
+    const g = this.g;
+    const s = g.asoc;
+    if (g.phase !== 'play' || !s) return;
+    const p = g.igraci[s.turn];
+    if (!p || p.id === 'u1' || p.left) return;
+    // Ponekad bot zaboravi da igra (rok istekne).
+    if (s.last?.kind !== 'open' && Math.random() < 0.05) return;
+    const wait = Math.max(0, (g.playFrom ?? 0) - Date.now()) + (1500 + Math.random() * 3500) / this.botSpeed;
+    const stage = g.stage;
+    const move = s.move;
+    this.later(wait, () => this.asocBot(p.id, stage, move));
+  }
+
+  private asocBot(id: string, stage: number, move: number) {
+    const g = this.g;
+    const s = g.asoc;
+    const sec = this.asocSecret;
+    if (g.phase !== 'play' || g.stage !== stage || !s || !sec || s.move !== move) return;
+    const gone = this.gone();
+    const act = (fn: (s: GrupaAsocData, gone: boolean[]) => GrupaAsocStep | null) => this.asocMove(id, stage, move, fn);
+    if (mayOpenGrupa(s, gone)) {
+      // Otvara polje u nekoj neriješenoj koloni.
+      const closed = s.fields.flatMap((f, i) => (f === null && s.cols[Math.floor(i / 4)] === null ? [i] : []));
+      const any = s.fields.flatMap((f, i) => (f === null ? [i] : []));
+      const pool = closed.length ? closed : any;
+      return act((x, gn) => applyOpenGrupa(x, gn, sec, pool[Math.floor(Math.random() * pool.length)]));
+    }
+    // Pogađa: konačno (češće kad je više riješeno), pa kolona s najviše otvorenih polja.
+    const solved = s.cols.filter((c) => c !== null).length;
+    const open = s.fields.filter((f) => f !== null).length;
+    if (canGuessTargetGrupa(s, gone, FINAL) && Math.random() < this.skill * (0.05 + 0.18 * solved) * (0.4 + open / 16)) {
+      return act((x, gn) => applyGuessGrupa(x, gn, sec, FINAL, sec.final[0]));
+    }
+    const cols = [0, 1, 2, 3]
+      .filter((c) => canGuessTargetGrupa(s, gone, c))
+      .map((c) => ({ c, n: [0, 1, 2, 3].filter((r) => s.fields[c * 4 + r] !== null).length }))
+      .sort((a, b) => b.n - a.n);
+    const best = cols[0];
+    if (best && Math.random() < 0.08 + this.skill * (best.n / 4) * 0.8) {
+      return act((x, gn) => applyGuessGrupa(x, gn, sec, best.c, sec.cols[best.c][0]));
+    }
+    if (best && Math.random() < 0.3) return act((x, gn) => applyGuessGrupa(x, gn, sec, best.c, 'nešto'));
+    return act((x, gn) => applyPassGrupa(x, gn));
+  }
+
   private advance() {
     if (this.g.stage + 1 >= this.g.stages.length) return this.finish(false);
     this.mutate((g) => ({
@@ -760,6 +967,7 @@ export class GrupaSim implements GrupaBackend {
       kviz: null,
       skocko: null,
       parovi: null,
+      asoc: null,
       stageResult: null,
       playFrom: null,
       deadline: this.stamp() + AUTO_S * 1000,

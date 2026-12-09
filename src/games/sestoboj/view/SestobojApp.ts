@@ -407,11 +407,12 @@ export class SestobojApp {
          * Opcije: bots (1–5), skill (0–1), botSpeed, quitter, only (npr. ['kviz']). Sim je u __sestoboj.grupa.
          */
         debugGrupaSim: async (opts: import('./grupaSim').GrupaSimOpts = {}) => {
-          const [{ GrupaSim }, raw, kvizRaw, paroviRaw] = await Promise.all([
+          const [{ GrupaSim }, raw, kvizRaw, paroviRaw, asocRaw] = await Promise.all([
             import('./grupaSim'),
             import('../../../../scripts/data/slagalica-rijeci.txt?raw'),
             import('../../../../scripts/data/kviz.json?raw'),
             import('../../../../scripts/data/parovi.json?raw'),
+            import('../../../../scripts/data/asocijacije.json?raw'),
           ]);
           const words = raw.default
             .split('\n')
@@ -421,7 +422,8 @@ export class SestobojApp {
           (w.__sestoboj.grupa as { destroy?: () => void } | undefined)?.destroy?.();
           const kviz = JSON.parse(kvizRaw.default) as import('./kvizSim').KvizQuestionRaw[];
           const parovi = JSON.parse(paroviRaw.default) as import('./grupaSim').ParoviSetRaw[];
-          const sim = new GrupaSim(words, opts, kviz, parovi);
+          const asoc = JSON.parse(asocRaw.default) as import('./asocSim').AsocSetRaw[];
+          const sim = new GrupaSim(words, opts, kviz, parovi, asoc);
           w.__sestoboj.grupa = sim;
           this.grupaApi = sim;
           this.userId = 'u1';
@@ -1268,6 +1270,7 @@ export class SestobojApp {
   };
 
   private onInput = (ev: Event) => {
+    if (this.screen === 'grupa') return this.grupa.onInput(ev);
     const el = ev.target as HTMLInputElement;
     if (el.dataset.field === 'code') {
       const v = normalizeCode(el.value);
@@ -1787,6 +1790,8 @@ export class SestobojApp {
       target: this.asocTarget,
       text: this.asocText,
       pending: this.asocPending,
+      mayOpen: !!data && mayOpen(data),
+      canGuess: (t) => !!data && canGuessTarget(data, t),
       ownerCls: sideCls,
     });
   }

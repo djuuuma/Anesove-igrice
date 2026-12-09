@@ -142,7 +142,13 @@ export function initialState(host: Side): AsocState {
 export const colOf = (field: number) => Math.floor(field / ROWS);
 export const fieldsOfCol = (col: number) => Array.from({ length: ROWS }, (_, r) => col * ROWS + r);
 
-export function allOpen(s: AsocState): boolean {
+/** Samo tabla (polja i rješenja) — dijele je dvoboj i grupna igra (logic/grupaAsocijacije.ts). */
+export interface AsocBoardLike {
+  fields: readonly (string | null)[];
+  cols: readonly unknown[];
+}
+
+export function allOpen(s: Pick<AsocBoardLike, 'fields'>): boolean {
   return s.fields.every((f) => f !== null);
 }
 
@@ -169,12 +175,12 @@ export function canGuessTarget(s: AsocState, target: number): boolean {
 }
 
 /** Bodovi za kolonu u trenutnom stanju: 2 + njena neotvorena polja. */
-export function columnPoints(s: AsocState, col: number): number {
+export function columnPoints(s: Pick<AsocBoardLike, 'fields'>, col: number): number {
   return COLUMN_POINTS + fieldsOfCol(col).filter((i) => s.fields[i] === null).length;
 }
 
 /** Bodovi za konačno rješenje: 5 + bodovi svih neriješenih kolona. */
-export function finalPoints(s: AsocState): number {
+export function finalPoints(s: AsocBoardLike): number {
   let pts = FINAL_POINTS;
   for (let c = 0; c < COLS; c++) if (s.cols[c] === null) pts += columnPoints(s, c);
   return pts;

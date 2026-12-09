@@ -311,7 +311,41 @@
 .sb-gpar-dots i.ok { background: var(--sb-good); box-shadow: none; }
 .sb-gpar-dots i.bad { background: var(--sb-hurry); box-shadow: none; opacity: 0.8; }
 
+/* --- Asocijacije (view/grupaAsoc.ts; tabla i animacije su u sestoboj.css .sb-asoc-*) ---
+   Boja kolone = boja igrača koji ju je riješio (.sb-seat-N); igrač na potezu pulsira. */
+.sb-gchip.turn {
+  background: color-mix(in srgb, var(--pc) 32%, var(--soft));
+  box-shadow: inset 0 0 0 2.5px var(--pc);
+  animation: sb-gturn 1.4s ease-in-out infinite;
+}
+@keyframes sb-gturn {
+  50% { box-shadow: inset 0 0 0 2.5px var(--pc), 0 0 0 4px color-mix(in srgb, var(--pc) 35%, transparent); }
+}
+.sb-gchip .sb-gname { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.sb-gchip .sb-gname .sb-host { font-size: 0.8rem; margin-left: 1px; }
+.sb-gasoc-order {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  align-self: center;
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 3px 9px 3px 4px;
+  box-shadow: 0 3px 0 var(--shadow-soft);
+}
+.sb-gasoc-lbl { font-size: 0.74rem; font-weight: 700; opacity: 0.7; margin: 0 3px 0 5px; }
+.sb-gasoc-op { display: flex; align-items: center; gap: 4px; flex: none; }
+.sb-gasoc-op .sb-av { width: 24px; height: 24px; font-size: 0.76rem; }
+.sb-gasoc-op.me .sb-av { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--pc); }
+.sb-gasoc-op.first { background: color-mix(in srgb, var(--pc) 22%, transparent); border-radius: 999px; padding: 2px 9px 2px 2px; min-width: 0; }
+.sb-gasoc-op.first b { font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-gasoc-sep { font-style: normal; font-weight: 800; opacity: 0.4; flex: none; }
+.sb-gasoc-list .sb-gres { min-height: 40px; padding-top: 4px; padding-bottom: 4px; }
+
 @media (prefers-reduced-motion: reduce) {
+  .sb-gchip.turn,
   .sb-gsk-mini,
   .sb-gkv-who .sb-av,
   .sb-gres,

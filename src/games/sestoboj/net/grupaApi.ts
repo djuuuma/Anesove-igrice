@@ -2,7 +2,7 @@
  * Veza s bazom za grupnu igru (2–6 igrača): RPC pozivi (sve izmjene) + Realtime (izmjene uživo
  * i prisustvo). Isti obrazac kao DuelApi; RPC-ovi su u 0029_sestoboj_grupe.sql
  * (kviz: 0030_sestoboj_grupa_kviz.sql, Skocko i grupa_moje: 0032_sestoboj_grupa_skocko.sql,
- * Parovi: 0034_sestoboj_grupa_parovi.sql).
+ * Parovi: 0034_sestoboj_grupa_parovi.sql, Asocijacije: 0036_sestoboj_grupa_asocijacije.sql).
  */
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { withTimeout } from '../../../lib/async';
@@ -40,6 +40,12 @@ export interface GrupaBackend {
   skockoGuess(id: string, stage: number, combo: number[]): Promise<GrupaSnapshot>;
   /** Parovi: za lijevi pojam `l` (moj sljedeći) biram desni `r`; vraća i `moje`. */
   paroviPick(id: string, stage: number, l: number, r: number): Promise<GrupaSnapshot>;
+  /** Asocijacije: otvori polje 0..15. `move` = stage_data.move koji sam vidio (zastario potez se ignoriše). */
+  asocOpen(id: string, stage: number, move: number, field: number): Promise<GrupaSnapshot>;
+  /** Asocijacije: pogađaj kolonu 0..3 ili konačno (4). */
+  asocGuess(id: string, stage: number, move: number, target: number, text: string): Promise<GrupaSnapshot>;
+  /** Asocijacije: „Dalje“ (kraj poteza). */
+  asocPass(id: string, stage: number, move: number): Promise<GrupaSnapshot>;
   /** Stanje + moj odgovor u trenutnoj rundi (`moje`), npr. tabla Skocka/Parova poslije ponovnog ulaska. */
   moje(id: string): Promise<GrupaSnapshot>;
   checkWord(word: string): Promise<boolean>;
@@ -108,6 +114,15 @@ export class GrupaApi implements GrupaBackend {
   }
   paroviPick(id: string, stage: number, l: number, r: number) {
     return this.must('grupa_parovi_pick', { p_id: id, p_stage: stage, p_l: l, p_right: r });
+  }
+  asocOpen(id: string, stage: number, move: number, field: number) {
+    return this.must('grupa_asoc_open', { p_id: id, p_stage: stage, p_move: move, p_field: field });
+  }
+  asocGuess(id: string, stage: number, move: number, target: number, text: string) {
+    return this.must('grupa_asoc_guess', { p_id: id, p_stage: stage, p_move: move, p_target: target, p_text: text });
+  }
+  asocPass(id: string, stage: number, move: number) {
+    return this.must('grupa_asoc_pass', { p_id: id, p_stage: stage, p_move: move });
   }
   moje(id: string) {
     return this.must('grupa_moje', { p_id: id });

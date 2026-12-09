@@ -1,7 +1,7 @@
 /**
  * Grupna igra (2–6 igrača): čekaonica, semafor „Kartice“, runde Slagalice i Mog broja, pregled
  * runde, Skocko (view/grupaSkocko.ts), Parovi (view/grupaParovi.ts), Ko ne zna, ne zna
- * (view/grupaKviz.ts) i kraj s podijem. SestobojApp prepušta ovom dijelu ekran (screen 'grupa') i prosljeđuje
+ * (view/grupaKviz.ts), Asocijacije (view/grupaAsoc.ts) i kraj s podijem. SestobojApp prepušta ovom dijelu ekran (screen 'grupa') i prosljeđuje
  * klikove, tastaturu i tajmere. Stanje partije je jedan red `grupe` (logic/grupa.ts).
  */
 import { iconSvg } from '../../../lib/icons';
@@ -28,6 +28,7 @@ import {
   type Grupa,
   type GrupaIgrac,
 } from '../logic/grupa';
+import { asocRoundLabel } from '../logic/grupaAsocijacije';
 import { MIN_WORD, wordFromIdx } from '../logic/slagalica';
 import { miniGameName, NAMES } from '../names';
 import { duelErrorMessage } from '../net/api';
@@ -36,6 +37,7 @@ import { renderBrojPanel, renderBrojSpin, renderIdleTiles } from './shared/brojP
 import { playCurtain } from './shared/curtain';
 import { esc, reducedMotion, wait } from './shared/dom';
 import { flyGain } from './shared/fly';
+import { GrupaAsocPart, type AsocChip } from './grupaAsoc';
 import { GrupaKvizPart } from './grupaKviz';
 import { GrupaParoviPart } from './grupaParovi';
 import { GrupaSkockoPart, type SkockoChip } from './grupaSkocko';
@@ -55,6 +57,7 @@ const GROUP_RULE: Record<string, string> = {
   sifra: 'Ista tajna za sve, svako pogađa na svojoj tabli. Ranije pogodiš — više bodova.',
   parovi: 'Isti parovi za sve, svako spaja na svojoj tabli. Jedan pokušaj po pojmu, 2 boda po paru.',
   kviz: 'Svi odgovaraju odjednom. Najbrži tačan +6, netačan −3.',
+  asocijacije: 'Igrate redom, svako jednom počinje. Otvori polje pa pogađaj; pogodak — igraš dalje.',
 };
 
 export interface GrupaCtx {
@@ -114,6 +117,7 @@ export class GrupaApp {
   private readonly kviz: GrupaKvizPart;
   private readonly skocko: GrupaSkockoPart;
   private readonly parovi: GrupaParoviPart;
+  private readonly asoc: GrupaAsocPart;
 
   constructor(private readonly ctx: GrupaCtx) {
     this.spin = new SpinTicker(ctx.root, () => this.serverNow());
@@ -140,6 +144,24 @@ export class GrupaApp {
       host: ctx.host,
       root: ctx.root,
       fx: ctx.fx,
+      vibrationOn: () => ctx.vibrationOn,
+      backend: () => ctx.backend(),
+      grupa: () => this.g,
+      me: () => this.me(),
+      serverNow: () => this.serverNow(),
+      isSpinning: (g) => this.isSpinning(g),
+      render: () => this.render(),
+      applySnapshot: (s) => this.applySnapshot(s),
+      sync: (force) => void this.sync(force),
+      setError: (msg) => {
+        this.error = msg;
+      },
+    });
+    this.asoc = new GrupaAsocPart({
+      host: ctx.host,
+      root: ctx.root,
+      fx: ctx.fx,
+      scoreShow: this.scoreShow,
       vibrationOn: () => ctx.vibrationOn,
       backend: () => ctx.backend(),
       grupa: () => this.g,
@@ -196,6 +218,7 @@ export class GrupaApp {
     this.kviz.reset();
     this.skocko.reset();
     this.parovi.reset();
+    this.asoc.reset();
     this.g = null;
     this.scoreShow.clear();
     this.ctx.fx.replaceChildren();
@@ -207,6 +230,7 @@ export class GrupaApp {
     this.kviz.destroy();
     this.skocko.destroy();
     this.parovi.destroy();
+    this.asoc.destroy();
   }
 
   private startWatching(id: string) {
@@ -274,6 +298,7 @@ export class GrupaApp {
       this.kviz.reset();
       this.skocko.reset();
       this.parovi.reset();
+      this.asoc.reset();
     }
     if (g.status === 'playing' && this.playStartedAt === null) this.playStartedAt = Date.now();
     if (cur && cur.id === g.id && cur.stage === g.stage && g.phase === 'play') {
@@ -289,7 +314,14 @@ export class GrupaApp {
     const stageKey = `${g.id}:${g.stage}`;
     const intro =
       live && g.status === 'playing' && g.phase === 'generate' && (cur.phase === 'lobby' || cur.stage !== g.stage) && this.introKey !== stageKey;
-    const points = live && g.phase === 'reveal' && cur.phase !== 'reveal' && cur.stage === g.stage && this.pointsKey !== stageKey;
+    // Asocijacije: bodovi su već doletjeli poslije svakog pogotka (grupaAsoc.ts).
+    const points =
+      live &&
+      g.phase === 'reveal' &&
+      cur.phase !== 'reveal' &&
+      cur.stage === g.stage &&
+      this.pointsKey !== stageKey &&
+      g.stages[g.stage] !== 'asocijacije';
     const gained = points ? g.igraci.map((p, i) => p.score - (cur.igraci[i]?.score ?? p.score)) : [];
     if (points && gained.some((x) => x > 0)) {
       this.pointsKey = stageKey;
@@ -299,9 +331,11 @@ export class GrupaApp {
     const kvizAfter = this.kviz.onGrupa(cur, g, live);
     this.skocko.onGrupa(cur, g, live);
     this.parovi.onGrupa(cur, g, live);
+    const asocAfter = this.asoc.onGrupa(cur, g, live);
 
     this.render();
     kvizAfter?.();
+    asocAfter?.();
     if (intro) {
       this.introKey = stageKey;
       // Druga runda iste igre: bez zavjese (pravilo je isto), samo nova slova/brojevi.
@@ -362,6 +396,7 @@ export class GrupaApp {
       if (now > g.deadline + GRACE_MS + 300) void this.sync();
       if (g.skocko) this.skocko.tick(g);
       if (g.parovi) this.parovi.tick(g);
+      if (g.asoc) this.asoc.tick(g);
     } else if (now >= g.deadline + 300) {
       void this.sync();
     }
@@ -548,6 +583,7 @@ export class GrupaApp {
     if (this.kviz.onAct(el.dataset.act ?? '', el)) return;
     if (this.skocko.onAct(el.dataset.act ?? '', el)) return;
     if (this.parovi.onAct(el.dataset.act ?? '', el)) return;
+    if (this.asoc.onAct(el.dataset.act ?? '', el)) return;
     switch (el.dataset.act) {
       case 'g-share':
         void this.ctx.share(g.code).then((msg) => {
@@ -613,6 +649,11 @@ export class GrupaApp {
     }
   }
 
+  /** Kucanje u polje (odgovor u Asocijacijama). */
+  onInput(ev: Event) {
+    this.asoc.onInput(ev.target as HTMLInputElement);
+  }
+
   /** Tastatura: Slagalica se može kucati (slova, Backspace, Enter); Escape zatvara prozor. */
   onDocKey(ev: KeyboardEvent) {
     if (this.confirmEl) {
@@ -649,7 +690,9 @@ export class GrupaApp {
     if (this.confirmEl && g.status !== 'playing' && g.status !== 'waiting') this.closeConfirm();
     const html =
       g.status === 'waiting' ? this.renderLobby(g) : g.status === 'finished' ? this.renderKraj(g) : this.renderPlaying(g);
+    const asocKeep = this.asoc.captureInput();
     this.ctx.root.innerHTML = html;
+    this.asoc.afterRender(asocKeep);
     const spinning = g.status === 'playing' && this.isSpinning(g);
     if (spinning) this.spin.start();
     else this.spin.stop();
@@ -718,7 +761,6 @@ export class GrupaApp {
         <div class="sb-card">
           <h2>Igre u partiji</h2>
           <ol class="sb-list sb-glist">${list}</ol>
-          <p class="sb-muted sb-small">Asocijacije stižu uskoro.</p>
         </div>
       </div>`;
   }
@@ -731,7 +773,14 @@ export class GrupaApp {
     const chip = (p: GrupaIgrac, i: number) => {
       const score = this.scoreShow.get(i) ?? p.score;
       if (type === 'kviz' && g.phase !== 'generate') return this.partChip(p, i, score, me, this.kviz.chip(g, i));
-      const sk = type === 'sifra' ? this.skocko.chip(g, i) : type === 'parovi' ? this.parovi.chip(g, i) : null;
+      const sk =
+        type === 'sifra'
+          ? this.skocko.chip(g, i)
+          : type === 'parovi'
+            ? this.parovi.chip(g, i)
+            : type === 'asocijacije'
+              ? this.asoc.chip(g, i)
+              : null;
       if (sk) return this.partChip(p, i, score, me, sk);
       const state = p.left
         ? 'izašao'
@@ -761,7 +810,7 @@ export class GrupaApp {
     return `
       <div class="sb-scoreboard sb-gboard">
         <div class="sb-gtop">
-          <div class="sb-round-pill">${esc(miniGameName(type))} · runda ${g.stage + 1}/${g.stages.length}</div>
+          <div class="sb-round-pill">${esc(miniGameName(type))}${type === 'asocijacije' ? ` ${asocRoundLabel(g.stages, g.stage)}` : ''} · runda ${g.stage + 1}/${g.stages.length}</div>
           <div class="sb-clock" data-clock>
             <svg viewBox="0 0 44 44" aria-hidden="true">
               <circle class="sb-clock-track" cx="22" cy="22" r="18" />
@@ -778,13 +827,17 @@ export class GrupaApp {
    * Kartica igrača sa stanjem koje daje dio igre: kviz („odgovorio“ s pečatom / „razmišlja…“,
    * poslije pitanja bodovi) ili Skocko („3. pokušaj“, „u 3. · +20“ s pečatom, „✗ promašaj“).
    */
-  private partChip(p: GrupaIgrac, i: number, score: number, me: number | null, c: SkockoChip) {
+  private partChip(p: GrupaIgrac, i: number, score: number, me: number | null, c: SkockoChip | AsocChip) {
     const fresh = c.done && this.fresh.has(i) && !reducedMotion() ? ' fresh' : '';
+    const crown =
+      'host' in c && c.host
+        ? `<span class="sb-host" role="img" aria-label="Domaćin runde" title="Domaćin runde">${iconSvg('kruna')}</span>`
+        : '';
     return `
         <div class="sb-gchip sb-seat-${i} ${i === me ? 'me' : ''} ${c.cls}${fresh}">
           ${c.done ? `<span class="sb-gstamp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>` : ''}
           ${this.avatar(p)}
-          <span class="sb-gname">${esc(i === me ? 'Ti' : p.name)}</span>
+          <span class="sb-gname">${esc(i === me ? 'Ti' : p.name)}${crown}</span>
           <i class="sb-dot ${this.isOnline(p) ? 'on' : ''}"></i>
           <div class="sb-gln">
             <span class="sb-gscore" data-score="s${i}">${score}</span>
@@ -804,6 +857,8 @@ export class GrupaApp {
           ? this.skocko.html(g)
           : type === 'parovi'
           ? this.parovi.html(g)
+          : type === 'asocijacije'
+          ? this.asoc.html(g)
           : type === 'rijec'
           ? g.phase === 'play'
             ? this.renderRijecPlay(g)
@@ -829,6 +884,8 @@ export class GrupaApp {
         ? this.skocko.idleHtml()
         : type === 'parovi'
         ? this.parovi.idleHtml()
+        : type === 'asocijacije'
+        ? this.asoc.idleHtml()
         : type === 'rijec'
         ? `<div class="sb-word sb-word-idle"></div>
            <div class="sb-tiles sb-letters">${renderIdleLetters()}</div>`
@@ -1135,7 +1192,9 @@ export class GrupaApp {
               ? this.skocko.clockTotal()
               : g.parovi
                 ? this.parovi.clockTotal()
-                : (PLAY_MS[g.stages[g.stage] ?? ''] ?? 90_000)
+                : g.asoc
+                  ? this.asoc.clockTotal(g)
+                  : (PLAY_MS[g.stages[g.stage] ?? ''] ?? 90_000)
           : g.phase === 'generate'
             ? AUTO_START_MS
             : revealMs;

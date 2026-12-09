@@ -73,8 +73,11 @@ describe('grupaPlaces', () => {
 });
 
 describe('grupaStages', () => {
-  it('faza 5: dvije Slagalice, dva Moja broja, Skocko i kviz (0033)', () => {
-    expect(grupaStages(4)).toEqual(['rijec', 'rijec', 'broj', 'broj', 'sifra', 'parovi', 'kviz']);
+  it('puna partija (0037): 7 rundi + Asocijacije × N', () => {
+    const base = ['rijec', 'rijec', 'broj', 'broj', 'sifra', 'parovi', 'kviz'];
+    expect(grupaStages(2)).toEqual([...base, 'asocijacije', 'asocijacije']);
+    expect(grupaStages(6)).toHaveLength(13);
+    expect(grupaStages(6).slice(7).every((t) => t === 'asocijacije')).toBe(true);
   });
 });
 

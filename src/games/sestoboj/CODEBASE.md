@@ -59,7 +59,8 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   `dom.ts` (`esc`, `wait`, `played`, `reducedMotion`, `centerOf`), `spin.ts` (`slotStops`,
   `SpinTicker` = 70 ms ticker for `data-spin` / `data-type`), `rijecPanel.ts` (tiles, slot
   letters, word panel, `pickByKeyIndex`, `shuffleOrder`), `brojPanel.ts` (number tiles, spin,
-  expression panel), `asocBoard.ts` (`renderAsocBoard(state)`, `AsocFx`), `paroviLines.ts`
+  expression panel), `asocBoard.ts` (`renderAsocBoard<O>(state)`, `AsocFx`; generic over the
+  owner `O` = side or seat, the caller passes the rules as `mayOpen` / `canGuess`), `paroviLines.ts`
   (SVG lines between pairs), `fly.ts` (`flyGain` — the „+N“ flight core; `SestobojApp.flyOne`
   only finds the source/score elements). Tests: `shared.test.ts`.
 - `view/intro.ts` — entry intro „Slaganje“ (~2.5 s): tiles with `NAMES.game` fall and line up, gold wave,
@@ -198,8 +199,10 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   winner = the only active player with the top score. `_grupa_stages(n)` is rijec ×2, broj ×2
   (0029), + kviz since `0031_sestoboj_grupa_kviz_on.sql`, then rijec ×2, broj ×2, sifra, kviz
   since `0033_sestoboj_grupa_skocko_on.sql`, then + parovi before kviz since
-  `0035_sestoboj_grupa_parovi_on.sql` (each `_on` migration is applied only AFTER the client
-  that can show the game is on main). PGlite test `scripts/sql-tests/grupa.mjs`; vitest
+  `0035_sestoboj_grupa_parovi_on.sql`, then the full game rijec ×2, broj ×2, sifra, parovi, kviz
+  + asocijacije × n since `0037_sestoboj_grupa_asocijacije_on.sql` (each `_on` migration is
+  applied only AFTER the client that can show the game is on main; the latest one replaces the
+  earlier ones). PGlite test `scripts/sql-tests/grupa.mjs`; vitest
   `logic/grupa.test.ts`.
   **Group Skocko** (`0032_sestoboj_grupa_skocko.sql`, mirrored in `logic/grupaSkocko.ts`, PGlite
   test `scripts/sql-tests/grupa-skocko.mjs`): same secret for all (`grupa_secrets.data.secret`),
@@ -231,6 +234,28 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   duel in my seat colour, lines via `view/shared/paroviLines.ts`; chips „5/8 · +8“ / stamp at
   8/8; reveal = right column slides into the correct pairs (lines for my hits) + ranked list
   with 8 squares per player), CSS `.sb-gpar-*` in `grupa.css`.
+  **Group Asocijacije** (`0036_sestoboj_grupa_asocijacije.sql`, mirrored in
+  `logic/grupaAsocijacije.ts`, PGlite test `scripts/sql-tests/grupa-asocijacije.mjs`): N rounds at
+  the end of the game, the host of round i is seat i (`stage − first asoc stage`) and plays
+  first; a host who left has their round skipped (`_grupa_generate` jumps ahead or finishes the
+  game). Turn order = seats from the player on turn onward (cyclic), players who left are
+  skipped (`_grupa_asoc_next`). Moves as in the duel (open one field, then guess; hit = same
+  player continues 20 s, miss / „Dalje“ = next player 30 s; timeout opens a random field), but
+  when all fields are open everyone gets exactly ONE more move (`_grupa_asoc_attempts`, duel 2).
+  Scoring = duel helpers (`_asoc_col_points`, `_asoc_final_points`); points go into `igraci` at
+  once, `stage_points[stage]` is recomputed after every move. `stage_data` = `{type, host, turn,
+  fields, cols, final, opened, move, left: [per seat], last}` with seats (numbers) for `turn` /
+  `host` / `by`; `last.kind` adds `leave` (the player on turn left → `_grupa_asoc_after_leave`
+  passes the turn at once). Secret `grupa_secrets.data = {set_id, fields, cols, final}`. RPCs
+  `grupa_asoc_open / _guess / _pass(id, stage, move, …)` return `{grupa, now}` (stale `move` =
+  current state). End → `reveal` 10 s with `stage_result = {type, host, fields, cols, final,
+  igraci: [{points}]}`. Client: `Grupa.asoc`, `view/grupaAsoc.ts` = `GrupaAsocPart` (shared board
+  with `sb-seat-N` colours, „Red:“ strip from `turnOrder`, chip „na potezu“ pulses (`.sb-gchip.turn`)
+  and the round host has a crown (`AsocChip.host`), „+N“ flies from the solution to the chip after
+  each hit, so GrupaApp skips its reveal flight for this game; reveal = full board + ranked list
+  `rankAsocRound` with what each solved). The answer input is forwarded via
+  `SestobojApp.onInput → GrupaApp.onInput`; `captureInput` / `afterRender` keep text and cursor
+  across renders. CSS `.sb-gasoc-*` in `grupa.css`.
   **Group Kviz** (`0030_sestoboj_grupa_kviz.sql`, mirrored in `logic/grupaKviz.ts`, PGlite test
   `scripts/sql-tests/grupa-kviz.mjs`): 15 questions 6/6/3, fastest correct +6 (same ms → all
   fastest +6), slower correct 0, wrong −3, skip/none 0. Steps like the duel (`intro` → `ask` 10 s
@@ -258,8 +283,9 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   when the game changes (`view/shared/curtain.ts`, rule text `GROUP_RULE`). `onGameOver` once per
   group (localStorage `sestoboj.grupa.reported.<id>`). Dev: `__sestoboj.debugGrupaSim({bots,
   skill, botSpeed, quitter, only})` — `view/grupaSim.ts` fake server with bots, the real dictionary
-  `scripts/data/kviz.json` and `scripts/data/parovi.json` (works in guest mode); `only: ['kviz']` /
-  `['sifra']` / `['parovi']` plays just those rounds (each sim has its own id `g-sim-<time>`);
+  `scripts/data/kviz.json`, `scripts/data/parovi.json` and `scripts/data/asocijacije.json` (works in
+  guest mode); `only: ['kviz']` / `['sifra']` / `['parovi']` plays just those rounds,
+  `['asocijacije']` plays Asocijacije × N with bots taking turns (each sim has its own id `g-sim-<time>`);
   the sim is `__sestoboj.grupa` (`quit(id)`, `submitRijec`, …).
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in

@@ -3,11 +3,11 @@
  * desno), u svakom 4 polja i rješenje kolone okrenuto ka sredini; u sredini konačno rješenje.
  * Bez stanja runde → prazna tabla (prije generisanja). U pregledu se pokaže sve.
  *
- * Samo prikaz: ko je na potezu, šta se šalje i šta je ukucano daje ekran koji je koristi.
- * Boja igrača ide preko `ownerCls` (dvoboj: `sb-side-p1`, grupna igra: svoja klasa).
+ * Samo prikaz: ko je na potezu, šta se šalje, šta je ukucano i šta pravila dozvoljavaju daje
+ * ekran koji je koristi. Igrač `O` je strana u dvoboju ('p1' / 'p2') ili mjesto u grupi (broj);
+ * boja ide preko `ownerCls` (dvoboj: `sb-side-p1`, grupna igra: `sb-seat-N`).
  */
-import { canGuessTarget, COLUMN_LETTERS, FINAL, MAX_GUESS, mayOpen } from '../../logic/asocijacije';
-import type { AsocStageData, AsocStageResult, Side } from '../../logic/duel';
+import { COLUMN_LETTERS, FINAL, MAX_GUESS } from '../../logic/asocijacije';
 import { esc } from './dom';
 
 /** Zadnji potez za animaciju: nova polja (okreću se), pogođen / promašen cilj. */
@@ -20,9 +20,25 @@ export interface AsocFx {
   miss: number | null;
 }
 
-export interface AsocBoardState {
-  data: AsocStageData | null;
-  res: AsocStageResult | null;
+/** Riješena kolona / konačno: riječ, ko je riješio i bodovi. */
+export interface AsocBoardSolved<O> {
+  word: string;
+  by: O;
+  pts: number;
+}
+
+/** Javno stanje table (dvoboj: AsocStageData, grupa: GrupaAsocData). */
+export interface AsocBoardData<O> {
+  fields: readonly (string | null)[];
+  cols: readonly (AsocBoardSolved<O> | null)[];
+  final: AsocBoardSolved<O> | null;
+  last: { kind: string; target: number; text?: string; ok?: boolean } | null;
+}
+
+export interface AsocBoardState<O> {
+  data: AsocBoardData<O> | null;
+  /** Cijela tabla iz rezultata runde (za pregled). */
+  res: { fields: readonly string[]; cols: readonly string[]; final: string } | null;
   /** Pregled runde: pokaži i neotvorena polja i rješenja iz `res`. */
   reveal: boolean;
   /** Polja upravo padaju na tablu (vrtnja prije početka runde). */
@@ -41,13 +57,17 @@ export interface AsocBoardState {
   text: string;
   /** Potez se upravo šalje. */
   pending: boolean;
+  /** Pravila: igrač na potezu sada smije otvoriti polje. */
+  mayOpen: boolean;
+  /** Pravila: smije li se cilj (0..3 kolona, 4 konačno) sada pogađati. */
+  canGuess: (target: number) => boolean;
   /** CSS klasa boje igrača koji je riješio kolonu / konačno. */
-  ownerCls: (by: Side) => string;
+  ownerCls: (by: O) => string;
 }
 
-export function renderAsocBoard(s: AsocBoardState) {
+export function renderAsocBoard<O>(s: AsocBoardState<O>) {
   const { data, res, reveal, spinning, elapsed, fx, myTurn } = s;
-  const canOpen = myTurn && !!data && mayOpen(data);
+  const canOpen = myTurn && !!data && s.mayOpen;
   const dropAt = (i: number) => Math.round(250 + (i % 4) * 90 + Math.floor(i / 4) * 360 - elapsed);
   const many = (fx?.opened.length ?? 0) > 1;
   // Čija je kolona: ko ju je pogodio, a kad je pogođeno konačno — sve ostale su tog igrača.
@@ -63,8 +83,8 @@ export function renderAsocBoard(s: AsocBoardState) {
     const cls = [
       'sb-asoc-f',
       text !== null ? 'open' : 'closed',
-      own ? `owned ${s.ownerCls(own)}` : '',
-      reveal && !own && data?.fields[i] === null ? 'ghost' : '',
+      own !== null ? `owned ${s.ownerCls(own)}` : '',
+      reveal && own === null && data?.fields[i] === null ? 'ghost' : '',
       openedNow ? 'turn' : '',
       pick ? 'pickable' : '',
       spinning ? 'drop' : '',
@@ -78,12 +98,12 @@ export function renderAsocBoard(s: AsocBoardState) {
   const solution = (t: number) => {
     const solved = t === FINAL ? data?.final : data?.cols[t];
     const word = solved?.word ?? (reveal ? (t === FINAL ? res!.final : res!.cols[t]) : null);
-    const can = myTurn && !!data && canGuessTarget(data, t);
+    const can = myTurn && !!data && s.canGuess(t);
     // Kolona koju je otkrilo konačno rješenje: boja onoga ko je pogodio konačno.
     const byFinal = !solved && t !== FINAL && word ? (data?.final?.by ?? null) : null;
     const flipNow = t !== FINAL && !!fx?.cols.includes(t);
     // Unos odgovora stoji u samom izabranom rješenju (kolona ili konačno).
-    const editing = s.myMove && !!data && s.target === t && canGuessTarget(data, t);
+    const editing = s.myMove && !!data && s.target === t && s.canGuess(t);
     // Zadnji promašaj ostaje upisan u polju koje je pogađano, dok ne dođe sljedeći potez.
     const tried =
       !word && !editing && data?.last?.kind === 'guess' && data.last.target === t && !data.last.ok
@@ -91,7 +111,7 @@ export function renderAsocBoard(s: AsocBoardState) {
         : null;
     const cls = [
       t === FINAL ? 'sb-asoc-final' : 'sb-asoc-sol',
-      solved ? `solved ${s.ownerCls(solved.by)}` : byFinal ? `solved ${s.ownerCls(byFinal)}` : word ? 'missed' : '',
+      solved ? `solved ${s.ownerCls(solved.by)}` : byFinal !== null ? `solved ${s.ownerCls(byFinal)}` : word ? 'missed' : '',
       flipNow ? 'turn' : '',
       can ? 'pickable' : '',
       s.target === t ? 'active' : '',
