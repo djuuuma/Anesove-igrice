@@ -89,7 +89,6 @@ export class KvizPart {
   /** Korak za koji je već poslan sync čim je istekao rok (sljedeći idu kroz throttle). */
   private syncKey = '';
   private beepKey = '';
-  private oppPing = false;
   private audio: AudioContext | null = null;
 
   constructor(private readonly host: KvizHost) {}
@@ -97,7 +96,6 @@ export class KvizPart {
   /** Nova runda. */
   reset() {
     this.pending = null;
-    this.oppPing = false;
   }
 
   // -------------------------------------------------------------------------
@@ -191,13 +189,7 @@ export class KvizPart {
     // Stiglo je novo stanje → moj poslani odgovor je obrađen (ili zastario).
     if (a && (a.q !== b.q || a.step !== b.step || b.answered[this.host.me() ?? 'p1'])) this.pending = null;
     if (!live || !a || !cur) return null;
-    const me = this.host.me() ?? 'p1';
-    const opp = other(me);
     const actions: (() => void)[] = [];
-
-    if (d.phase === 'play' && b.step === 'ask' && a.step === 'ask' && a.q === b.q && !a.answered[opp] && b.answered[opp]) {
-      this.oppPing = true;
-    }
 
     // Pitanje zatvoreno → bodovi lete / padaju.
     if (b.step === 'show' && b.last && !(a.step === 'show' && a.q === b.q)) {
@@ -250,23 +242,8 @@ export class KvizPart {
     return actions.length ? () => actions.forEach((f) => f()) : null;
   }
 
-  /** Poslije svakog render(): protivnik je upravo odgovorio → njegova polovina table zasvijetli. */
-  afterRender() {
-    if (this.oppPing) {
-      this.oppPing = false;
-      const el = this.host.root.querySelector('.sb-opp');
-      if (el && !reducedMotion()) {
-        el.animate(
-          [
-            { filter: 'brightness(1)', transform: 'none' },
-            { filter: 'brightness(1.35)', transform: 'scale(1.04)', offset: 0.3 },
-            { filter: 'brightness(1)', transform: 'none' },
-          ],
-          { duration: 700, easing: 'ease-out' },
-        );
-      }
-    }
-  }
+  /** Poslije svakog render(). Protivnikov odgovor sad označava tabla (bljesak predaje). */
+  afterRender() {}
 
   private center(el: Element) {
     const w = this.host.wrap.getBoundingClientRect();
@@ -401,12 +378,14 @@ export class KvizPart {
     return data.step === 'show' ? KVIZ_SHOW_SECONDS * 1000 : KVIZ_ANSWER_SECONDS * 1000;
   }
 
-  /** Oznaka ispod imena na tabli (null = podrazumijevano). */
-  playerState(d: Duel, side: Side): string | null {
+  /**
+   * Je li igrač odgovorio na trenutno pitanje (tabla ga tad zlatno označi); `key` razlikuje
+   * pitanja, da se efekat pusti jednom po pitanju. null = runda nije kviz u igri.
+   */
+  playerDone(d: Duel, side: Side): { done: boolean; key: string } | null {
     const data = kvizData(d);
     if (!data || d.phase !== 'play') return null;
-    if (data.step === 'ask') return data.answered[side] ? '✓ odgovorio' : '&nbsp;';
-    return '&nbsp;';
+    return { done: data.step === 'ask' && data.answered[side], key: `q${data.q}` };
   }
 
   // -------------------------------------------------------------------------

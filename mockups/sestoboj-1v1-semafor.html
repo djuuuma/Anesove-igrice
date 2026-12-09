@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Šestoboj 1v1 — semafor: tri prijedloga</title>
+<style>
+  :root {
+    --bg: #1c1822; --surface: #2a2431; --soft: #3a3143; --ink: #f6f1fa; --muted: #b6abc2;
+    --sb-good: #1fdc8a; --sb-hurry: #ff8fa8; --sb-accent: #a84dff; --sb-accent-edge: #5c1a94;
+    --sb-gold: #ffd23f; --sb-offline: #6b6275;
+    --sb-p1: #ff2e63; --sb-p2: #2f7bff;
+  }
+  body.light {
+    --bg: #fff6ec; --surface: #ffffff; --soft: #ffe9dc; --ink: #2b2233; --muted: #7a6c86;
+    --sb-good: #1aa86b; --sb-hurry: #e0577d; --sb-accent: #8a2bd6; --sb-gold: #e0a100; --sb-offline: #b9adc4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.35 system-ui, "Segoe UI", sans-serif; }
+  header.top { max-width: 1240px; margin: 0 auto; padding: 22px 18px 4px; }
+  header.top h1 { margin: 0 0 4px; font-size: 1.4rem; }
+  header.top p { margin: 0; color: var(--muted); }
+  .ctrl { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+  .ctrl button { border: 0; border-radius: 12px; padding: 9px 14px; font: inherit; font-weight: 800; cursor: pointer;
+    background: var(--soft); color: var(--ink); }
+  .ctrl button.p1 { background: var(--sb-p1); color: #fff; }
+  .ctrl button.p2 { background: var(--sb-p2); color: #fff; }
+  .grid { max-width: 1240px; margin: 0 auto; padding: 16px 18px 40px; display: grid; gap: 22px;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); align-items: start; }
+  .opt h2 { margin: 0 0 2px; font-size: 1.05rem; }
+  .opt > p { margin: 0 0 10px; color: var(--muted); font-size: 0.86rem; }
+  .phone { background: var(--bg); border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 22px; padding: 10px; max-width: 480px; }
+  .fake { margin-top: 10px; height: 110px; border-radius: 18px; background: var(--surface); opacity: 0.45;
+    display: grid; place-items: center; color: var(--muted); font-size: 0.8rem; }
+
+  /* zajedničko */
+  .p1 { --pc: var(--sb-p1); } .p2 { --pc: var(--sb-p2); }
+  .crown { width: 15px; height: 15px; color: var(--sb-gold); flex-shrink: 0; filter: drop-shadow(0 1px 0 rgba(0,0,0,.35)); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sb-offline); flex-shrink: 0; }
+  .dot.on { background: var(--sb-good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sb-good) 25%, transparent); }
+  .score { font-variant-numeric: tabular-nums; font-weight: 900; line-height: 1; display: inline-block; }
+  .score.pop { animation: pop .5s cubic-bezier(.3,1.8,.5,1); }
+  @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }
+  .plus { position: absolute; font-weight: 900; color: var(--sb-good); font-size: .95rem; pointer-events: none;
+    animation: plus 1s ease-out forwards; }
+  @keyframes plus { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-26px); } }
+  .state { font-size: .7rem; font-weight: 800; color: var(--sb-good); min-height: 1em; white-space: nowrap; }
+  .hurry .tnum { color: var(--sb-hurry); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.15); } }
+
+  /* ============ A) Arena: kosi rez + medaljon ============ */
+  .a { position: relative; border-radius: 22px; overflow: hidden; background: var(--surface);
+    box-shadow: 0 5px 0 color-mix(in srgb, #000 35%, transparent); }
+  .a-top { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 10px 0;
+    font-size: .72rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .a-top b { color: var(--ink); }
+  .a-duel { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 92px; margin-top: 6px; }
+  .a-side { position: relative; display: flex; align-items: center; gap: 10px; padding: 0 16px; overflow: hidden; }
+  .a-side::before { content: ""; position: absolute; inset: 0; z-index: 0;
+    background: linear-gradient(135deg, var(--pc), color-mix(in srgb, var(--pc) 55%, #000)); }
+  .a-side.p1::before { clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%); }
+  .a-side.p2::before { clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%); }
+  .a-side > * { position: relative; z-index: 1; }
+  .a-side.p1 { padding-right: 50px; }
+  .a-side.p2 { flex-direction: row-reverse; text-align: right; padding-left: 50px; }
+  .a-side::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: repeating-linear-gradient(115deg, rgba(255,255,255,.07) 0 2px, transparent 2px 9px); }
+  .a-av { width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,.95); color: var(--pc);
+    display: grid; place-items: center; font-weight: 900; font-size: 1.15rem; flex-shrink: 0;
+    box-shadow: 0 3px 0 rgba(0,0,0,.25); position: relative; }
+  .a-av .dot { position: absolute; right: -1px; bottom: -1px; border: 2px solid var(--pc); width: 12px; height: 12px; box-shadow: none; }
+  .a-info { min-width: 0; color: #fff; }
+  .a-name { display: flex; align-items: center; gap: 5px; font-weight: 900; font-size: .88rem; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 0 rgba(0,0,0,.3); }
+  .p2 .a-name { flex-direction: row-reverse; }
+  .a-info .state { color: #fff; opacity: .9; }
+  .a-score { position: relative; font-size: 2.6rem; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.28); margin-left: auto; }
+  .p2 .a-score { margin-left: 0; margin-right: auto; }
+  /* Predaja: jednom bljesak preko strane + talas iz avatara, zatim stalni zlatni sjaj i pruge u pokretu */
+  .a-side > .a-sweep { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
+    background: linear-gradient(105deg, transparent 25%, rgba(255,255,255,.7) 50%, transparent 75%); }
+  .a-side.p1.flash > .a-sweep { animation: sweep-r .75s ease-out; }
+  .a-side.p2.flash > .a-sweep { animation: sweep-l .75s ease-out; }
+  @keyframes sweep-r { from { opacity: 1; transform: translateX(-110%); } to { opacity: 1; transform: translateX(110%); } }
+  @keyframes sweep-l { from { opacity: 1; transform: translateX(110%); } to { opacity: 1; transform: translateX(-110%); } }
+  .a-av::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 3px solid var(--sb-gold); opacity: 0; pointer-events: none; }
+  .flash .a-av::after { animation: ring .8s ease-out; }
+  @keyframes ring { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(2.6); } }
+  .flash .a-av { animation: pop .5s cubic-bezier(.3,1.8,.5,1); }
+  .done .a-av { box-shadow: 0 3px 0 rgba(0,0,0,.25), 0 0 0 4px var(--sb-gold), 0 0 12px 4px color-mix(in srgb, var(--sb-gold) 45%, transparent); animation: halo 1.4s ease-in-out infinite; }
+  .flash.done .a-av { animation: pop .5s cubic-bezier(.3,1.8,.5,1), halo 1.6s ease-in-out .5s infinite; }
+  @keyframes halo { 50% { box-shadow: 0 3px 0 rgba(0,0,0,.25), 0 0 0 4px var(--sb-gold), 0 0 24px 10px color-mix(in srgb, var(--sb-gold) 70%, transparent); } }
+  .a-side.p1.done { box-shadow: inset 6px 0 0 var(--sb-gold); }
+  .a-side.p2.done { box-shadow: inset -6px 0 0 var(--sb-gold); }
+  .done .a-score { text-shadow: 0 3px 0 rgba(0,0,0,.28), 0 0 14px color-mix(in srgb, var(--sb-gold) 80%, transparent); }
+  .done::before { filter: brightness(1.18) saturate(1.15); }
+  .a-side.done::after { background: repeating-linear-gradient(115deg, rgba(255,255,255,.13) 0 2px, transparent 2px 9px);
+    background-size: 200% 100%; animation: stripes 1.2s linear infinite; }
+  .a-side.p2.done::after { animation-direction: reverse; }
+  @keyframes stripes { to { background-position: -37px 0; } }
+  .a-med { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3;
+    width: 70px; height: 70px; border-radius: 50%; background: var(--surface); display: grid; place-items: center;
+    box-shadow: 0 0 0 4px var(--surface), 0 6px 14px rgba(0,0,0,.4); }
+  .a-med svg { position: absolute; inset: 5px; width: 60px; height: 60px; transform: rotate(-90deg); }
+  .a-med circle { fill: none; stroke-width: 5; }
+  .a-med .trk { stroke: var(--soft); }
+  .a-med .arc { stroke: var(--sb-accent); stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset .25s linear; }
+  .hurry .a-med .arc { stroke: var(--sb-hurry); }
+  .a-med .tnum { position: relative; font-size: 1.35rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .a-med small { position: absolute; bottom: 13px; font-size: .5rem; font-weight: 900; letter-spacing: .1em; color: var(--muted); }
+  .a-track { display: flex; gap: 4px; padding: 8px 12px 10px; }
+  .a-track i { flex: 1; height: 6px; border-radius: 99px; background: var(--soft); }
+  .a-track i.won1 { background: var(--sb-p1); } .a-track i.won2 { background: var(--sb-p2); }
+  .a-track i.tie { background: linear-gradient(90deg, var(--sb-p1) 50%, var(--sb-p2) 50%); }
+  .a-track i.now { background: var(--ink); animation: glow 1.4s infinite; }
+  .a-track i.gap { flex: 0 0 6px; background: none; }
+  @keyframes glow { 50% { opacity: .35; } }
+
+  /* ============ B) Konopac: traka prednosti ============ */
+  .b { background: var(--surface); border-radius: 22px; padding: 10px 12px 12px; box-shadow: 0 5px 0 color-mix(in srgb, #000 30%, transparent); }
+  .b-head { display: flex; align-items: center; gap: 8px; }
+  .b-game { display: flex; align-items: center; gap: 7px; font-weight: 900; font-size: .9rem; }
+  .b-ico { width: 26px; height: 26px; border-radius: 8px; background: var(--sb-accent); color: #fff; display: grid; place-items: center; font-size: .85rem;
+    box-shadow: 0 2px 0 var(--sb-accent-edge); }
+  .b-round { font-size: .72rem; font-weight: 800; color: var(--muted); }
+  .b-timer { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 99px; background: var(--soft); }
+  .b-timer .tnum { font-weight: 900; font-variant-numeric: tabular-nums; min-width: 1.6em; text-align: right; }
+  .b-pie { width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(var(--sb-accent) calc(var(--t) * 1%), color-mix(in srgb, var(--ink) 15%, transparent) 0); }
+  .hurry .b-pie { background: conic-gradient(var(--sb-hurry) calc(var(--t) * 1%), color-mix(in srgb, var(--ink) 15%, transparent) 0); }
+  .b-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; margin-top: 10px; gap: 8px; }
+  .b-p { min-width: 0; display: flex; flex-direction: column; }
+  .b-p.p2 { align-items: flex-end; text-align: right; }
+  .b-name { display: flex; align-items: center; gap: 5px; font-weight: 900; font-size: .9rem; max-width: 100%; }
+  .p2 .b-name { flex-direction: row-reverse; }
+  .b-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .b-score { position: relative; font-size: 3rem; color: var(--pc); letter-spacing: -.02em; }
+  .b-vs { font-weight: 900; font-size: .8rem; color: var(--muted); padding-bottom: 16px; }
+  .b-rope { position: relative; height: 14px; border-radius: 99px; overflow: hidden; margin-top: 6px;
+    background: var(--sb-p2); box-shadow: inset 0 2px 0 rgba(0,0,0,.2); }
+  .b-rope .fill { position: absolute; inset: 0 auto 0 0; width: 50%; background: var(--sb-p1); transition: width .6s cubic-bezier(.3,1.4,.5,1); }
+  .b-wrap .knot { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--surface); box-shadow: 0 2px 4px rgba(0,0,0,.35); transition: left .6s cubic-bezier(.3,1.4,.5,1); }
+  .b-rope .mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.6); }
+  .b-wrap { position: relative; padding: 4px 0; }
+  .b-games { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 10px; }
+  .b-games span { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: .58rem; font-weight: 800; color: var(--muted); }
+  .b-games span i { width: 100%; height: 5px; border-radius: 99px; background: var(--soft); display: flex; gap: 2px; overflow: hidden; }
+  .b-games span.done { color: var(--ink); }
+  .b-games span.done i { background: linear-gradient(90deg, var(--l) 50%, var(--r) 50%); }
+  .b-games span.cur { color: var(--sb-accent); }
+  .b-games span.cur i { background: linear-gradient(90deg, var(--l) 50%, var(--ink) 50%); animation: glow 1.4s infinite; }
+
+  /* ============ C) Dvije kartice + štoperica ============ */
+  .c { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 14px; }
+  .c-pill { position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 4; white-space: nowrap;
+    background: var(--sb-accent); color: #fff; font-weight: 900; font-size: .74rem; padding: 4px 12px; border-radius: 99px;
+    box-shadow: 0 3px 0 var(--sb-accent-edge); display: flex; gap: 6px; align-items: center; }
+  .c-pill em { font-style: normal; opacity: .75; }
+  .c-card { position: relative; border-radius: 20px; padding: 18px 12px 10px; background: var(--surface);
+    border: 3px solid var(--pc); box-shadow: 0 5px 0 color-mix(in srgb, var(--pc) 60%, #000);
+    display: flex; flex-direction: column; align-items: center; gap: 2px; overflow: hidden; }
+  .c-card::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--pc) 30%, transparent), transparent 70%); }
+  .c-card > * { position: relative; }
+  .c-card.p1 { padding-right: 36px; } .c-card.p2 { padding-left: 36px; }
+  .c-name { display: flex; align-items: center; gap: 5px; font-weight: 900; font-size: .88rem; max-width: 100%; }
+  .c-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c-score { position: relative; font-size: 3.1rem; color: var(--pc);
+    -webkit-text-stroke: 0; text-shadow: 0 3px 0 color-mix(in srgb, var(--pc) 45%, #000); }
+  .c-card .state { color: var(--sb-good); }
+  .c-card.lead::after { content: "VODI"; position: absolute; top: 7px; font-size: .55rem; font-weight: 900; letter-spacing: .1em;
+    padding: 1px 6px; border-radius: 99px; background: var(--sb-gold); color: #3a2a00; }
+  .c-card.p1.lead::after { left: 8px; } .c-card.p2.lead::after { right: 8px; }
+  .c-watch { position: absolute; left: 50%; top: calc(50% + 7px); transform: translate(-50%, -50%); z-index: 3; width: 64px; height: 72px; }
+  .c-watch .knob { position: absolute; left: 50%; top: 0; width: 14px; height: 9px; margin-left: -7px; border-radius: 4px 4px 2px 2px; background: var(--ink); }
+  .c-watch .face { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; border-radius: 50%; background: var(--bg);
+    border: 4px solid var(--ink); display: grid; place-items: center; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+  .c-watch .face::before { content: ""; position: absolute; inset: 4px; border-radius: 50%;
+    background: conic-gradient(var(--sb-accent) calc(var(--t) * 1%), transparent 0); opacity: .9; }
+  .hurry .c-watch .face::before { background: conic-gradient(var(--sb-hurry) calc(var(--t) * 1%), transparent 0); }
+  .c-watch .face::after { content: ""; position: absolute; inset: 11px; border-radius: 50%; background: var(--bg); }
+  .c-watch .tnum { position: relative; z-index: 1; font-weight: 900; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  .hurry .c-watch { animation: shake .5s infinite; }
+  @keyframes shake { 25% { transform: translate(-52%, -50%) rotate(-6deg); } 75% { transform: translate(-48%, -50%) rotate(6deg); } }
+  .c-steps { grid-column: 1 / -1; display: flex; justify-content: center; gap: 5px; margin-top: 2px; }
+  .c-steps i { width: 9px; height: 9px; border-radius: 50%; background: var(--soft); }
+  .c-steps i.w1 { background: var(--sb-p1); } .c-steps i.w2 { background: var(--sb-p2); }
+  .c-steps i.now { background: var(--sb-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sb-accent) 35%, transparent); }
+  .c-steps b { width: 6px; }
+
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Šestoboj 1v1 — semafor: tri prijedloga</h1>
+  <p>Ja sam uvijek lijevo (crveno). Tajmer odbrojava sam; dugmad mijenjaju rezultat i stanja.</p>
+  <div class="ctrl">
+    <button class="p1" data-add="1">+ bod Ti</button>
+    <button class="p2" data-add="2">+ bod bobo</button>
+    <button data-act="hurry">Malo vremena</button>
+    <button data-act="submit" data-side="1">Ti predao</button>
+    <button data-act="submit" data-side="2">bobo predao</button>
+    <button data-act="theme">Svijetla / tamna</button>
+  </div>
+</header>
+
+<main class="grid">
+  <!-- A -->
+  <section class="opt">
+    <h2>A) Arena</h2>
+    <p>Puna boja igrača s kosim rezom kao na TV dvoboju, medaljon s vremenom spaja strane. Ispod je traka svih 11 rundi (obojena pobjednikom).</p>
+    <div class="phone">
+      <div class="a" data-board>
+        <div class="a-top">Skočko · <b>runda 2/2</b></div>
+        <div class="a-duel">
+          <div class="a-side p1" data-aside="1"><i class="a-sweep"></i>
+            <div class="a-av">T<i class="dot on"></i></div>
+            <div class="a-info"><div class="a-name">Ti</div></div>
+            <span class="score a-score" data-score="1">0</span>
+          </div>
+          <div class="a-side p2" data-aside="2"><i class="a-sweep"></i>
+            <div class="a-av">B<i class="dot on"></i></div>
+            <div class="a-info"><div class="a-name"><svg class="crown" viewBox="0 0 24 24"><path fill="currentColor" d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>bobo</div></div>
+            <span class="score a-score" data-score="2">0</span>
+          </div>
+          <div class="a-med">
+            <svg viewBox="0 0 44 44"><circle class="trk" cx="22" cy="22" r="18"/><circle class="arc" cx="22" cy="22" r="18" pathLength="100" data-arc/></svg>
+            <span class="tnum" data-t>90</span><small>SEK</small>
+          </div>
+        </div>
+        <div class="a-track">
+          <i class="won1"></i><i class="won2"></i><i class="gap"></i>
+          <i class="won2"></i><i class="tie"></i><i class="gap"></i>
+          <i class="won1"></i><i class="now"></i><i class="gap"></i>
+          <i></i><i></i><i class="gap"></i><i></i><i class="gap"></i><i></i><i></i>
+        </div>
+      </div>
+      <div class="fake">… igra …</div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="opt">
+    <h2>B) Konopac</h2>
+    <p>Velike brojke i „konopac“ koji se pomjera prema onom ko vodi, pa se vodstvo vidi u sekundi. Vrijeme je mala pita gore desno, ispod je napredak kroz šest igara.</p>
+    <div class="phone">
+      <div class="b" data-board>
+        <div class="b-head">
+          <div class="b-ico">?</div>
+          <div class="b-game">Skočko <span class="b-round">runda 2/2</span></div>
+          <div class="b-timer"><i class="b-pie" data-pie></i><span class="tnum" data-t>90</span></div>
+        </div>
+        <div class="b-row">
+          <div class="b-p p1">
+            <div class="b-name"><i class="dot on"></i><span>Ti</span></div>
+            <span class="score b-score" data-score="1">0</span>
+            <div class="state" data-state="1">&nbsp;</div>
+          </div>
+          <div class="b-vs">VS</div>
+          <div class="b-p p2">
+            <div class="b-name"><i class="dot on"></i><span>bobo</span><svg class="crown" viewBox="0 0 24 24"><path fill="currentColor" d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg></div>
+            <span class="score b-score" data-score="2">0</span>
+            <div class="state" data-state="2">&nbsp;</div>
+          </div>
+        </div>
+        <div class="b-wrap"><div class="b-rope"><i class="fill" data-fill></i><i class="mid"></i></div><i class="knot" data-knot style="position:absolute"></i></div>
+        <div class="b-games">
+          <span class="done" style="--l:var(--sb-p1);--r:var(--sb-p2)"><i></i>Riječ</span>
+          <span class="done" style="--l:var(--sb-p2);--r:var(--sb-p2)"><i></i>Broj</span>
+          <span class="cur" style="--l:var(--sb-p1)"><i></i>Skočko</span>
+          <span><i></i>Parovi</span>
+          <span><i></i>Kviz</span>
+          <span><i></i>Asoc.</span>
+        </div>
+      </div>
+      <div class="fake">… igra …</div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="opt">
+    <h2>C) Kartice i štoperica</h2>
+    <p>Dvije „3D“ kartice u stilu dugmadi igre, oznaka VODI za vodećeg, a u sredini štoperica koja se trese pred kraj. Tačkice ispod su runde.</p>
+    <div class="phone">
+      <div class="c" data-board>
+        <div class="c-pill">Skočko <em>· 2/2</em></div>
+        <div class="c-card p1" data-card="1">
+          <div class="c-name"><i class="dot on"></i><span>Ti</span></div>
+          <span class="score c-score" data-score="1">0</span>
+          <div class="state" data-state="1">&nbsp;</div>
+        </div>
+        <div class="c-card p2" data-card="2">
+          <div class="c-name"><svg class="crown" viewBox="0 0 24 24"><path fill="currentColor" d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg><span>bobo</span><i class="dot on"></i></div>
+          <span class="score c-score" data-score="2">0</span>
+          <div class="state" data-state="2">&nbsp;</div>
+        </div>
+        <div class="c-watch"><i class="knob"></i><div class="face" data-face><span class="tnum" data-t>90</span></div></div>
+        <div class="c-steps">
+          <i class="w1"></i><i class="w2"></i><b></b><i class="w2"></i><i class="w1"></i><b></b><i class="w1"></i><i class="now"></i><b></b>
+          <i></i><i></i><b></b><i></i><b></b><i></i><i></i>
+        </div>
+      </div>
+      <div class="fake">… igra …</div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const sc = { 1: 0, 2: 0 };
+  const TOTAL = 90; let t = TOTAL, hurryForced = false;
+  const $$ = s => document.querySelectorAll(s);
+
+  function render() {
+    const left = Math.max(t, 0), pct = left / TOTAL * 100;
+    const hurry = hurryForced || left <= 10;
+    $$('[data-board]').forEach(b => b.classList.toggle('hurry', hurry));
+    $$('[data-t]').forEach(e => e.textContent = left);
+    $$('[data-arc]').forEach(e => e.style.strokeDashoffset = 100 - pct);
+    $$('[data-pie], [data-face]').forEach(e => e.style.setProperty('--t', pct));
+    const sum = sc[1] + sc[2], share = sum ? sc[1] / sum * 100 : 50;
+    const w = 50 + (share - 50) * 0.8;
+    $$('[data-fill]').forEach(e => e.style.width = w + '%');
+    $$('[data-knot]').forEach(e => e.style.left = w + '%');
+    $$('[data-card]').forEach(e => { const s = e.dataset.card, o = s === '1' ? 2 : 1; e.classList.toggle('lead', sc[s] > sc[o]); });
+  }
+
+  function add(side, n) {
+    sc[side] += n;
+    $$(`[data-score="${side}"]`).forEach(e => {
+      e.textContent = sc[side];
+      e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop');
+      const p = document.createElement('span'); p.className = 'plus'; p.textContent = '+' + n;
+      p.style.left = '50%'; p.style.top = '-6px'; e.appendChild(p); setTimeout(() => p.remove(), 1000);
+    });
+    render();
+  }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.add) add(b.dataset.add, [5, 10, 15, 20][Math.floor(Math.random() * 4)]);
+    if (b.dataset.act === 'hurry') { hurryForced = !hurryForced; if (hurryForced) t = Math.min(t, 8); render(); }
+    if (b.dataset.act === 'submit') {
+      const side = b.dataset.side;
+      $$(`[data-state="${side}"]`).forEach(s => s.innerHTML = s.innerHTML.includes('predao') ? '&nbsp;' : '✓ predao');
+      $$(`[data-aside="${side}"]`).forEach(a => {
+        const on = a.classList.toggle('done');
+        a.classList.remove('flash');
+        if (on) { void a.offsetWidth; a.classList.add('flash'); setTimeout(() => a.classList.remove('flash'), 900); }
+      });
+    }
+    if (b.dataset.act === 'theme') document.body.classList.toggle('light');
+  });
+  setInterval(() => { t = t <= 0 ? TOTAL : t - 1; if (t === TOTAL) hurryForced = false; render(); }, 1000);
+  render();
+</script>
+</body>
+</html>

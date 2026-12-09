@@ -6,6 +6,12 @@ Pravila za povećanje verzije su u [README-u](README.md#verzije-i-evidencija-pro
 Format zapisa:
 
 ```markdown
+## [0.29.0] – 2026-12-09
+
+- Šestoboj: nova tabla s rezultatom u dvoboju „Arena“ — strane u bojama igrača, vrijeme u
+  medaljonu u sredini i traka svih rundi obojena pobjednikom runde.
+- Predaja (i odgovor u kvizu) se sad vidi po zlatnom bljesku i sjaju umjesto teksta „✓ predao“.
+
 ## [X.Y.Z] – GGGG-MM-DD
 
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.

@@ -60,6 +60,9 @@
   --sb-p6: #d63aae;
   /* Tekst na pozadini u boji igrača (npr. spojen par u Parovima) */
   --sb-p-ink: #ffffff;
+  /* 1v1 tabla „Arena“: sjena i odsjaj preko boje igrača */
+  --sb-arena-shade: rgba(0, 0, 0, 0.28);
+  --sb-arena-shine: rgba(255, 255, 255, 0.7);
 
   /* Skocko „Karte na stolu“: zelena čoja, bijele karte, boje znakova, krugovi pogotka */
   --sb-felt-1: #17704d;

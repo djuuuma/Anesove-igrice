@@ -13,6 +13,11 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.29.0',
+    date: '2026-12-09',
+    items: ['Slagalica: nova tabla u dvoboju — vidi se ko vodi, koliko je vremena ostalo i koje si runde dobio.'],
+  },
+  {
     version: '0.28.0',
     date: '2026-12-09',
     items: [

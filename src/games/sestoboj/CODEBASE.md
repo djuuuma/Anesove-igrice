@@ -47,8 +47,13 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   `rijecBonuses`, up to ~11.5 s in total). Rijec spin is a
   slot machine: `slotStops(updatedAt, playFrom, n)` (adapts to the SQL spin length) +
   `renderSlotLetters` + `data-stop` (server time) read by `SpinTicker`; broj spin does the same
-  (target stops last). Scoreboard = player halves in p1/p2 colours +
-  ring timer (`[data-clock]`, arc `pathLength=100`, set in `updateTimer`).
+  (target stops last). Scoreboard „Arena“ (`renderScoreboard`, `.sb-arena`, design from
+  `mockups/sestoboj-1v1-semafor.html`): halves in p1/p2 colours with a slanted cut, avatar
+  initial + online dot, ring timer medallion in the middle (`[data-clock]`, arc `pathLength=100`,
+  set in `updateTimer`), track of all rounds below (`renderRoundTrack`, winner colour from
+  `stagePoints`). Submitted (kviz: answered, `KvizPart.playerDone`) = no text, `doneFx` adds
+  `done` (gold glow) and once `flash` (sweep + ring); `doneSeen` keeps the first-seen time and
+  `--fx` (negative animation-delay) lets re-renders continue the flash, `DONE_FLASH_MS`.
 - `view/shared/` — rendering shared by the duel and (later) the group mode; no duel state,
   no p1/p2 assumptions (player colour comes from an `ownerCls(by)` callback, duel = `sb-side-<by>`):
   `dom.ts` (`esc`, `wait`, `played`, `reducedMotion`, `centerOf`), `spin.ts` (`slotStops`,

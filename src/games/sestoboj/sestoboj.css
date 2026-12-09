@@ -111,26 +111,148 @@
   font-size: 0.75rem; font-weight: 800; padding: 2px 12px; border-radius: 999px;
   background: var(--sb-accent); color: var(--sb-accent-ink);
 }
-.sb-duel {
-  align-self: stretch; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch;
-  border-radius: 16px; overflow: hidden; background: var(--soft);
-}
 /* Boja igrača: p1 = --sb-p1, p2 = --sb-p2 (colorway.css); ja sam uvijek lijevo. */
 .sb-side-p1 { --pc: var(--sb-p1); }
 .sb-side-p2 { --pc: var(--sb-p2); }
-.sb-player {
-  display: flex; flex-direction: column; min-width: 0; padding: 6px 10px;
-  background: color-mix(in srgb, var(--pc) 18%, transparent);
-}
-.sb-me { border-left: 4px solid var(--pc); }
-.sb-opp { align-items: flex-end; text-align: right; border-right: 4px solid var(--pc); }
-.sb-pname {
-  font-weight: 800; font-size: 0.9rem; white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; max-width: 100%;
-}
-.sb-opp .sb-pname { flex-direction: row-reverse; }
 .sb-pscore { font-size: 1.9rem; font-weight: 800; line-height: 1.05; color: var(--pc); }
-.sb-pstate { font-size: 0.72rem; font-weight: 700; color: var(--sb-good); min-height: 1em; }
+.sb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 1v1 tabla „Arena“ (mockups/sestoboj-1v1-semafor.html): strane u bojama igrača s kosim
+   rezom, medaljon s vremenom u sredini, ispod traka svih rundi. */
+.sb-arena {
+  align-items: stretch; gap: 0; padding: 0; overflow: hidden; container-type: inline-size;
+}
+.sb-atop {
+  text-align: center; padding: 6px 10px 0; font-size: 0.72rem; font-weight: 800;
+  letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75;
+}
+.sb-atop b { font-weight: 900; }
+.sb-aduel { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 86px; margin-top: 6px; }
+.sb-aside {
+  position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto;
+  align-content: center; align-items: center; column-gap: 8px; row-gap: 3px; min-width: 0;
+  padding: 0 40px 0 10px; color: var(--sb-p-ink); overflow: hidden;
+}
+.sb-aside.sb-opp { grid-template-columns: 1fr auto; padding: 0 10px 0 40px; }
+.sb-aside::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(135deg, var(--pc), color-mix(in srgb, var(--pc) 55%, black));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 24px) 100%, 0 100%);
+}
+.sb-aside.sb-opp::before { clip-path: polygon(24px 0, 100% 0, 100% 100%, 0 100%); }
+.sb-aside::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--sb-p-ink) 7%, transparent) 0 2px, transparent 2px 9px);
+}
+.sb-aside > * { position: relative; z-index: 1; }
+/* Avatar s inicijalom, ispod ime; rezultat uz medaljon. */
+.sb-aav {
+  grid-column: 1; grid-row: 1; justify-self: center; position: relative;
+  width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--sb-p-ink); color: var(--pc); font-weight: 900; font-size: 1.05rem;
+  box-shadow: 0 3px 0 var(--sb-arena-shade);
+}
+.sb-aav .sb-dot { position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border: 2px solid var(--pc); opacity: 1; }
+.sb-aname {
+  grid-column: 1; grid-row: 2; display: flex; align-items: center; justify-content: center; gap: 3px;
+  max-width: 64px; font-weight: 900; font-size: 0.78rem; line-height: 1.1;
+  text-shadow: 0 1px 0 var(--sb-arena-shade);
+}
+.sb-aname > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.sb-aname .sb-host { font-size: 0.85rem; margin: 0; filter: drop-shadow(0 1px 0 var(--sb-arena-shade)); }
+.sb-ascore {
+  grid-column: 2; grid-row: 1 / 3; justify-self: end; color: var(--sb-p-ink);
+  font-size: 2.3rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums;
+  text-shadow: 0 3px 0 var(--sb-arena-shade);
+}
+.sb-ascore.long { font-size: 1.8rem; }
+.sb-opp .sb-aav, .sb-opp .sb-aname { grid-column: 2; }
+.sb-opp .sb-ascore { grid-column: 1; justify-self: start; }
+.sb-arena .sb-pscore.hit { animation-name: sb-ascore-hit; }
+@keyframes sb-ascore-hit {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.6); color: var(--sb-gold); }
+  100% { transform: scale(1); }
+}
+/* Šira tabla: ime pored avatara. */
+@container (min-width: 430px) {
+  .sb-aside { grid-template-columns: auto auto 1fr; grid-template-rows: auto; padding-left: 14px; }
+  .sb-aside.sb-opp { grid-template-columns: 1fr auto auto; padding-right: 14px; }
+  .sb-aav { grid-row: 1; width: 42px; height: 42px; font-size: 1.15rem; }
+  .sb-aname { grid-column: 2; grid-row: 1; max-width: 120px; font-size: 0.88rem; justify-content: flex-start; }
+  .sb-ascore { grid-column: 3; grid-row: 1; font-size: 2.6rem; }
+  .sb-ascore.long { font-size: 2.2rem; }
+  .sb-opp .sb-aav { grid-column: 3; }
+  .sb-opp .sb-aname { grid-column: 2; justify-content: flex-end; }
+  .sb-opp .sb-ascore { grid-column: 1; }
+}
+/* Medaljon s vremenom (data-clock: generate / reveal / hurry mijenjaju boju luka) */
+.sb-amed {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3;
+  width: 64px; height: 64px; border-radius: 50%; background: var(--surface);
+  display: grid; place-items: center;
+  box-shadow: 0 0 0 4px var(--surface), 0 6px 14px var(--sb-arena-shade);
+}
+.sb-amed svg { position: absolute; inset: 4px; width: 56px; height: 56px; transform: rotate(-90deg); }
+.sb-amed circle { fill: none; stroke-width: 5; }
+.sb-amed .sb-clock-track { stroke: var(--soft); }
+.sb-amed.generate .sb-clock-arc { stroke: var(--blueberry); }
+.sb-amed.reveal .sb-clock-arc { stroke: var(--sb-gold); }
+.sb-amed.hurry .sb-clock-arc { stroke: var(--sb-hurry); }
+.sb-amed .sb-timer { font-size: 1.3rem; font-weight: 900; }
+/* Traka rundi: odigrana = boja pobjednika runde, neriješeno = obje boje, trenutna treperi. */
+.sb-atrack { display: flex; gap: 4px; padding: 8px 12px 10px; }
+.sb-around { flex: 1; height: 6px; border-radius: 99px; background: var(--soft); }
+.sb-around.won { background: var(--pc); }
+.sb-around.tie { background: linear-gradient(90deg, var(--sb-p1) 50%, var(--sb-p2) 50%); }
+.sb-around.played { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+.sb-around.now { background: var(--ink); animation: sb-around-now 1.4s infinite; }
+@keyframes sb-around-now { 50% { opacity: 0.35; } }
+.sb-agap { flex: 0 0 6px; }
+/* Predao (u kvizu: odgovorio): jednom bljesak preko strane i zlatni talas iz avatara
+   (--fx = koliko je bljesak već odmakao, da ga novo iscrtavanje ne pokrene ispočetka),
+   zatim stalni zlatni sjaj, zlatna ivica i pruge u pokretu. Trajanje = DONE_FLASH_MS. */
+.sb-asweep {
+  position: absolute !important; inset: 0; z-index: 2 !important; pointer-events: none; opacity: 0;
+  background: linear-gradient(105deg, transparent 25%, var(--sb-arena-shine) 50%, transparent 75%);
+}
+.sb-aside.flash .sb-asweep { animation: sb-sweep-r 0.75s ease-out var(--fx, 0ms) both; }
+.sb-aside.sb-opp.flash .sb-asweep { animation-name: sb-sweep-l; }
+@keyframes sb-sweep-r { 0% { opacity: 1; transform: translateX(-110%); } 99% { opacity: 1; } 100% { opacity: 0; transform: translateX(110%); } }
+@keyframes sb-sweep-l { 0% { opacity: 1; transform: translateX(110%); } 99% { opacity: 1; } 100% { opacity: 0; transform: translateX(-110%); } }
+.sb-aav::after {
+  content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 3px solid var(--sb-gold);
+  opacity: 0; pointer-events: none;
+}
+.sb-aside.flash .sb-aav::after { animation: sb-done-ring 0.8s ease-out var(--fx, 0ms) both; }
+@keyframes sb-done-ring { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(2.6); } }
+.sb-aside.done { box-shadow: inset 6px 0 0 var(--sb-gold); }
+.sb-aside.sb-opp.done { box-shadow: inset -6px 0 0 var(--sb-gold); }
+.sb-aside.done::before { filter: brightness(1.18) saturate(1.15); }
+.sb-aside.done::after {
+  background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--sb-p-ink) 13%, transparent) 0 2px, transparent 2px 9px);
+  animation: sb-done-stripes 1.2s linear infinite;
+}
+.sb-aside.sb-opp.done::after { animation-direction: reverse; }
+@keyframes sb-done-stripes { from { background-position: 0 0; } to { background-position: -37px 0; } }
+.sb-aside.done .sb-aav {
+  box-shadow: 0 3px 0 var(--sb-arena-shade), 0 0 0 4px var(--sb-gold), 0 0 12px 4px color-mix(in srgb, var(--sb-gold) 45%, transparent);
+  animation: sb-done-halo 1.4s ease-in-out infinite;
+}
+.sb-aside.done.flash .sb-aav {
+  animation: sb-done-pop 0.5s cubic-bezier(0.3, 1.8, 0.5, 1) var(--fx, 0ms) both, sb-done-halo 1.4s ease-in-out 0.5s infinite;
+}
+@keyframes sb-done-pop { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes sb-done-halo {
+  50% { box-shadow: 0 3px 0 var(--sb-arena-shade), 0 0 0 4px var(--sb-gold), 0 0 24px 10px color-mix(in srgb, var(--sb-gold) 70%, transparent); }
+}
+.sb-aside.done .sb-ascore {
+  text-shadow: 0 3px 0 var(--sb-arena-shade), 0 0 14px color-mix(in srgb, var(--sb-gold) 80%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-around.now, .sb-aside.done::after, .sb-aside.done .sb-aav, .sb-aside.flash .sb-asweep,
+  .sb-aside.flash .sb-aav::after { animation: none; }
+}
 .sb-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--sb-offline); flex-shrink: 0; opacity: 0.6; }
 .sb-dot.on { background: var(--sb-good); opacity: 1; }
 

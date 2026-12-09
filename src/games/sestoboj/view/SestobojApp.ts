@@ -77,6 +77,8 @@ const TICK_MS = 250;
 /** Mora odgovarati public._duel_grace() u bazi. */
 const GRACE_MS = 2000;
 const SYNC_THROTTLE_MS = 1500;
+/** Trajanje bljeska na tabli kad igrač preda (mora pokriti animacije u sestoboj.css). */
+const DONE_FLASH_MS = 900;
 /** Trajanja faza za traku vremena (moraju odgovarati SQL-u: _duel_play_seconds itd.). */
 /** Parovi: `deadline` u fazi play je rok tekućeg poteza (12 s), ne cijele runde. */
 /** Asocijacije: isto — rok poteza (30 s, nakon tačnog odgovora 20 s). */
@@ -172,6 +174,10 @@ export class SestobojApp {
   private pointsKey = '';
   /** Dok bodovi lete, tabla pokazuje stari rezultat (pa ga odbroji do novog). */
   private scoreShow = new Map<Side, number>();
+  /** Tabla: kad je igrač prvi put viđen kao „predao“ (ključ duel:runda:pitanje:strana). */
+  private doneSeen = new Map<string, number>();
+  /** Je li tabla već iscrtana (pri prvom crtanju nema bljeska predaje). */
+  private boardDrawn = false;
   /** Broj zadnjeg leta „+N“ po igraču — samo zadnji let smije vratiti pravi rezultat na tablu. */
   private flyTok = new Map<Side, number>();
   private lastSyncAt = 0;
@@ -1534,33 +1540,92 @@ export class SestobojApp {
       const name = (side === 'p1' ? d.p1Name : d.p2Name) ?? '?';
       const score = this.scoreShow.get(side) ?? (side === 'p1' ? d.p1Score : d.p2Score);
       const id = side === 'p1' ? d.p1 : d.p2;
-      const submitted = d.phase === 'play' && (side === 'p1' ? d.p1Submitted : d.p2Submitted);
       const online = isMe ? this.realtimeOk : id !== null && this.online.has(id);
       const host = hostSide(d.stage) === side;
+      const done = this.doneFx(d, side);
+      const initial = [...name.trim()][0]?.toLocaleUpperCase('bs') ?? '?';
       return `
-        <div class="sb-player ${isMe ? 'sb-me' : 'sb-opp'} sb-side-${side}">
-          <span class="sb-pname"><i class="sb-dot ${online ? 'on' : ''}" title="${online ? 'na vezi' : 'nije na vezi'}"></i>${esc(isMe ? 'Ti' : name)}${host ? `<span class="sb-host" role="img" aria-label="Domaćin runde" title="Domaćin runde">${iconSvg('kruna')}</span>` : ''}</span>
-          <span class="sb-pscore" data-score="${side}">${score}</span>
-          <span class="sb-pstate">${this.kviz.playerState(d, side) ?? (submitted ? '✓ predao' : '&nbsp;')}</span>
+        <div class="sb-aside ${isMe ? 'sb-me' : 'sb-opp'} sb-side-${side} ${done.cls}" ${done.style}>
+          <i class="sb-asweep" aria-hidden="true"></i>
+          <span class="sb-aav" aria-hidden="true">${esc(initial)}<i class="sb-dot ${online ? 'on' : ''}"></i></span>
+          <span class="sb-aname"><span>${esc(isMe ? 'Ti' : name)}</span>${host ? `<span class="sb-host" role="img" aria-label="Domaćin runde" title="Domaćin runde">${iconSvg('kruna')}</span>` : ''}<span class="sb-sr">${online ? ', na vezi' : ', nije na vezi'}${done.cls.includes('done') ? ', predao' : ''}</span></span>
+          <span class="sb-pscore sb-ascore ${String(score).length > 2 ? 'long' : ''}" data-score="${side}">${score}</span>
         </div>`;
     };
     const type = d.stages[d.stage] ?? '';
-    // Dizajn „Dvoboj u bojama“: svaki igrač u svojoj boji (p1/p2), vrijeme je krug u sredini.
-    return `
-      <div class="sb-scoreboard">
-        <div class="sb-round-pill">${esc(miniGameName(type))} · runda ${d.stage + 1}/${d.stages.length}</div>
-        <div class="sb-duel">
+    // Dizajn „Arena“ (mockups/sestoboj-1v1-semafor.html): strane u bojama igrača s kosim
+    // rezom, vrijeme je medaljon u sredini, ispod traka svih rundi.
+    const html = `
+      <div class="sb-scoreboard sb-arena">
+        <div class="sb-atop">${esc(miniGameName(type))} · <b>runda ${d.stage + 1}/${d.stages.length}</b></div>
+        <div class="sb-aduel">
           ${player(me, true)}
-          <div class="sb-clock" data-clock>
+          ${player(opp, false)}
+          <div class="sb-amed" data-clock>
             <svg viewBox="0 0 44 44" aria-hidden="true">
               <circle class="sb-clock-track" cx="22" cy="22" r="18" />
               <circle class="sb-clock-arc" cx="22" cy="22" r="18" pathLength="100" data-clock-arc />
             </svg>
             <span class="sb-timer" data-timer>–</span>
           </div>
-          ${player(opp, false)}
         </div>
+        ${this.renderRoundTrack(d)}
       </div>`;
+    this.boardDrawn = true;
+    return html;
+  }
+
+  /**
+   * Je li igrač predao (u kvizu: odgovorio na pitanje). Bljesak (`flash`) se pušta jednom:
+   * vrijeme prvog viđenja se pamti, a negativni `animation-delay` (--fx) nastavlja animaciju
+   * i kad se tabla ponovo iscrta.
+   */
+  private doneFx(d: Duel, side: Side): { cls: string; style: string } {
+    const kviz = this.kviz.playerDone(d, side);
+    const done = kviz
+      ? kviz.done
+      : d.phase === 'play' && (side === 'p1' ? d.p1Submitted : d.p2Submitted);
+    if (!done) return { cls: '', style: '' };
+    const key = `${d.id}:${d.stage}:${kviz?.key ?? ''}:${side}`;
+    const now = performance.now();
+    let seen = this.doneSeen.get(key);
+    if (seen === undefined) {
+      // Pri prvom crtanju runde (npr. nastavak igre) bez bljeska.
+      seen = this.boardDrawn ? now : now - DONE_FLASH_MS;
+      if (this.doneSeen.size > 40) this.doneSeen.clear();
+      this.doneSeen.set(key, seen);
+    }
+    const ago = now - seen;
+    if (ago >= DONE_FLASH_MS || reducedMotion()) return { cls: 'done', style: '' };
+    return { cls: 'done flash', style: `style="--fx: -${Math.round(ago)}ms"` };
+  }
+
+  /** Traka svih rundi: odigrane u boji pobjednika runde (iz `stagePoints`), trenutna treperi. */
+  private renderRoundTrack(d: Duel) {
+    const parts = d.stages.map((type, i) => {
+      const gap = i > 0 && d.stages[i - 1] !== type ? '<i class="sb-agap"></i>' : '';
+      let cls = '';
+      let label = 'nije odigrana';
+      if (i < d.stage) {
+        const pts = d.stagePoints ? (d.stagePoints[String(i)] ?? [0, 0]) : null;
+        if (!pts) {
+          cls = 'played';
+          label = 'odigrana';
+        } else if (pts[0] === pts[1]) {
+          cls = 'tie';
+          label = 'neriješeno';
+        } else {
+          const won: Side = pts[0] > pts[1] ? 'p1' : 'p2';
+          cls = `won sb-side-${won}`;
+          label = won === this.mySide() ? 'tvoja' : 'protivnikova';
+        }
+      } else if (i === d.stage) {
+        cls = 'now';
+        label = 'u toku';
+      }
+      return `${gap}<i class="sb-around ${cls}" title="${esc(miniGameName(type))}: ${label}"></i>`;
+    });
+    return `<div class="sb-atrack" aria-hidden="true">${parts.join('')}</div>`;
   }
 
   private renderGenerate(d: Duel) {
