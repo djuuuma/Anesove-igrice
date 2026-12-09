@@ -150,7 +150,11 @@ function unavailable(err: unknown): string {
 /** Greške iz baze → poruke na bosanskom. */
 export function duelErrorMessage(err: unknown): string {
   const msg = (err as { message?: string } | null)?.message ?? String(err);
-  if (msg.includes('duel_not_found')) return 'Nema sobe s tim kodom (ili je već počela).';
+  if (msg.includes('duel_not_found') || msg.includes('grupa_not_found')) return 'Nema sobe s tim kodom (ili je već počela).';
+  if (msg.includes('grupa_full')) return 'Soba je puna (najviše 6 igrača).';
+  if (msg.includes('not_owner')) return 'Partiju pokreće onaj ko je napravio sobu.';
+  if (msg.includes('not_enough_players')) return 'Treba bar 2 igrača.';
+  if (msg.includes('not_all_ready')) return 'Čeka se da svi budu spremni.';
   if (msg.includes('own_duel')) return 'To je tvoja soba — kod pošalji protivniku.';
   if (msg.includes('round_closed')) return 'Runda je već završila.';
   if (msg.includes('not_host')) return 'Čeka se domaćin runde.';

@@ -7,6 +7,7 @@ import './sestoboj.css';
 import './kviz.css';
 import './skocko.css';
 import './kraj.css';
+import './grupa.css';
 import logo from './logo.svg';
 
 export const sestoboj: GameModule = {

@@ -10,6 +10,7 @@ import { iconSvg } from '../../../lib/icons';
 import { other, type Duel, type Side } from '../logic/duel';
 import { gameScores, type GameScore } from '../logic/kraj';
 import { miniGameIntro, miniGameName } from '../names';
+import { esc } from './shared/dom';
 
 interface KrajHost {
   root: HTMLElement;
@@ -23,8 +24,6 @@ const POP = 'cubic-bezier(.34,1.56,.64,1)';
 const STEP_MS = 430;
 const START_MS = 350;
 
-const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 /** Pravi znak minus (−3), ne crtica. */
 const fmt = (n: number) => (n < 0 ? `−${-n}` : String(n));
 const neg = (n: number) => (n < 0 ? ' neg' : '');

@@ -11,6 +11,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.28.0] – 2026-12-09
+
+- Slagalica: nova **Grupna igra** za 2–6 igrača. Osnivač pravi sobu s kodom, ostali ulaze istim poljem kao za dvoboj, a partija kreće kad su svi spremni. Za sada 2× Slagalica i 2× Moj broj, bez domaćina: svi igraju istovremeno, najduža riječ (+6) i najbliži broj (10) boduju se svima koji ih imaju.
+- Semafor s karticama za do 6 igrača (kartica se oboji i dobije pečat ✓ kad igrač preda), pregled runde poredan po mjestima, kraj s podijem. Pobjede iz grupe se broje u rang listi pobjeda (izjednačenje za prvo mjesto i prekinuta partija se ne broje).
+- Baza: migracija 0029_sestoboj_grupe (tabele grupe, grupa_answers, grupa_secrets, RPC grupa_*; kodovi soba jedinstveni i među dvobojima). Zajednički prikaz Slagalice/Mog broja/zavjese izdvojen u view/shared.
+
 ## [0.27.0] – 2026-12-09
 
 - Šestoboj, Asocijacije: 50 novih asocijacija o Sarajevu (ukupno 90) — Baščaršija, Grbavica, Trebević, Vijećnica, ćevapi i burek, Olimpijada '84, Koševo, Jala Brat, Dino Merlin, Bijelo dugme, Indexi, Mujo i Haso i druge.

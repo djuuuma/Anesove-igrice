@@ -1,0 +1,212 @@
+/* Grupna igra (2–6 igrača): čekaonica, semafor „Kartice“, liste rezultata i podij.
+   Boje igrača: --sb-p1 … --sb-p6 (colorway.css), mjesto u partiji = .sb-seat-N. */
+
+.sb-seat-0 { --pc: var(--sb-p1); }
+.sb-seat-1 { --pc: var(--sb-p2); }
+.sb-seat-2 { --pc: var(--sb-p3); }
+.sb-seat-3 { --pc: var(--sb-p4); }
+.sb-seat-4 { --pc: var(--sb-p5); }
+.sb-seat-5 { --pc: var(--sb-p6); }
+
+.sb-av {
+  font-style: normal;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pc);
+  color: var(--sb-p-ink);
+  font-weight: 800;
+  flex: none;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+.sb-gname { font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-gname small { font-weight: 600; opacity: 0.7; }
+
+/* Meni: dugme za grupnu igru */
+.sb-btn-grp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+  background: linear-gradient(100deg, var(--sb-p1), var(--sb-p5) 55%, var(--sb-p2));
+  box-shadow: 0 4px 0 #4a1880;
+}
+.sb-btn-grp small { font-size: 0.8rem; font-weight: 700; opacity: 0.85; }
+
+/* --- Čekaonica ----------------------------------------------------------- */
+.sb-gcount { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; }
+.sb-gcount span { font-size: 0.8rem; opacity: 0.7; font-weight: 600; }
+.sb-gslots { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.sb-gslot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 4px 10px 4px 5px;
+  min-height: 44px;
+}
+.sb-gslot .sb-av { width: 34px; height: 34px; font-size: 1.1rem; }
+.sb-gslot .sb-gname { flex: 1; }
+.sb-gslot.me { box-shadow: inset 0 0 0 2.5px var(--pc); }
+.sb-gslot.empty {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--soft);
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
+  justify-content: center;
+}
+.sb-grdy { font-size: 0.75rem; font-weight: 800; opacity: 0.6; white-space: nowrap; }
+.sb-grdy.ok { opacity: 1; color: var(--sb-good); }
+.sb-glist li { display: flex; justify-content: space-between; }
+
+/* --- Semafor „Kartice“ ---------------------------------------------------- */
+.sb-gboard { align-items: stretch; padding: 7px; }
+.sb-gtop { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 3px; }
+.sb-gtop .sb-round-pill { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-gtop .sb-clock { width: 44px; }
+.sb-gtop .sb-clock svg { width: 40px; height: 40px; }
+.sb-gchips { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 5px; }
+.sb-gchip {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  column-gap: 5px;
+  align-items: center;
+  padding: 5px 7px 3px 5px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--pc) 14%, var(--soft));
+  min-width: 0;
+  transition: background 0.3s;
+}
+.sb-gchip .sb-av { width: 22px; height: 22px; font-size: 0.8rem; }
+.sb-gchip .sb-gname { font-size: 0.8rem; line-height: 1.15; }
+.sb-gchip .sb-dot { width: 7px; height: 7px; }
+.sb-gln { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 4px; min-width: 0; }
+.sb-gscore { font-size: 1.35rem; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sb-gstate { font-size: 0.66rem; font-weight: 700; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-gchip.me { box-shadow: inset 0 0 0 2.5px var(--pc); }
+/* Igra: dok igrač radi kartica je neutralna s tankim obrubom; kad preda, oboji se punom bojom i
+   dobije zeleni pečat (animacija samo u trenutku predaje: .fresh). */
+.sb-gchip { position: relative; transition: background 0.3s, box-shadow 0.3s, color 0.3s; }
+.sb-gchip.work { background: var(--soft); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pc) 45%, transparent); }
+.sb-gchip.work .sb-gscore { opacity: 0.55; }
+.sb-gchip.work .sb-gstate { opacity: 0.6; }
+.sb-gchip.work.me { box-shadow: inset 0 0 0 2.5px var(--pc); }
+.sb-gchip.done { background: var(--pc); color: var(--sb-p-ink); box-shadow: 0 3px 0 color-mix(in srgb, var(--pc) 55%, #000); }
+.sb-gchip.done .sb-av { background: var(--sb-p-ink); color: var(--pc); text-shadow: none; }
+.sb-gchip.done .sb-gstate { color: var(--sb-p-ink); opacity: 1; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; }
+.sb-gchip.done .sb-dot { visibility: hidden; }
+.sb-gstamp {
+  position: absolute;
+  top: -6px;
+  right: -5px;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--sb-good);
+  color: var(--sb-good-ink);
+  box-shadow: 0 0 0 3px var(--surface);
+  z-index: 1;
+}
+.sb-gstamp svg { display: block; width: 100%; height: 100%; }
+.sb-gstamp path { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.sb-gchip.fresh { animation: sb-gpop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.sb-gchip.fresh .sb-gstamp { animation: sb-gstamp 0.4s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
+.sb-gchip.fresh .sb-gstamp path { stroke-dasharray: 20; stroke-dashoffset: 20; animation: sb-gdraw 0.35s 0.15s ease-out forwards; }
+@keyframes sb-gpop {
+  40% { transform: scale(1.08); }
+}
+@keyframes sb-gstamp {
+  from { transform: scale(0) rotate(-40deg); }
+}
+@keyframes sb-gdraw {
+  to { stroke-dashoffset: 0; }
+}
+.sb-gchip.left { opacity: 0.5; }
+
+/* --- Pregled runde i kraj: lista ---------------------------------------- */
+.sb-gcomp {
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 5px 12px;
+  font-weight: 700;
+  text-align: center;
+  font-size: 0.88rem;
+}
+.sb-gcomp b { letter-spacing: 0.04em; }
+.sb-gres-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.sb-gres {
+  display: grid;
+  grid-template-columns: 22px 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 5px 10px 5px 6px;
+  box-shadow: 0 3px 0 var(--shadow-soft);
+  min-height: 44px;
+  text-align: left;
+  animation: sb-gres-in 0.35s ease-out both;
+  animation-delay: var(--d, 0ms);
+}
+.sb-gres.me { box-shadow: inset 0 0 0 2.5px var(--pc), 0 3px 0 var(--shadow-soft); }
+.sb-gres.left { opacity: 0.55; }
+.sb-grk { font-weight: 800; opacity: 0.65; text-align: center; font-size: 0.9rem; }
+.sb-gres .sb-av { width: 30px; height: 30px; font-size: 1rem; }
+.sb-gmid { min-width: 0; }
+.sb-gmid b { display: block; font-weight: 800; letter-spacing: 0.03em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-gmid small { display: block; font-size: 0.72rem; opacity: 0.8; font-weight: 600; line-height: 1.15; }
+.sb-gpts { font-size: 1.2rem; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.sb-gdist { font-size: 0.8rem; opacity: 0.7; }
+.sb-bad { color: var(--sb-hurry); }
+@keyframes sb-gres-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+/* --- Kraj: podij ---------------------------------------------------------- */
+.sb-gkraj { display: flex; flex-direction: column; gap: 10px; }
+.sb-gkraj .sb-gttl { font-size: 2rem; line-height: 1.05; margin: 2px 0 0; }
+.sb-gsub { margin: 0; font-weight: 700; font-size: 0.9rem; }
+.sb-podium { display: grid; grid-template-columns: repeat(var(--pods), 1fr); align-items: end; gap: 8px; padding-top: 6px; }
+.sb-pod { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.sb-pod .sb-av { width: 46px; height: 46px; font-size: 1.35rem; box-shadow: 0 0 0 3px var(--surface); }
+.sb-pod.r1 .sb-av { width: 56px; height: 56px; font-size: 1.6rem; box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--sb-gold); }
+.sb-pod .sb-gname { margin: 6px 0 3px; font-size: 0.88rem; max-width: 100%; }
+.sb-pod-blk {
+  width: 100%;
+  border-radius: 14px 14px 0 0;
+  background: var(--pc);
+  color: var(--sb-p-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 6px;
+  box-shadow: inset 0 6px 0 rgba(255, 255, 255, 0.25);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  transform-origin: bottom;
+}
+.sb-pod-blk b { font-size: 1.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.sb-pod-blk small { font-weight: 800; font-size: 1.3rem; opacity: 0.9; }
+.sb-pod.r1 .sb-pod-blk { height: 118px; }
+.sb-pod.r2 .sb-pod-blk { height: 86px; }
+.sb-pod.r3 .sb-pod-blk { height: 62px; }
+.sb-podium.anim .sb-pod-blk { animation: sb-rise 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: var(--dl); }
+.sb-podium.anim .sb-av,
+.sb-podium.anim .sb-gname { animation: sb-pop 0.4s ease-out both; animation-delay: calc(var(--dl) + 0.5s); }
+.sb-gtotal { font-size: 1.35rem; }
+@keyframes sb-rise {
+  from { transform: scaleY(0); }
+}
+@keyframes sb-pop {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-gres,
+  .sb-gchip.fresh,
+  .sb-gchip.fresh .sb-gstamp,
+  .sb-gchip.fresh .sb-gstamp path { animation: none; stroke-dashoffset: 0; }
+}

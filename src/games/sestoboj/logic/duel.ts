@@ -317,7 +317,7 @@ function parseAsocData(x: Raw): AsocStageData | null {
   };
 }
 
-function parseStageData(x: unknown): StageData | null {
+export function parseStageData(x: unknown): StageData | null {
   if (isObj(x) && x.type === 'parovi') return parseParoviData(x);
   if (isObj(x) && x.type === 'asocijacije') return parseAsocData(x);
   if (isObj(x) && x.type === 'kviz') return parseKvizData(x, time);

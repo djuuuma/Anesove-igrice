@@ -39,16 +39,24 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   message ordering, duplicate skipping and transition animations). Resumes active duel on mount, polls `duel_sync` every 5 s as Realtime fallback, auto-submits
   at deadline. On finish calls `onGameOver({score: my points})` once per duel (localStorage key).
   Root `.sb` sits in `.sb-wrap` next to an overlay `.sb-fx` (re-renders replace only root's
-  innerHTML), used for transitions seen live in `applyDuel`: `playIntro` (curtain „Igra N od M“
+  innerHTML), used for transitions seen live in `applyDuel`: `playIntro` (`view/shared/curtain.ts` „Igra N od M“
   + rule from `MINI_GAME_INTRO` in `names.ts`, on ready→generate / next game; next round of the
   same game gets the short `playHostSwap` banner instead) and `flyPoints`
   (gold „+N“ flies to `[data-score]`, `scoreShow` holds the old score meanwhile; rijec flies
   base = word length first, then the winner's longer-word bonus, then the computer bonus; labels from
   `rijecBonuses`, up to ~11.5 s in total). Rijec spin is a
-  slot machine: `slotStops` (spin start = `updatedAt`, end = `playFrom`, so it adapts to the SQL
-  spin length) + `renderSlotLetters` + `data-stop` (server time) in `startSpin`; broj spin does the
-  same in `renderBrojPlay` (target stops last). Scoreboard = player halves in p1/p2 colours +
+  slot machine: `slotStops(updatedAt, playFrom, n)` (adapts to the SQL spin length) +
+  `renderSlotLetters` + `data-stop` (server time) read by `SpinTicker`; broj spin does the same
+  (target stops last). Scoreboard = player halves in p1/p2 colours +
   ring timer (`[data-clock]`, arc `pathLength=100`, set in `updateTimer`).
+- `view/shared/` — rendering shared by the duel and (later) the group mode; no duel state,
+  no p1/p2 assumptions (player colour comes from an `ownerCls(by)` callback, duel = `sb-side-<by>`):
+  `dom.ts` (`esc`, `wait`, `played`, `reducedMotion`, `centerOf`), `spin.ts` (`slotStops`,
+  `SpinTicker` = 70 ms ticker for `data-spin` / `data-type`), `rijecPanel.ts` (tiles, slot
+  letters, word panel, `pickByKeyIndex`, `shuffleOrder`), `brojPanel.ts` (number tiles, spin,
+  expression panel), `asocBoard.ts` (`renderAsocBoard(state)`, `AsocFx`), `paroviLines.ts`
+  (SVG lines between pairs), `fly.ts` (`flyGain` — the „+N“ flight core; `SestobojApp.flyOne`
+  only finds the source/score elements). Tests: `shared.test.ts`.
 - `view/intro.ts` — entry intro „Slaganje“ (~2.5 s): tiles with `NAMES.game` fall and line up, gold wave,
   tagline, curtain shrinks to a circle. Overlay `.sb-intro` in `.sb-wrap` above `.sb-fx`; started in the
   `SestobojApp` constructor, tap skips, off with reduced motion; own small Web Audio sound.
@@ -155,12 +163,47 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   `setTimeout`, so totals stay in sync. `render()` skips redrawing while `kraj.shows(duel)`
   (presence changes would stop the animation). PGlite test: `scripts/sql-tests/bodovi-po-rundama.mjs`.
 - **Leaderboard** (`leaderboard: 'wins'` in `index.ts`): all-time wins, not points. RPC
-  `get_duel_wins_leaderboard(p_limit)` (`0025_sestoboj_pobjede.sql`, security definer, authenticated only)
-  counts `duels` with `status = 'finished'`, a `winner` and no `forfeit_by`, so draws, forfeits,
+  `get_duel_wins_leaderboard(p_limit)` (`0025_sestoboj_pobjede.sql`, since `0029` also counts groups;
+  security definer, authenticated only)
+  counts `duels` with `status = 'finished'`, a `winner` and no `forfeit_by`, plus finished `grupe`
+  with a `winner` and not `ended_early`, so draws, forfeits,
   cancelled and unfinished matches give no win. Same wins = same rank; earlier `max(updated_at)`
   is listed first. Must be applied before the release that ships the flag. Matches still save
   points to `scores` (personal best on Home/Settings). Deleting an account cascades its duels, so
   opponents lose those wins. PGlite test: `scripts/sql-tests/pobjede.mjs`.
+- **Group mode („Grupna igra“, 2–6 players; plan `docs/plan-sestoboj-grupa.md`)** — DB
+  `0029_sestoboj_grupe.sql` + client (phase 3: lobby, Slagalica, Moj broj, end). Table `grupe`: all public state in ONE row
+  (`igraci` jsonb array `[{id,name,seat,score,ready,submitted,left}]`, seat = array index;
+  `clanovi uuid[]` for RLS `clanovi @> [uid]` + Realtime; `stage_points` `{"<stage>": [per seat]}`
+  written by the resolve itself, no trigger). `grupa_answers` / `grupa_secrets` have no client access.
+  Lobby: status `waiting`, phase `lobby`; `grupa_create` (owner is ready), `grupa_join(code)`
+  (max 6, idempotent), `grupa_ready(id, bool)`, `grupa_start` (owner, ≥2, all ready — one UPDATE),
+  `grupa_leave` (owner cancels the lobby, others are removed and seats renumbered; in a match the
+  player gets `left`, score frozen, <2 active → `finished` + `ended_early`), `grupa_sync`,
+  `grupa_my_active`. Lobby expires after 15 min (`_grupa_tick` cancels it). Joining/creating leaves
+  my other waiting rooms (and cancels my waiting duel). Room codes come from `_sestoboj_new_code()`
+  under `pg_advisory_xact_lock(hashtext('sestoboj_code'))`, unique across waiting duels AND groups
+  (`duel_create` uses it too). Rounds have no host: `generate` lasts `_duel_auto_seconds()`, then
+  `_grupa_generate` reuses `_duel_new_stage_data`, spin and play times; `grupa_submit` (rijec
+  `{idx}`, broj `{rpn}`) resolves as soon as every active player submitted. Scoring mirrored in
+  `logic/grupa.ts` (`scoreRijecGrupa`, `scoreBrojGrupa`, `grupaWinner`, `grupaPlaces`): rijec = own
+  letters, everyone with the longest word +6 and +3/+6 vs computer; broj = 10 to everyone nearest;
+  winner = the only active player with the top score. `_grupa_stages(n)` is rijec ×2, broj ×2 for
+  now. PGlite test `scripts/sql-tests/grupa.mjs`; vitest `logic/grupa.test.ts`.
+  Client: `logic/grupa.ts` also has `Grupa` + `parseGrupa` (Postgres `text[]` may arrive as
+  `{a,b}`), `isNewerOrSameGrupa`, `seatOf`, `canStart`, `boardColumns`. `net/grupaApi.ts` =
+  `GrupaBackend` interface + `GrupaApi` (channel `grupa:<id>`, postgres_changes on `grupe` +
+  presence). `view/grupaView.ts` = `GrupaApp`: SestobojApp switches to screen `grupa` and only
+  forwards click/key/tick/poll/render (`enterGrupa`, `runGrupa`); lobby button `grupa-create`;
+  „Uđi“ tries `duel_join` first and falls back to `grupa_join` on `duel_not_found`; `loadActive`
+  resumes a group after no duel (errors ignored, so a DB without 0029 keeps duels working).
+  Screens: lobby (6 slots), scoreboard „Kartice“ (`.sb-gchip`, colour `.sb-seat-N` →
+  `--sb-p1…p6`, `grupa.css`), rijec/broj via `view/shared/` panels, reveal list ranked by points
+  (`.sb-gres`, points fly to each card), end with podium (hidden on `ended_early`). Curtain only
+  when the game changes (`view/shared/curtain.ts`, rule text `GROUP_RULE`). `onGameOver` once per
+  group (localStorage `sestoboj.grupa.reported.<id>`). Dev: `__sestoboj.debugGrupaSim({bots,
+  skill, botSpeed, quitter})` — `view/grupaSim.ts` fake server with bots and the real dictionary
+  (works in guest mode); the sim is `__sestoboj.grupa` (`quit(id)`, `submitRijec`, …).
 - Adding a mini-game: new `type` in `_duel_new_stage_data` + scoring branch in `_duel_resolve`
   (secret parts must not go into `stage_data`), stage list in `_duel_stages()`, logic + view in
   TS, mark it in `READY_MINI_GAMES`.

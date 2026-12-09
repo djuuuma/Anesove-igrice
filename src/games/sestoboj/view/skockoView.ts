@@ -36,6 +36,7 @@ import {
   type SkockoStageData,
 } from '../logic/skocko';
 import { duelErrorMessage, type DuelApi, type DuelSnapshot } from '../net/api';
+import { esc, reducedMotion, wait } from './shared/dom';
 
 // ---------------------------------------------------------------------------
 // Znakovi (SVG, viewBox 0 0 100 100, boja = currentColor)
@@ -65,11 +66,6 @@ const card = (k: number, extra = '', attrs = '') =>
 // Pomoćno
 // ---------------------------------------------------------------------------
 
-const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const reducedMotion = () =>
-  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const buzz = (ms: number | number[]) => {
   const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
   if (ua && !ua.hasBeenActive) return;

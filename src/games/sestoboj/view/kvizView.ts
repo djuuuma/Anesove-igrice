@@ -26,13 +26,13 @@ import {
   type KvizStageData,
 } from '../logic/kviz';
 import { duelErrorMessage, type DuelApi, type DuelSnapshot } from '../net/api';
+import { esc, reducedMotion, wait } from './shared/dom';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 /** Brzina „kucanja“ pitanja: najviše ovoliko ms po znaku i ~600 ms ukupno. */
 const TYPE_MS = 18;
 const TYPE_TOTAL_MS = 600;
 
-const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /**
  * Ukloni element kad animacija završi — ali najkasnije njeno trajanje + 400 ms. U skrivenoj
  * kartici animacije stoje, pa bi kopija kartice / „−3“ / konfete ostali zauvijek na ekranu.
@@ -43,10 +43,6 @@ const removeAfter = (el: Element, anim: Animation) => {
     .catch(() => {})
     .finally(() => el.remove());
 };
-const reducedMotion = () =>
-  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 /** Vibracija tek kad je igrač već dodirnuo stranicu (inače je preglednik blokira uz grešku). */
 const buzz = (ms: number) => {

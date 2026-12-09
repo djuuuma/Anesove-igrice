@@ -52,7 +52,9 @@ const secret = async (id) =>
 const migDir = join(repo, 'supabase/migrations');
 const migs = readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort();
 for (const f of migs) await db.exec(readFileSync(join(migDir, f), 'utf8'));
-await db.exec(readFileSync(join(migDir, '0025_sestoboj_pobjede.sql'), 'utf8')); // ponovno pokretanje
+// ponovno pokretanje (zadnja verzija liste je u 0029, koja dodaje i pobjede iz grupa — test grupa.mjs)
+await db.exec(readFileSync(join(migDir, '0025_sestoboj_pobjede.sql'), 'utf8'));
+await db.exec(readFileSync(join(migDir, '0029_sestoboj_grupe.sql'), 'utf8'));
 await db.exec(`
   insert into auth.users values
     ('${A}', 'ana@anesove-igrice.local', '{"username":"ana"}'),

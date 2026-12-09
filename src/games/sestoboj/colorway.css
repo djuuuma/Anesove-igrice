@@ -14,7 +14,7 @@
  *   - malo vremena / greška:                   --sb-hurry
  *   - rekord / pobjeda / zlatno:               --sb-gold
  *   - neutralne tipke (operacije, slova…):     --sb-key, --sb-key-soft
- *   - igrači (oznake, strelice, kolone):       --sb-p1, --sb-p2
+ *   - igrači (oznake, strelice, kolone):       --sb-p1 … --sb-p6 (3–6 samo u grupnoj igri)
  *   - konfete:                                 --sb-confetti-1 … --sb-confetti-6
  */
 .sb {
@@ -25,6 +25,7 @@
 
   /* Značenja */
   --sb-good: #1aa86b;
+  --sb-good-ink: #ffffff; /* znak (npr. kvačica) na --sb-good */
   --sb-hurry: #e0577d;
   --sb-gold: #e0a100;
   --sb-info: #2f7bff;
@@ -52,6 +53,11 @@
   /* Igrači (npr. čija je kolona u asocijacijama, čiji je potez) */
   --sb-p1: #ff2e63;
   --sb-p2: #2f7bff;
+  /* Grupna igra: igrači 3–6 */
+  --sb-p3: #e8690f;
+  --sb-p4: #0f9e8e;
+  --sb-p5: #9b45f0;
+  --sb-p6: #d63aae;
   /* Tekst na pozadini u boji igrača (npr. spojen par u Parovima) */
   --sb-p-ink: #ffffff;
 
@@ -88,6 +94,7 @@
   --sb-accent-edge: #5c1a94;
 
   --sb-good: #1fdc8a;
+  --sb-good-ink: #06331f;
   --sb-hurry: #ff8fa8;
   --sb-gold: #ffd23f;
 }

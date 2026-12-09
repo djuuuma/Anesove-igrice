@@ -13,6 +13,14 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.28.0',
+    date: '2026-12-09',
+    items: [
+      'Slagalica: nova Grupna igra za 2–6 igrača — napravi sobu i pošalji kod društvu.',
+      'U grupi se za sada igraju Slagalica i Moj broj, a pobjede se broje u rang listi.',
+    ],
+  },
+  {
     version: '0.27.0',
     date: '2026-12-09',
     items: ['Asocijacije: 50 novih asocijacija o Sarajevu — od Baščaršije i ćevapa do Dine Merlina.'],
