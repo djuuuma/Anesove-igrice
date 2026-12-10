@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.34.1] – 2026-12-10
+
+- `TODO.md`: novi sitni zadatak za Soliter Spider — nove karte se mogu podijeliti i kad ima
+  praznih kolona.
+
 ## [0.34.0] – 2026-12-10
 
 - Rang-liste: nalozi za probu (npr. „tester“) se više ne prikazuju ni na jednoj rang-listi, a
