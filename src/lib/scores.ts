@@ -123,6 +123,14 @@ export async function fetchWinsLeaderboard(limit = 50): Promise<LeaderboardRow[]
   }));
 }
 
+/** Moj broj pobjeda, po istom pravilu kao rang-lista (migracija 0038); null = gost. */
+export async function fetchMyWins(): Promise<number | null> {
+  if (!supabase) return null;
+  const { data, error } = await withTimeout(supabase.rpc('get_my_duel_wins'), TIMEOUT_MS);
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
 /** Upiši završenu partiju. user_id i vrijeme postavlja baza. */
 export async function saveScore(gameId: string, result: GameResult): Promise<void> {
   if (!supabase) throw new Error('not_configured');

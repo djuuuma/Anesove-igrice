@@ -2,7 +2,7 @@
 
 Kolekcija mobilnih igrica (PWA) u stilu „šareni bombončići“. Vite + React + TypeScript.
 
-Trenutna verzija: **0.33.1** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
+Trenutna verzija: **0.34.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Igre
 
@@ -213,4 +213,20 @@ SQL Editoru (ime pisati malim slovima, uz domenu iz koraka iznad):
 update auth.users
 set encrypted_password = crypt('nova_lozinka', gen_salt('bf'))
 where email = 'ime@anesove-igrice.local';
+```
+
+### Skriveni nalozi (npr. „tester“)
+
+Nalog za probu ne treba biti na rang-listama. Skriven nalog se normalno prijavljuje i igra, ali
+ga nema ni na jednoj rang-listi, a partija Slagalice u kojoj je igrao ne daje pobjedu nikome
+(migracija `0038_skriveni_nalozi.sql`; `tester` je već skriven). U SQL Editoru:
+
+```sql
+-- sakrij
+insert into public.skriveni_nalozi (user_id)
+select id from public.profiles where lower(username) = 'ime' on conflict do nothing;
+
+-- vrati na rang-liste
+delete from public.skriveni_nalozi
+where user_id = (select id from public.profiles where lower(username) = 'ime');
 ```

@@ -11,6 +11,9 @@ DB: `0026_block_escape.sql` (row in `games`, table `block_escape_progress`, RPC 
 `block_escape_progress` (`kW-NN` → `(W-1)*20 + NN`; ties share the rank, ordered by stars, then
 points) and the list shows the next one („Nivo 38“, „Sve završeno“ after the last). So only
 account-synced progress counts. Points still go to `scores` (personal best in settings).
+Since `0038_skriveni_nalozi.sql` the level number is `_block_escape_nivo(level_id)`, hidden accounts
+are skipped, and `loadMine` (`loadMyLevel` → RPC `get_my_block_escape_furthest()`, 0 → null) gives the
+Home card („Nivo 26“).
 
 - `index.ts` — GameModule (slug **`block-escape`**, never change), mounts `view/BlockEscapeApp`.
 - `logic/` (pure, tested; no DOM):

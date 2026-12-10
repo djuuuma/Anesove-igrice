@@ -17,6 +17,18 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.34.0] – 2026-12-10
+
+- Rang-liste: nalozi za probu (npr. „tester“) se više ne prikazuju ni na jednoj rang-listi, a
+  partija Slagalice u kojoj je igrao takav nalog ne daje pobjedu nikome.
+- Početni ekran: kartica Slagalice pokazuje broj pobjeda („8 pobjeda“), a kartica Block Escapea
+  nivo („Nivo 26“) — isto što i njihove rang-liste. Bodovni rekordi ostaju u Postavkama.
+- Baza: migracija `0038_skriveni_nalozi` (tabela `skriveni_nalozi`, sve rang-liste preskaču
+  skrivene naloge, nove funkcije `get_my_duel_wins` i `get_my_block_escape_furthest`). Već je
+  primijenjena na bazu (2026-12-10), prije ovog izdanja; starim verzijama ne smeta.
+- `CustomLeaderboard` dobija `loadMine()` (vrijednost prijavljenog igrača za karticu).
+- README: kako sakriti nalog ili ga vratiti na rang-liste.
+
 ## [0.33.1] – 2026-12-10
 
 - Novi fajl `TODO.md`: spisak velikih i sitnih zadataka s pravilima upisivanja (stavka se briše

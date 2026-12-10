@@ -79,7 +79,7 @@ src/
 |------|--------|------|
 | `/prijava` | `Login.tsx` — hero (CSS dice + rainbow wordmark) above a bottom „sheet“ with tabs Prijava / Novi nalog, username+password (icons, show-password toggle) | public |
 | `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + „Šta je novo“ (player news) + update check + install, author credits | public |
-| `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, personal best, „Igraj ▶“; whole card is a link overlay, rang-lista link on top) | RequireAuth |
+| `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, the same value as the game's leaderboard — personal best, or e.g. „8 pobjeda“ / „Nivo 26“ via `cardValue.ts`, „Igraj ▶“; whole card is a link overlay, rang-lista link on top) | RequireAuth |
 | `/:slug` | `Play.tsx` — mounts the game | RequireAuth |
 | `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'`, or the game's own list (`CustomLeaderboard`); tabs for games that have modes | RequireAuth |
 
@@ -99,11 +99,13 @@ GameContext { bestScore: number|null /*for slug*/, bestScores: Record<scoreId, n
 
 `leaderboard: 'wins'` makes the leaderboard call RPC `get_duel_wins_leaderboard(p_limit)` (rows: rank,
 user_id, username, wins, achieved_at) instead of `get_leaderboard`. Used by Slagalica (`sestoboj`, migration 0025).
-The RPC's migration must be applied before a release that turns it on. Personal bests still show points.
+The RPC's migration must be applied before a release that turns it on. Personal bests (Settings) still
+show points; the Home card shows my wins (`fetchMyWins` → RPC `get_my_duel_wins()`, 0038).
 
-`leaderboard: CustomLeaderboard` (`{ note, load(limit), format(value) }`, in `games/types.ts`) lets a game
+`leaderboard: CustomLeaderboard` (`{ note, load(limit), loadMine(), format(value) }`, in `games/types.ts`) lets a game
 load its own already-ranked `LeaderboardRow[]` (usually from its own RPC) and choose how `value` is shown;
-`note` is the caption above the list. Modes tabs still show, but `load` gets no mode.
+`note` is the caption above the list. Modes tabs still show, but `load` gets no mode. `loadMine()` gives the
+signed-in player's own value (null = none yet) for the Home card (`launcher/cardValue.ts`).
 
 `Play.tsx` flow: load personal bests → `game.mount()` once per slug (refs avoid remounts) →
 on `onGameOver` saves score in background (guest: skip); success is silent, failure shows a
@@ -135,6 +137,11 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
 - View `personal_bests` (security_invoker): user_id, game_id, best_score, games_played, last_played_at.
 - RPC `get_leaderboard(p_game_id, p_limit=50)` security definer, best per user, max 100,
   authenticated only.
+- **Hidden accounts** (`0038_skriveni_nalozi.sql`): table `skriveni_nalozi(user_id)` (RLS on, no
+  policies, no client access; `tester` is in it). Every leaderboard RPC skips hidden accounts, and a
+  Slagalica match (duel or group) with a hidden player gives nobody a win. The account still plays
+  and keeps personal bests. Hide / unhide = SQL in README → „Skriveni nalozi“. A new leaderboard RPC
+  must skip them too. PGlite test: `scripts/sql-tests/skriveni.mjs`.
 - Any schema change → new migration file `0002_...sql`; keep `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
   password first). Reset of a forgotten password is still manual SQL (see README). Note: DB row for `slozi` still has name 'Složi!'.

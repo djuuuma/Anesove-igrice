@@ -6,6 +6,11 @@ export interface CustomLeaderboard {
   note: string;
   /** Učitaj najviše `limit` redova, već poredanih. */
   load(limit: number): Promise<LeaderboardRow[]>;
+  /**
+   * Vrijednost prijavljenog igrača za karticu na početnom ekranu (ista mjera kao `load`,
+   * prikazuje se kroz `format`); null = još nema.
+   */
+  loadMine(): Promise<number | null>;
   /** Kako se prikazuje vrijednost reda, npr. „Nivo 37“. */
   format(value: number): string;
 }

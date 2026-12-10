@@ -176,9 +176,12 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   counts `duels` with `status = 'finished'`, a `winner` and no `forfeit_by`, plus finished `grupe`
   with a `winner` and not `ended_early`, so draws, forfeits,
   cancelled and unfinished matches give no win. Same wins = same rank; earlier `max(updated_at)`
-  is listed first. Must be applied before the release that ships the flag. Matches still save
-  points to `scores` (personal best on Home/Settings). Deleting an account cascades its duels, so
-  opponents lose those wins. PGlite test: `scripts/sql-tests/pobjede.mjs`.
+  is listed first. Must be applied before the release that ships the flag. Since
+  `0038_skriveni_nalozi.sql` the rules live in the private `_sestoboj_pobjede()` (one row per win),
+  shared by the list and `get_my_duel_wins()` (Home card „8 pobjeda“), and a match with a hidden
+  account (`skriveni_nalozi`, e.g. tester) gives nobody a win. Matches still save
+  points to `scores` (personal best in Settings). Deleting an account cascades its duels, so
+  opponents lose those wins. PGlite tests: `scripts/sql-tests/pobjede.mjs`, `skriveni.mjs`.
 - **Group mode („Grupna igra“, 2–6 players; plan `docs/plan-sestoboj-grupa.md`)** — DB
   `0029_sestoboj_grupe.sql` + client (phase 3: lobby, Slagalica, Moj broj, end; phase 4: Kviz, see below). Table `grupe`: all public state in ONE row
   (`igraci` jsonb array `[{id,name,seat,score,ready,submitted,left}]`, seat = array index;

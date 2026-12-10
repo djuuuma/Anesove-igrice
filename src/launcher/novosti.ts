@@ -13,6 +13,14 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.34.0',
+    date: '2026-12-10',
+    items: [
+      'Kartica Slagalice sada pokazuje tvoje pobjede, a Block Escape nivo na kojem si — isto kao rang-lista.',
+      'Test nalozi više nisu na rang-listama.',
+    ],
+  },
+  {
     version: '0.33.0',
     date: '2026-12-09',
     items: [

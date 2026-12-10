@@ -38,8 +38,18 @@ export async function loadLevelLeaderboard(limit: number): Promise<LeaderboardRo
   }));
 }
 
+/** Moj najdalji riješeni nivo, za karticu na početnom ekranu (migracija 0038); null = nijedan. */
+export async function loadMyLevel(): Promise<number | null> {
+  if (!supabase) return null;
+  const { data, error } = await withTimeout(supabase.rpc('get_my_block_escape_furthest'), TIMEOUT_MS);
+  if (error) throw error;
+  const furthest = Number(data ?? 0);
+  return furthest > 0 ? furthest : null;
+}
+
 export const levelLeaderboard: CustomLeaderboard = {
   note: 'Nivo na kojem je igrač',
   load: loadLevelLeaderboard,
+  loadMine: loadMyLevel,
   format: (value) => levelLabel(value),
 };

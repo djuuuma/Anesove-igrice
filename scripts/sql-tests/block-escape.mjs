@@ -29,6 +29,7 @@ const migDir = join(repo, 'supabase/migrations');
 for (const f of readdirSync(migDir).filter((f) => f.endsWith('.sql')).sort()) await db.exec(readFileSync(join(migDir, f), 'utf8'));
 await db.exec(readFileSync(join(migDir, '0026_block_escape.sql'), 'utf8')); // ponovno pokretanje
 await db.exec(readFileSync(join(migDir, '0027_block_escape_rang_nivoi.sql'), 'utf8'));
+await db.exec(readFileSync(join(migDir, '0038_skriveni_nalozi.sql'), 'utf8')); // zadnja verzija rang-liste
 
 const A = '00000000-0000-0000-0000-00000000000a';
 const B = '00000000-0000-0000-0000-00000000000b';
