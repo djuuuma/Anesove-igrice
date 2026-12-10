@@ -34,6 +34,7 @@ version +1 step, lockfile in sync, CHANGELOG entry.
 index.html                  data-theme="dark", theme-color meta, apple icons
 vite.config.ts              PWA manifest (autoUpdate, offline font cache), __APP_VERSION__ define, vitest config
 vercel.json                 SPA rewrite to index.html; sw.js no-cache; /assets immutable
+TODO.md                     task list (Veliki / Sitni zadaci); a task's line is deleted in its merge commit
 supabase/migrations/0001_init.sql   whole DB schema (run manually in SQL editor)
 scripts/check-version.mjs   pre-commit rules
 scripts/build_slagalica_words.py  Slagalica dictionary builder (see src/games/sestoboj/CODEBASE.md → Slagalica)

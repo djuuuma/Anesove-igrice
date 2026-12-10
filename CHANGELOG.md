@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.33.1] – 2026-12-10
+
+- Novi fajl `TODO.md`: spisak velikih i sitnih zadataka s pravilima upisivanja (stavka se briše
+  u commitu kojim se zadatak spaja u `development`).
+
 ## [0.33.0] – 2026-12-09
 
 - Šestoboj, grupna igra: nove **Asocijacije** za 2–6 igrača — N rundi, svako jednom počinje kao domaćin; igra se redom po mjestima (otvori polje pa pogađaj; pogodak — igraš dalje 20 s, promašaj ili „Dalje“ — sljedeći igrač, 30 s). Kad je sve otvoreno, svako ima još jedan potez. Iznad table je traka „Red:“, igrač na potezu pulsira na semaforu, a domaćin runde ima krunu; bodovi dolete poslije svakog pogotka. Time je grupna partija puna: Slagalica ×2, Moj broj ×2, Skocko, Parovi, Ko ne zna ne zna i Asocijacije × N.
