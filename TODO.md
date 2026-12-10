@@ -22,4 +22,10 @@ _Nema upisanih zadataka._
 
 ## Sitni zadaci
 
-_Nema upisanih zadataka._
+- [ ] **Soliter (Spider):** nove karte se mogu podijeliti i kad ima praznih kolona — karte tada
+  padnu i na prazna polja.
+  - Sada `canDeal` u `src/games/soliter/logic/spider/game.ts` traži da su sve kolone popunjene
+    (osim kad je na stolu manje od 10 karata).
+  - Uskladiti i savjet (`hint`: „prazne kolone se moraju popuniti prije dijeljenja“),
+    `src/games/soliter/view/spider.ts` i testove u
+    `src/games/soliter/logic/spider/spider.test.ts`.
