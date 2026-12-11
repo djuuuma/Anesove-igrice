@@ -17,6 +17,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.34.3] – 2026-12-10
+
+- Ludi spust: plan nove igre sankanja (`docs/plan-ludi-spust.md`) i mockup izgleda s jednim igrivim probnim nivoom (`mockups/ludi-spust.html`). Samo dokumentacija; igra još nije u aplikaciji.
+
 ## [0.34.2] – 2026-12-10
 
 - Dokumentacija: uklonjen opis stila „šareni bombončići“ iz README-a, CODEBASE.md i plana Solitera; izgled svake igre se dogovara posebno. Postojeći izgled igara se ne mijenja.
