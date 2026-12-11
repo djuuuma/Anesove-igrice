@@ -22,6 +22,20 @@ _Nema upisanih zadataka._
 
 ## Sitni zadaci
 
+- [ ] **Šestoboj (Slagalica):** test rječnika pada na vremenskom ograničenju kad se puste svi
+  testovi.
+  - Test „sve riječi su 3–12 pločica i samo slova abecede“ u
+    `src/games/sestoboj/logic/slagalica.test.ts` za svaku od ~281 000 riječi iz
+    `scripts/data/slagalica-rijeci.txt` zove `expect` dvaput (~560 000 poziva). Sam traje
+    ~4,8 s, a uz ostale testove pređe vitestovih 5 s („Test timed out in 5000ms“). Riječi su
+    ispravne, problem je samo brzina.
+  - Popravka: u petlji samo skupiti pogrešne riječi (`splitTiles(w).length` van 3–12 ili slovo
+    van `ALPHABET`) u niz, pa na kraju jedan `expect(pogresne).toEqual([])`. Tako poruka i
+    dalje pokaže koje su riječi loše. Izričito duže ograničenje (`it(..., 20_000)`) samo ako
+    to nije dovoljno.
+  - Ne mijenjati rječnik ni logiku igre. Gotovo je kad cijeli `npx vitest run` prođe
+    nekoliko puta zaredom i `npm run build` prođe.
+
 - [ ] **Soliter (Spider):** nove karte se mogu podijeliti i kad ima praznih kolona — karte tada
   padnu i na prazna polja.
   - Sada `canDeal` u `src/games/soliter/logic/spider/game.ts` traži da su sve kolone popunjene

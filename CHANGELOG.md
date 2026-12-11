@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.35.1] – 2026-12-11
+
+- TODO: plan za popravku testa rječnika Slagalice koji pada na vremenskom ograničenju kad se
+  puste svi testovi. Samo dokumentacija.
+
 ## [0.35.0] – 2026-12-11
 
 - Nova igra **Čuvari čaršije**: 3D tower defense na stvarnim ulicama Sarajeva (OpenStreetMap).
