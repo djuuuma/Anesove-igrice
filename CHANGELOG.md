@@ -17,6 +17,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.34.5] – 2026-12-10
+
+- Ludi spust: 3D probni nivo Mahale (`mockups/ludi-spust-3d.html`) i plan prebačen na pravi 3D (three.js). Samo dokumentacija; igra još nije u aplikaciji.
+
 ## [0.34.4] – 2026-12-10
 
 - Dodan paket three.js za 3D igre (prvo za Ludi spust). Launcher se ne mijenja: 3D dio igre učitava se tek kad se igra otvori.

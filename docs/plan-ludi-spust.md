@@ -4,8 +4,9 @@ Igra sankanja s nivoima za jednog igrača. Igrač se praćkom izbaci na zaleđen
 spušta se kroz grad i planinu, izbjegava prepreke, skače preko rampi i stiže do cilja. Za
 pečene kestene otključava nova „sanjkala“: od najlon kese do sanki na raketni pogon.
 
-**Status (2026-12-10):** nacrt za potvrdu. Mockup izgleda i jednog igrivog probnog nivoa je u
-`mockups/ludi-spust.html`. Kod igre nije napravljen. Odluke su u §11.
+**Status (2026-12-10):** nacrt za potvrdu. **Igra je u pravom 3D-u** (three.js); izgled pokazuje
+igrivi probni nivo `mockups/ludi-spust-3d.html`. Prvi mockup `mockups/ludi-spust.html` (canvas)
+ostaje samo za poređenje. Kod igre nije napravljen. Odluke su u §11.
 
 ## 1. Inspiracija i šta je naše
 
@@ -16,7 +17,7 @@ korita (half-pipe), pojačanja i otključavanje sanki. Ne pravimo kopiju te igre
 | Ne preuzimamo | Naše rješenje |
 |---|---|
 | pingvina kao junaka | **Pahuljko**, okrugli bijeli zec u vunenoj kapi i šalu s motivom ćilima. Šal se vijori i pokazuje brzinu |
-| low-poly 3D, plavo podne nebo, realistični neboderi | 2,5D na canvasu, **ravna geometrijska ilustracija u bojama bosanske zime**: bijeli snijeg, plavi led, sivi kamen, smeđe drvo, bakar i bordo. Okviri, dugmad i zastavica cilja imaju motive ćilima. **Nebo se mijenja po svijetu** (jutro, zalazak, noć) |
+| plavo podne nebo, realistični neboderi, njihove modele | **low-poly 3D napravljen u kodu, u bojama bosanske zime**: bijeli snijeg, plavi led, sivi kamen, smeđe drvo, bakar i bordo. Okviri, dugmad i zastavica cilja imaju motive ćilima. **Nebo se mijenja po svijetu** (jutro, zalazak, noć) |
 | američki grad, vozovi, hidranti, pustinja s kaktusima | naši krajevi: mahala, čaršija, stari most, planina, stara bob-staza (§4) |
 | diskove i gume kao sanke | **domaća sanjkala**: najlon kesa, tepsija, lavor, drvene sanke, guma od traktora… (§5) |
 | ulaznice s pahuljom kao valutu, reklame, kupovine | **pečeni kestenovi** (zimska poslastica s ulice) koji se skupljaju na stazi; nema reklama ni kupovine |
@@ -117,32 +118,44 @@ Sav tekst je na bosanskom; ikone iz `lib/icons.ts`.
 
 ## 9. Tehnika
 
-- **Prikaz:** canvas 2D s pseudo-3D projekcijom staze (segmenti koji se crtaju od daljine
-  prema kameri, kao kod starih trkačkih igara). Krivine, strmine i nagib korita su osobine
-  segmenta; prepreke i ukrasi su ravne slike (sprite) skalirane po udaljenosti. **Bez novih
-  paketa** (nema three.js), pa nema promjene zajedničkog koda.
-- **Slike:** crtaju se u kodu (oblici, prelazi boja) ili kao mali SVG-ovi u folderu igre,
-  pretvoreni u slike pri pokretanju. Bez velikih PNG-ova, radi brzog učitavanja i rada bez interneta.
+- **Prikaz:** pravi 3D u **three.js** (WebGL). Staza je traka uz središnju liniju sastavljenu od
+  komada (dužina, skretanje, strmina), s presjekom korita i snježnim nasipima; okolina (kuće,
+  ograde, drveće, brda) gradi se iz istih podataka. Svjetlo: nebo + sunce sa sjenom koje prati
+  Pahuljka, magla na kraju vidika. Polazna tačka za kod je `mockups/ludi-spust-3d.html`.
+- **Paket:** `three` i `@types/three` dodaju se kao posebna mala zajednička promjena
+  (`igra/zajednicko-three`) prije koda igre. Igra učitava svoj 3D prikaz dinamičkim `import()`
+  u `mount`, pa three.js ne ulazi u glavni paket launchera; service worker ga kešira za rad bez
+  interneta (nikad s CDN-a).
+- **Modeli i teksture:** low-poly modeli se grade u kodu (kutije, valjci, ikosaedri s ravnim
+  sjenčenjem i bojama po vrhovima). Natpisi, ćilimi i strelice crtaju se na canvasu pri pokretanju.
+  Bez 3D fajlova i velikih PNG-ova, radi brzog učitavanja.
+- **Brzina:** statična okolina se spaja u veće mreže po dijelovima staze (120 m) i crtaju se samo
+  dijelovi blizu Pahuljka; kestenovi su instance. Proba ima oko 260 hiljada trouglova i 135 poziva
+  crtanja, a cilj za igru je do 150 hiljada i 80 (Pahuljko spojen u nekoliko mreža, jednostavnija
+  daleka okolina). Ako FPS padne, igra sama isključi sjene pa smanji oštrinu.
 - **Logika odvojena od prikaza:** `logic/` (fizika, sudari, bodovi, nivoi, napredak) bez
   DOM-a, s testovima u vitestu; `view/` crta i čita dodir.
-- **Fiksni korak fizike** 120 Hz, crtanje na `requestAnimationFrame`; ista vožnja daje isti
-  rezultat bez obzira na telefon.
+- **Fiksni korak fizike** 120 Hz u koordinatama staze (dužina, bočni pomak, visina), crtanje na
+  `requestAnimationFrame`; ista vožnja daje isti rezultat bez obzira na telefon.
+- **Kamera:** prati iza Pahuljka, spusti se na start, na cilju ga obiđe; pri brzini se vidni ugao
+  malo raširi, pri doskoku se lagano drmne.
 - **Zvuk** preko Web Audio (šuštanje leda raste s brzinom, skok, kesten, pad); poštuje
   `soundOn`. **Vibracija** pri padu i doskoku; poštuje `vibrationOn`.
-- **Efekti:** linije brzine, pahulje, trag iza sanjkala, lagano drmanje kamere pri doskoku.
+- **Efekti:** pahulje, snježna prašina, iskre i konfete kao čestice; trag iza sanjkala.
   Na slabijim telefonima manje čestica (mjeri se FPS prvih sekundi).
 - Uspravno, safe-area, bez zumiranja, kao ostale igre.
 
 ### Dorada izgleda
 
-Mockup (`mockups/ludi-spust.html`) je **grub nacrt**: pokazuje boje, oblike i raspored, ali ne i
-konačan izgled. Igra se ne smatra gotovom dok ova dorada nije urađena i probana na telefonu:
+3D proba (`mockups/ludi-spust-3d.html`) već ima dio ovoga (Pahuljko diše, skupi se, nagne, zakotrlja
+se u grudvu i maše kapom; sjene; sjaj zlatnih kestenova), ali je i dalje **nacrt**. Igra se ne
+smatra gotovom dok ova dorada nije urađena i probana na telefonu:
 
 - **Pahuljko:** na startu diše i mrda ušima; pri zatezanju praćke se skupi, pri izbacivanju se
   istegne; u krivini se nagne; u skoku podigne uši, pri doskoku se spljošti i odskoči; pri padu
   se zakotrlja u grudvu i otrese snijeg; na cilju skoči i mahne kapom.
-- **Crteži:** dvije do tri nijanse po plohi i tanke tamnije ivice umjesto ravnih ploha; više
-  vrsta kuća, auta i ukrasa u svakom svijetu; golubovi polete kad Pahuljko prođe.
+- **Modeli:** više vrsta kuća, auta i ukrasa u svakom svijetu, s mekšim prelazima boja;
+  golubovi polete kad Pahuljko prođe.
 - **Staza:** led s pukotinama i odsjajem, trag sanki iza Pahuljka, snježna prašina pri skretanju.
 - **Nebo i svjetlo:** oblaci u slojevima, dim iz dimnjaka, prozori koji navečer trepere, sjene
   prepreka prema suncu.
@@ -155,14 +168,15 @@ konačan izgled. Igra se ne smatra gotovom dok ova dorada nije urađena i proban
 
 ## 10. Koraci izrade
 
-1. Logika: staza od segmenata, fizika (nagib, trenje, upravljanje), sudari, praćka; testovi.
-2. Prikaz staze i Pahuljka, upravljanje prstom; jedan probni nivo.
-3. Rampe, korito, pokretne prepreke, ubrzivači, kestenovi.
-4. Bodovi, ★, kraj nivoa, napredak, `GameModule` i red u `registry.ts`; migracija s redom u `games`.
-5. Mapa svjetova i garaža.
-6. 50 nivoa i test koji ih provjerava; izgled pet svjetova.
-7. Dorada izgleda i animacija (§9 → „Dorada izgleda“), svijet po svijet, uz probu na pravom telefonu.
-8. Zvuk, vibracija, efekti; završna proba na pravom telefonu.
+1. Zajednička promjena: `three` i `@types/three` u projekat (`igra/zajednicko-three`).
+2. Logika: staza od komada, fizika (strmina, trenje, upravljanje), sudari, praćka; testovi.
+3. 3D prikaz staze i Pahuljka (iz 3D probe), kamera, upravljanje prstom; jedan probni nivo.
+4. Rampe, korito, pokretne prepreke, ubrzivači, kestenovi.
+5. Bodovi, ★, kraj nivoa, napredak, `GameModule` i red u `registry.ts`; migracija s redom u `games`.
+6. Mapa svjetova i garaža.
+7. 50 nivoa i test koji ih provjerava; izgled pet svjetova.
+8. Dorada izgleda i animacija (§9 → „Dorada izgleda“), svijet po svijet, uz probu na pravom telefonu.
+9. Zvuk, vibracija, efekti; završna proba na pravom telefonu.
 
 ## 11. Odluke za potvrdu
 
@@ -170,7 +184,7 @@ konačan izgled. Igra se ne smatra gotovom dok ova dorada nije urađena i proban
 |---|---|
 | Naziv i adresa | **Ludi spust**, `/ludi-spust` |
 | Junak | **Pahuljko**, bijeli zec u vunenoj kapi |
-| Izgled | 2,5D canvas, ravna geometrijska ilustracija u bojama bosanske zime, motivi ćilima; bez three.js |
+| Izgled | **odlučeno (2026-12-10):** pravi 3D (three.js), low-poly modeli u kodu, boje bosanske zime, motivi ćilima |
 | Okolina | mahala → čaršija → stari most → planina → bob-staza |
 | Broj nivoa | **50** u pet svjetova |
 | Pad | nivo ispočetka (bez života i čekanja) |
