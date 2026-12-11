@@ -13,7 +13,8 @@ Vite 8 + React 19 + TypeScript 7 + react-router 7, Supabase (auth + Postgres + R
 Vercel. Font: Baloo 2 (bundled via `@fontsource-variable`, works offline). Default theme dark.
 
 - **All user-facing text is Bosnian** (latinica). Code comments are Bosnian too. Keep that.
-- Visual style "šareni bombončići": candy colors, rounded blocks, soft animations.
+- Visual style: no shared candy look. The owner rejected „šareni bombončići“ (2026-12-10); agree
+  each game's art direction with the owner instead of copying an old style.
 - Games must be original (own name/art), even if in a known genre.
 
 ## Commands

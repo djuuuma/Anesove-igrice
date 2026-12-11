@@ -17,6 +17,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.34.2] – 2026-12-10
+
+- Dokumentacija: uklonjen opis stila „šareni bombončići“ iz README-a, CODEBASE.md i plana Solitera; izgled svake igre se dogovara posebno. Postojeći izgled igara se ne mijenja.
+
 ## [0.34.1] – 2026-12-10
 
 - `TODO.md`: novi sitni zadatak za Soliter Spider — nove karte se mogu podijeliti i kad ima

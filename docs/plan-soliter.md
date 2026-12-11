@@ -4,8 +4,7 @@
 > koda su u [`plan-soliter-modovi.md`](plan-soliter-modovi.md).
 
 Klasični soliter (pravila Klondike) za jednog igrača, s bodovima, ličnim rekordom i
-rang-listom. Pravila su tradicionalna. Karte, poleđina, sto, zvukovi i animacije su naši, u
-stilu „šareni bombončići“.
+rang-listom. Pravila su tradicionalna. Karte, poleđina, sto, zvukovi i animacije su naši.
 
 **Status (2026-11-30):** igra je napravljena i provjerena u pregledniku kao gost (0.21.0).
 `0021_soliter.sql` je primijenjena prije objave. Preostalo: provjera upisa s prijavljenim
