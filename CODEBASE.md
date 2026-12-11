@@ -11,6 +11,8 @@ architecture.
 **Anesove igrice** — a mobile-first PWA launcher of small games for family/friends.
 Vite 8 + React 19 + TypeScript 7 + react-router 7, Supabase (auth + Postgres + RLS), hosted on
 Vercel. Font: Baloo 2 (bundled via `@fontsource-variable`, works offline). Default theme dark.
+3D games may use `three` (+ `@types/three`); load the 3D view with a dynamic `import()` inside
+`mount`, so three.js stays out of the launcher's main bundle.
 
 - **All user-facing text is Bosnian** (latinica). Code comments are Bosnian too. Keep that.
 - Visual style: no shared candy look. The owner rejected „šareni bombončići“ (2026-12-10); agree

@@ -17,6 +17,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.34.4] – 2026-12-10
+
+- Dodan paket three.js za 3D igre (prvo za Ludi spust). Launcher se ne mijenja: 3D dio igre učitava se tek kad se igra otvori.
+
 ## [0.34.3] – 2026-12-10
 
 - Ludi spust: plan nove igre sankanja (`docs/plan-ludi-spust.md`) i mockup izgleda s jednim igrivim probnim nivoom (`mockups/ludi-spust.html`). Samo dokumentacija; igra još nije u aplikaciji.
