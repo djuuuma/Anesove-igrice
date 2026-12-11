@@ -13,6 +13,14 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.35.0',
+    date: '2026-12-11',
+    items: [
+      'Nova igra Čuvari čaršije: postavi ćevabdžije, nane i golubare uz stvarne ulice Sarajeva i ne daj policiji da prođe kroz čaršiju.',
+      'Tri mape, tri težine i medalje; rang-lista po broju medalja.',
+    ],
+  },
+  {
     version: '0.34.0',
     date: '2026-12-10',
     items: [

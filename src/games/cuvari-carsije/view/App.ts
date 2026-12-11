@@ -1,0 +1,232 @@
+/**
+ * Ljuska igre: karta Sarajeva s mapama (medalje, katanci), izbor težine, „Nastavi“ za
+ * nedovršenu partiju, pa ekran partije. Napredak i partije se čuvaju na uređaju (`cuvanje.ts`),
+ * a napredak i na nalogu (`net/nalog.ts`): pri otvaranju, poslije pobjede, pri povratku u meni i
+ * kad se vrati internet.
+ * Učitava se tek kad se igra otvori (u njoj je three.js), vidi `index.ts`.
+ */
+import '../cuvari-carsije.css';
+import { supabase } from '../../../lib/supabase';
+import type { GameContext } from '../../types';
+import { TEZINE_PODACI, TORNJEVI } from '../data/tornjevi';
+import {
+  type Napredak, OTKLJUCAVA, bodovi, dostupniTornjevi, mapaOtkljucana, spojiNapredak, trebaZaMapu, upisiPobjedu,
+  upisiTalas,
+} from '../logic/napredak';
+import { TEZINE, type Tezina } from '../logic/types';
+import { MAPE, mapaPoId } from '../maps';
+import type { Mapa } from '../maps/types';
+import { uskladiNapredak } from '../net/nalog';
+import { citajNapredak, citajPartiju, pisiNapredak, pisiPartiju, type SacuvanaPartija } from './cuvanje';
+import { pripremiTeksture } from './kit';
+import { Partija } from './partija';
+import { Prirucnik } from './prirucnik';
+import { IKONE, NAZIV_TEZINE, OPIS_PRAVILA } from './tekst';
+import { pustiUvod } from './uvod';
+import { CcZvuk } from './zvuk';
+
+/** Mjesta mapa na stilizovanoj karti (viewBox 320 × 150): Baščaršija istok, Ferhadija, obala. */
+const manjePokreta = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+const NA_KARTI: Record<string, [number, number]> = { bascarsija: [258, 56], ferhadija: [178, 62], obala: [118, 104] };
+
+/** Tri medalje mape (Lako, Srednje, Teško); prazne su samo obris. */
+const medalje = (n: Napredak, mapa: string) =>
+  `<span class="cc-medalje" aria-label="Medalje: ${(n.medalje[mapa] ?? []).map((t) => NAZIV_TEZINE[t]).join(', ') || 'nijedna'}">${TEZINE.map((t) =>
+    `<i class="cc-m-${t}${n.medalje[mapa]?.includes(t) ? ' cc-ima' : ''}"></i>`).join('')}</span>`;
+
+export class CuvariApp {
+  private readonly root: HTMLDivElement;
+  private partija: Partija | null = null;
+  private prirucnik: Prirucnik | null = null;
+  private napredak: Napredak;
+  private mapa: Mapa = MAPE[0];
+  private tezina: Tezina = 'lako';
+  /** Meni je na ekranu (ne partija ni učitavanje), pa ga usklađivanje s nalogom smije osvježiti. */
+  private uMeniju = false;
+  private ugasena = false;
+  private uskladjujem = false;
+  private uskladiPonovo = false;
+  /** Najveći bodovi javljeni launcheru (lični rekord); javlja se samo veći. */
+  private javljeno: number;
+  private pocetakPartije = 0;
+  private readonly zvuk: CcZvuk;
+  private staniUvod: (() => void) | null = null;
+
+  constructor(container: HTMLElement, private readonly ctx: GameContext) {
+    this.root = document.createElement('div');
+    this.root.className = 'cc';
+    container.append(this.root);
+    this.napredak = citajNapredak(ctx.playerId);
+    this.javljeno = ctx.bestScore ?? 0;
+    this.zvuk = new CcZvuk(ctx.soundOn);
+    this.root.addEventListener('pointerdown', () => this.zvuk.otkljucaj(), { capture: true });
+    // počni od posljednje otključane mape
+    this.mapa = [...MAPE].reverse().find((m) => mapaOtkljucana(this.napredak, m.id)) ?? MAPE[0];
+    pripremiTeksture();
+    this.meni();
+    if (!manjePokreta()) this.staniUvod = pustiUvod(this.root, this.zvuk);
+    window.addEventListener('online', this.naMrezi);
+    void this.uskladi();
+  }
+
+  private naMrezi = () => { void this.uskladi(); };
+
+  /** Pošalji napredak na nalog i spoji ga s onim s drugih uređaja. Greška se samo zapiše. */
+  private async uskladi(): Promise<void> {
+    if (!this.ctx.playerId || !supabase || this.ugasena) return;
+    if (this.uskladjujem) { this.uskladiPonovo = true; return; }
+    this.uskladjujem = true;
+    try {
+      const server = await uskladiNapredak(supabase, this.napredak);
+      if (this.ugasena) return;
+      // spoji s trenutnim: tokom zahtjeva je možda pao još jedan talas
+      const n = spojiNapredak(this.napredak, server);
+      if (JSON.stringify(n) !== JSON.stringify(this.napredak)) {
+        this.promijeni(n);
+        // osvježi meni samo ako na njemu nije otvoren prozor ili Priručnik
+        const prozor = this.root.querySelector<HTMLElement>('[data-prozor]');
+        if (this.uMeniju && !this.prirucnik && (!prozor || prozor.hidden)) this.meni();
+      }
+      this.javi();
+    } catch (e) {
+      console.warn('Čuvari čaršije: napredak nije usklađen s nalogom', e);
+    } finally {
+      this.uskladjujem = false;
+      if (this.uskladiPonovo && !this.ugasena) { this.uskladiPonovo = false; void this.uskladi(); }
+    }
+  }
+
+  /** Lični rekord (medalje × 1000 + najveći talas): javi launcheru samo kad je veći. */
+  private javi(): void {
+    const b = bodovi(this.napredak);
+    if (!this.ctx.playerId || b <= this.javljeno) return;
+    this.javljeno = b;
+    this.ctx.onGameOver({ score: b, durationMs: this.pocetakPartije ? Math.round(performance.now() - this.pocetakPartije) : 0 });
+  }
+
+  private meni(): void {
+    if (this.partija) {
+      // kraj partije (ili izlazak iz nje): javi rekord i pošalji napredak
+      this.javi();
+      void this.uskladi();
+    }
+    this.partija?.destroy();
+    this.partija = null;
+    this.pocetakPartije = 0;
+    this.uMeniju = true;
+    const n = this.napredak;
+    if (!mapaOtkljucana(n, this.mapa.id)) this.mapa = MAPE[0];
+    const sac = citajPartiju(this.ctx.playerId, this.mapa.id);
+    const naziv = (id: string | null) => (id ? mapaPoId(id)?.naziv ?? id : '');
+    const ruta = MAPE.map((m) => NA_KARTI[m.id]).filter(Boolean).map(([x, y]) => `${x},${y}`).join(' ');
+    this.root.innerHTML = `
+      <div class="cc-meni">
+        <h1>Čuvari čaršije</h1>
+        <p class="cc-uvod">Policija je krenula na čaršiju. Postavi majstore uz put i ne daj nikome da prođe.</p>
+        <svg class="cc-grad" viewBox="0 0 320 150" role="img" aria-label="Karta Sarajeva s mapama">
+          <path class="cc-grad-rijeka" d="M-5 128 C 60 120, 90 112, 140 112 S 230 104, 325 96"/>
+          <text class="cc-grad-natpis" x="292" y="118">Miljacka</text>
+          <polyline class="cc-grad-ruta" points="${ruta}"/>
+          ${MAPE.filter((m) => NA_KARTI[m.id]).map((m) => {
+            const [x, y] = NA_KARTI[m.id], otv = mapaOtkljucana(n, m.id);
+            return `<g class="cc-grad-tacka${otv ? '' : ' cc-zakljucana'}${m.id === this.mapa.id ? ' cc-izabrana' : ''}" data-tacka="${m.id}" transform="translate(${x} ${y})">
+              <circle r="13"/>${otv ? `<text y="5">${MAPE.indexOf(m) + 1}</text>` : `<g transform="translate(-7 -8) scale(0.7)">${IKONE.brava.replace(/<\/?svg[^>]*>/g, '')}</g>`}
+              <text class="cc-grad-ime" y="-19">${m.naziv}</text></g>`;
+          }).join('')}
+        </svg>
+        <h2>Mapa</h2>
+        <div class="cc-mape">${MAPE.map((m) => {
+          const otv = mapaOtkljucana(n, m.id), toranj = OTKLJUCAVA[m.id];
+          const opis = otv
+            ? `${OPIS_PRAVILA[m.pravilo]}${toranj && !dostupniTornjevi(n).includes(toranj) ? ` · pobjeda otključava: ${TORNJEVI[toranj].naziv}` : ''}`
+            : `Zaključano: prvo pobijedi na mapi ${naziv(trebaZaMapu(m.id))} (bilo koja težina)`;
+          return `<button class="cc-izbor cc-mapa-izbor" data-mapa="${m.id}" aria-pressed="${m.id === this.mapa.id}" ${otv ? '' : 'disabled'}>
+            <span class="cc-mapa-red"><b>${otv ? '' : IKONE.brava}${m.naziv}</b>${medalje(n, m.id)}</span><small>${opis}</small></button>`;
+        }).join('')}</div>
+        <h2>Težina</h2>
+        <div class="cc-tezine">${TEZINE.map((t) => `<button class="cc-izbor" data-tezina="${t}" aria-pressed="${t === this.tezina}"><b>${NAZIV_TEZINE[t]}</b><small>${TEZINE_PODACI[t].talasa} talasa · ${TEZINE_PODACI[t].zivoti} fildžana</small></button>`).join('')}</div>
+        ${sac ? `<button class="cc-igraj" data-nastavi>Nastavi<small>${NAZIV_TEZINE[sac.snimak.tezina]} · prije talasa ${sac.snimak.talas + 1}${sac.poraz ? ' (poslije poraza)' : ''}</small></button>` : ''}
+        <button class="${sac ? 'cc-sporedno' : 'cc-igraj'}" data-igraj>${sac ? 'Nova partija' : 'Igraj'}</button>
+        <button class="cc-sporedno" data-prirucnik>Priručnik: majstori, policija i pravila</button>
+        <p class="cc-izvor">Ulice i zgrade: © OpenStreetMap contributors (ODbL)</p>
+      </div>
+      <div class="cc-prozor" data-prozor hidden></div>`;
+    const izaberi = (id: string) => { if (mapaOtkljucana(n, id)) { this.mapa = mapaPoId(id)!; this.meni(); } };
+    this.root.querySelectorAll<HTMLButtonElement>('[data-mapa]').forEach((b) => b.addEventListener('click', () => izaberi(b.dataset.mapa!)));
+    this.root.querySelectorAll<SVGGElement>('[data-tacka]').forEach((g) => g.addEventListener('click', () => izaberi(g.dataset.tacka!)));
+    this.root.querySelectorAll<HTMLButtonElement>('[data-tezina]').forEach((b) => b.addEventListener('click', () => {
+      this.tezina = b.dataset.tezina as Tezina;
+      this.root.querySelectorAll('[data-tezina]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    }));
+    this.root.querySelector('[data-nastavi]')?.addEventListener('click', () => this.igraj(sac));
+    this.root.querySelector('[data-igraj]')!.addEventListener('click', () => (sac ? this.potvrdiNovu(sac) : this.igraj(null)));
+    this.root.querySelector('[data-prirucnik]')!.addEventListener('click', () => {
+      this.prirucnik = new Prirucnik(this.root, {
+        tezina: this.tezina, dostupni: dostupniTornjevi(n),
+        zatvori: () => { this.prirucnik?.destroy(); this.prirucnik = null; },
+      });
+    });
+  }
+
+  /** Nova partija preko nedovršene: pitaj prije nego što se ona izbriše. */
+  private potvrdiNovu(sac: SacuvanaPartija): void {
+    const p = this.root.querySelector<HTMLElement>('[data-prozor]')!;
+    p.innerHTML = `<div class="cc-karta" role="dialog" aria-modal="true"><h3>Nova partija?</h3>
+      <p>Započeta partija na mapi ${this.mapa.naziv} (${NAZIV_TEZINE[sac.snimak.tezina]}, talas ${sac.snimak.talas + 1}) će se izbrisati.</p>
+      <div class="cc-dugmad"><button class="cc-glavno" data-a="nova">Počni novu (${NAZIV_TEZINE[this.tezina]})</button><button data-a="ne">Odustani</button></div></div>`;
+    p.hidden = false;
+    p.querySelector('[data-a="nova"]')!.addEventListener('click', () => { pisiPartiju(this.ctx.playerId, this.mapa.id, null); this.igraj(null); });
+    p.querySelector('[data-a="ne"]')!.addEventListener('click', () => { p.hidden = true; });
+    p.querySelector<HTMLButtonElement>('[data-a="ne"]')!.focus();
+  }
+
+  private igraj(sac: SacuvanaPartija | null): void {
+    const mapa = this.mapa, id = this.ctx.playerId;
+    this.uMeniju = false;
+    this.pocetakPartije = performance.now();
+    this.root.innerHTML = '<p class="cc-ucitavam">Gradim čaršiju…</p>';
+    // da se poruka nacrta prije teškog posla
+    requestAnimationFrame(() => setTimeout(() => {
+      this.root.textContent = '';
+      try {
+        this.partija = new Partija(this.root, {
+          mapa, tezina: sac?.snimak.tezina ?? this.tezina, dostupni: dostupniTornjevi(this.napredak), sacuvana: sac,
+          sacuvaj: (p) => pisiPartiju(id, mapa.id, p),
+          talas: (t) => this.promijeni(upisiTalas(this.napredak, mapa.id, t)),
+          pobjeda: (tz) => {
+            const r = upisiPobjedu(this.napredak, mapa.id, tz);
+            this.promijeni(r.napredak);
+            this.javi();
+            void this.uskladi();
+            return r.novo;
+          },
+          uMeni: () => this.meni(),
+          izadji: () => { this.javi(); this.ctx.onExit(); },
+          zvuk: this.zvuk,
+        });
+      } catch (e) {
+        console.error(e);
+        this.root.innerHTML = `<div class="cc-meni"><p class="cc-uvod">3D prikaz se nije mogao pokrenuti na ovom uređaju.</p><button class="cc-igraj" data-nazad>Nazad</button></div>`;
+        this.root.querySelector('[data-nazad]')!.addEventListener('click', () => this.meni());
+      }
+    }, 0));
+  }
+
+  private promijeni(n: Napredak): void {
+    if (n === this.napredak) return;
+    this.napredak = n;
+    pisiNapredak(this.ctx.playerId, n);
+  }
+
+  destroy(): void {
+    // rekord iz prekinute partije se javi pri sljedećem otvaranju (napredak je na uređaju)
+    this.ugasena = true;
+    window.removeEventListener('online', this.naMrezi);
+    this.staniUvod?.();
+    this.zvuk.destroy();
+    this.prirucnik?.destroy();
+    this.partija?.destroy();
+    this.root.remove();
+  }
+}

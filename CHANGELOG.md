@@ -17,6 +17,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.35.0] – 2026-12-11
+
+- Nova igra **Čuvari čaršije**: 3D tower defense na stvarnim ulicama Sarajeva (OpenStreetMap).
+  Tri mape (Baščaršija, Ferhadija, Obala Miljacke), pet majstora s po dvije grane nadogradnji i
+  dugmadima sposobnosti, 13 vrsta protivnika s bossovima, tri težine s medaljama, otključavanje
+  mapa i tornjeva, nastavak započete partije, Priručnik, zvuk i uvod.
+- Napredak se čuva i na nalogu; rang-lista po broju medalja, pa najvećem talasu (migracija 0040,
+  primijenjena 2026-12-11).
+
 ## [0.34.5] – 2026-12-10
 
 - Ludi spust: 3D probni nivo Mahale (`mockups/ludi-spust-3d.html`) i plan prebačen na pravi 3D (three.js). Samo dokumentacija; igra još nije u aplikaciji.

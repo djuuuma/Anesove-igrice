@@ -1,0 +1,76 @@
+{
+  "_opis": "Zadane tačke mapa za scripts/build_cuvari_carsije_mape.mjs. Tačke su u metrima od centra mape (x istok, y sjever). Prva i zadnja tačka svakog puta su van ekrana; vidljivi dio puta je od druge do predzadnje tačke. bbox je za preuzimanje OSM podataka (jug, zapad, sjever, istok).",
+  "mape": [
+    {
+      "id": "bascarsija",
+      "naziv": "Baščaršija",
+      "pravilo": "nema",
+      "centar": [43.85972, 18.43122],
+      "bbox": [43.856, 18.4255, 43.863, 18.436],
+      "putevi": [
+        {
+          "opis": "Sagrdžije → Sebilj → Luledžina → Oprkanj → Bravadžiluk → Kazandžiluk → Ćulhan → Sarači",
+          "tacke": [[14, 95], [9, 52], [-4, -5], [68, -22], [72, -83], [36, -81], [-15, -39], [-53, -26], [-66, -28], [-100, -31]]
+        }
+      ],
+      "znamenitosti": [
+        {
+          "k": "sebilj",
+          "ime": "Sebilj",
+          "r": 6.6
+        }
+      ]
+    },
+    {
+      "id": "ferhadija",
+      "naziv": "Ferhadija",
+      "pravilo": "dva-ulaza",
+      "spomenici": "dozvoljeno",
+      "_spomenici": "Korisnik je 10. 12. 2026. izabrao Ferhadiju iako su blizu spomen-obilježje na Markalama i sarajevska ruža ispred Katedrale (plan §2).",
+      "centar": [43.8592, 18.4255],
+      "bbox": [43.8562, 18.4195, 43.8622, 18.4305],
+      "putevi": [
+        {
+          "opis": "Mula Mustafe Bašeskije → oko Katedrale (Trg fra Grge Martića) → Strossmayerova",
+          "tacke": [[180, 88], [80, 77], [-31, 47], [-19, -2], [2, -22], [18, -77], [120, -107]]
+        },
+        {
+          "opis": "Ferhadija od istoka → Strossmayerova",
+          "tacke": [[190, 12], [80, 0], [2, -22], [18, -77], [120, -107]]
+        }
+      ],
+      "znamenitosti": [
+        {
+          "k": "katedrala",
+          "ime": "Katedrala Srca Isusova",
+          "r": 0
+        },
+        {
+          "k": "dzamija",
+          "ime": "Džamija Ferhadija",
+          "r": 0
+        }
+      ]
+    },
+    {
+      "id": "obala",
+      "naziv": "Obala Miljacke",
+      "pravilo": "rijeka",
+      "centar": [43.858, 18.431],
+      "bbox": [43.8552, 18.425, 43.8612, 18.438],
+      "putevi": [
+        {
+          "opis": "Obala Isa-bega Isakovića → Careva ćuprija → Obala Kulina bana → Latinska ćuprija → Za Beglukom",
+          "tacke": [[-284, -99], [-185, -73], [-120, -50], [-22, -19], [-32, 12], [-100, -3], [-171, -25], [-161, -58], [-155, -95], [-150, -200]]
+        }
+      ],
+      "znamenitosti": [
+        {
+          "k": "dzamija",
+          "ime": "Careva džamija",
+          "r": 0
+        }
+      ]
+    }
+  ]
+}
