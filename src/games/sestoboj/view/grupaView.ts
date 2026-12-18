@@ -209,6 +209,12 @@ export class GrupaApp {
     if (g && this.watchedId !== g.id) this.startWatching(g.id);
   }
 
+  /** Poruka ispod igre (npr. poziv linkom dok je partija u toku). */
+  notice(message: string) {
+    this.error = message;
+    this.render();
+  }
+
   /** Napusti ekran (bez poziva serveru). */
   close() {
     this.stopWatching();
