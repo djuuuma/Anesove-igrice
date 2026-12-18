@@ -88,7 +88,7 @@ src/
 | Path | Screen | Auth |
 |------|--------|------|
 | `/prijava` | `Login.tsx` — hero (CSS dice + rainbow wordmark) above a bottom „sheet“ with tabs Prijava / Novi nalog, username+password (icons, show-password toggle) | public |
-| `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only; registry order, unit word `statsUnit`, win % for `statsWinScore`, wins/losses/draws for `leaderboard: 'wins'`; helpers `launcher/stats.ts`), version + „Šta je novo“ (player news) + update check + install, author credits | public |
+| `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + „Šta je novo“ (player news) + update check + install, author credits | public |
 | `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, the same value as the game's leaderboard — personal best, or e.g. „8 pobjeda“ / „Nivo 26“ via `cardValue.ts`, „Igraj ▶“; whole card is a link overlay, rang-lista link on top) | RequireAuth |
 | `/:slug` | `Play.tsx` — mounts the game | RequireAuth |
 | `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'`, or the game's own list (`CustomLeaderboard`); tabs for games that have modes | RequireAuth |
@@ -154,7 +154,10 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   Slagalica match (duel or group) with a hidden player gives nobody a win. The account still plays
   and keeps personal bests. Hide / unhide = SQL in README → „Skriveni nalozi“. A new leaderboard RPC
   must skip them too. PGlite test: `scripts/sql-tests/skriveni.mjs`.
-- **Stats** (`0042_slagalica_statistika.sql`): `get_my_duel_record()` → (wins, losses, draws) for the
+- **Settings stats** (`StatsPanel`, helpers `launcher/stats.ts`): rows in registry order, unit word from
+  `statsUnit` („nivoa“; only „partija“ games count in „Ukupno partija“), win % for `statsWinScore`,
+  wins/losses/draws for `leaderboard: 'wins'` (own row before the modes, or inside the single row).
+  `get_my_duel_record()` (`0042_slagalica_statistika.sql`) → (wins, losses, draws) for the
   signed-in player in Slagalica; wins = `_sestoboj_pobjede()` (same as card/ranking), loss = lost on
   points, own forfeit or leaving a group; draw = duel without winner or shared first place in a
   group; opponent's forfeit and early-ended groups (if I stayed) don't count; matches with a hidden
