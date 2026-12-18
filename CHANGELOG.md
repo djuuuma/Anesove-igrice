@@ -17,6 +17,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.35.2] – 2026-12-18
+
+- `TODO.md`: 20 novih zadataka iz pregleda aplikacije — 13 velikih (npr. rezultati bez
+  interneta, sedmična rang-lista, dnevni izazov, revanš u Slagalici, Soliter po tri karte) i
+  7 sitnih (npr. poziv linkom u Slagalicu, bodovi pri predaji, provjera verzije pri commitu).
+  Samo dokumentacija.
+
 ## [0.35.1] – 2026-12-11
 
 - TODO: plan za popravku testa rječnika Slagalice koji pada na vremenskom ograničenju kad se
