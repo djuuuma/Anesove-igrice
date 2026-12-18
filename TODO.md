@@ -110,9 +110,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
     `src/games/soliter/view/spider.ts` i testove u
     `src/games/soliter/logic/spider/spider.test.ts`.
 
-- [ ] **Šestoboj (Slagalica):** opis na kartici je zastario („Dvoboj 1 na 1 u šest igara.“), a
-  postoji i grupna igra za 2–6 igrača. Promijeniti `tagline` u `src/games/sestoboj/names.ts`.
-
 - [ ] **Šestoboj (Slagalica):** poziv linkom — link sa kodom sobe otvara igru i odmah ulazi u
   sobu. Sada se kod kuca ručno.
   - Dugme za dijeljenje koda u `src/games/sestoboj/view/SestobojApp.ts` šalje link (npr.

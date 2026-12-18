@@ -17,6 +17,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.35.7] – 2026-12-18
+
+- Slagalica: novi opis na kartici igre — „Šest igara: dvoboj 1 na 1 ili grupa do 6 igrača.“
+
 ## [0.35.6] – 2026-12-18
 
 - Slagalica: SQL testovi ponovo prolaze — asocijacije (broj setova iz podataka), Skočko (90 s / 25
