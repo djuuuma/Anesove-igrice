@@ -3,6 +3,7 @@
  * pa nema posebne provjere table.
  */
 import { initialState, isSolved, replay } from './game';
+import { HINTS_PER_TRY } from './score';
 import type { Level, Move, State } from './types';
 
 export const RUN_VERSION = 1;
@@ -17,9 +18,14 @@ export interface SavedRun {
   /** Svi odigrani potezi, i poništeni; nikad ne opada. */
   madeMoves: number;
   activeMs: number;
+  /**
+   * Iskorišteni savjeti u ovom pokušaju. Dodato bez nove verzije: stari zapis ga nema (0), a
+   * zapis bez savjeta ga ni ne upisuje, pa je isti kao prije.
+   */
+  hints?: number;
 }
 
-export const serializeRun = (r: SavedRun) => JSON.stringify({ v: RUN_VERSION, ...r });
+export const serializeRun = ({ hints, ...r }: SavedRun) => JSON.stringify({ v: RUN_VERSION, ...r, ...(hints ? { hints } : {}) });
 
 const isPos = (p: unknown) => Array.isArray(p) && p.length === 2 && p.every((n) => Number.isInteger(n));
 
@@ -34,7 +40,7 @@ function cleanMove(m: unknown): Move | null {
 
 /**
  * Pročitaj zapis za dati nivo. `null` za: drugu verziju, drugi ili promijenjen nivo, pokvaren
- * ili nedozvoljen potez, već riješen nivo i nemoguć broj poteza ili vremena.
+ * ili nedozvoljen potez, već riješen nivo i nemoguć broj poteza, vremena ili savjeta.
  */
 export function parseRun(text: string | null, level: Level, hash: string): { run: SavedRun; state: State } | null {
   if (!text) return null;
@@ -47,9 +53,13 @@ export function parseRun(text: string | null, level: Level, hash: string): { run
     const { madeMoves, activeMs } = raw;
     if (!Number.isInteger(madeMoves) || (madeMoves as number) < moves.length || (madeMoves as number) > 100_000) return null;
     if (typeof activeMs !== 'number' || !Number.isFinite(activeMs) || activeMs < 0 || activeMs > MAX_ACTIVE_MS) return null;
+    const hints = raw.hints ?? 0;
+    if (!Number.isInteger(hints) || (hints as number) < 0 || (hints as number) > HINTS_PER_TRY) return null;
     const state = replay(level, moves as Move[], initialState(level));
     if (!state || isSolved(state)) return null;
-    return { run: { levelId: level.id, levelHash: hash, moves: moves as Move[], madeMoves: madeMoves as number, activeMs }, state };
+    const run: SavedRun = { levelId: level.id, levelHash: hash, moves: moves as Move[], madeMoves: madeMoves as number, activeMs };
+    if (hints) run.hints = hints as number;
+    return { run, state };
   } catch {
     return null;
   }

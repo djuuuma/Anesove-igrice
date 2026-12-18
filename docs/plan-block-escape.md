@@ -146,7 +146,7 @@ Alati rade **samo na računaru**, ne na telefonu. Koriste ista pravila kao igra
   redoslijedu; konačnu ocjenu daje probno igranje.
 - Za svaki nivo se čuva **provjereno rješenje**. Običan test ga ponovi kroz pravila igre i
   tako dokaže da je nivo rješiv, bez sporog solvera. Rješenja su u
-  `levels/rjesenja.ts` i ne ulaze u aplikaciju.
+  `levels/rjesenja.ts`; od 2026-12-18 ih aplikacija učitava tek za dugme „Savjet“ (§13).
 
 **Provjera izvodljivosti (2026-12-02).** Privremeni probni solver za osnovna pravila, nasumične
 table 6×7 s 5 boja i po jednim vratima za svaku, po 200 tabli, najviše 20 000 stanja po tabli:
@@ -193,7 +193,7 @@ osvojiti jednu zvjezdicu. Nema života, čekanja ni kazne za novi pokušaj.
 |---|---|
 | ★ | svi blokovi su izašli |
 | ★★ | i završeno je u zadanom vremenu |
-| ★★★ | i broj poteza nije veći od ciljnog |
+| ★★★ | i broj poteza nije veći od ciljnog, bez savjeta (§13) |
 
 ```
 preostalo = max(0, timeSec − aktivnoMs / 1000)
@@ -311,9 +311,10 @@ Sve je u `src/games/block-escape/`. Ništa se ne uvozi iz druge igre, a zajedni�
 | `logic/score.ts` | bodovi, zvjezdice i UKUPNO na jednom mjestu |
 | `logic/progress.ts` | spajanje napretka, otključavanje i lokalni zapis |
 | `logic/run.ts` | započet nivo: čuvanje, provjera i ponavljanje poteza |
-| `logic/solver.ts` | samo za alate i testove; aplikacija ga ne uvozi |
+| `logic/solver.ts` | za alate i testove; aplikacija ga učitava samo za savjet (§13) |
+| `logic/savjet.ts` | savjet za sljedeći potez iz provjerenog rješenja (§13) |
 | `levels/` | `index.ts` s trajnim redoslijedom, kasnije pet fajlova s nivoima; `probni.ts` = 18 probnih nivoa |
-| `levels/rjesenja.ts` | provjerena rješenja (generiše skripta); čitaju ih samo testovi |
+| `levels/rjesenja.ts` | provjerena rješenja (generiše skripta); čitaju ih testovi i savjet |
 | `net/progress.ts` | sinhronizacija preko `src/lib/supabase.ts` i `withTimeout` |
 | `view/BlockEscapeApp.ts` | životni ciklus, ekrani, sat, čuvanje i kraj nivoa |
 | `view/themes/` | pet dizajna; svaki crta pod, blokove i vrata, a izbor zavisi samo od broja nivoa |
@@ -464,7 +465,8 @@ PGlite ima samo jednu vezu, pa istovremeni pozivi nisu provjereni testom; čuva 
 
 **U pregledniku i na telefonu**
 
-- `npm test` i `npm run build` prolaze, nema grešaka u konzoli, a solver i rješenja nisu u `dist/`.
+- `npm test` i `npm run build` prolaze i nema grešaka u konzoli. Solver i rješenja su u `dist/`
+  samo kao posebni dijelovi koje igra učitava tek na prvi „Savjet“ (§13).
 - Svih pet dizajna, sa svim preprekama, na 320×568, 375×812, tabletu i desktopu, u obje teme i uz smanjene animacije. Posebno se provjerava da
   se boje razlikuju samo po znakovima (snimak u sivim tonovima).
 - Pauza, skrivanje, izlazak i nastavak usred nivoa; izlazak tokom završne animacije; jedan
@@ -493,7 +495,58 @@ Sve odluke su potvrđene 2026-12-02 (preostale zahtjevom da se napravi i objavi 
 
 ## 12. Nije u prvoj verziji
 
-Novčići, pomoći, životi, reklame, savjet za sljedeći potez, dnevni izazov, uređivač nivoa za
+Novčići, pomoći, životi, reklame, dnevni izazov, uređivač nivoa za
 igrače, beskrajni generisani nivoi na telefonu, rang-lista po nivou, povezani blokovi koji se
 kreću zajedno, igranje tastaturom i provjera rješenja na serveru. Kasniji paketi nivoa dodaju se na
 kraj. Ako ukupan broj nivoa pređe 500, prvo se migracijom poveća granica iz §8.
+
+Savjet za sljedeći potez je dodat kasnije (§13).
+
+## 13. Savjet (dodato 2026-12-18)
+
+Dugme **„Savjet“** je u donjem redu, između „Poništi“ i broja izašlih blokova, s brojem preostalih
+savjeta. Na uskom ekranu (do 520 px) sva tri dugmeta tog reda imaju ikonicu iznad natpisa.
+
+- **Tri savjeta po pokušaju** (`HINTS_PER_TRY` u `logic/score.ts`). „Ispočetka“ i „Ponovo“ daju nova
+  tri, „Poništi“ ih ne vraća. Iskorišteni savjeti se čuvaju u započetom nivou (`hints` u
+  `block-escape.run.*`). Verzija zapisa ostaje 1: zapis bez savjeta je isti kao prije, a stari zapis
+  se čita kao 0 savjeta.
+- **Cijena:** bilo koji savjet uzima treću zvjezdicu tog pokušaja (★★★ traži i igru bez savjeta).
+  Bodovi se ne mijenjaju: već zavise od vremena i poteza, a potez iz savjeta se broji kao svaki
+  drugi. Ranije upisani rezultati ostaju isti, a server i dalje čuva veće zvjezdice i veće bodove
+  posebno. Na kraju nivoa red „Bez savjeta“ pokazuje koliko je savjeta iskorišteno.
+- **Prikaz:** blok treperi, mjesto na koje treba da ode ima isprekidan obris, a za izlazak svijetle
+  i vrata. Kratka poruka stoji na suprotnoj strani table od cilja i nestaje kad igrač uhvati blok
+  ili poslije 5 s. Oznake na tabli nestaju sa sljedećim potezom ili poništavanjem.
+- **Zašto unaprijed provjerena rješenja:** solver je za telefon prespor. Mjereno na računaru, od
+  početka nivoa: ukupno 30,6 s za 100 nivoa, prosječno 306 ms, najsporiji k3-17 8,4 s (39 000
+  stanja), pa k2-15 4,5 s i k3-18 3,4 s; 29 nivoa traje duže od 100 ms. Zato savjet koristi
+  rješenja iz `levels/rjesenja.ts`, koja pravi `scripts/build_block_escape.mjs`. Aplikacija ih
+  učitava tek na prvi pritisak (oko 80 kB, 9 kB gzip, uz 7 kB za `savjet.ts` i solver). PWA ih
+  ima u kešu, pa savjet radi i bez interneta. Rješenje koje ne odgovara nivou (drugi hash) ne daje savjet.
+- **Algoritam** (`logic/savjet.ts`, `nextHint`):
+  1. Tabla je na putu rješenja → sljedeći potez rješenja. Bez šarenih vrata i boje na podu blok koji
+     je već izašao samo oslobađa mjesto, pa se poredi samo raspored blokova koji su još na tabli, a
+     potezi izašlih blokova se preskaču.
+  2. Inače A* (najviše 3000 stanja) traži najbliži položaj s puta do kojeg se stiže samo
+     pomjeranjem blokova, bez izlazaka i bez bojenja. Savjet je prvo prevlačenje na tom putu.
+  3. Inače solver od trenutne table, najviše 3000 stanja (npr. blokovi su izašli drugim redom).
+  4. Inače se nudi povratak na zadnji igračev položaj koji je bio na putu rješenja: prozor „Savjet“
+     s dugmadima „Odustani“ i „Vrati“, a sat stoji dok je prozor otvoren. Savjet se troši tek kad se
+     potez pokaže, pa „Odustani“ ništa ne košta. Broj odigranih poteza se ne smanjuje.
+- **Provjera:** 1000 nasumičnih tabli (10 po nivou, 3–15 nasumičnih poteza), pa igra samo po
+  savjetima: sve su riješene i nijedan savjet nije bio nedozvoljen. Povratak je trebao 42 puta (4 %),
+  uvijek na nivou sa šarenim vratima ili bojom na podu; bez koraka 3 trebao bi 129 puta. Savjet traje
+  prosječno 0,4 ms, 99 % poziva ispod 7 ms, a najduže 270 ms (k3-15, kad radi solver). Na telefonu
+  treba računati nekoliko puta duže. Od početka nivoa savjeti prate tačno provjereno rješenje
+  (test za svih 118 nivoa, i probne).
+
+### Odluke za potvrdu
+
+| Pitanje | Prijedlog |
+|---|---|
+| Broj savjeta | **3 po pokušaju**; „Ispočetka“ i „Ponovo“ daju nova tri |
+| Cijena savjeta | **najviše ★★** za taj pokušaj; bodovi se ne mijenjaju |
+| Mjesto dugmeta | **donji red**: Poništi · Savjet · vani · Ispočetka |
+| Nepovratan pogrešan potez | ponuda **„Vrati“** na zadnji dobar položaj (troši savjet tek poslije potvrde) |
+| Rješenja u aplikaciji | **učitavaju se tek na prvi savjet** (oko 80 kB), bez računanja na telefonu |

@@ -2,7 +2,7 @@
 //
 //   node scripts/build_block_escape.mjs
 //     Provjerava zapis svakog nivoa (pravi i probni), nađe rješenje i upiše ga u
-//     src/games/block-escape/levels/rjesenja.ts (to čitaju samo testovi). Nivo bez rješenja,
+//     src/games/block-escape/levels/rjesenja.ts (testovi i dugme „Savjet“). Nivo bez rješenja,
 //     s dostignutom granicom stanja ili s ciljem manjim od rješenja ruši skriptu.
 //
 //   node scripts/build_block_escape.mjs --generate <1-5> [--budget 25]
@@ -73,7 +73,7 @@ ${levels.map(levelSource).join('')}];
     }
     if (failed) throw new Error(`${failed} nivo(a) nije prošlo provjeru; rjesenja.ts nije promijenjen`);
     writeFileSync(join(levelsDir, 'rjesenja.ts'), `// GENERISANO: node scripts/build_block_escape.mjs (ne mijenjaj ručno)
-// Provjerena rješenja nivoa. Čitaju ih samo testovi; aplikacija ovaj fajl ne uvozi.
+// Provjerena rješenja nivoa. Čitaju ih testovi i savjet (GameView ih učitava tek na prvi „Savjet“).
 import type { Move } from '../logic/types';
 
 export const RJESENJA: Record<string, { hash: string; moves: Move[] }> = ${JSON.stringify(out)};
