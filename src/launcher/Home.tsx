@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { games } from '../games/registry';
 import { useAuth } from '../auth/useAuth';
 import { fetchPersonalBests } from '../lib/scores';
 import { rankValueLoader, showsModeBests } from './cardValue';
 import { Icon } from './Icon';
+import { hasSavedRun } from './savedRun';
 import { UserBar } from './UserBar';
 
 export function Home() {
@@ -15,6 +16,11 @@ export function Home() {
   const [bests, setBests] = useState<Record<string, number> | null>(null);
   // Igre čija rang-lista ne broji najbolji rezultat: { slug: tekst za karticu ili null }.
   const [ranked, setRanked] = useState<Record<string, string | null>>({});
+  // Igre sa započetom partijom ovog igrača (ili gosta): kartica pokazuje „Nastavi“.
+  const resumable = useMemo(
+    () => new Set(games.filter((g) => hasSavedRun(g, userId)).map((g) => g.slug)),
+    [userId],
+  );
 
   useEffect(() => {
     if (!userId) return;
@@ -69,10 +75,15 @@ export function Home() {
               ? (ranked[g.slug] ?? '—')
               : '…'
             : bestOf(g.slug);
+          const resume = resumable.has(g.slug);
           return (
             <li key={g.slug} className="card" style={{ background: g.accent }}>
               {/* Cijela kartica je link na igru; rang-lista je posebno dugme iznad njega. */}
-              <Link to={`/${g.slug}`} className="card-main" aria-label={`Igraj: ${g.name}`} />
+              <Link
+                to={`/${g.slug}`}
+                className="card-main"
+                aria-label={`${resume ? 'Nastavi' : 'Igraj'}: ${g.name}`}
+              />
               <img src={g.logo} alt="" className="card-logo" width={112} height={112} />
               <div className="card-body">
                 <span className="card-name">{g.name}</span>
@@ -95,7 +106,9 @@ export function Home() {
                   ) : (
                     <span />
                   )}
-                  <span className="card-play">Igraj ▶</span>
+                  <span className={resume ? 'card-play card-resume' : 'card-play'}>
+                    {resume ? 'Nastavi ▶' : 'Igraj ▶'}
+                  </span>
                 </div>
               </div>
               {signedIn && (

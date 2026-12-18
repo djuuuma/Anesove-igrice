@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.39.1] – 2026-12-18
+
+- Igra može javiti da ima nedovršenu partiju (`GameModule.hasSavedRun`); kartica na početnom
+  ekranu tada pokazuje „Nastavi ▶“.
+
 ## [0.39.0] – 2026-12-18
 
 - Admin ekran u Postavkama (samo za Anesa): nova lozinka za igrača i sakrivanje naloga s
