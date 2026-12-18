@@ -209,6 +209,8 @@ body { background: var(--bg); overscroll-behavior: none; }
   width: 44px; height: 5px; border-radius: 9px; background: var(--soft);
 }
 .input-wrap { position: relative; display: flex; }
+/* „Zaboravio si lozinku?“ ispod dugmeta Uđi */
+.login-help { margin: 0; text-align: center; }
 .dice-roll { position: absolute; inset: 0; }
 /* Prelazak Prijava ↔ Novi nalog: kockice se „bace“ (skok i okret) */
 .dice-roll.rolling .die-red { animation: die-roll-red 0.7s cubic-bezier(0.34, 1.4, 0.64, 1), die-float 4s ease-in-out 0.7s infinite; }
