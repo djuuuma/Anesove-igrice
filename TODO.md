@@ -37,12 +37,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
   - Prvo plan u `docs/` (pravila, koliko pokušaja dnevno, rang-lista po danu, migracija), pa
     odobrenje. U planovima Solitera i Block Escapea stoji kao „nije u prvoj verziji“.
 
-- [ ] **Block Escape:** savjet za sljedeći potez, ograničen broj po nivou.
-  - Igrači zapnu na ranim nivoima: osim Anesa svi su stali između 1. i 15. nivoa.
-  - `src/games/block-escape/logic/solver.ts` sada služi samo alatima i testovima. Za savjet u
-    igri provjeriti brzinu na telefonu ili unaprijed izračunati rješenja. U planu (§12) stoji
-    kao „nije u prvoj verziji“.
-
 - [ ] **Čuvari čaršije:** provjeriti brzinu na slabijim telefonima i dodati postavku kvaliteta
   grafike.
   - Igra je 3D (three.js, sjenke u `src/games/cuvari-carsije/view/grad.ts` i `view/fx.ts`), a

@@ -1,12 +1,14 @@
 /**
- * Ekran jednog nivoa: tabla, prevlačenje, sat, poništavanje, pauza i završna kartica. Stanje
- * partije je uvijek `state`; prikaz se pravi iz njega.
+ * Ekran jednog nivoa: tabla, prevlačenje, sat, poništavanje, savjet, pauza i završna kartica.
+ * Stanje partije je uvijek `state`; prikaz se pravi iz njega.
  */
-import { applyMove, exitedCount, initialState, isOpen, isSolved, replay } from '../logic/game';
+import { applyMove, blockIndex, exitedCount, initialState, isOpen, isSolved, replay } from '../logic/game';
 import type { Level, Move, Pos, RawLevel, State } from '../logic/types';
 import { parseRun, serializeRun } from '../logic/run';
-import { levelResult, type LevelResult } from '../logic/score';
+import type { nextHint, Savjet } from '../logic/savjet';
+import { HINTS_PER_TRY, levelResult, type LevelResult } from '../logic/score';
 import type { LevelBest } from '../logic/progress';
+import { line, outline } from './art';
 import { blockSvg, doorSvg, floorSvg, MARGIN, outward, viewBox, wallsSvg, boardSize } from './board';
 import { dragFrame, type DragFrame } from './drag';
 import { icon, starRow } from './icons';
@@ -51,6 +53,18 @@ export interface GameViewOptions {
 
 const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 const same = (a: Pos, b: Pos) => a[0] === b[0] && a[1] === b[1];
+const ofMoves = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'potez' : 'poteza');
+
+interface HintTools { nextHint: typeof nextHint; solutions: Record<string, { hash: string; moves: Move[] }> }
+let hintTools: Promise<HintTools> | null = null;
+/** Savjet i provjerena rješenja (oko 100 kB) se učitavaju tek na prvi pritisak „Savjet“. */
+function loadHints(): Promise<HintTools> {
+  if (!hintTools) {
+    hintTools = Promise.all([import('../logic/savjet'), import('../levels/rjesenja')]).then(([s, r]) => ({ nextHint: s.nextHint, solutions: r.RJESENJA }));
+    hintTools.catch(() => { hintTools = null; }); // bez interneta: novi pokušaj na sljedeći pritisak
+  }
+  return hintTools;
+}
 
 interface Drag { pointerId: number; i: number; start: Pos; grab: [number, number]; frame: DragFrame; moved: boolean }
 
@@ -67,6 +81,13 @@ export class GameView {
   private paused = false;
   private busy = false;
   private drag: Drag | null = null;
+  /** Iskorišteni savjeti u ovom pokušaju. */
+  private hints = 0;
+  /** Potez iz savjeta koji se vidi na tabli; nestaje sa sljedećim potezom. */
+  private tip: Move | null = null;
+  private hinting = false;
+  /** Savjet „vrati tablu“ čeka potvrdu. */
+  private back: Extract<Savjet, { t: 'nazad' }> | null = null;
   private svg!: SVGSVGElement;
   private stage!: HTMLElement;
   private timer = 0;
@@ -81,6 +102,7 @@ export class GameView {
       this.moves = saved.run.moves;
       this.madeMoves = saved.run.madeMoves;
       this.activeMs = saved.run.activeMs;
+      this.hints = saved.run.hints ?? 0;
       this.started = this.madeMoves > 0;
     }
     this.el = document.createElement('div');
@@ -98,6 +120,7 @@ export class GameView {
       </div>
       <div class="be-tools">
         <button class="be-btn" data-act="undo">${icon('ponisti')}Poništi</button>
+        <button class="be-btn be-tipbtn" data-act="hint">${icon('savjet')}Savjet<span class="be-badge be-num" data-hints aria-hidden="true"></span></button>
         <div class="be-out be-num" data-out></div>
         <button class="be-btn" data-act="restart">${icon('nova')}Ispočetka</button>
       </div>
@@ -138,8 +161,8 @@ export class GameView {
 
   private saveRun() {
     if (this.finished) return;
-    if (!this.started && !this.moves.length) return;
-    this.o.onSaveRun(serializeRun({ levelId: this.level.id, levelHash: this.o.entry.hash, moves: this.moves, madeMoves: this.madeMoves, activeMs: Math.round(this.playedMs()) }));
+    if (!this.started && !this.moves.length && !this.hints) return;
+    this.o.onSaveRun(serializeRun({ levelId: this.level.id, levelHash: this.o.entry.hash, moves: this.moves, madeMoves: this.madeMoves, activeMs: Math.round(this.playedMs()), hints: this.hints }));
   }
 
   // ---------- prikaz ----------
@@ -155,9 +178,34 @@ export class GameView {
     const l = this.level, s = this.state, w = this.o.design;
     const clip = `be-blocks-${l.id}`;
     let blocks = '';
-    s.pos.forEach((p, i) => { if (p) blocks += `<g class="be-block" data-i="${i}" transform="translate(${p[1] * 100} ${p[0] * 100})">${blockSvg(l, s, i, w)}</g>`; });
-    this.svg.innerHTML = `${floorSvg(l, s, w)}${wallsSvg(l, s, w)}<clipPath id="${clip}"><rect x="-36" y="-36" width="${l.cols * 100 + 72}" height="${l.rows * 100 + 72}"/></clipPath><g clip-path="url(#${clip})">${blocks}</g>${l.doors.map((_, i) => doorSvg(l, s, i, w)).join('')}`;
+    s.pos.forEach((p, i) => { if (p) blocks += `<g class="be-block${this.tip?.block === l.blocks[i].id ? ' be-tip' : ''}" data-i="${i}" transform="translate(${p[1] * 100} ${p[0] * 100})">${blockSvg(l, s, i, w)}</g>`; });
+    this.svg.innerHTML = `${floorSvg(l, s, w)}${wallsSvg(l, s, w)}<clipPath id="${clip}"><rect x="-36" y="-36" width="${l.cols * 100 + 72}" height="${l.rows * 100 + 72}"/></clipPath><g clip-path="url(#${clip})">${blocks}</g>${this.ghostSvg()}${l.doors.map((_, i) => doorSvg(l, s, i, w)).join('')}`;
+    if (this.tip?.t === 'exit') this.svg.querySelector(`.be-door[data-door="${this.tip.door}"]`)?.classList.add('be-tipdoor');
     this.hud();
+  }
+
+  /** Isprekidan obris mjesta na koje savjet vodi blok (za izlazak: polje prije vrata). */
+  private ghostSvg(): string {
+    const m = this.tip, i = m ? blockIndex(this.level, m.block) : -1, p = i >= 0 ? this.state.pos[i] : null;
+    if (!m || !p) return '';
+    const to = m.t === 'move' ? m.to : m.from;
+    if (same(to, p)) return '';
+    const d = outline(this.level.blocks[i].shape, 9, 16);
+    return `<g class="be-ghost" transform="translate(${to[1] * 100} ${to[0] * 100})">${line(d, '#241d18', 13)}${line(d, '#fffdf6', 7, 'stroke-dasharray="22 14"')}</g>`;
+  }
+
+  /**
+   * Kratka poruka na vrhu ili dnu table (`low`); nestaje kad igrač uhvati blok ili poslije
+   * nekoliko sekundi, da ne pokriva vrata.
+   */
+  private say(text: string, low = false) {
+    this.el.querySelector('.be-hint')?.remove();
+    const p = document.createElement('p');
+    p.className = low ? 'be-hint be-low' : 'be-hint';
+    p.setAttribute('role', 'status');
+    p.textContent = text;
+    this.stage.append(p);
+    window.setTimeout(() => p.remove(), 5000);
   }
 
   private hud() {
@@ -175,6 +223,10 @@ export class GameView {
     this.el.querySelector('[data-moves]')!.textContent = `Potezi ${this.madeMoves} / cilj ${l.targetMoves}`;
     this.el.querySelector('[data-out]')!.innerHTML = `${exitedCount(this.state)} / ${l.blocks.length}<small>vani</small>`;
     this.el.querySelector<HTMLButtonElement>('[data-act="undo"]')!.disabled = !this.moves.length || this.finished;
+    const tips = HINTS_PER_TRY - this.hints, hint = this.el.querySelector<HTMLButtonElement>('[data-act="hint"]')!;
+    hint.disabled = !tips || this.finished || this.hinting;
+    hint.setAttribute('aria-label', tips ? `Savjet, preostalo ${tips}` : 'Savjet, nema više u ovom pokušaju');
+    this.el.querySelector('[data-hints]')!.textContent = String(tips);
   }
 
   // ---------- unos ----------
@@ -259,6 +311,7 @@ export class GameView {
     if (!next) { this.render(); return; }
     if (!this.started) { this.started = true; this.resume(); }
     this.busy = true;
+    this.tip = null;
     this.state = next;
     this.moves.push(move);
     this.madeMoves++;
@@ -295,9 +348,11 @@ export class GameView {
     if (act === 'pause') this.pause();
     if (act === 'resume') this.unpause();
     if (act === 'undo') this.undo();
+    if (act === 'hint') void this.askHint();
+    if (act === 'hint-back') { this.closeLayer(); this.resume(); this.hintBack(); }
     if (act === 'restart') this.askRestart();
     if (act === 'restart-yes') { this.closeLayer(); this.restart(); }
-    if (act === 'close') { this.closeLayer(); this.resume(); }
+    if (act === 'close') { this.back = null; this.closeLayer(); this.resume(); }
     if (act === 'again') { this.closeLayer(); this.restart(); }
     if (act === 'next') this.o.onNext();
     if (act === 'map-end') this.o.onMap();
@@ -306,8 +361,55 @@ export class GameView {
   private undo() {
     if (!this.moves.length || this.busy || this.finished || this.drag) return;
     this.moves.pop();
+    this.tip = null;
     this.state = replay(this.level, this.moves) ?? initialState(this.level);
     this.render();
+    this.saveRun();
+  }
+
+  // ---------- savjet ----------
+  private async askHint() {
+    if (this.hinting || this.busy || this.drag || this.finished || this.paused || this.hints >= HINTS_PER_TRY) return;
+    this.hinting = true;
+    this.hud();
+    const tools = await loadHints().catch(() => null);
+    this.hinting = false;
+    if (this.finished || !this.el.isConnected) return;
+    this.hud();
+    if (!tools) { this.say('Savjet se nije učitao. Provjeri internet i pokušaj ponovo.'); return; }
+    const sol = tools.solutions[this.level.id];
+    const h: Savjet = sol && sol.hash === this.o.entry.hash ? tools.nextHint(this.level, sol.moves, this.moves, this.state) : { t: 'nema' };
+    if (h.t === 'nema') { this.say('Za ovu tablu savjet nije dostupan.'); return; }
+    if (h.t === 'potez') { this.showTip(h.move); return; }
+    // Odavde rješenje nije nađeno (npr. blok je izašao kroz pogrešna šarena vrata): nudi se povratak.
+    this.back = h;
+    this.halt();
+    const n = this.moves.length - h.keep, where = h.keep ? `za ${n} ${ofMoves(n)} nazad` : 'na početak';
+    this.layer(`<div class="be-card" role="dialog" aria-modal="true" aria-labelledby="be-tip-t"><h3 id="be-tip-t">Savjet</h3><p>Odavde savjet ne vidi put do kraja. Vratiti tablu ${where} i pokazati kako dalje?</p><div class="be-two"><button class="be-sec" data-act="close">Odustani</button><button class="be-main" data-act="hint-back">Vrati</button></div></div>`, '[data-act="close"]');
+  }
+
+  private hintBack() {
+    const h = this.back;
+    this.back = null;
+    if (!h || this.finished) return;
+    this.moves = this.moves.slice(0, h.keep);
+    this.state = replay(this.level, this.moves) ?? initialState(this.level);
+    this.showTip(h.move);
+  }
+
+  /** Savjet se troši tek kad se potez pokaže. */
+  private showTip(move: Move) {
+    this.hints++;
+    this.tip = move;
+    this.render();
+    const l = this.level, i = blockIndex(l, move.block), p = this.state.pos[i]!;
+    // poruka ide na suprotnu stranu od bloka i cilja (vrata ili isprekidanog mjesta)
+    const door = move.t === 'exit' ? l.doors[move.door] : null;
+    const target = move.t === 'move' ? move.to[0] : door!.side === 'up' ? -1 : door!.side === 'down' ? l.rows : door!.cells[0][0];
+    const low = (p[0] + target) / 2 < (l.rows - 1) / 2;
+    this.say(move.t === 'move' ? 'Savjet: povuci označeni blok na isprekidano mjesto.'
+      : same(p, move.from) ? 'Savjet: izvedi označeni blok kroz osvijetljena vrata.'
+        : 'Savjet: povuci označeni blok do isprekidanog mjesta i kroz osvijetljena vrata.', low);
     this.saveRun();
   }
 
@@ -315,6 +417,9 @@ export class GameView {
     this.state = initialState(this.level);
     this.moves = [];
     this.madeMoves = 0;
+    this.hints = 0;
+    this.tip = null;
+    this.back = null;
     this.activeMs = 0;
     this.runningSince = null;
     this.started = false;
@@ -365,7 +470,7 @@ export class GameView {
     this.halt();
     this.finished = true;
     this.o.onSaveRun(null);
-    const ms = Math.round(this.activeMs), result = levelResult(this.level, ms, this.madeMoves);
+    const ms = Math.round(this.activeMs), result = levelResult(this.level, ms, this.madeMoves, this.hints);
     const info = this.o.onSolved(result, ms);
     this.o.sound.win();
     this.o.vibrate(40);
@@ -376,7 +481,7 @@ export class GameView {
     window.setTimeout(() => this.layer(`<div class="be-card be-end" role="dialog" aria-modal="true" aria-labelledby="be-end-t">
       <h3 id="be-end-t">${last ? 'Kraj putovanja!' : 'Svi su vani!'}</h3>
       <div class="be-bigstars" role="img" aria-label="${result.stars} od 3 zvjezdice">${starRow(result.stars)}</div>
-      <ul class="be-goals">${goal(true, `Nivo ${this.o.entry.index + 1} riješen`, `${this.level.blocks.length} / ${this.level.blocks.length}`)}${goal(result.inTime, 'Vrijeme', `${mmss(ms / 1000)} / ${mmss(this.level.timeSec)}`)}${goal(result.onTarget, 'Potezi', `${this.madeMoves} / ${this.level.targetMoves}`)}</ul>
+      <ul class="be-goals">${goal(true, `Nivo ${this.o.entry.index + 1} riješen`, `${this.level.blocks.length} / ${this.level.blocks.length}`)}${goal(result.inTime, 'Vrijeme', `${mmss(ms / 1000)} / ${mmss(this.level.timeSec)}`)}${goal(result.onTarget, 'Potezi', `${this.madeMoves} / ${this.level.targetMoves}`)}${this.hints ? goal(false, 'Bez savjeta', `${this.hints} ${this.hints === 1 ? 'savjet' : 'savjeta'}`) : ''}</ul>
       <div class="be-sum be-num"><div><small>Bodovi nivoa</small><strong>${result.points}</strong>${info.improved && !info.firstTime ? '<em>Bolje nego prije!</em>' : ''}</div><div><small>Ukupno</small><strong>${info.total.toLocaleString('bs')}</strong></div></div>
       ${teaser}
       ${hasNext ? `<button class="be-main" data-act="next">${icon('igraj')}Sljedeći nivo</button>` : ''}

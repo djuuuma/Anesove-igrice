@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.44.0] – 2026-12-18
+
+- Block Escape: dugme „Savjet“ pokazuje sljedeći potez (tri savjeta po pokušaju); nivo riješen uz
+  savjet dobija najviše dvije zvjezdice, bodovi se ne mijenjaju.
+
 ## [0.43.1] – 2026-12-18
 
 - Soliter: provjera nedovršene partije u svim modovima za oznaku „Nastavi“ (`savedRun.ts`).

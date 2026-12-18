@@ -13,6 +13,13 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.44.0',
+    date: '2026-12-18',
+    items: [
+      'Block Escape: zapeo si? Dugme Savjet pokaže sljedeći potez (tri po pokušaju, uz savjet najviše dvije zvjezdice).',
+    ],
+  },
+  {
     version: '0.43.0',
     date: '2026-12-18',
     items: [
