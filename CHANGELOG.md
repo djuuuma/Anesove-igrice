@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.35.6] – 2026-12-18
+
+- Slagalica: SQL testovi ponovo prolaze — asocijacije (broj setova iz podataka), Skočko (90 s / 25
+  s iz `skocko.ts`), a kviz i grupne asocijacije više ne zavise od slučajnog izbora.
+
 ## [0.35.5] – 2026-12-18
 
 - Slagalica: test rječnika više ne pada na vremenskom ograničenju kad se puste svi testovi

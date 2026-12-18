@@ -238,7 +238,8 @@ console.log('rok');
 
 console.log('konačno rješenje');
 {
-  await open(B, id, 15);
+  // Polje koje je još zatvoreno: istek roka iznad otvara nasumično polje (moglo je biti i 15).
+  await open(B, id, (await row(id)).stage_data.fields.findLastIndex((f) => f === null));
   const cur = (await row(id)).stage_data;
   // Očekivani bodovi: 5 + (za svaku neriješenu kolonu 2 + njena zatvorena polja)
   let exp = 5;

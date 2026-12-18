@@ -137,7 +137,7 @@ const startRound = async (id) => {
   d = (await sync(A, id)).o.duel;
   ok(d.phase === 'play' && d.stage_data.type === 'sifra' && d.stage_data.turn === 'host', 'play: Skocko, na potezu domaćin');
   ok(JSON.stringify(d.stage_data.guesses) === '[]' && !leaks(d.stage_data), 'prazna tabla, bez tajne u stage_data');
-  ok(Math.abs(new Date(d.deadline) - new Date(d.play_from) - 60000) < 50, 'domaćin ima 60 s');
+  ok(Math.abs(new Date(d.deadline) - new Date(d.play_from) - T.HOST_PLAY_MS) < 50, `domaćin ima ${T.HOST_PLAY_MS / 1000} s`);
   return d;
 };
 
@@ -162,7 +162,7 @@ for (let k = 0; k < 6; k++) {
 }
 ok(d.phase === 'play' && d.stage_data.turn === 'opponent' && d.stage_data.guesses.length === 6, '6 promašaja → 7. pokušaj ima protivnik');
 ok(Math.abs(new Date(d.play_from) - new Date(d.updated_at) - 3000) < 50, 'najava 3 s');
-ok(Math.abs(new Date(d.deadline) - new Date(d.play_from) - 15000) < 50, 'protivnik ima 15 s');
+ok(Math.abs(new Date(d.deadline) - new Date(d.play_from) - T.OPPONENT_PLAY_MS) < 50, `protivnik ima ${T.OPPONENT_PLAY_MS / 1000} s`);
 ok(!leaks(d.stage_data), 'tajna i dalje skrivena');
 await toPlayFrom(id);
 ok((await guessErr(A, id, 0, sec)).includes('not_your_turn'), 'domaćin više ne smije pogađati');
