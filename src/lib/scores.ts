@@ -76,10 +76,18 @@ export async function fetchPersonalBest(userId: string, gameId: string): Promise
   return (data as { best_score: number } | null)?.best_score ?? null;
 }
 
-export async function fetchLeaderboard(gameId: string, limit = 50): Promise<LeaderboardRow[]> {
+/** Za koje vrijeme se broji rang-lista: sve vrijeme ili ova sedmica (od ponedjeljka, 0041). */
+export type LeaderboardPeriod = 'sve' | 'sedmica';
+
+export async function fetchLeaderboard(
+  gameId: string,
+  limit = 50,
+  period: LeaderboardPeriod = 'sve',
+): Promise<LeaderboardRow[]> {
   if (!supabase) return [];
+  const fn = period === 'sedmica' ? 'get_weekly_leaderboard' : 'get_leaderboard';
   const { data, error } = await withTimeout(
-    supabase.rpc('get_leaderboard', { p_game_id: gameId, p_limit: limit }),
+    supabase.rpc(fn, { p_game_id: gameId, p_limit: limit }),
     TIMEOUT_MS,
   );
   if (error) throw error;
@@ -99,13 +107,14 @@ export async function fetchLeaderboard(gameId: string, limit = 50): Promise<Lead
   }));
 }
 
-/** Rang-lista po ukupnom broju pobjeda u dvobojima (broji ih baza iz tabele duels). */
-export async function fetchWinsLeaderboard(limit = 50): Promise<LeaderboardRow[]> {
+/** Rang-lista po broju pobjeda u Slagalici (dvoboji i grupe; broji ih baza). */
+export async function fetchWinsLeaderboard(
+  limit = 50,
+  period: LeaderboardPeriod = 'sve',
+): Promise<LeaderboardRow[]> {
   if (!supabase) return [];
-  const { data, error } = await withTimeout(
-    supabase.rpc('get_duel_wins_leaderboard', { p_limit: limit }),
-    TIMEOUT_MS,
-  );
+  const fn = period === 'sedmica' ? 'get_weekly_duel_wins_leaderboard' : 'get_duel_wins_leaderboard';
+  const { data, error } = await withTimeout(supabase.rpc(fn, { p_limit: limit }), TIMEOUT_MS);
   if (error) throw error;
   const rows = (data ?? []) as {
     rank: number | string;
