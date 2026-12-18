@@ -78,6 +78,19 @@
 
 .sb-kraj-foot { margin-top: auto; padding-top: 6px; display: flex; flex-direction: column; }
 
+/* --- Revanš (0044): dvoje dugmadi u redu i poziv protivnika (i kraj grupe) ---- */
+.sb-kraj-acts { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }
+.sb-kraj-acts .sb-btn { min-width: 0; padding: 0 12px; }
+.sb-kraj-acts .sb-btn-main { font-size: 1.1rem; }
+.sb-kraj-revans {
+  margin: 0 0 8px; padding: 8px 12px; border-radius: 14px; text-align: center; font-weight: 700;
+  background: color-mix(in srgb, var(--sb-gold) 20%, transparent); box-shadow: inset 0 0 0 2px var(--sb-gold);
+  overflow-wrap: anywhere; animation: sb-kraj-pop 0.45s cubic-bezier(.34, 1.56, .64, 1) both;
+}
+.sb-kraj-pulse { animation: sb-kraj-pulse 1.6s ease-in-out infinite; }
+@keyframes sb-kraj-pop { from { transform: scale(0.6); opacity: 0; } }
+@keyframes sb-kraj-pulse { 50% { box-shadow: 0 4px 0 var(--sb-accent-edge), 0 0 0 6px var(--sb-gold-glow); } }
+
 /* --- Komadići u sloju .sb-fx ------------------------------------------------ */
 .sb-kraj-bit { position: absolute; left: 0; top: 0; }
 .sb-kraj-bit.dot { width: 9px; height: 13px; border-radius: 3px; }
@@ -92,11 +105,15 @@
   .sb-kraj-pts { height: 34px; }
   .sb-kraj-foot { padding-top: 0; }
   .sb-kraj-foot .sb-btn-main { min-height: 50px; }
+  .sb-kraj-foot .sb-kraj-acts .sb-btn { min-height: 50px; }
+  /* Poziv za revanš: da i s njim sve stane bez skrolanja. */
+  .sb-kraj-revans { margin-bottom: 6px; padding: 4px 10px; font-size: 0.9rem; }
+  .sb-kraj-foot .sb-link { min-height: 36px; padding: 6px; }
 }
 @media (max-width: 350px) {
   .sb-kraj-row { grid-template-columns: 50px minmax(0, 1fr) 50px; }
   .sb-kraj-game { font-size: 0.86rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sb-kraj-float, .sb-kraj.won .sb-kraj-flood::after { animation: none; }
+  .sb-kraj-float, .sb-kraj.won .sb-kraj-flood::after, .sb-kraj-revans, .sb-kraj-pulse { animation: none; }
 }

@@ -15,6 +15,7 @@ import {
 } from './asocijacije';
 import { parseKvizData, parseKvizResult, type KvizStageData, type KvizStageResult } from './kviz';
 import { parseSkockoData, parseSkockoResult, type SkockoStageData, type SkockoStageResult } from './skocko';
+import { parseRevans, type Revans } from './revans';
 
 export type DuelStatus = 'waiting' | 'playing' | 'finished' | 'cancelled';
 /**
@@ -141,6 +142,8 @@ export interface Duel {
   stagePoints: Record<string, [number, number]> | null;
   winner: string | null;
   forfeitBy: string | null;
+  /** Revanš poslije kraja (0044); null = baza još nema revanš. */
+  revans: Revans | null;
   /** Vrijeme zadnje izmjene reda (ms) — služi kao verzija stanja. */
   updatedAt: number;
 }
@@ -421,6 +424,7 @@ export function parseDuel(x: unknown): Duel | null {
     stagePoints: parseStagePoints(x.stage_points),
     winner: str(x.winner),
     forfeitBy: str(x.forfeit_by),
+    revans: parseRevans(x),
     updatedAt: time(x.updated_at) ?? 0,
   };
 }

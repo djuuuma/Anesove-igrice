@@ -5,12 +5,22 @@
  *
  * Konačan izgled je uvijek u DOM-u; animacije samo vode do njega (fill: backwards). Zato
  * preskakanje, „manje animacija“ i prekid u bilo kom trenutku uvijek ostave tačan rezultat.
+ *
+ * Dno ekrana (dugmad, „Revanš“ i poziv protivnika, poruka) se osvježava samo za sebe
+ * (refreshFoot), da poziv za revanš ne prekine animaciju pobjede.
  */
 import { iconSvg } from '../../../lib/icons';
 import { other, type Duel, type Side } from '../logic/duel';
 import { gameScores, type GameScore } from '../logic/kraj';
+import { revansOffer } from '../logic/revans';
 import { miniGameIntro, miniGameName } from '../names';
 import { esc } from './shared/dom';
+
+/** Stanje dugmadi na dnu: akcija u toku i poruka (npr. greška revanša). */
+export interface KrajFoot {
+  busy: boolean;
+  error: string;
+}
 
 interface KrajHost {
   root: HTMLElement;
@@ -42,10 +52,12 @@ export class KrajPart {
   /** Partija čija je animacija već puštena (ponovno crtanje je ne pušta opet). */
   private playedId = '';
   private view: { d: Duel; me: Side; games: GameScore[] | null } | null = null;
+  /** Zadnje nacrtano dno (refreshFoot ga mijenja samo kad se promijeni). */
+  private footShown = '';
 
   constructor(private readonly h: KrajHost) {}
 
-  html(d: Duel, me: Side): string {
+  html(d: Duel, me: Side, foot: KrajFoot): string {
     const opp = other(me);
     const games = gameScores(d);
     this.view = { d, me, games };
@@ -101,21 +113,49 @@ export class KrajPart {
           ${note ? `<p>${note}</p>` : ''}
         </div>
         ${games ? `<div class="sb-kraj-rows" role="list" aria-label="Bodovi po igrama">${games.map(row).join('')}</div>` : ''}
-        <div class="sb-kraj-foot">
-          <button class="sb-btn sb-btn-main" data-act="lobby">Novi dvoboj</button>
-          <button class="sb-link" data-act="exit">Nazad na igrice</button>
-        </div>
+        <div class="sb-kraj-foot" data-kraj-foot>${(this.footShown = this.footHtml(d, me, foot))}</div>
       </div>`;
   }
 
   /**
+   * Dugmad na dnu. S revanšom (0044): „Revanš“ (ili „Prihvati revanš“ kad ga protivnik traži)
+   * i „Novi dvoboj“; baza bez revanša → samo „Novi dvoboj“ kao i prije.
+   */
+  private footHtml(d: Duel, me: Side, f: KrajFoot): string {
+    const msg = f.error ? `<p class="sb-msg">${esc(f.error)}</p>` : '';
+    const back = '<button class="sb-link" data-act="exit">Nazad na igrice</button>';
+    const offer = revansOffer(d.revans, me === 'p1' ? d.p1 : d.p2);
+    if (offer === 'off') return `${msg}<button class="sb-btn sb-btn-main" data-act="lobby">Novi dvoboj</button>${back}`;
+    const dis = f.busy ? ' disabled' : '';
+    const oppName = esc((me === 'p1' ? d.p2Name : d.p1Name) ?? 'Protivnik');
+    const invite = offer === 'invite';
+    return `
+      ${invite ? `<p class="sb-kraj-revans" role="status"><b>${oppName}</b> traži revanš!</p>` : ''}
+      ${msg}
+      <div class="sb-kraj-acts">
+        <button class="sb-btn sb-btn-main${invite ? ' sb-kraj-pulse' : ''}" data-act="revans"${dis}>${invite ? 'Prihvati revanš' : 'Revanš'}</button>
+        <button class="sb-btn" data-act="lobby"${dis}>Novi dvoboj</button>
+      </div>
+      ${back}`;
+  }
+
+  /** Kraj je već na ekranu: osvježi samo dno (poziv za revanš, dugmad, poruka). */
+  refreshFoot(d: Duel, me: Side, foot: KrajFoot) {
+    const el = this.h.root.querySelector<HTMLElement>('[data-kraj-foot]');
+    const html = this.footHtml(d, me, foot);
+    if (!el || html === this.footShown) return;
+    this.footShown = html;
+    el.innerHTML = html;
+  }
+
+  /**
    * Ovaj kraj je već na ekranu → ne crtaj ga opet. Npr. protivnik ode sa ekrana (prisustvo
-   * traži novo crtanje), a to bi prekinulo animaciju pobjede.
+   * traži novo crtanje), a to bi prekinulo animaciju pobjede. Revanš se ne gleda: njega
+   * prikazuje refreshFoot.
    */
   shows(d: Duel): boolean {
-    return (
-      !!this.view && !!this.h.root.querySelector('[data-kraj]') && JSON.stringify(this.view.d) === JSON.stringify(d)
-    );
+    const same = (x: Duel) => JSON.stringify({ ...x, revans: null });
+    return !!this.view && !!this.h.root.querySelector('[data-kraj]') && same(this.view.d) === same(d);
   }
 
   /** Nakon crtanja: pusti animaciju jednom po partiji. */

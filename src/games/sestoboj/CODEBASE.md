@@ -170,6 +170,21 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   animations only lead to it (`fill: backwards`, tap skips); delays use empty animations, not
   `setTimeout`, so totals stay in sync. `render()` skips redrawing while `kraj.shows(duel)`
   (presence changes would stop the animation). PGlite test: `scripts/sql-tests/bodovi-po-rundama.mjs`.
+- **Revanš** (`0044_sestoboj_revans.sql`, `logic/revans.ts`, PGlite test `scripts/sql-tests/revans.mjs`):
+  `duels` / `grupe` get `revans_id` + `revans_by`. RPC `duel_revans(old id)` / `grupa_revans(old id)`
+  (only players of the old match, `_duel_lock_mine` / `_grupa_lock_mine`): if the room in
+  `revans_id` still waits → join it (duel: phase `ready`, my `p2_ready` = true, the creator still
+  taps „Spreman sam“; group: I join ready); already in it → return it; else create a normal waiting
+  room (like `duel_create` / `grupa_create`) and write it onto the OLD finished row in one UPDATE
+  (`updated_at` unchanged — it is the win time in `_sestoboj_pobjede`). Others still watching the
+  old row see it live. `parseRevans`: no `revans_id` key = DB without 0044 → no button (client and
+  migration ship in any order). Duel end: `KrajPart.footHtml` „Revanš“ / „Prihvati revanš“ (+
+  „bobo traži revanš!“) next to „Novi dvoboj“; `shows()` ignores `revans` and `refreshFoot()` patches
+  only `[data-kraj-foot]` (busy, error, invite) so the win animation keeps running. My waiting
+  revanš room says „Revanš: čekam da … prihvati“ (`revansFor`, in memory). Group end:
+  `GrupaApp.krajFoot` („Revanš“ / „Uđi u revanš“ + „Nazad“), podium pops only on the first draw
+  (`podiumFor`). Sim: `revans()`, console `__sestoboj.grupa.botRevans('u2')`. Entering another
+  match resets `playStartedAt` (duration of back-to-back matches).
 - **Leaderboard** (`leaderboard: 'wins'` in `index.ts`): all-time wins, not points. RPC
   `get_duel_wins_leaderboard(p_limit)` (`0025_sestoboj_pobjede.sql`, since `0029` also counts groups;
   security definer, authenticated only)

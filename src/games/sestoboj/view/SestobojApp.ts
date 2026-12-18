@@ -118,6 +118,8 @@ export class SestobojApp {
   private busy = false;
   private error = '';
   private codeInput = '';
+  /** Moja soba za revanš koja čeka protivnika (ekran čekanja kaže koga čekamo). */
+  private revansFor: { id: string; name: string } | null = null;
 
   private duel: Duel | null = null;
   private clockOffset = 0;
@@ -524,6 +526,7 @@ export class SestobojApp {
     if (this.screen === 'grupa') this.grupa.close();
     this.stopWatching();
     this.duel = null;
+    this.revansFor = null;
     this.screen = 'lobby';
     this.busy = false;
     if (clearError) this.error = '';
@@ -531,6 +534,8 @@ export class SestobojApp {
   }
 
   private enterDuel(s: DuelSnapshot) {
+    // Druga partija (revanš, nova soba): vrijeme igranja se mjeri ispočetka.
+    if (this.duel?.id !== s.duel.id) this.playStartedAt = null;
     this.screen = 'duel';
     this.error = '';
     this.applySnapshot(s, true);
@@ -1193,6 +1198,9 @@ export class SestobojApp {
       case 'lobby':
         this.toLobby();
         break;
+      case 'revans':
+        if (d) this.revans(d);
+        break;
       case 'exit':
         this.ctx.onExit();
         break;
@@ -1336,6 +1344,19 @@ export class SestobojApp {
     this.render();
   }
 
+  /**
+   * Revanš (0044): uđi u protivnikovu sobu za revanš (odmah spreman) ili napravi svoju; protivnik
+   * je vidi na svom kraju partije i uđe jednim dodirom.
+   */
+  private revans(d: Duel) {
+    const opp = this.mySide() === 'p1' ? d.p2Name : d.p1Name;
+    void this.run(async () => {
+      const s = await this.api!.revans(d.id);
+      this.revansFor = s.duel.status === 'waiting' ? { id: s.duel.id, name: opp ?? 'protivnik' } : null;
+      return s;
+    });
+  }
+
   private async shareCode(code: string) {
     const msg = await this.shareText(`${NAMES.game} – kod sobe: ${code}`, code);
     if (msg) this.error = msg;
@@ -1372,7 +1393,11 @@ export class SestobojApp {
     if (open && (this.screen !== 'duel' || this.duel?.id !== open.duelId || this.duel.status !== 'playing')) {
       this.closeForfeit();
     }
-    if (this.screen === 'duel' && this.duel?.status === 'finished' && this.kraj.shows(this.duel)) return;
+    if (this.screen === 'duel' && this.duel?.status === 'finished' && this.kraj.shows(this.duel)) {
+      // Kraj je već na ekranu: samo dno (poziv za revanš, dugmad), bez prekida animacije.
+      this.kraj.refreshFoot(this.duel, this.mySide() ?? 'p1', { busy: this.busy, error: this.error });
+      return;
+    }
     let html = '';
     if (this.screen === 'loading') html = `<p class="sb-center sb-muted">Učitavam…</p>`;
     else if (this.screen === 'signin') html = this.renderSignin();
@@ -1460,7 +1485,7 @@ export class SestobojApp {
   private renderDuel() {
     const d = this.duel!;
     if (d.status === 'waiting') return this.renderWaiting(d);
-    if (d.status === 'finished') return this.kraj.html(d, this.mySide() ?? 'p1');
+    if (d.status === 'finished') return this.kraj.html(d, this.mySide() ?? 'p1', { busy: this.busy, error: this.error });
     if (d.phase === 'ready') return this.renderReady(d);
     const type = d.stages[d.stage];
     const body =
@@ -1502,7 +1527,9 @@ export class SestobojApp {
           <p>Kod sobe</p>
           <div class="sb-code">${letters}</div>
           <button class="sb-btn" data-act="share">Pošalji kod</button>
-          <p class="sb-waiting">Čekam protivnika<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>
+          <p class="sb-waiting">${
+            this.revansFor?.id === d.id ? `Revanš: čekam da ${esc(this.revansFor.name)} prihvati` : 'Čekam protivnika'
+          }<span class="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>
           ${this.error ? `<p class="sb-msg">${esc(this.error)}</p>` : ''}
           <button class="sb-link" data-act="cancel" ${this.busy ? 'disabled' : ''}>Otkaži sobu</button>
         </div>
