@@ -17,6 +17,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.43.1] – 2026-12-18
+
+- Soliter: provjera nedovršene partije u svim modovima za oznaku „Nastavi“ (`savedRun.ts`).
+
 ## [0.43.0] – 2026-12-18
 
 - Soliter: novi mod „Spider 2 boje“ — pik i srce; zajedno se prenose i slažu samo nizovi iste
