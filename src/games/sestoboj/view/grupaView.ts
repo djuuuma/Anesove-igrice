@@ -31,6 +31,7 @@ import {
 import { asocRoundLabel } from '../logic/grupaAsocijacije';
 import { grupaResultScore } from '../logic/rezultat';
 import { MIN_WORD, wordFromIdx } from '../logic/slagalica';
+import { revansOffer } from '../logic/revans';
 import { miniGameName, NAMES } from '../names';
 import { duelErrorMessage } from '../net/api';
 import type { GrupaBackend, GrupaSnapshot } from '../net/grupaApi';
@@ -119,6 +120,8 @@ export class GrupaApp {
   private readonly skocko: GrupaSkockoPart;
   private readonly parovi: GrupaParoviPart;
   private readonly asoc: GrupaAsocPart;
+  /** Partija čiji je podij već iskočio (novo crtanja kraja, npr. poziv za revanš, ga ne ponavlja). */
+  private podiumFor = '';
 
   constructor(private readonly ctx: GrupaCtx) {
     this.spin = new SpinTicker(ctx.root, () => this.serverNow());
@@ -203,6 +206,8 @@ export class GrupaApp {
 
   /** Uđi u sobu / partiju (iz glavnog menija ili nastavak nakon osvježavanja). */
   enter(s: GrupaSnapshot) {
+    // Druga partija (revanš, nova soba): vrijeme igranja se mjeri ispočetka.
+    if (this.g?.id !== s.grupa.id) this.playStartedAt = null;
     this.error = '';
     this.busy = false;
     this.applySnapshot(s, true);
@@ -566,6 +571,30 @@ export class GrupaApp {
     this.ctx.root.inert = false;
   }
 
+  /**
+   * Revanš (0044): uđi u sobu za revanš (odmah spreman) ili napravi novu; ostali igrači je vide
+   * na svom kraju partije i uđu jednim dodirom.
+   */
+  private async revans() {
+    const api = this.ctx.backend();
+    const g = this.g;
+    if (this.busy || !api || !g) return;
+    this.busy = true;
+    this.error = '';
+    this.render();
+    try {
+      const s = await api.revans(g.id);
+      if (this.destroyed) return;
+      this.close();
+      this.enter(s);
+    } catch (e) {
+      if (this.destroyed) return;
+      this.busy = false;
+      this.error = duelErrorMessage(e);
+      this.render();
+    }
+  }
+
   private leave() {
     const g = this.g;
     if (!g) return;
@@ -613,6 +642,9 @@ export class GrupaApp {
       case 'g-lobby':
         this.close();
         this.ctx.toLobby();
+        break;
+      case 'g-revans':
+        void this.revans();
         break;
       case 'num':
         this.push({ k: 'num', i: Number(el.dataset.i) });
@@ -1103,15 +1135,35 @@ export class GrupaApp {
           </li>`;
       })
       .join('');
+    // Podij iskoči samo pri prvom crtanju kraja ove partije.
+    const anim = !reducedMotion() && this.podiumFor !== g.id;
+    this.podiumFor = g.id;
     return `
       <div class="sb-page">
         <div class="sb-card sb-center sb-gkraj">
           <h2 class="sb-gttl">${title}</h2>
           ${sub ? `<p class="sb-gsub">${esc(sub)}</p>` : ''}
-          ${pods ? `<div class="sb-podium ${reducedMotion() ? '' : 'anim'}" style="--pods:${podOrder.length}">${pods}</div>` : ''}
+          ${pods ? `<div class="sb-podium ${anim ? 'anim' : ''}" style="--pods:${podOrder.length}">${pods}</div>` : ''}
           <ol class="sb-gres-list">${rows}</ol>
-          <button class="sb-btn sb-btn-main" data-act="g-lobby">Nazad</button>
+          ${this.krajFoot(g)}
         </div>
+      </div>`;
+  }
+
+  /** Dugmad na kraju: s revanšom (0044) „Revanš“ / „Uđi u revanš“ i „Nazad“, bez njega samo „Nazad“. */
+  private krajFoot(g: Grupa) {
+    const msg = this.error ? `<p class="sb-msg">${esc(this.error)}</p>` : '';
+    const offer = revansOffer(g.revans, this.ctx.userId());
+    if (offer === 'off') return `${msg}<button class="sb-btn sb-btn-main" data-act="g-lobby">Nazad</button>`;
+    const dis = this.busy ? ' disabled' : '';
+    const by = offer === 'invite' ? g.igraci.find((p) => p.id === g.revans?.by) : undefined;
+    const invite = offer === 'invite';
+    return `
+      ${invite ? `<p class="sb-kraj-revans" role="status"><b>${esc(by?.name ?? 'Neko')}</b> traži revanš!</p>` : ''}
+      ${msg}
+      <div class="sb-kraj-acts">
+        <button class="sb-btn sb-btn-main${invite ? ' sb-kraj-pulse' : ''}" data-act="g-revans"${dis}>${invite ? 'Uđi u revanš' : 'Revanš'}</button>
+        <button class="sb-btn" data-act="g-lobby"${dis}>Nazad</button>
       </div>`;
   }
 
