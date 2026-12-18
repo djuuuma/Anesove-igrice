@@ -13,6 +13,13 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.35.4',
+    date: '2026-12-18',
+    items: [
+      'Na ekranu prijave piše kome se javiti kad zaboraviš lozinku.',
+    ],
+  },
+  {
     version: '0.35.0',
     date: '2026-12-11',
     items: [

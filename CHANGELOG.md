@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.35.4] – 2026-12-18
+
+- Prijava vraća igrača na tačnu adresu, s upitom (npr. Slagalica s kodom sobe); vraća se samo na
+  adrese unutar aplikacije.
+- Na ekranu prijave piše „Zaboravio si lozinku? Javi se Anesu.“
+
 ## [0.35.3] – 2026-12-18
 
 - Provjera verzije pri commitu sada radi i na Linuxu i Macu (i u sesijama u oblaku):

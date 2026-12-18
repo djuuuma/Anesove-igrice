@@ -87,13 +87,15 @@ src/
 
 | Path | Screen | Auth |
 |------|--------|------|
-| `/prijava` | `Login.tsx` — hero (CSS dice + rainbow wordmark) above a bottom „sheet“ with tabs Prijava / Novi nalog, username+password (icons, show-password toggle) | public |
+| `/prijava` | `Login.tsx` — hero (CSS dice + rainbow wordmark) above a bottom „sheet“ with tabs Prijava / Novi nalog, username+password (icons, show-password toggle), „Zaboravio si lozinku? Javi se Anesu.“ under Uđi | public |
 | `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + „Šta je novo“ (player news) + update check + install, author credits | public |
 | `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, the same value as the game's leaderboard — personal best, or e.g. „8 pobjeda“ / „Nivo 26“ via `cardValue.ts`, „Igraj ▶“; whole card is a link overlay, rang-lista link on top) | RequireAuth |
 | `/:slug` | `Play.tsx` — mounts the game | RequireAuth |
 | `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'`, or the game's own list (`CustomLeaderboard`); tabs for games that have modes | RequireAuth |
 
-`RequireAuth`: `loading` → spinner text, `signedOut` → redirect `/prijava`; `unconfigured`
+`RequireAuth`: `loading` → spinner text, `signedOut` → redirect `/prijava` with `state.from` =
+path + query + hash (`launcher/returnPath.ts`), and Login returns there after sign-in (e.g.
+`/sestoboj?kod=ABCD`; only in-app paths, else `/`); `unconfigured`
 (no Supabase env) lets the user in as **guest** (nothing saved).
 
 ## Game plug-in contract (`src/games/types.ts`)

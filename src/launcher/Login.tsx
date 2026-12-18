@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { USERNAME_MAX } from '../lib/username';
 import { Icon } from './Icon';
+import { safeReturnPath } from './returnPath';
 
 type Mode = 'prijava' | 'registracija';
 
@@ -10,7 +11,8 @@ export function Login() {
   const { status, signIn, signUp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? '/';
+  // Adresa s koje je igrač poslan na prijavu, s upitom (npr. /sestoboj?kod=ABCD).
+  const from = safeReturnPath(location.state);
 
   const [mode, setMode] = useState<Mode>('prijava');
   const [username, setUsername] = useState('');
@@ -209,6 +211,8 @@ export function Login() {
           <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy ? 'Samo malo…' : isRegister ? 'Napravi nalog' : 'Uđi'}
           </button>
+
+          {!isRegister && <p className="hint login-help">Zaboravio si lozinku? Javi se Anesu.</p>}
         </form>
       </div>
     </main>

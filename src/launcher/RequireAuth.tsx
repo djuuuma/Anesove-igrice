@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
+import { returnPath } from './returnPath';
 
 /** Neprijavljene šalje na /prijava. Ako Supabase nije podešen, pušta gosta. */
 export function RequireAuth({ children }: { children: ReactNode }) {
@@ -15,7 +16,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     );
   }
   if (status === 'signedOut') {
-    return <Navigate to="/prijava" replace state={{ from: location.pathname }} />;
+    // Pamti i upit (npr. ?kod=ABCD), da se poslije prijave otvori ista adresa.
+    return <Navigate to="/prijava" replace state={{ from: returnPath(location) }} />;
   }
   return <>{children}</>;
 }

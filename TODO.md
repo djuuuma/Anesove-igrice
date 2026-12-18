@@ -124,9 +124,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
     `src/games/soliter/view/spider.ts` i testove u
     `src/games/soliter/logic/spider/spider.test.ts`.
 
-- [ ] **Zajedničko:** na ekranu prijave tekst „Zaboravio si lozinku? Javi se Anesu.“
-  (`src/launcher/Login.tsx`). Sada nema nikakvog uputstva.
-
 - [ ] **Šestoboj (Slagalica):** opis na kartici je zastario („Dvoboj 1 na 1 u šest igara.“), a
   postoji i grupna igra za 2–6 igrača. Promijeniti `tagline` u `src/games/sestoboj/names.ts`.
 
