@@ -39,10 +39,10 @@ await db.exec(readFileSync(join(repo, 'supabase/seed/parovi_sets.sql'), 'utf8'))
 const seed = readFileSync(join(repo, 'supabase/seed/asocijacije_sets.sql'), 'utf8');
 await db.exec(seed);
 await db.exec(seed);
-ok((await db.query('select count(*)::int n from public.asocijacije_sets')).rows[0].n === 40, 'seed (dvaput): 40 asocijacija');
+const sets = JSON.parse(readFileSync(join(repo, 'scripts/data/asocijacije.json'), 'utf8'));
+ok((await db.query('select count(*)::int n from public.asocijacije_sets')).rows[0].n === sets.length, `seed (dvaput): ${sets.length} asocijacija`);
 
 // --- _asoc_match = matchesAnswer na svim oblicima, poljima i rješenjima drugih kolona ---
-const sets = JSON.parse(readFileSync(join(repo, 'scripts/data/asocijacije.json'), 'utf8'));
 let cases = 0;
 let diff = [];
 const extra = ['', '  ', 'Č', 'đak', 'DŽEZVA', 'dzezva', 'Djed Mraz', 'djedmraz', 'kuće', 'kućica', 'sarajevskog'];
