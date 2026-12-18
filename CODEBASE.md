@@ -41,6 +41,7 @@ vite.config.ts              PWA manifest (autoUpdate, offline font cache), __APP
 vercel.json                 SPA rewrite to index.html; sw.js no-cache; /assets immutable
 TODO.md                     task list (Veliki / Sitni zadaci); a task's line is deleted in its merge commit
 supabase/migrations/        0001_init.sql (base schema) + numbered migrations, applied in order to the live DB
+supabase/functions/         Edge Functions (Deno), deployed by hand: admin-lozinka (README → „Admin ekran“)
 scripts/check-version.mjs   pre-commit rules
 scripts/build_*.mjs|.py     content builders per game (Slagalica words, Parovi, Asocijacije, Kviz,
                             Block Escape levels, Čuvari čaršije maps) — see that game's notes
@@ -198,7 +199,18 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
   can hold a number, e.g. 0039 = Ludi spust); keep `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
-  password first). Reset of a forgotten password is still manual SQL (see README).
+  password first).
+- **Admin** (`0043_admin.sql`): table `admini(user_id)` (RLS on, no client access; seeded with
+  lower(username) = 'anes'), RPCs `admin_je_li()`, `admin_igraci()` (players + hidden/admin flags) and
+  `admin_sakrij(p_user_id, p_skriven)` (both check the caller via private `_admin_provjeri()`,
+  error `not_admin`). Settings shows `launcher/AdminPanel.tsx` only when `admin_je_li()` is true
+  (error = hidden). A forgotten password is reset by the **Edge Function**
+  `supabase/functions/admin-lozinka` (Deno; `index.ts` wires supabase-js with the auto-provided
+  `SUPABASE_SERVICE_ROLE_KEY`, `logic.ts` = pure handler: CORS, caller JWT → `auth.getUser`, caller
+  in `admini`, body `{userId, password}` 6–72 chars, target not an admin, `auth.admin.updateUserById`).
+  Client: `lib/admin.ts` (`supabase.functions.invoke`, error codes → Bosnian). The function is
+  deployed by hand (README → „Admin ekran“); never put the service role key in the app.
+  Tests: `scripts/sql-tests/admin.mjs` (PGlite), `src/lib/adminLozinka.test.ts` (logic.ts + messages).
 
 ## Games
 
