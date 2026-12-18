@@ -33,6 +33,13 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
 - `logic/duel.ts` — `Duel` type + `parseDuel` (snake_case row → camelCase), room codes.
 - `net/api.ts` — `DuelApi` (RPC wrappers, `watch()` = postgres_changes on the row + presence),
   `duelErrorMessage`.
+- **Invite link** (`logic/poziv.ts`): „Pošalji kod“ (duel and group, `shareText`) shares the text
+  plus `${origin}/sestoboj?kod=ABCD` (no Web Share → copies both). The constructor only reads `kod`
+  (StrictMode mounts twice in dev); `loadActive` → `takeInvite` strips it with
+  `history.replaceState` (reload doesn't rejoin) → `followInvite`: a match in progress wins (message
+  with the code), my own room with that code just resumes, otherwise lobby + `joinCode` (same path
+  as „Uđi“: duel, then group on `duel_not_found`; errors = the normal messages; after a duel join it
+  leaves my waiting group lobby). Signed-out players keep `?kod=` through sign-in (launcher).
 - `view/SestobojApp.ts` — DOM screens: lobby → waiting (code, share) → round → reveal → final.
   Dev console: `__sestoboj.debugDuel(raw, side)` (forced, sets the viewer) and
   `__sestoboj.debugMessage(raw)` (unforced — same path as a Realtime message; use it to test

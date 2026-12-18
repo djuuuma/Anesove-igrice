@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.35.8] – 2026-12-18
+
+- Slagalica: poziv linkom — „Pošalji kod“ šalje i link (`/sestoboj?kod=ABCD`) koji otvara igru i
+  odmah ulazi u sobu (prvo dvoboj, pa grupa); kod se zatim briše iz adrese.
+
 ## [0.35.7] – 2026-12-18
 
 - Slagalica: novi opis na kartici igre — „Šest igara: dvoboj 1 na 1 ili grupa do 6 igrača.“

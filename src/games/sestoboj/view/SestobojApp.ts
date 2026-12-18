@@ -46,6 +46,7 @@ import {
   type AsocLast,
 } from '../logic/asocijacije';
 import { MIN_WORD, rijecBonuses, scoreRijec, wordFromIdx } from '../logic/slagalica';
+import { inviteCode, inviteUrl, withoutInvite } from '../logic/poziv';
 import { MINI_GAME_ORDER, miniGameName, NAMES, READY_MINI_GAMES } from '../names';
 import { DuelApi, duelErrorMessage, type DuelSnapshot } from '../net/api';
 import { GrupaApi, type GrupaBackend, type GrupaSnapshot } from '../net/grupaApi';
@@ -198,6 +199,8 @@ export class SestobojApp {
   /** Grupna igra (2–6 igrača): svoj ekran (view/grupaView.ts), ovdje samo prosljeđujemo događaje. */
   private grupaApi: GrupaBackend | null = null;
   private readonly grupa: GrupaApp;
+  /** Kod iz linka za poziv (/sestoboj?kod=ABCD) koji još nije iskorišten (logic/poziv.ts). */
+  private invite: string | null = null;
 
   constructor(
     container: HTMLElement,
@@ -443,6 +446,9 @@ export class SestobojApp {
       this.screen = 'signin';
       this.render();
     } else {
+      // Adresu ne mijenjamo ovdje: React (StrictMode) u razvoju pokrene igru dvaput, pa bi
+      // drugo pokretanje ostalo bez koda. Skida se tek u loadActive (takeInvite).
+      this.invite = inviteCode(location.search);
       this.render();
       void this.loadActive();
     }
@@ -476,20 +482,71 @@ export class SestobojApp {
     try {
       const s = await this.api!.myActive();
       if (this.destroyed) return;
-      if (s) return this.enterDuel(s);
       // Grupna partija u toku? Greška (npr. baza još bez grupa) ne smije smetati dvoboju.
-      const gs = await this.grupaApi?.myActive().catch((e: unknown) => {
-        console.warn('Grupna igra nije dostupna:', e);
-        return null;
-      });
+      const gs = s
+        ? null
+        : await this.grupaApi?.myActive().catch((e: unknown) => {
+            console.warn('Grupna igra nije dostupna:', e);
+            return null;
+          });
       if (this.destroyed) return;
+      const invite = this.takeInvite();
+      if (invite !== null && this.followInvite(invite, s, gs ?? null)) return;
+      if (s) return this.enterDuel(s);
       if (gs) this.enterGrupa(gs);
       else this.toLobby();
     } catch (e) {
       if (this.destroyed) return;
+      // Bez veze: kod iz poziva ostane upisan, pa igrač samo pritisne „Uđi“.
+      this.codeInput = this.takeInvite() ?? this.codeInput;
       this.error = duelErrorMessage(e);
       this.toLobby(false);
     }
+  }
+
+  /** Kod iz linka za poziv; skida se iz adrese, da ponovno učitavanje ne uđe opet u sobu. */
+  private takeInvite(): string | null {
+    const code = this.invite;
+    this.invite = null;
+    if (code !== null) {
+      try {
+        history.replaceState(history.state, '', withoutInvite(location.href));
+      } catch {
+        // adresa ostaje — nije bitno
+      }
+    }
+    return code;
+  }
+
+  /**
+   * Poziv linkom: uđi u sobu kao „Uđi“ (vraća true ako je ekran već odabran). Partija u toku ima
+   * prednost; soba u kojoj sam već (npr. otvorim svoj link) se samo nastavi.
+   */
+  private followInvite(code: string, s: DuelSnapshot | null, gs: GrupaSnapshot | null): boolean {
+    const active = s
+      ? { code: s.duel.code, playing: s.duel.status === 'playing' }
+      : gs
+        ? { code: gs.grupa.code, playing: gs.grupa.status === 'playing' }
+        : null;
+    if (active?.code === code) return false;
+    if (active?.playing) {
+      const msg = `Već igraš partiju. Kad završi, uđi s kodom ${code}.`;
+      if (s) {
+        this.enterDuel(s);
+        this.error = msg;
+        this.render();
+      } else {
+        this.enterGrupa(gs!);
+        this.grupa.notice(msg);
+      }
+      return true;
+    }
+    // Moja soba koja čeka: server je otkaže / izbaci me iz nje kad uđem u novu. Samo dvoboj ne
+    // izlazi iz grupne čekaonice, pa to radi joinCode.
+    this.codeInput = code;
+    this.toLobby();
+    this.joinCode(code, gs?.grupa.status === 'waiting' ? gs.grupa.id : null);
+    return true;
   }
 
   private enterGrupa(s: GrupaSnapshot) {
@@ -1145,32 +1202,9 @@ export class SestobojApp {
       case 'grupa-create':
         void this.runGrupa((api) => api.create());
         break;
-      case 'join': {
-        const code = normalizeCode(this.codeInput);
-        if (!isValidCode(code)) {
-          this.error = 'Kod ima 4 znaka (slova i brojevi).';
-          this.render();
-          return;
-        }
-        // Isti kod može biti dvoboj ili grupa (kodovi su jedinstveni među sobama koje čekaju).
-        void this.run(async () => {
-          try {
-            return await this.api!.join(code);
-          } catch (e) {
-            const msg = (e as { message?: string } | null)?.message ?? '';
-            if (!msg.includes('duel_not_found') || !this.grupaApi) throw e;
-            const gs = await this.grupaApi.join(code).catch((ge: unknown) => {
-              const gm = (ge as { message?: string } | null)?.message ?? '';
-              // Baza bez grupa ili nepoznat kod → poruka kao za dvoboj.
-              throw gm.includes('grupa_full') ? ge : e;
-            });
-            this.busy = false;
-            this.enterGrupa(gs);
-            return null;
-          }
-        });
+      case 'join':
+        this.joinCode(normalizeCode(this.codeInput));
         break;
-      }
       case 'share':
         if (d) void this.shareCode(d.code);
         break;
@@ -1330,6 +1364,38 @@ export class SestobojApp {
     }
   };
 
+  /**
+   * „Uđi“ s kodom (i poziv linkom). Isti kod može biti dvoboj ili grupa (kodovi su jedinstveni
+   * među sobama koje čekaju), pa prvo dvoboj, a na `duel_not_found` grupa. `leaveGrupa` = grupna
+   * čekaonica iz koje treba izaći kad uđem u dvoboj.
+   */
+  private joinCode(code: string, leaveGrupa: string | null = null) {
+    if (!isValidCode(code)) {
+      this.error = 'Kod ima 4 znaka (slova i brojevi).';
+      this.render();
+      return;
+    }
+    void this.run(async () => {
+      let s: DuelSnapshot;
+      try {
+        s = await this.api!.join(code);
+      } catch (e) {
+        const msg = (e as { message?: string } | null)?.message ?? '';
+        if (!msg.includes('duel_not_found') || !this.grupaApi) throw e;
+        const gs = await this.grupaApi.join(code).catch((ge: unknown) => {
+          const gm = (ge as { message?: string } | null)?.message ?? '';
+          // Baza bez grupa ili nepoznat kod → poruka kao za dvoboj.
+          throw gm.includes('grupa_full') ? ge : e;
+        });
+        this.busy = false;
+        this.enterGrupa(gs);
+        return null;
+      }
+      if (leaveGrupa) await this.grupaApi?.leave(leaveGrupa).catch((e: unknown) => console.warn('Izlazak iz grupe:', e));
+      return s;
+    });
+  }
+
   private push(tok: ExprToken) {
     if (this.mySubmitted() || !canAppend(this.tokens, tok)) return;
     this.tokens = [...this.tokens, tok];
@@ -1342,15 +1408,19 @@ export class SestobojApp {
     this.render();
   }
 
-  /** Podijeli kod (ili ga kopiraj); vraća poruku za prikaz ('' = ništa). */
+  /**
+   * Podijeli kod s linkom za poziv (ili ih kopiraj); vraća poruku za prikaz ('' = ništa).
+   * Link otvara igru i odmah ulazi u sobu (logic/poziv.ts).
+   */
   private async shareText(text: string, code: string): Promise<string> {
+    const url = inviteUrl(location.origin, code);
     try {
       if (navigator.share) {
-        await navigator.share({ text });
+        await navigator.share({ text, url });
         return '';
       }
-      await navigator.clipboard.writeText(code);
-      return 'Kod je kopiran.';
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      return 'Kod i link su kopirani.';
     } catch {
       return ''; // korisnik je odustao od dijeljenja
     }

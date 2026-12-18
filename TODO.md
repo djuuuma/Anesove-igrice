@@ -110,15 +110,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
     `src/games/soliter/view/spider.ts` i testove u
     `src/games/soliter/logic/spider/spider.test.ts`.
 
-- [ ] **Šestoboj (Slagalica):** poziv linkom — link sa kodom sobe otvara igru i odmah ulazi u
-  sobu. Sada se kod kuca ručno.
-  - Dugme za dijeljenje koda u `src/games/sestoboj/view/SestobojApp.ts` šalje link (npr.
-    `/sestoboj?kod=ABCD`); pri pokretanju igra pročita `kod` i uđe kao „Uđi“ (prvo dvoboj, pa
-    grupa).
-  - `src/launcher/RequireAuth.tsx` pamti samo putanju (`from: location.pathname`), pa se
-    `?kod=` izgubi kad se igrač prvo mora prijaviti. To je zajednički kod: posebna mala promjena
-    prije igre.
-
 - [ ] **Šestoboj (Slagalica):** ko preda dvoboj, ne dobija sačuvane bodove.
   - `reportResult` u `src/games/sestoboj/view/SestobojApp.ts` šalje bodove i kad je `forfeitBy`
     ovaj igrač, pa predaja može postati lični rekord. Provjeriti isto za igrača koji izađe iz

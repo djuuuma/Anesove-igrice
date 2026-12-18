@@ -13,6 +13,13 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.35.8',
+    date: '2026-12-18',
+    items: [
+      'Slagalica: prijatelju možeš poslati link — jedan dodir i već je u tvojoj sobi.',
+    ],
+  },
+  {
     version: '0.35.4',
     date: '2026-12-18',
     items: [
