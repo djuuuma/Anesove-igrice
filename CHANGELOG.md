@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.45.4] – 2026-12-18
+
+- Plan dnevnog izazova (Soliter i Block Blast, dnevna rang-lista) u `docs/plan-dnevni-izazov.md` —
+  čeka odluke.
+
 ## [0.45.3] – 2026-12-18
 
 - Plan dostignuća (bedževa) kroz sve igre u `docs/plan-dostignuca.md` — čeka odluke.

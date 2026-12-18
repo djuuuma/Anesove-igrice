@@ -33,8 +33,7 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 - [ ] **Zajedničko:** dnevni izazov — ista podjela za sve u Soliteru (Klasični i Spider) i
   Eksploziji Blokova, s dnevnom rang-listom.
-  - Igre se već prave iz seeda (`src/lib/rng.ts`), pa se seed može izvesti iz datuma.
-  - Prvo plan u `docs/` (pravila, koliko pokušaja dnevno, rang-lista po danu, migracija), pa
-    odobrenje. U planovima Solitera i Block Escapea stoji kao „nije u prvoj verziji“.
+  - Plan je gotov: [`docs/plan-dnevni-izazov.md`](docs/plan-dnevni-izazov.md). Čeka odluke u
+    tabeli „Odluke za potvrdu“ (§13), pa izrada.
 
 ## Sitni zadaci
