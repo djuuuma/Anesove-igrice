@@ -98,6 +98,8 @@ export class Efekti {
   /** Početna tačka, udaljenost i visina svakog projektila (za luk). */
   private luk = new Map<number, { d0: number; y0: number; x0: number; z0: number }>();
   private vrijeme = 0;
+  /** Niska grafika: manje dima i plamena i manje „+KM“ natpisa odjednom. */
+  nisko = false;
 
   constructor(private scena: Scena, private sloj: HTMLElement) {
     const sc = scena.scene;
@@ -120,13 +122,13 @@ export class Efekti {
 
   /** Protivnik je pao: oblačić dima. */
   puf(x: number, y: number, z: number, velik = false): void {
-    if (this.pufovi.length > 50) this.pufovi.shift();
+    if (this.pufovi.length > (this.nisko ? 20 : 50)) this.pufovi.shift();
     this.pufovi.push({ x, y, z, t: 0, vel: velik ? 2.2 : 1 });
   }
 
   /** Iskoči „+N KM“ iznad mjesta. */
   km(x: number, y: number, z: number, iznos: number): void {
-    if (this.kmovi.length > 30) { this.kmovi[0].el.remove(); this.kmovi.shift(); }
+    if (this.kmovi.length > (this.nisko ? 8 : 30)) { this.kmovi[0].el.remove(); this.kmovi.shift(); }
     const el = document.createElement('div');
     el.className = 'cc-km';
     el.textContent = `+${iznos} KM`;
@@ -274,10 +276,11 @@ export class Efekti {
     this.vrijeme += dt;
     // dim: naraste pa se smanji
     let n = 0;
+    const kuglica = this.nisko ? 3 : 5, plamicak = this.nisko ? 3 : 6;
     this.pufovi = this.pufovi.filter((p) => (p.t += dt) < 0.55);
     for (const p of this.pufovi) {
       const k = p.t / 0.55, r = Math.sin(Math.PI * Math.min(1, k * 1.25)) * 2.2 * p.vel;
-      for (let i = 0; i < 5 && n < 256; i++) {
+      for (let i = 0; i < kuglica && n < 256; i++) {
         const a = i * 1.26 + p.x;
         _m.compose(_p.set(p.x + Math.sin(a) * r * 0.9, p.y + 1.5 + k * 3 + (i % 2) * 1.2, p.z + Math.cos(a) * r * 0.9), _q.identity(), _s.setScalar(Math.max(0.01, r * (0.7 + (i % 3) * 0.2))));
         this.dim.setMatrixAt(n++, _m);
@@ -289,7 +292,7 @@ export class Efekti {
     this.plamenovi = this.plamenovi.filter((p) => (p.t += dt) < 0.35);
     for (const p of this.plamenovi) {
       const k = p.t / 0.35;
-      for (let i = 0; i < 6 && n < 256; i++) {
+      for (let i = 0; i < plamicak && n < 256; i++) {
         const a = i * 1.05 + p.x * 3, r = 1.2 + k * 2.2;
         _m.compose(_p.set(p.x + Math.sin(a) * r, 1 + k * 4 + (i % 3), p.z + Math.cos(a) * r), _q.identity(), _s.setScalar(Math.max(0.05, (1 - k) * (1.1 + (i % 2) * 0.5))));
         this.vatra.setMatrixAt(n++, _m);

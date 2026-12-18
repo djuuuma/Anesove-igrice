@@ -1,7 +1,7 @@
 /**
  * Čuvanje na uređaju (localStorage), posebno za svakog igrača i za gosta: napredak (medalje,
- * otključano) i po jedna nedovršena partija za svaku mapu. Ako zapis ne uspije (privatni prozor,
- * puna memorija), vrijedi dok je igra otvorena.
+ * otključano) i po jedna nedovršena partija za svaku mapu. Kvalitet grafike je jedan za cijeli
+ * uređaj. Ako zapis ne uspije (privatni prozor, puna memorija), vrijedi dok je igra otvorena.
  */
 import type { Snimak } from '../logic/igra';
 import { type Napredak, procitajNapredak } from '../logic/napredak';
@@ -59,3 +59,17 @@ export function citajPartiju(id: string | null, mapa: string): SacuvanaPartija |
 
 export const pisiPartiju = (id: string | null, mapa: string, p: SacuvanaPartija | null) =>
   pisi(kPartija(id, mapa), p ? JSON.stringify(p) : null);
+
+/**
+ * Kvalitet grafike na ovom uređaju. `null` = igrač još nije birao: igra počne s visokom i sama
+ * pređe na nisku ako je sporo (to se onda zapamti).
+ */
+export type Grafika = 'visoka' | 'niska';
+const kGrafika = 'cuvari-carsije.grafika';
+
+export function citajGrafiku(): Grafika | null {
+  const v = citaj(kGrafika);
+  return v === 'visoka' || v === 'niska' ? v : null;
+}
+
+export const pisiGrafiku = (g: Grafika) => pisi(kGrafika, g);
