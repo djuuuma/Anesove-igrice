@@ -4,6 +4,9 @@ Original Block-Blast-genre puzzle. **Slug stays `slozi`** (URL, DB scores, local
 depend on it) even though it was renamed from "Složi!"; class names use `slozi-` prefix.
 
 - `index.ts` — GameModule; mounts `SloziApp`.
+- `savedRun.ts` — `hasSavedRun(playerId)` for the launcher's „Nastavi“ (true = valid unfinished
+  `slozi.run.<id|gost>` that `SloziApp` would resume, via `parseRun`; never throws), `hasSavedRunIn`
+  (injected reader, tested in `savedRun.test.ts`) and `runKey` (also used by `SloziApp`).
 - `logic/` — pure, tested, deterministic:
   - `game.ts`: 8×8 board (`Board` = flat number[64], 0 empty, 1..7 color; `idx(r,c)=r*8+c`),
     tray of 3 pieces (`null` = used), new tray when all 3 used; `generateTray(board, rng, moves)`
