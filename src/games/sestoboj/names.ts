@@ -24,6 +24,12 @@ export const NAMES = {
     kviz: 'Ko ne zna, ne zna',
     asocijacije: 'Asocijacije',
   },
+
+  /** Modovi s odvojenim rekordom i statistikom (logic/modovi.ts). */
+  modes: {
+    dvoboj: 'Dvoboj',
+    grupa: 'Grupa',
+  },
 } as const;
 
 export type MiniGameId = keyof typeof NAMES.miniGames;

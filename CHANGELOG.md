@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.41.0] – 2026-12-18
+
+- Slagalica: grupa i dvoboj imaju odvojen lični rekord i statistiku (Postavke: „Slagalica –
+  Dvoboj“ i „Slagalica – Grupa“); rang-lista pobjeda ostaje zajednička.
+- Baza: migracija 0045 (igra `sestoboj-grupa`; stari rezultati grupe prebačeni pod grupu).
+
 ## [0.40.0] – 2026-12-18
 
 - Slagalica: dugme „Revanš“ na kraju dvoboja i grupne partije — isti igrači odmah igraju novu

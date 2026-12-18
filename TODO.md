@@ -37,12 +37,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
   - Prvo plan u `docs/` (pravila, koliko pokušaja dnevno, rang-lista po danu, migracija), pa
     odobrenje. U planovima Solitera i Block Escapea stoji kao „nije u prvoj verziji“.
 
-- [ ] **Šestoboj (Slagalica):** odvojeni rekordi za grupu i dvoboj.
-  - Grupna partija ima više rundi (Asocijacije za svakog igrača), pa su bodovi veći, a ulaze u
-    isti lični rekord (`sestoboj`) kao dvoboj.
-  - Npr. poseban ID rezultata za grupu (red u `games`, nova migracija). Odlučiti kako se to
-    slaže s rang-listom po pobjedama (`leaderboard: 'wins'`).
-
 - [ ] **Soliter (Klasični):** otvaranje po tri karte, kao novi mod sa svojom rang-listom.
   - Novi mod u `src/games/soliter/view/modes.ts` i red u `games` (nova migracija); pravila u
     `src/games/soliter/logic/game.ts`.
