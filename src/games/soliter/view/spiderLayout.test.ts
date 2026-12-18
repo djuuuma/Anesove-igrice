@@ -79,6 +79,17 @@ describe('raspored', () => {
     const l = computeSpiderLayout(s, 375, 640);
     expect([0, 8, 7].map((c) => l.cards[c].dim)).toEqual([true, false, false]);
   });
+
+  it('s dvije boje potamni i kartu druge boje iznad niza', () => {
+    const s = tall(0, 3);
+    // 9 pik (komplet 0), 8 srce (komplet 1), 7 srce (komplet 3).
+    s.columns[0].up = [8, 20, 45];
+    s.completed = [Array.from({ length: 104 }, (_, i) => i).filter((c) => ![8, 20, 45].includes(c))];
+    expect(computeSpiderLayout(s, 375, 640).cards[8].dim).toBe(false); // jedna boja: sve je niz
+    const l = computeSpiderLayout({ ...s, suits: 2 }, 375, 640);
+    expect([8, 20, 45].map((c) => l.cards[c].dim)).toEqual([true, false, false]);
+    expect(spiderHitTest({ ...s, suits: 2 }, l, l.cards[8].x + 3, l.cards[8].y + 2)).toMatchObject({ fixed: true });
+  });
 });
 
 describe('dodir', () => {

@@ -56,7 +56,7 @@ export class SoliterApp {
     this.ctx.onModeChange(mode);
     const table = isKlasicni(mode)
       ? new KlasicniTable(this.host, this.ctx, this.showMenu, mode)
-      : new SpiderTable(this.host, this.ctx, this.showMenu);
+      : new SpiderTable(this.host, this.ctx, this.showMenu, mode);
     this.close = () => table.destroy();
     table.start();
   }

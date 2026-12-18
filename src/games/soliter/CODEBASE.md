@@ -5,9 +5,10 @@ Modes under one card. Each has its own rules, score id, saved game and leaderboa
 - **Klasični** (`soliter`): Klondike, draw 1, unlimited recycles.
 - **Tri karte** (`soliter-tri`): Klondike, draw 3, unlimited recycles; same scoring as Klasični.
 - **Spider** (`soliter-spider`): 1 suit, 10 columns, a series of stages with a carried-over score.
+- **Spider 2 boje** (`soliter-spider-2`): the same with spades and hearts (4 sets each).
 
 Deals are random (not always solvable). Plans and decisions: `docs/plan-soliter.md` (Klasični and
-Tri karte), `docs/plan-soliter-modovi.md` (modes and Spider). DB: each score id needs its row in
+Tri karte), `docs/plan-soliter-modovi.md` (modes, Spider and Spider 2 boje). DB: each score id needs its row in
 `games` (scores FK). `soliter` is in `0021_soliter.sql` (applied 2026-11-30). The `soliter-spider` row
 is in `0024_soliter_spider.sql` (applied 2026-12-02). `soliter-tri` (and `soliter-spider-2`) are in
 `0046_soliter_novi_modovi.sql` (**not applied yet**; apply before release).
@@ -29,7 +30,13 @@ is in `0024_soliter_spider.sql` (applied 2026-12-02). `soliter-tri` (and `solite
   recycles without progress) finds the win.
 
 **Spider (`logic/spider/`)**
-- `cards.ts`: ids 0..103, rank = c % 13, always spades. Never use `suitOf` from `../cards` here.
+- `cards.ts`: ids 0..103, rank = c % 13, set = c / 13. `spiderSuit(c, suits)`: always spades, or with
+  2 suits odd sets are hearts. Never use `suitOf` from `../cards` here.
+- **2 suits** = the same code with `SpiderState.suits: 2` (`deal(seed, 2)`, same shuffle; no field = 1
+  suit, so 1-suit states and saves are unchanged). Any card goes on the next-higher one (`fits`), but
+  a run (`runLength(up, suits)`: what moves together, what is dimmed) and a link (`linked`: what
+  scores) need the same suit, so a completed K→A run is always one suit. Tap prefers a same-suit
+  target, then the longest run. Scoring, undos, hints and stages are the same as 1 suit.
 - `game.ts`: one `applyMove` does the move, removes complete K→A runs and turns cards over. A deal
   is allowed whenever the stock has cards, and new cards also land on empty columns (earlier all
   columns had to be filled; old saves still replay). `hint` never looks at hidden cards and never
@@ -43,7 +50,8 @@ is in `0024_soliter_spider.sql` (applied 2026-12-02). `soliter-tri` (and `solite
   are always recalculated, never saved. 2 undos per stage. Hints: 5 at
   the start of a series, +1 per won stage, unused ones carry over (`hintBank` = hints at stage start,
   `hints` = used this stage; v1 saves are upgraded on load); m = moves + undos. From stage
-  2, a stage with no moves is also saved.
+  2, a stage with no moves is also saved. A 2-suit save has `suits: 2`; `parseSpider(raw, suits)`
+  rejects the other mode's save.
 - `spider.test.ts` includes the 10 moves from the reference video and a full 109-move win (seed 2).
 
 **Saved games** = seed + move list, rebuilt by `replay` (undo = replay without the last move).
@@ -57,8 +65,9 @@ visible time only. `view/storage.ts` falls back to memory when `localStorage` is
 - `SoliterApp.ts` shows `modeMenu.ts` or one table inside its own `.sol-host` (position: relative), and calls `ctx.onModeChange`.
   On mount it plays `intro.ts` „Lepeza asova“ (~2.4 s overlay `.sol-intro`: four aces fall, fan out, flip,
   fly away) over the menu; tap skips, off with reduced motion. Changing modes saves
-  the game and never submits. Mode ids, names and `drawFor` are in `modes.ts`; the menu is a
-  two-column grid (easier mode left, harder right). `KlasicniTable` serves both Klasični modes.
+  the game and never submits. Mode ids, names, `drawFor` and `suitsFor` are in `modes.ts`; the menu
+  is a two-column grid (easier mode left, harder right). `KlasicniTable` serves both Klasični modes,
+  `SpiderTable` both Spider modes. Root class is `sol sol-<mode id>`: Spider CSS lists both ids.
 - `GameTable.ts` is the shared base: DOM cards moved with `transform`, input, clock, undo, dialogs
   and effects. `klasicni.ts` and `spider.ts` add the rules, layout, HUD and game flow. **Call `start()`
   after `new`**, because subclass fields are not set during the base constructor. `state` is always
