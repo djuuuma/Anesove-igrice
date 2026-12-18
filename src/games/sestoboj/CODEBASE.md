@@ -180,7 +180,13 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   `0038_skriveni_nalozi.sql` the rules live in the private `_sestoboj_pobjede()` (one row per win),
   shared by the list and `get_my_duel_wins()` (Home card „8 pobjeda“), and a match with a hidden
   account (`skriveni_nalozi`, e.g. tester) gives nobody a win. Matches still save
-  points to `scores` (personal best in Settings). Deleting an account cascades its duels, so
+  points to `scores` (personal best, Settings stats), split by **mode** (`logic/modovi.ts`, names
+  in `names.ts`): duel under `sestoboj` (no `mode`), group under `sestoboj-grupa` (`mode` added
+  where `SestobojApp` builds the `GrupaApp` ctx). The games row and the move of older group
+  scores (matched to finished `grupe` by player, points and ≤10 min after the end; not if a duel
+  matches too) are in `0045_sestoboj_grupa_rekord.sql` (PGlite `grupa-rekord.mjs`); it must be
+  applied before the client ships. The wins list is shared, so no mode tabs on the leaderboard
+  (launcher `modesHaveOwnBoard`). Deleting an account cascades its duels, so
   opponents lose those wins. PGlite tests: `scripts/sql-tests/pobjede.mjs`, `skriveni.mjs`.
 - **Group mode („Grupna igra“, 2–6 players; plan `docs/plan-sestoboj-grupa.md`)** — DB
   `0029_sestoboj_grupe.sql` + client (phase 3: lobby, Slagalica, Moj broj, end; phase 4: Kviz, see below). Table `grupe`: all public state in ONE row
