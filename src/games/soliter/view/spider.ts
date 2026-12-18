@@ -1,6 +1,6 @@
 import { iconSvg } from '../../../lib/icons';
 import type { GameContext } from '../../types';
-import { CARD_COUNT, SUIT, rankOf } from '../logic/spider/cards';
+import { CARD_COUNT, rankOf, spiderSuit, type Suits } from '../logic/spider/cards';
 import {
   COLUMNS,
   applyMove,
@@ -41,7 +41,7 @@ import {
 } from '../logic/spider/series';
 import { GameTable, formatTime, newSeed, type DropTarget } from './GameTable';
 import type { Rect } from './layout';
-import { SPIDER } from './modes';
+import { SPIDER, suitsFor, type SpiderMode } from './modes';
 import { computeSpiderLayout, spiderHitTest, type SpiderLayout } from './spiderLayout';
 import { readItem, writeItem } from './storage';
 
@@ -49,8 +49,9 @@ const HINT_MS = 1500;
 const DEAL_CARD_DELAY_MS = 35;
 const RUN_CARD_DELAY_MS = 25;
 
-/** Spider s jednom bojom: niz etapa u kojem se bodovi prenose. */
+/** Spider s jednom ili dvije boje: niz etapa u kojem se bodovi prenose. */
 export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource, SpiderLayout> {
+  private readonly suits: Suits;
   /** Dobijene etape. Kad je etapa upravo dobijena (`ended`), već je u spisku. */
   private won: WonStage[] = [];
   /** Savjeti na početku etape i iskorišteni u njoj; ostatak se prenosi u sljedeću etapu. */
@@ -61,8 +62,14 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
   private hintTimer = 0;
   private hinted: HTMLElement[] = [];
 
-  constructor(container: HTMLElement, ctx: GameContext, openMenu: () => void) {
-    super(container, ctx, SPIDER, openMenu);
+  constructor(
+    container: HTMLElement,
+    ctx: GameContext,
+    openMenu: () => void,
+    mode: SpiderMode = SPIDER,
+  ) {
+    super(container, ctx, mode, openMenu);
+    this.suits = suitsFor(mode);
   }
 
   destroy() {
@@ -86,7 +93,10 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
   }
 
   protected faces() {
-    return Array.from({ length: CARD_COUNT }, (_, c) => ({ rank: rankOf(c), suit: SUIT }));
+    return Array.from({ length: CARD_COUNT }, (_, c) => ({
+      rank: rankOf(c),
+      suit: spiderSuit(c, this.suits),
+    }));
   }
 
   protected slots(): [string, string][] {
@@ -140,13 +150,13 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
   }
 
   protected deal(seed: number) {
-    return deal(seed);
+    return deal(seed, this.suits);
   }
   protected applyMove(s: SpiderState, m: SpiderMove) {
     return applyMove(s, m);
   }
   protected replay(seed: number, moves: readonly SpiderMove[]) {
-    return replay(seed, moves);
+    return replay(seed, moves, this.suits);
   }
   protected isWon(s: SpiderState) {
     return isWon(s);
@@ -190,6 +200,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
       activeMs,
       bestAtStart,
       recordShown,
+      ...(this.suits === 2 ? { suits: 2 as const } : {}),
     };
   }
 
@@ -209,7 +220,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
   }
 
   protected restore() {
-    const saved = parseSpider(readItem(this.runKey));
+    const saved = parseSpider(readItem(this.runKey), this.suits);
     if (!saved) return false;
     const { run, state } = saved;
     this.won = run.won;
@@ -376,8 +387,14 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
     this.openHelp(
       `<h2>Kako se igra</h2>
        <ul>
-         <li>Slaži karte naniže, od kralja do asa. Završen niz se sam sklanja. Složi svih 8 nizova.</li>
-         <li>Možeš prenijeti niz ili njegov donji dio. Potamnjene karte se ne mogu uzeti. U praznu kolonu ide svaka karta ili niz.</li>
+         ${
+           this.suits === 2
+             ? `<li>Karte su pik i srce. Slaži naniže, od kralja do asa: svaka karta smije na kartu za jedan veću, bilo koje boje.</li>
+         <li>Zajedno se prenosi samo niz iste boje (ili njegov donji dio). Potamnjene karte se ne mogu uzeti. U praznu kolonu ide svaka karta ili niz.</li>
+         <li>Niz od kralja do asa iste boje se sam sklanja. Složi svih 8 nizova.</li>`
+             : `<li>Slaži karte naniže, od kralja do asa. Završen niz se sam sklanja. Složi svih 8 nizova.</li>
+         <li>Možeš prenijeti niz ili njegov donji dio. Potamnjene karte se ne mogu uzeti. U praznu kolonu ide svaka karta ili niz.</li>`
+         }
          <li>Dodirni kartu da sama ode na najbolje mjesto ili je prevuci. Dodirni špil za po jednu kartu na svaku kolonu, i na prazne.</li>
          <li>Kad složiš sve, počinje nova etapa, a bodovi se prenose. Niz se završava tek kad izabereš „Nova igra“.</li>
          <li>U svakoj etapi imaš ${MAX_UNDOS} poništavanja. Poništen potez se i dalje broji.</li>
@@ -386,7 +403,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
        </ul>
        <h2>Bodovi</h2>
        <dl>
-         <dt>Karta na kartu za jedan veću</dt><dd>60 × etapa</dd>
+         <dt>Karta na kartu za jedan veću${this.suits === 2 ? ', iste boje' : ''}</dt><dd>60 × etapa</dd>
          <dt>Razdvojene karte</dt><dd>−60 × etapa</dd>
          <dt>Završen niz</dt><dd>ostaje u bodovima</dd>
          <dt>Dobijena etapa</dt><dd>1000 × etapa × vrijeme × potezi</dd>

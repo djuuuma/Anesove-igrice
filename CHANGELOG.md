@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.43.0] – 2026-12-18
+
+- Soliter: novi mod „Spider 2 boje“ — pik i srce; zajedno se prenose i slažu samo nizovi iste
+  boje; svoj rekord i rang-lista.
+
 ## [0.42.0] – 2026-12-18
 
 - Soliter: novi mod „Tri karte“ — iz špila se otvaraju po tri karte, sa svojim rekordom i

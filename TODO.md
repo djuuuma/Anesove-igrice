@@ -37,11 +37,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
   - Prvo plan u `docs/` (pravila, koliko pokušaja dnevno, rang-lista po danu, migracija), pa
     odobrenje. U planovima Solitera i Block Escapea stoji kao „nije u prvoj verziji“.
 
-- [ ] **Soliter (Spider):** teža varijanta sa 2 boje, kao novi mod.
-  - Sada su sve karte pik (`src/games/soliter/logic/spider/cards.ts`); završen niz K→A mora
-    biti iste boje.
-  - Novi mod i red u `games` (nova migracija); `SPIDER_RUN_VERSION` ako se mijenja format.
-
 - [ ] **Block Escape:** savjet za sljedeći potez, ograničen broj po nivou.
   - Igrači zapnu na ranim nivoima: osim Anesa svi su stali između 1. i 15. nivoa.
   - `src/games/block-escape/logic/solver.ts` sada služi samo alatima i testovima. Za savjet u

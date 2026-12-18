@@ -13,6 +13,13 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.43.0',
+    date: '2026-12-18',
+    items: [
+      'Soliter: novi mod Spider 2 boje — teži Spider s pikom i srcem, s posebnom rang-listom.',
+    ],
+  },
+  {
     version: '0.42.0',
     date: '2026-12-18',
     items: [

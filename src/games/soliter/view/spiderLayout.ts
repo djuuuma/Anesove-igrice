@@ -1,5 +1,12 @@
 import { CARD_COUNT } from '../logic/spider/cards';
-import { COLUMNS, RUNS, runLength, type SpiderSource, type SpiderState } from '../logic/spider/game';
+import {
+  COLUMNS,
+  RUNS,
+  runLength,
+  suitsOf,
+  type SpiderSource,
+  type SpiderState,
+} from '../logic/spider/game';
 import { inside, type CardPos, type Rect } from './layout';
 
 export interface SpiderLayout {
@@ -117,7 +124,7 @@ export function computeSpiderLayout(s: SpiderState, width: number, height: numbe
   const info = { x: infoX, y: PAD, w: right - 4 * pileStep - 4 - infoX, h: cardH };
 
   s.columns.forEach(({ down, up }, i) => {
-    const run = runLength(up);
+    const run = runLength(up, suitsOf(s));
     const fixed = up.length - run;
     const steps = spiderSteps(down.length, fixed, run, cardW, cardH, room);
     const { x } = columns[i];
@@ -151,7 +158,7 @@ export function spiderHitTest(
   const i = l.zones.findIndex((zone) => inside(zone, x, y));
   if (i < 0) return null;
   const { up } = s.columns[i];
-  const run = runLength(up);
+  const run = runLength(up, suitsOf(s));
   for (let k = up.length - 1; k >= 0; k--) {
     const top = l.cards[up[k]].y;
     if (y < top || y > top + l.cardH) continue;

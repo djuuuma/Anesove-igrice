@@ -1,4 +1,5 @@
 import { isCount, isDuration, readObject } from '../validate';
+import type { Suits } from './cards';
 import { isMove, isWon, linkCount, replay, type SpiderMove, type SpiderState } from './game';
 import { seriesTotal, stagePoints, type WonStage } from './score';
 
@@ -29,6 +30,8 @@ export interface SpiderRun {
   /** Rekord kad je niz počeo, i da li je „Novi rekord!“ već prikazan. */
   bestAtStart: number;
   recordShown: boolean;
+  /** Samo mod „Spider 2 boje“; zapis Spidera s jednom bojom ostaje isti kao ranije. */
+  suits?: 2;
 }
 
 /** Etapa je započeta prvim potezom ili savjetom. */
@@ -72,12 +75,19 @@ const isWonStage = (x: unknown): x is WonStage => {
   return isDuration(activeMs) && isCount(moves) && moves > 0;
 };
 
-/** Vraća null za sve što nije ispravan, započet niz s nedovršenom etapom. */
-export function parseSpider(raw: string | null): { run: SpiderRun; state: SpiderState } | null {
+/**
+ * Vraća null za sve što nije ispravan, započet niz s nedovršenom etapom i tim brojem boja
+ * (zapis jednog moda se ne može učitati u drugom).
+ */
+export function parseSpider(
+  raw: string | null,
+  suits: Suits = 1,
+): { run: SpiderRun; state: SpiderState } | null {
   const data = readObject(raw);
   if (!data) return null;
   const { v, won, seed, moves, undos, activeMs, bestAtStart, recordShown } = data;
   if ((v !== 1 && v !== SPIDER_RUN_VERSION) || !Number.isSafeInteger(seed)) return null;
+  if ((data.suits ?? 1) !== suits) return null;
   if (!Array.isArray(won) || !won.every(isWonStage)) return null;
   if (!Array.isArray(moves) || !moves.every(isMove)) return null;
   if (!isCount(undos) || undos > MAX_UNDOS || !isCount(data.hints)) return null;
@@ -99,10 +109,11 @@ export function parseSpider(raw: string | null): { run: SpiderRun; state: Spider
     activeMs,
     bestAtStart,
     recordShown,
+    ...(suits === 2 ? { suits } : {}),
   };
   // Nova etapa bez poteza se čuva, ali ne i netaknuta prva.
   if (run.won.length === 0 && !stageStarted(run)) return null;
-  const state = replay(run.seed, run.moves);
+  const state = replay(run.seed, run.moves, suits);
   if (!state || isWon(state)) return null;
   return { run, state };
 }

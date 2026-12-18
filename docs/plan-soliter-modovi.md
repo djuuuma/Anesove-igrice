@@ -539,6 +539,33 @@ mockups alone.
 
 ---
 
+## 7a. Addendum: Spider 2 boje (2026-12-18)
+
+Built as a fourth mode, `soliter-spider-2` („Spider 2 boje“, row in `0046_soliter_novi_modovi.sql`),
+from the TODO item. D2 said one suit for now; this adds two suits with its own leaderboard.
+
+- 104 cards: 4 sets of spades and 4 of hearts. The shuffle is the same as 1 suit for the same seed;
+  a card's suit follows from its set (odd sets are hearts).
+- Any card (or same-suit run) may go on the next-higher card of either suit, or into an empty column.
+  Only a **same-suit** descending run moves together; other open cards are dimmed. Only a same-suit
+  K→A run is completed and removed.
+- **Links:** only a card on the next-higher card **of the same suit** counts (this was already the
+  definition in §1). A heart on a spade earns nothing until it is moved onto a heart. So the 96-link
+  maximum, the win bonus and „a win beats the same stage unfinished“ all stay as in §2.3.
+- Tap: a same-suit target first (it makes a link), then the longest run, then leftmost, empty last.
+  Hints and „no moves left“ use the same rules as 1 suit (a link only counts in the same suit).
+- Scoring numbers, undos (2), hints (5, +1 per won stage) and stages are the same as 1 suit. The
+  leaderboard is separate, so the scales don't need to match. 2-suit stages take more moves, so the
+  time/move multipliers will usually be lower; check with real games.
+
+| Decision | Choice (built) |
+|---|---|
+| Mode id and name | `soliter-spider-2`, „Spider 2 boje“ (stats: „Soliter – Spider 2 boje“) |
+| Suits | spades and hearts (black and red, easy to tell apart) |
+| Links | same suit only |
+| Numbers | same as 1 suit (D7), separate leaderboard |
+| Undo / hints | same as 1 suit |
+
 ## 8. Decisions for the user
 
 | # | Decision | Recommendation |
