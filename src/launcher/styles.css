@@ -132,6 +132,8 @@ body { background: var(--bg); overscroll-behavior: none; }
   padding: 6px 18px; border-radius: 999px; background: #ffffff; color: #2a2431;
   font-weight: 800; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); white-space: nowrap;
 }
+/* Započeta partija čeka: „Nastavi ▶“ na žutoj podlozi */
+.card-play.card-resume { background: var(--lemon); color: #2a2431; }
 .card-lb {
   position: absolute; left: 12px; bottom: 10px; z-index: 2;
   display: inline-flex; align-items: center; min-height: 40px; padding: 0 10px;
