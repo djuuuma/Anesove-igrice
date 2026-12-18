@@ -100,9 +100,9 @@ src/
 
 ```ts
 GameModule { slug, name, description, accent /*CSS bg, dark enough for white text*/, logo /*url*/,
-             leaderboard? /*'best' (default) | 'wins' | CustomLeaderboard*/, modes?: {id, name}[],
              statsUnit?: [one, few, many] /*Settings word for games_played, default partija*/,
              statsWinScore?: {[scoreId]: minScore} /*Settings shows win % (count of own scores ≥ min)*/,
+             leaderboard? /*'best' (default) | 'wins' | CustomLeaderboard*/, modes?: {id, name}[],
              mount(container, ctx: GameContext): () => void /*cleanup*/ }
 GameContext { bestScore: number|null /*for slug*/, bestScores: Record<scoreId, number>,
               playerId: string|null /*null = guest*/, soundOn: boolean, vibrationOn: boolean,

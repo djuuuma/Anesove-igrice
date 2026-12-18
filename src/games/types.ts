@@ -66,8 +66,6 @@ export interface GameModule {
    * ili vlastita rang-lista igre (CustomLeaderboard).
    */
   leaderboard?: 'best' | 'wins' | CustomLeaderboard;
-  /** Modovi s odvojenim rezultatima. ID prvog mora biti isti kao slug. */
-  modes?: readonly GameMode[];
   /**
    * Statistika u Postavkama: riječ za broj upisanih rezultata, za 1, 2–4 i 5+ (npr. ['nivo',
    * 'nivoa', 'nivoa'] kad igra upisuje rezultat po riješenom nivou). Podrazumijevano
@@ -79,6 +77,8 @@ export interface GameModule {
    * mod), npr. { soliter: 1000 }. Tada se uz partije pokaže i postotak pobjeda.
    */
   statsWinScore?: Readonly<Record<string, number>>;
+  /** Modovi s odvojenim rezultatima. ID prvog mora biti isti kao slug. */
+  modes?: readonly GameMode[];
   /** Pokreni igru u zadatom elementu; vraća funkciju za gašenje. */
   mount(container: HTMLElement, ctx: GameContext): () => void;
 }
