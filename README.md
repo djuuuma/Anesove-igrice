@@ -2,14 +2,14 @@
 
 Kolekcija mobilnih igrica (PWA). Vite + React + TypeScript.
 
-Trenutna verzija: **0.45.4** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
+Trenutna verzija: **0.46.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Igre
 
 | Igra | Folder | Adresa |
 |------|--------|--------|
 | Eksplozija Blokova | [`src/games/eksplozija-blokova/`](src/games/eksplozija-blokova/) | `/slozi` |
-| Šestoboj (dvoboj uživo; imena u [`names.ts`](src/games/sestoboj/names.ts)) | [`src/games/sestoboj/`](src/games/sestoboj/) | `/sestoboj` |
+| Šestoboj (dvoboj ili grupa uživo; imena u [`names.ts`](src/games/sestoboj/names.ts)) | [`src/games/sestoboj/`](src/games/sestoboj/) | `/sestoboj` |
 | Soliter | [`src/games/soliter/`](src/games/soliter/) | `/soliter` |
 | Block Escape | [`src/games/block-escape/`](src/games/block-escape/) | `/block-escape` |
 | Čuvari čaršije | [`src/games/cuvari-carsije/`](src/games/cuvari-carsije/) | `/cuvari-carsije` |

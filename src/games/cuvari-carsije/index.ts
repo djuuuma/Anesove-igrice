@@ -1,6 +1,7 @@
 import type { GameModule } from '../types';
 import logo from './logo.svg';
 import { rangLista } from './net/rangLista';
+import { hasSavedRun } from './savedRun';
 
 /**
  * Čuvari čaršije: tower defense na stvarnim ulicama Sarajeva. Prikaz (three.js) se učitava tek
@@ -15,6 +16,7 @@ export const cuvariCarsije: GameModule = {
   logo,
   /** Rang-lista po broju medalja, pa najvećem talasu (RPC get_cuvari_carsije_leaderboard, migracija 0040). */
   leaderboard: rangLista,
+  hasSavedRun,
   mount(container, ctx) {
     let app: { destroy(): void } | null = null;
     let ugasena = false;

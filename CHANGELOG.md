@@ -17,6 +17,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.46.0] – 2026-12-18
+
+- Kartica igre pokazuje „Nastavi ▶“ kad imaš nedovršenu partiju (Block Blast, Soliter, Čuvari
+  čaršije).
+- Soliter: postotak pobjeda u statistici (Klasični i Tri karte; rezultat ≥ 1000 je pobjeda).
+- Dokumentacija: `CODEBASE.md` usklađen s ovom verzijom (migracije 0041–0046, sljedeća slobodna
+  0047).
+
 ## [0.45.4] – 2026-12-18
 
 - Plan dnevnog izazova (Soliter i Block Blast, dnevna rang-lista) u `docs/plan-dnevni-izazov.md` —

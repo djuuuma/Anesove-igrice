@@ -13,6 +13,14 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.46.0',
+    date: '2026-12-18',
+    items: [
+      'Kartica igre pokazuje „Nastavi“ kad imaš nedovršenu partiju.',
+      'Soliter: u statistici u Postavkama vidiš postotak pobjeda.',
+    ],
+  },
+  {
     version: '0.45.0',
     date: '2026-12-18',
     items: [

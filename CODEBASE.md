@@ -2,7 +2,7 @@
 
 Read this first, then the notes of the game you work on (see **Games** below). Together they
 replace exploring the repo from scratch. Rules for commits/branches are in
-`CLAUDE.md` (mandatory). Last synced with code at **v0.35.3** (2026-12-18) — if `package.json`
+`CLAUDE.md` (mandatory). Last synced with code at **v0.46.0** (2026-12-18) — if `package.json`
 is much newer, verify details before relying on them, and update this file when you change
 architecture.
 
@@ -197,7 +197,9 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   account don't count. PGlite test: `scripts/sql-tests/statistika.mjs`. Soliter's win % needs no RPC
   (`fetchMyScoreCount`: own scores ≥ 1000, RLS).
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
-  can hold a number, e.g. 0039 = Ludi spust); keep `scoreUtils.ts` limits in sync.
+  can hold a number, e.g. 0039 = Ludi spust). 0041–0046 are taken (weekly lists, stats, admin,
+  Slagalica revanš and group record, Soliter modes; the last two are described in the games'
+  CODEBASE.md), so the next free one is **0047**. Keep `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
   password first).
 - **Admin** (`0043_admin.sql`): table `admini(user_id)` (RLS on, no client access; seeded with

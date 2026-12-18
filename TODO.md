@@ -20,12 +20,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Veliki zadaci
 
-- [ ] **Zajedničko:** oznaka „Nastavi“ na kartici igre kad postoji započeta partija.
-  - Eksplozija Blokova (`slozi.run.<id>`), Soliter (`<score id>.run.<id>`) i Čuvari čaršije
-    (sačuvana partija po mapi) pamte partije, ali se to na početnom ekranu ne vidi.
-  - Prvo zajednički dio: npr. `hasSavedRun?(playerId)` u `GameModule` (`src/games/types.ts`) i
-    oznaka u `src/launcher/Home.tsx`; zatim svaka igra posebno.
-
 - [ ] **Zajedničko:** dostignuća (bedževi) kroz sve igre, npr. „Prvo perfektno čišćenje“,
   „10 pobjeda u Slagalici“, „Drugi svijet u Block Escapeu“.
   - Plan je gotov: [`docs/plan-dostignuca.md`](docs/plan-dostignuca.md) (28 dostignuća, gdje se
@@ -37,3 +31,5 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
     tabeli „Odluke za potvrdu“ (§13), pa izrada.
 
 ## Sitni zadaci
+
+Trenutno nema.
