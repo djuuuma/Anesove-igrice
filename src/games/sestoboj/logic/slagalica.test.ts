@@ -177,11 +177,14 @@ describe('rječnik (scripts/data/slagalica-rijeci.txt)', () => {
   });
   it('sve riječi su 3–12 pločica i samo slova abecede', () => {
     const letters = new Set(ALPHABET.join(''));
+    // ~281 000 riječi: jedan expect na kraju (dva po riječi su prelazila 5 s uz ostale testove),
+    // a poruka i dalje pokaže koje su riječi loše.
+    const pogresne: string[] = [];
     for (const w of all) {
       const n = splitTiles(w).length;
-      expect(n >= 3 && n <= 12, w).toBe(true);
-      expect([...w].every((c) => letters.has(c)), w).toBe(true);
+      if (n < 3 || n > 12 || ![...w].every((c) => letters.has(c))) pogresne.push(w);
     }
+    expect(pogresne).toEqual([]);
   });
   it('generator daje komplete u kojima računar nađe ≥ 7 slova', () => {
     const words = computer
