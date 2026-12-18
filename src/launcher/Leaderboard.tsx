@@ -4,6 +4,7 @@ import { findGame } from '../games/registry';
 import { useAuth } from '../auth/useAuth';
 import { resolveScoreId } from '../lib/gameModes';
 import { fetchLeaderboard, fetchWinsLeaderboard, type LeaderboardRow } from '../lib/scores';
+import { boardParams, hasPeriodTabs, PERIODS, readPeriod } from './boardPeriod';
 import { Icon } from './Icon';
 
 export function Leaderboard() {
@@ -14,6 +15,10 @@ export function Leaderboard() {
   const [params, setParams] = useSearchParams();
   // Nepoznat ili izostavljen mod otvara prvi.
   const scoreId = game ? (resolveScoreId(game, params.get('mod')) ?? game.slug) : null;
+  // „Ova sedmica“ / „Sve vrijeme“ (vlastita rang-lista igre je samo sve vrijeme).
+  const periodTabs = game ? hasPeriodTabs(game) : false;
+  const period = periodTabs ? readPeriod(params) : 'sve';
+  const weekly = period === 'sedmica';
   const { user, status } = useAuth();
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
   const [error, setError] = useState(false);
@@ -23,7 +28,11 @@ export function Leaderboard() {
     let active = true;
     setError(false);
     setRows(null);
-    const request = custom ? custom.load(50) : byWins ? fetchWinsLeaderboard(50) : fetchLeaderboard(scoreId, 50);
+    const request = custom
+      ? custom.load(50)
+      : byWins
+        ? fetchWinsLeaderboard(50, period)
+        : fetchLeaderboard(scoreId, 50, period);
     request.then(
       (r) => active && setRows(r),
       () => {
@@ -35,7 +44,7 @@ export function Leaderboard() {
     return () => {
       active = false;
     };
-  }, [scoreId, byWins, custom, status]);
+  }, [scoreId, byWins, custom, status, period]);
 
   useEffect(() => load(), [load]);
 
@@ -71,13 +80,30 @@ export function Leaderboard() {
               type="button"
               className={m.id === scoreId ? 'tab active' : 'tab'}
               aria-current={m.id === scoreId ? 'page' : undefined}
-              onClick={() => setParams(m.id === game.slug ? {} : { mod: m.id }, { replace: true })}
+              onClick={() => setParams(boardParams(game.slug, m.id, period), { replace: true })}
             >
               {m.name}
             </button>
           ))}
         </nav>
       )}
+
+      {periodTabs && scoreId && (
+        <nav className="tabs board-tabs board-period" aria-label="Vrijeme">
+          {PERIODS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className={p.id === period ? 'tab active' : 'tab'}
+              aria-current={p.id === period ? 'page' : undefined}
+              onClick={() => setParams(boardParams(game.slug, scoreId, p.id), { replace: true })}
+            >
+              {p.name}
+            </button>
+          ))}
+        </nav>
+      )}
+      {weekly && <p className="muted center board-note">Nova sedmica počinje u ponedjeljak.</p>}
 
       {status === 'unconfigured' ? (
         <div className="notice">Rang-lista radi tek kad se podesi prijava (Supabase).</div>
@@ -92,7 +118,7 @@ export function Leaderboard() {
         </div>
       ) : rows.length === 0 ? (
         <div className="notice">
-          {byWins ? 'Još niko nije pobijedio. Budi prvi!' : 'Još niko nije igrao. Budi prvi!'}
+          {weekly ? 'Ove sedmice još' : 'Još'} niko nije {byWins ? 'pobijedio' : 'igrao'}. Budi prvi!
         </div>
       ) : (
         <ol className="board-list">

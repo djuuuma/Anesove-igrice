@@ -20,13 +20,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Veliki zadaci
 
-- [ ] **Zajedničko:** sedmična rang-lista — uz „Sve vrijeme“ tab „Ova sedmica“.
-  - Za igre s najboljim rezultatom (`get_leaderboard`) i za pobjede u Slagalici
-    (`_sestoboj_pobjede` ima `won_at`). Block Escape i Čuvari čaršije (napredak) ostaju samo
-    „Sve vrijeme“.
-  - Nova migracija (sljedeći slobodan broj): funkcije s početkom sedmice, koje preskaču skrivene
-    naloge (`skriveni_nalozi`). Tabovi u `src/launcher/Leaderboard.tsx`.
-
 - [ ] **Zajedničko:** oznaka „Nastavi“ na kartici igre kad postoji započeta partija.
   - Eksplozija Blokova (`slozi.run.<id>`), Soliter (`<score id>.run.<id>`) i Čuvari čaršije
     (sačuvana partija po mapi) pamte partije, ali se to na početnom ekranu ne vidi.

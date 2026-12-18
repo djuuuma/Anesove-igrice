@@ -13,6 +13,13 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.37.0',
+    date: '2026-12-18',
+    items: [
+      'Nova sedmična rang-lista: tab „Ova sedmica“ — svakog ponedjeljka svi kreću ispočetka.',
+    ],
+  },
+  {
     version: '0.36.0',
     date: '2026-12-18',
     items: [

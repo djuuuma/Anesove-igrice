@@ -17,6 +17,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.37.0] – 2026-12-18
+
+- Rang-lista ima tabove „Ova sedmica“ i „Sve vrijeme“; sedmica počinje u ponedjeljak u 00:00 po
+  sarajevskom vremenu. Block Escape i Čuvari čaršije ostaju samo „Sve vrijeme“.
+- Baza: migracija 0041 (`get_weekly_leaderboard`, `get_weekly_duel_wins_leaderboard`; skriveni
+  nalozi se preskaču).
+
 ## [0.36.0] – 2026-12-18
 
 - Rezultat se ne gubi bez interneta: kad slanje ne uspije zbog veze (ili previše partija u
