@@ -225,6 +225,26 @@ posebna statistika pobjeda, naknadno slanje rezultata bez interneta i provjera n
 Postotak pobjeda se kasnije može izračunati bez promjene tabele, jer je **`score ≥ 1000` uvijek
 pobjeda**. Zato se to pravilo ne smije narušiti kasnijim izmjenama bodovanja.
 
+## 8a. Dodatak: mod „Tri karte“ (2026-12-18)
+
+Otvaranje po tri karte je dodano kao poseban mod (`soliter-tri`, migracija `0046`), sa svojim
+rekordom, zapisom partije i rang-listom, kako je i predviđeno u §1.
+
+- Pravila kao Klasični, osim špila: dodir otvara do tri karte (treća je na vrhu), a igra se samo
+  gornja otvorena karta. Vraćanje u špil je neograničeno i čuva redoslijed. Podjela za isti seed je
+  ista kao u Klasičnom.
+- Bodovanje je isto (§2), pa i dalje važi **`score ≥ 1000` ⇔ pobjeda** (najbolji poraz 615).
+- Otvorena hrpa: gornje tri karte su lepeza ulijevo, a gornja ostaje na mjestu hrpe.
+- „Nema više poteza“ gleda samo karte koje otvaranje može dovesti na vrh hrpe.
+- „Završi“: sve otvorene karte ovdje nisu sigurna pobjeda, pa se dugme pokaže samo kad igra sama
+  (baze + špil) dođe do kraja.
+
+| Odluka | Prijedlog (urađeno) |
+|---|---|
+| ID i naziv | `soliter-tri`, „Tri karte“ (u statistici „Soliter – Tri karte“) |
+| Bodovi | isti kao Klasični, uključujući −10 za vraćanje u špil dok ima zatvorenih karata |
+| Lepeza | uvijek gornje tri karte (ne samo karte zadnjeg otvaranja) |
+
 ## 9. Odluke za potvrdu
 
 | Pitanje | Prijedlog |

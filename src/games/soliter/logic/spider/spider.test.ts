@@ -3,7 +3,7 @@ import { Rng } from '../../../../lib/rng';
 import type { Column } from '../game';
 import { deal as dealKlasicni } from '../game';
 import { parseRun } from '../run';
-import { CARD_COUNT, rankOf } from './cards';
+import { CARD_COUNT, HEART, SUIT, rankOf, spiderSuit } from './cards';
 import {
   COLUMNS,
   applyMove,
@@ -197,7 +197,7 @@ describe('potezi', () => {
     expect(show(next.columns[0].up)).toBe('K');
   });
 
-  it('dijeljenje traži popunjene kolone', () => {
+  it('dijeljenje ide dok ima karata u špilu', () => {
     const stock = 'A 2 3 4 5 6 7 8 9 10';
     const full = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i, 'K'])) as Record<number, string>;
     // Samo 8 kraljeva postoji, pa zadnje dvije kolone imaju druge karte.
@@ -208,21 +208,36 @@ describe('potezi', () => {
     expect(next.columns.map((c) => show(c.up.slice(-1))).join(' ')).toBe('10 9 8 7 6 5 4 3 2 A');
     expect(canDeal(next)).toBe(false);
     expect(applyMove(next, DEAL)).toBeNull();
-
-    const gap = make({ ...full, 8: 'Q J 5', 9: '' }, { stock });
-    expect(canDeal(gap)).toBe(false);
-    expect(applyMove(gap, DEAL)).toBeNull();
   });
 
-  it('s manje od 10 karata na stolu dijeli i na prazne kolone', () => {
+  it('nove karte padaju i na prazne kolone', () => {
     const stock = 'A 2 3 4 5 6 7 8 9 10';
-    const nine = make({ 0: 'K Q J', 1: '9 8 7', 2: '4 3 2' }, { stock });
-    expect(canDeal(nine)).toBe(true);
-    expect(applyMove(nine, DEAL)!.columns.every((c) => c.up.length > 0)).toBe(true);
-    const ten = make({ 0: 'K Q J', 1: '9 8 7', 2: '4 3 2 2' }, { stock });
-    expect(canDeal(ten)).toBe(false);
-    const hidden = make({ 0: '5|K Q J', 1: '9 8 7', 2: '4 3 2' }, { stock });
-    expect(canDeal(hidden)).toBe(false);
+    const full = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i, 'K'])) as Record<number, string>;
+    const gap = make({ ...full, 8: 'Q J 5', 9: '' }, { stock });
+    expect(canDeal(gap)).toBe(true);
+    const next = applyMove(gap, DEAL)!;
+    expect(next.columns.every((c) => c.up.length > 0)).toBe(true);
+    expect(show(next.columns[9].up)).toBe('A');
+    expect(show(next.columns[8].up)).toBe('Q J 5 2');
+    // I kad je na stolu manje od 10 karata, i kad su ispod zatvorene karte.
+    for (const cols of [
+      { 0: 'K Q J', 1: '9 8 7', 2: '4 3 2' },
+      { 0: '5|K Q J', 1: '9 8 7', 2: '4 3 2 2' },
+    ]) {
+      const s = make(cols, { stock });
+      expect(canDeal(s)).toBe(true);
+      expect(applyMove(s, DEAL)!.columns.every((c) => c.up.length > 0)).toBe(true);
+    }
+  });
+
+  it('stari zapis s dijeljenjem tek na popunjene kolone i dalje važi', () => {
+    // Pobjeda iz testa ispod odigrana je po starom pravilu.
+    for (let i = 0; i < WIN.length; i++) {
+      if (WIN[i].t !== 'deal') continue;
+      const before = replay(WIN_SEED, WIN.slice(0, i))!;
+      expect(before.columns.every((c) => c.up.length > 0)).toBe(true);
+    }
+    expect(isWon(replay(WIN_SEED, WIN)!)).toBe(true);
   });
 });
 
@@ -305,7 +320,7 @@ describe('nasumične partije', () => {
         const text = next.columns.map((c) => c.up.map(rankOf));
         const fresh = text.reduce((n, r) => n + r.filter((x, k) => k > 0 && r[k - 1] - x === 1).length, 0);
         expect(linkCount(next)).toBe(fresh + 12 * next.completed.length);
-        // Nema lažnog „nema više poteza“: prazna kolona uz špil se uvijek može popuniti.
+        // Nema lažnog „nema više poteza“: dok ima karata u špilu, može se dijeliti.
         if (next.stock.length > 0) expect(hasAnyMove(next)).toBe(true);
         s = next;
       }
@@ -345,13 +360,15 @@ describe('dodir, savjet i kraj', () => {
     expect(hint(helps)).toEqual(mv(0, 2, 2)); // oboje odjednom je još bolje
   });
 
-  it('savjet popunjava praznu kolonu kad se inače ne može dijeliti', () => {
+  it('savjet ne popunjava praznu kolonu samo zbog dijeljenja', () => {
     const cols = { 0: 'K 5 2', 1: 'K', 2: 'K', 3: 'K', 4: 'K', 5: 'K', 6: 'K', 7: 'K', 8: 'J 9' };
     expect(hint(make(cols))).toBeNull();
     // Ako se skloni 10, dama može na kralja.
     expect(hint(make({ ...cols, 8: 'Q 10' }))).toEqual(mv(8, 1, 9));
-    const h = hint(make(cols, { stock: 'A A A A A A A A 2 2' }));
-    expect(h?.to).toBe(9);
+    // S kartama u špilu prazna kolona ostaje prazna, a igrač dobija „Podijeli nove karte.“
+    const s = make(cols, { stock: 'A A A A A A A A 2 2' });
+    expect(hint(s)).toBeNull();
+    expect(canDeal(s)).toBe(true);
   });
 
   it('savjet je uvijek dozvoljen potez i ne mijenja stanje', () => {
@@ -568,5 +585,172 @@ describe('niz etapa i zapis', () => {
     for (const bad of [null, 5, {}, { t: 'x' }, mv(10, 1, 0), mv(0, 1, -1), mv(0, 1.5, 1), { t: 'move', from: 0, to: 1 }]) {
       expect(isMove(bad)).toBe(false);
     }
+  });
+});
+
+describe('dvije boje', () => {
+  /** Kao `make`, ali „7h“ je srce, a karta bez slova pik (najviše 4 iste vrijednosti po boji). */
+  function make2(cols: Record<number, string>, opts: { stock?: string; completed?: string[] } = {}): SpiderState {
+    const used = [new Array<number>(13).fill(0), new Array<number>(13).fill(0)];
+    const cards = (text: string) =>
+      text
+        .split(' ')
+        .filter(Boolean)
+        .map((label) => {
+          const heart = label.endsWith('h');
+          const rank = LABELS.indexOf(heart ? label.slice(0, -1) : label);
+          expect(rank).toBeGreaterThanOrEqual(0);
+          const n = used[heart ? 1 : 0][rank]++;
+          expect(n).toBeLessThan(4);
+          return rank + 13 * (2 * n + (heart ? 1 : 0));
+        });
+    const columns: Column[] = Array.from({ length: COLUMNS }, (_, i) => {
+      const parts = (cols[i] ?? '').split('|');
+      return { down: parts.length > 1 ? cards(parts[0]) : [], up: cards(parts[parts.length - 1]) };
+    });
+    return {
+      stock: cards(opts.stock ?? ''),
+      columns,
+      completed: (opts.completed ?? []).map(cards),
+      suits: 2,
+    };
+  }
+  const H_K_TO_A = K_TO_A.split(' ').map((l) => `${l}h`).join(' ');
+  const suitText = (cards: readonly number[]) => cards.map((c) => (spiderSuit(c, 2) === HEART ? 'h' : 's')).join('');
+
+  it('podjela: ista mješavina kao s jednom bojom, po 52 pika i srca', () => {
+    const one = deal(7);
+    const two = deal(7, 2);
+    expect(two).toEqual({ ...one, suits: 2 });
+    const cards = allCards(two);
+    expect(cards.filter((c) => spiderSuit(c, 2) === HEART)).toHaveLength(52);
+    for (let r = 0; r < 13; r++) {
+      expect(cards.filter((c) => rankOf(c) === r && spiderSuit(c, 2) === HEART)).toHaveLength(4);
+    }
+    expect(cards.every((c) => spiderSuit(c, 1) === SUIT)).toBe(true);
+  });
+
+  it('karta smije na veću bilo koje boje, ali se prenosi samo niz iste boje', () => {
+    const s = make2({ 0: '9 8h 7h', 1: '9h', 2: '10h', 3: '8', 4: '10' });
+    expect(runLength(s.columns[0].up, 2)).toBe(2);
+    expect(runLength(s.columns[0].up, 1)).toBe(3);
+    expect(show(applyMove(s, mv(0, 2, 1))!.columns[1].up)).toBe('9 8 7'); // srce na srce
+    expect(show(applyMove(s, mv(0, 1, 3))!.columns[3].up)).toBe('8 7'); // srce na pik
+    expect(applyMove(s, mv(0, 3, 2))).toBeNull(); // 9 pik nije u nizu sa srcima
+    expect(applyMove(s, mv(0, 3, 4))).toBeNull();
+    expect(legalMoves(s).filter((m) => m.t === 'move' && m.from === 0).every((m) => m.t === 'move' && m.count <= 2)).toBe(true);
+  });
+
+  it('veze i bodovi: samo karta na kartu iste boje', () => {
+    const s = make2({ 0: 'K Qh J 10 9 9h 8h' });
+    // K-Q i Q-J su različite boje; J-10, 10-9 i 9h-8h su veze.
+    expect(linkCount(s)).toBe(3);
+    expect(linkCount(applyMove(s, mv(0, 2, 5))!)).toBe(3); // niz nosi svoju vezu
+    const next = applyMove(s, mv(0, 1, 5))!;
+    expect(linkCount(next)).toBe(2);
+    expect(linkCount(applyMove(next, mv(5, 1, 0))!)).toBe(3);
+    // Srce na piku je dozvoljeno, ali ne donosi bodove.
+    expect(linkCount(applyMove(next, mv(5, 1, 0))!)).toBe(linkCount(s));
+    expect(linkCount(applyMove(make2({ 0: '9', 1: '8h' }), mv(1, 1, 0))!)).toBe(0);
+  });
+
+  it('niz od kralja do asa se sklanja samo kad je jedne boje', () => {
+    const mixed = make2({ 0: 'K Q J 10 9 8 7 6 5 4 3h 2', 1: 'A' });
+    const after = applyMove(mixed, mv(1, 1, 0))!;
+    expect(after.completed).toHaveLength(0);
+    expect(after.columns[0].up).toHaveLength(13);
+    expect(runLength(after.columns[0].up, 2)).toBe(2);
+    const hearts = make2({ 0: `4|${H_K_TO_A.slice(0, -3)}`, 1: 'Ah' });
+    const done = applyMove(hearts, mv(1, 1, 0))!;
+    expect(done.completed).toHaveLength(1);
+    expect(suitText(done.completed[0])).toBe('h'.repeat(13));
+    expect(done.suits).toBe(2);
+    expect(linkCount(done)).toBe(12);
+  });
+
+  it('dodir bira kartu iste boje, pa najduži niz', () => {
+    const s = make2({ 0: '7h', 1: 'J 10 9 8', 2: '8h', 3: 'Q 8' });
+    expect(bestMove(s, { i: 0, count: 1 })).toEqual(mv(0, 1, 2));
+    const noSame = make2({ 0: '7h', 1: 'J 10 9 8', 3: 'Q 8' });
+    expect(bestMove(noSame, { i: 0, count: 1 })).toEqual(mv(0, 1, 1));
+  });
+
+  it('savjet premješta srce sa pika na srce (nova veza)', () => {
+    // Ostale kolone nemaju korisnog poteza (kraljevi i petice bez šestica).
+    const cols = { 0: 'K 8 7h', 1: 'K 8h', 2: 'K', 3: 'K', 4: 'Kh', 5: 'Kh', 6: 'Kh', 7: 'Kh', 8: '5', 9: '5h' };
+    const s = make2(cols);
+    expect(hint(s)).toEqual(mv(0, 1, 1));
+    // Obrnuto (srce sa srca na pik) ne donosi ništa.
+    const back = applyMove(s, mv(0, 1, 1))!;
+    expect(hint(back)).toBeNull();
+    expect(hasAnyMove(back)).toBe(true); // konzervativno: premještanje se i dalje broji
+  });
+
+  it('nasumične partije: karte se čuvaju, a svaki završen niz je jedne boje', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const rng = new Rng(seed * 4099);
+      let s = deal(seed, 2);
+      for (let i = 0; i < 200; i++) {
+        const moves = legalMoves(s);
+        if (moves.length === 0) break;
+        const next = applyMove(s, moves[rng.int(moves.length)])!;
+        expect(next).not.toBeNull();
+        expect(next.suits).toBe(2);
+        const cards = allCards(next);
+        expect(new Set(cards).size).toBe(CARD_COUNT);
+        for (const run of next.completed) {
+          expect(show(run)).toBe(K_TO_A);
+          expect(new Set(suitText(run)).size).toBe(1);
+        }
+        for (const { down, up } of next.columns) {
+          if (down.length) expect(up.length).toBeGreaterThan(0);
+          expect(runLength(up, 2)).toBeLessThan(13);
+        }
+        if (next.stock.length > 0) expect(hasAnyMove(next)).toBe(true);
+        s = next;
+      }
+    }
+  });
+
+  it('savjet je uvijek dozvoljen potez', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const rng = new Rng(seed);
+      let s = deal(seed, 2);
+      for (let i = 0; i < 80; i++) {
+        const h = hint(s);
+        if (h) expect(applyMove(s, h)).not.toBeNull();
+        const moves = legalMoves(s);
+        if (!moves.length) break;
+        s = applyMove(s, moves[rng.int(moves.length)])!;
+      }
+    }
+  });
+
+  it('zapis: snimi pa pročita, a modovi ne čitaju zapise jedan drugog', () => {
+    const moves = [mv(0, 1, 1), DEAL].filter((m) => applyMove(deal(3, 2), m));
+    const r: SpiderRun = {
+      v: 2,
+      won: [],
+      seed: 3,
+      moves: moves.length ? moves : [DEAL],
+      undos: 0,
+      hintBank: START_HINTS,
+      hints: 0,
+      activeMs: 1000,
+      bestAtStart: 0,
+      recordShown: false,
+      suits: 2,
+    };
+    const raw = serializeSpider(r);
+    const saved = parseSpider(raw, 2)!;
+    expect(saved.run).toEqual(r);
+    expect(saved.state).toEqual(replay(3, r.moves, 2));
+    expect(saved.state.suits).toBe(2);
+    expect(parseSpider(raw)).toBeNull();
+    const { suits: _, ...one } = r;
+    expect(parseSpider(serializeSpider(one), 2)).toBeNull();
+    expect(parseSpider(serializeSpider(one))).not.toBeNull();
+    // Etapa poslije pobjede zadrži broj boja.
+    expect(nextStage(r, 9).suits).toBe(2);
   });
 });

@@ -148,7 +148,7 @@ stays 1, so saved games still work.
 | Any movable run can go into an empty column | proposal (standard rule) |
 | A newly exposed hidden card turns over as part of the same move | observed |
 | A deal adds one open card to each column and counts as one move | observed |
-| A deal needs every column filled, **except when fewer than 10 cards are on the table** | proposal. Without the exception, a game could get stuck: after 1 deal and 7 completed runs, only 3 cards are on the table |
+| ~~A deal needs every column filled, except when fewer than 10 cards are on the table~~ **Changed 2026-12-18:** a deal is allowed whenever the stock has cards; new cards also land on empty columns | owner's request (TODO). The rule is more permissive, so old saves still replay and `SPIDER_RUN_VERSION` stays 2 |
 | A complete open K→A run is removed automatically, including after a deal. Several can go at once, and newly exposed cards turn over | proposal (standard rule) |
 | All 8 runs completed = the stage is won. The next stage is a new random deal, and the score carries over | stages approved (D1); not shown in the video |
 | The series has no stage limit. It ends only when "Nova igra" is confirmed. Getting stuck does not end it automatically | proposal |
@@ -251,7 +251,8 @@ undo or hints.
    Tools: `Poništi 2`, `Savjet 10`, `Nova`, `Mod`, `?`. On narrow screens, Nova and Mod show only
    an icon with an `aria-label`. Tapping the stock deals. Klasični also gets the Mod button.
 5. Spider messages:
-   - Deal blocked: "Prvo popuni prazne kolone."
+   - ~~Deal blocked: "Prvo popuni prazne kolone."~~ (removed 2026-12-18: dealing is never blocked
+     while the stock has cards)
    - No hint found: "Nema korisnog poteza." or, if a deal is possible, "Podijeli nove karte." Neither
      uses up a hint.
    - No moves left: "Nema više poteza." with Poništi (if any remain) and Nova.
@@ -538,6 +539,33 @@ mockups alone.
 
 ---
 
+## 7a. Addendum: Spider 2 boje (2026-12-18)
+
+Built as a fourth mode, `soliter-spider-2` („Spider 2 boje“, row in `0046_soliter_novi_modovi.sql`),
+from the TODO item. D2 said one suit for now; this adds two suits with its own leaderboard.
+
+- 104 cards: 4 sets of spades and 4 of hearts. The shuffle is the same as 1 suit for the same seed;
+  a card's suit follows from its set (odd sets are hearts).
+- Any card (or same-suit run) may go on the next-higher card of either suit, or into an empty column.
+  Only a **same-suit** descending run moves together; other open cards are dimmed. Only a same-suit
+  K→A run is completed and removed.
+- **Links:** only a card on the next-higher card **of the same suit** counts (this was already the
+  definition in §1). A heart on a spade earns nothing until it is moved onto a heart. So the 96-link
+  maximum, the win bonus and „a win beats the same stage unfinished“ all stay as in §2.3.
+- Tap: a same-suit target first (it makes a link), then the longest run, then leftmost, empty last.
+  Hints and „no moves left“ use the same rules as 1 suit (a link only counts in the same suit).
+- Scoring numbers, undos (2), hints (5, +1 per won stage) and stages are the same as 1 suit. The
+  leaderboard is separate, so the scales don't need to match. 2-suit stages take more moves, so the
+  time/move multipliers will usually be lower; check with real games.
+
+| Decision | Choice (built) |
+|---|---|
+| Mode id and name | `soliter-spider-2`, „Spider 2 boje“ (stats: „Soliter – Spider 2 boje“) |
+| Suits | spades and hearts (black and red, easy to tell apart) |
+| Links | same suit only |
+| Numbers | same as 1 suit (D7), separate leaderboard |
+| Undo / hints | same as 1 suit |
+
 ## 8. Decisions for the user
 
 | # | Decision | Recommendation |
@@ -545,7 +573,7 @@ mockups alone.
 | **D1** | How can Spider reach 300,000+? | **Decided 2026-12-02: use stages, and carry the score over after each win.** |
 | **D2** | How many suits? | **One suit**, as in the video. Don't add 2 or 4 suits now; their scores would need separate leaderboards. |
 | **D3** | What do undo 2 and hint 10 mean? | **2 undos and 10 hints per stage**, with no carry-over, direct point penalty or refills during the stage. Undo still counts as a move. Klasični keeps unlimited undo at −5 each. |
-| **D4** | Can you deal with an empty column? | **No**, as in standard Spider, except with fewer than 10 cards on the table. |
+| **D4** | Can you deal with an empty column? | ~~**No**, as in standard Spider, except with fewer than 10 cards on the table.~~ **Changed by the owner 2026-12-18: yes**, new cards also land on empty columns. |
 | **D5** | Separate leaderboards? | **Yes, under one Soliter card**, with Klasični and Spider tabs. Existing scores stay in Klasični. |
 | **D6** | What happens after confirming "Nova igra"? | **End the series and start again from stage 1.** If the current stage has started, submit the total including its points. Getting stuck does not end the series automatically. |
 | **D7** | Which stage scoring numbers? | **Use §2.3**: 60 × stage per link, 1,000 × stage × time × moves per win, time limits 4:00–16:00 and move limits 120–240. Test with real games before release. |

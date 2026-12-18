@@ -10,6 +10,7 @@ import {
   hasAnyMove,
   isWon,
   moveTo,
+  type Draw,
   type Move,
   type Source,
   type State,
@@ -19,13 +20,21 @@ import { scoreOf, type Score } from '../logic/score';
 import { suitSvg } from './cardView';
 import { GameTable, formatTime, type DropTarget } from './GameTable';
 import { computeLayout, hitTest, type Layout, type Rect } from './layout';
-import { KLASICNI } from './modes';
+import { KLASICNI, drawFor, type KlasicniMode } from './modes';
 import { readItem, writeItem } from './storage';
 
-/** Klasični soliter (Klondike, po jedna karta). */
+/** Klasični soliter (Klondike): mod Klasični otvara po jednu kartu, a mod Tri karte po tri. */
 export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
-  constructor(container: HTMLElement, ctx: GameContext, openMenu: () => void) {
-    super(container, ctx, KLASICNI, openMenu);
+  private readonly draw: Draw;
+
+  constructor(
+    container: HTMLElement,
+    ctx: GameContext,
+    openMenu: () => void,
+    mode: KlasicniMode = KLASICNI,
+  ) {
+    super(container, ctx, mode, openMenu);
+    this.draw = drawFor(mode);
   }
 
   protected markup() {
@@ -83,13 +92,13 @@ export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
   }
 
   protected deal(seed: number) {
-    return deal(seed);
+    return deal(seed, this.draw);
   }
   protected applyMove(s: State, m: Move) {
     return applyMove(s, m);
   }
   protected replay(seed: number, moves: readonly Move[]) {
-    return replay(seed, moves);
+    return replay(seed, moves, this.draw);
   }
   protected isWon(s: State) {
     return isWon(s);
@@ -139,12 +148,12 @@ export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
     const { seed, moves, undos, bestAtStart } = this;
     writeItem(
       this.runKey,
-      serializeRun({ seed, moves, undos, activeMs: this.playedMs(), bestAtStart }),
+      serializeRun({ seed, moves, undos, activeMs: this.playedMs(), bestAtStart }, this.draw),
     );
   }
 
   protected restore() {
-    const saved = parseRun(readItem(this.runKey));
+    const saved = parseRun(readItem(this.runKey), this.draw);
     if (!saved) return false;
     const { run, state } = saved;
     this.begin({ ...run, state, bestAtStart: Math.min(run.bestAtStart, this.best) });
@@ -238,7 +247,11 @@ export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
        <ul>
          <li>Složi sve karte na 4 baze, po boji, od asa do kralja.</li>
          <li>U kolonama slaži naniže, naizmjenično crvene i crne. U praznu kolonu ide samo kralj.</li>
-         <li>Dodirni kartu da sama ode na najbolje mjesto ili je prevuci. Dodirni špil za novu kartu.</li>
+         ${
+           this.draw === 3
+             ? '<li>Dodirni špil za tri nove karte. Igrati se može samo gornja (desna) otvorena karta.</li><li>Dodirni kartu da sama ode na najbolje mjesto ili je prevuci.</li>'
+             : '<li>Dodirni kartu da sama ode na najbolje mjesto ili je prevuci. Dodirni špil za novu kartu.</li>'
+         }
          <li>Podjela je slučajna, pa se neke partije ne mogu riješiti.</li>
        </ul>
        <h2>Bodovi</h2>
@@ -250,7 +263,8 @@ export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
          <dt>Pobjeda</dt><dd>+1000</dd>
          <dt>Brzina, uz pobjedu</dt><dd>do +1200</dd>
        </dl>
-       <p>* Besplatno kad su sve karte u kolonama otvorene. Bonus za brzinu traje 20 minuta. Vrijeme teče i dok čitaš pravila.</p>`,
+       <p>* Besplatno kad su sve karte u kolonama otvorene. Bonus za brzinu traje 20 minuta. Vrijeme teče i dok čitaš pravila.</p>
+       ${this.draw === 3 ? '<p>„Završi“ se pojavi kad su sve karte u kolonama otvorene i kad igra sama može složiti ostatak.</p>' : ''}`,
     );
   }
 

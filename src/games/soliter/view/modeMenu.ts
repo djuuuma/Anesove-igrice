@@ -1,24 +1,20 @@
 import type { GameContext } from '../../types';
-import { parseRun } from '../logic/run';
-import { SUIT } from '../logic/spider/cards';
-import { parseSpider } from '../logic/spider/series';
+import { HEART, SUIT } from '../logic/spider/cards';
+import { savedGame } from '../savedRun';
 import { suitSvg } from './cardView';
-import { KLASICNI, MODES, SPIDER, type ModeId } from './modes';
-import { lastModeKey, readBest, readItem, runKey } from './storage';
+import { KLASICNI, MODES, SPIDER, SPIDER_2, TRI_KARTE, type ModeId } from './modes';
+import { lastModeKey, readBest, readItem } from './storage';
 
-/** Znakovi na kartici moda: četiri boje ili samo jedna. */
+const suitArt = (suits: number[]) =>
+  suits.map((s) => `<i class="${s % 2 ? 'sol-black' : 'sol-red'}">${suitSvg(s)}</i>`).join('');
+
+/** Znakovi na kartici moda: četiri boje, lepeza od tri karte, jedna ili dvije boje. */
 const ART: Record<ModeId, string> = {
-  [KLASICNI]: [0, 1, 2, 3].map((s) => `<i class="${s % 2 ? 'sol-black' : 'sol-red'}">${suitSvg(s)}</i>`).join(''),
-  [SPIDER]: `<i class="sol-black">${suitSvg(SUIT)}</i>`.repeat(4),
+  [KLASICNI]: suitArt([0, 1, 2, 3]),
+  [TRI_KARTE]: `<span class="sol-mode-fan">${suitArt([0, 1, 2])}</span>`,
+  [SPIDER]: suitArt([SUIT, SUIT, SUIT, SUIT]),
+  [SPIDER_2]: suitArt([SUIT, HEART, SUIT, HEART]),
 };
-
-/** Ima li sačuvane partije, i u kojoj je etapi (samo Spider). */
-function savedGame(mode: ModeId, playerId: string | null): { stage?: number } | null {
-  const raw = readItem(runKey(mode, playerId));
-  if (mode === KLASICNI) return parseRun(raw) ? {} : null;
-  const saved = parseSpider(raw);
-  return saved ? { stage: saved.run.won.length + 1 } : null;
-}
 
 /** „Izaberi igru“. Vraća funkciju za gašenje. */
 export function showModeMenu(
@@ -31,6 +27,7 @@ export function showModeMenu(
   root.className = 'sol sol-menu';
   root.innerHTML = `
     <h2>Izaberi igru</h2>
+    <div class="sol-modes">
     ${MODES.map(({ id, name, about }) => {
       const saved = savedGame(id, ctx.playerId);
       const best = readBest(id, ctx);
@@ -44,7 +41,8 @@ export function showModeMenu(
             <b>${saved ? 'Nastavi' : 'Igraj'}</b>
           </span>
         </button>`;
-    }).join('')}`;
+    }).join('')}
+    </div>`;
   root.addEventListener('click', (e) => {
     const id = (e.target as HTMLElement).closest<HTMLElement>('[data-mode]')?.dataset.mode;
     const mode = MODES.find((m) => m.id === id);

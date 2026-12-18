@@ -331,13 +331,16 @@
 .sol-info b { font-weight: 800; }
 .sol-info .sol-mult { color: var(--sol-info-mult); font-size: inherit; }
 /* Uske karte: krupnija oznaka. Veličina mora odgovarati LABEL u view/spiderLayout.ts. */
-.sol-soliter-spider .sol-corner {
+.sol-soliter-spider .sol-corner,
+.sol-soliter-spider-2 .sol-corner {
   left: calc(var(--cw) * 0.05);
   right: calc(var(--cw) * 0.05);
   font-size: calc(var(--cw) * 0.5);
 }
-.sol-soliter-spider .sol-corner .sol-suit { width: calc(var(--cw) * 0.24); }
-.sol-soliter-spider .sol-middle { inset: 42% 0 4%; }
+.sol-soliter-spider .sol-corner .sol-suit,
+.sol-soliter-spider-2 .sol-corner .sol-suit { width: calc(var(--cw) * 0.24); }
+.sol-soliter-spider .sol-middle,
+.sol-soliter-spider-2 .sol-middle { inset: 42% 0 4%; }
 .sol-dim .sol-front { background: var(--sol-card-dim); }
 .sol-card.sol-hint .sol-front,
 .sol-slot.sol-hint {
@@ -374,13 +377,19 @@
   overflow: auto;
 }
 .sol-menu h2 { margin: 0; text-align: center; font-size: 1.5rem; }
+/* Dvije kolone: lakši mod lijevo, teži desno. */
+.sol-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
 .sol .sol-mode {
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
   gap: 6px;
-  padding: 16px 18px;
-  border-radius: 26px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 22px;
   background: linear-gradient(135deg, #7a4fe0 0%, #40248f 100%);
   box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3);
   color: #fff;
@@ -389,28 +398,33 @@
 .sol .sol-mode:active { transform: translateY(3px); }
 .sol .sol-mode-last { outline: 4px solid var(--sol-gold); outline-offset: -1px; }
 .sol .sol-mode:focus-visible { outline: 4px solid var(--sol-accent); outline-offset: 3px; }
-.sol-mode-art { display: flex; gap: 6px; }
+.sol-mode-art { display: flex; gap: 4px; }
 .sol-mode-art i {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 46px;
-  border-radius: 8px;
+  width: 24px;
+  height: 34px;
+  border-radius: 6px;
   background: #fffaf4;
 }
-.sol-mode-art .sol-suit { width: 20px; }
-.sol-mode-name { font-size: 1.4rem; font-weight: 900; line-height: 1.1; }
-.sol-mode-about { font-size: 0.92rem; font-weight: 600; line-height: 1.25; }
-.sol-mode-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.sol-mode-info { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.sol-mode-art .sol-suit { width: 15px; }
+/* Tri karte: lepeza kao otvorena hrpa. */
+.sol-mode-fan { display: flex; }
+.sol-mode-fan i { box-shadow: -2px 0 4px rgba(0, 0, 0, 0.3); }
+.sol-mode-fan i + i { margin-left: -10px; }
+.sol-mode-name { font-size: 1.2rem; font-weight: 900; line-height: 1.1; }
+.sol-mode-about { flex: 1; font-size: 0.82rem; font-weight: 600; line-height: 1.25; }
+.sol-mode-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.sol-mode-info { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 0.9rem; }
 .sol-mode-info span { white-space: nowrap; }
 .sol-mode-row b {
-  padding: 6px 18px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: #fff;
   color: #2a2431;
   font-weight: 800;
+  text-align: center;
 }
 
 /* Položen telefon: bodovi lijevo, dugmad desno, sto dobija cijelu visinu. */

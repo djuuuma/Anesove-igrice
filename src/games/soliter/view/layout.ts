@@ -1,5 +1,5 @@
 import { CARD_COUNT, SUITS } from '../logic/cards';
-import { COLUMNS, type Source, type State } from '../logic/game';
+import { COLUMNS, drawOf, type Source, type State } from '../logic/game';
 
 export interface Rect {
   x: number;
@@ -34,6 +34,8 @@ const MAX_CARD_W = 92;
 const RATIO = 1.42;
 const PAD = 6;
 const MIN_DOWN_STEP = 2;
+/** Po tri: toliko gornjih karata otvorene hrpe se vidi lepezom ulijevo. */
+export const FAN = 3;
 
 /** Razmaci u koloni: ako ne stane, prvo se sabijaju zatvorene karte, pa otvorene. */
 export function columnSteps(down: number, up: number, cardH: number, room: number) {
@@ -82,6 +84,15 @@ export function computeLayout(s: State, width: number, height: number): Layout {
     });
   pile(s.stock, stock, false);
   pile(s.waste, waste, true);
+  if (drawOf(s) === 3) {
+    // Gornja karta ostaje na mjestu hrpe, a ispod nje se vide još dvije, ulijevo (do baza).
+    const step = (cardW + gap) / 2;
+    const n = s.waste.length;
+    s.waste.forEach((c, k) => {
+      const fromTop = Math.min(FAN - 1, n - 1 - k);
+      cards[c] = { ...cards[c], x: waste.x - fromTop * step, flat: k > 0 && fromTop === FAN - 1 };
+    });
+  }
   s.foundations.forEach((f, i) => pile(f, foundations[i], true));
   s.columns.forEach((col, i) => {
     const { downStep, upStep } = columnSteps(col.down.length, col.up.length, cardH, room);
@@ -115,6 +126,7 @@ export type Hit = { p: 'stock' } | { p: 'cards'; source: Source; cards: number[]
 /** Šta je pod prstom? Računa se iz rasporeda, pa animacije ne smetaju. */
 export function hitTest(s: State, l: Layout, x: number, y: number): Hit | null {
   if (inside(l.stock, x, y)) return { p: 'stock' };
+  // Uzima se samo gornja karta otvorene hrpe (po tri je ona na mjestu hrpe, desno u lepezi).
   if (inside(l.waste, x, y)) {
     const cards = s.waste.slice(-1);
     return cards.length ? { p: 'cards', source: { p: 'waste' }, cards } : null;
