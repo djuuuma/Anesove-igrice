@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.35.5] – 2026-12-18
+
+- Slagalica: test rječnika više ne pada na vremenskom ograničenju kad se puste svi testovi
+  (pogrešne riječi se skupe, pa jedna provjera).
+
 ## [0.35.4] – 2026-12-18
 
 - Prijava vraća igrača na tačnu adresu, s upitom (npr. Slagalica s kodom sobe); vraća se samo na
