@@ -109,8 +109,3 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
   - Uskladiti i savjet (`hint`: „prazne kolone se moraju popuniti prije dijeljenja“),
     `src/games/soliter/view/spider.ts` i testove u
     `src/games/soliter/logic/spider/spider.test.ts`.
-
-- [ ] **Šestoboj (Slagalica):** ko preda dvoboj, ne dobija sačuvane bodove.
-  - `reportResult` u `src/games/sestoboj/view/SestobojApp.ts` šalje bodove i kad je `forfeitBy`
-    ovaj igrač, pa predaja može postati lični rekord. Provjeriti isto za igrača koji izađe iz
-    grupe (`src/games/sestoboj/view/grupaView.ts`).

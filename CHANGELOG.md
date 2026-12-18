@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.35.9] – 2026-12-18
+
+- Slagalica: ko preda dvoboj ili izađe iz grupne partije, ne dobija sačuvane bodove (predaja više
+  ne može postati lični rekord).
+
 ## [0.35.8] – 2026-12-18
 
 - Slagalica: poziv linkom — „Pošalji kod“ šalje i link (`/sestoboj?kod=ABCD`) koji otvara igru i
