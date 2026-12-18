@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.45.1] – 2026-12-18
+
+- Čuvari čaršije: provjera sačuvane partije za oznaku „Nastavi“ (`savedRun.ts`, bez učitavanja
+  mapa).
+
 ## [0.45.0] – 2026-12-18
 
 - Čuvari čaršije: izbor „Grafika: Visoka / Niska“ u meniju i pauzi pamti se na uređaju; niska

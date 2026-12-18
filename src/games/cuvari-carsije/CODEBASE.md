@@ -10,6 +10,11 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
 - `index.ts` — `GameModule` with `leaderboard: rangLista`; `mount` lazy-loads `view/App`
   (three.js and the maps stay out of the launcher bundle) and waits for the Baloo 2 font
   (canvas textures use it).
+- `savedRun.ts` — `hasSavedRun(playerId)` for the launcher's „Nastavi“: any key
+  `cuvari-carsije.partija.<mapa>.<id|gost>` whose save passes `procitajPartiju` (the same check the
+  game uses; `view/cuvanje.ts` imports it with `kljucPartije` and the `SacuvanaPartija` type). Loaded
+  with the launcher, so it imports only `logic/types.ts` (no maps). Never throws; `imaPartiju(keys,
+  read, id)` is tested in `savedRun.test.ts`.
 - `net/rangLista.ts` — `CustomLeaderboard`: rows from `get_cuvari_carsije_leaderboard` (medals,
   then best wave; hidden accounts skipped), value = medals × 1000 + wave, shown by
   `opisBodova` („7 medalja · talas 42“); Home card from `get_my_cuvari_carsije_bodovi`. Loaded
@@ -97,7 +102,7 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     coins, upgrade, „no“, ability sounds per `KodSposobnosti`.
   - `cuvanje.ts`: localStorage per player (`cuvari-carsije.napredak.<id|gost>`,
     `cuvari-carsije.partija.<mapa>.<id|gost>` = `SacuvanaPartija` {snimak, povratak, poraz});
-    validates on read, falls back to memory if storage fails. Graphics quality is per device:
+    validates on read (`procitajPartiju` from `savedRun.ts`), falls back to memory if storage fails. Graphics quality is per device:
     `citajGrafiku()` / `pisiGrafiku()` (`cuvari-carsije.grafika` = `visoka` | `niska`, missing = auto;
     tested in `cuvanje.test.ts`).
   - `prirucnik.ts`: `Prirucnik` — guide overlay (tabs: towers with both branches, prices for
