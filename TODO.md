@@ -37,10 +37,4 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
   - Prvo plan u `docs/` (pravila, koliko pokušaja dnevno, rang-lista po danu, migracija), pa
     odobrenje. U planovima Solitera i Block Escapea stoji kao „nije u prvoj verziji“.
 
-- [ ] **Čuvari čaršije:** provjeriti brzinu na slabijim telefonima i dodati postavku kvaliteta
-  grafike.
-  - Igra je 3D (three.js, sjenke u `src/games/cuvari-carsije/view/grad.ts` i `view/fx.ts`), a
-    odigrane su samo 3 partije. Uzrok nije provjeren, ovo je pretpostavka.
-  - Npr. niži kvalitet: bez sjenki, manji `pixelRatio`, manje detalja.
-
 ## Sitni zadaci

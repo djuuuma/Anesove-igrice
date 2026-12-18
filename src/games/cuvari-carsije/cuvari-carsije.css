@@ -72,6 +72,7 @@
 .cc-pk-zakljucan svg { width: 15px; height: 15px; flex: none; }
 
 .cc-sporedno { min-height: 46px; border-radius: 14px; font-weight: 700; font-size: 1rem; background: rgba(0, 0, 0, 0.28) !important; box-shadow: inset 0 0 0 1px var(--cc-bakar); }
+.cc-grafika small { display: block; font-size: 0.76rem; font-weight: 600; opacity: 0.8; }
 
 /* ---------- priručnik ---------- */
 .cc-pk { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--cc-orah); }

@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.45.0] – 2026-12-18
+
+- Čuvari čaršije: izbor „Grafika: Visoka / Niska“ u meniju i pauzi pamti se na uređaju; niska
+  grafika gasi sjenke, svjetla fenjera i dio efekata za slabije telefone.
+
 ## [0.44.0] – 2026-12-18
 
 - Block Escape: dugme „Savjet“ pokazuje sljedeći potez (tri savjeta po pokušaju); nivo riješen uz
