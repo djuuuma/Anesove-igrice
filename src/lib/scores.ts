@@ -61,6 +61,37 @@ export async function fetchMyStats(userId: string): Promise<GameStats[]> {
   }));
 }
 
+/** Koliko mojih partija u igri ima bar `minScore` bodova (npr. pobjede u Soliteru: ≥ 1000). */
+export async function fetchMyScoreCount(userId: string, gameId: string, minScore: number): Promise<number> {
+  if (!supabase) return 0;
+  const { count, error } = await withTimeout(
+    supabase
+      .from('scores')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('game_id', gameId)
+      .gte('score', minScore),
+    TIMEOUT_MS,
+  );
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export interface DuelRecord {
+  wins: number;
+  losses: number;
+  draws: number;
+}
+
+/** Moje pobjede, porazi i neriješeno u Slagalici (dvoboji i grupe; pravila u migraciji 0042). */
+export async function fetchMyDuelRecord(): Promise<DuelRecord | null> {
+  if (!supabase) return null;
+  const { data, error } = await withTimeout(supabase.rpc('get_my_duel_record'), TIMEOUT_MS);
+  if (error) throw error;
+  const row = ((data ?? []) as { wins: number | string; losses: number | string; draws: number | string }[])[0];
+  return row ? { wins: Number(row.wins), losses: Number(row.losses), draws: Number(row.draws) } : null;
+}
+
 export async function fetchPersonalBest(userId: string, gameId: string): Promise<number | null> {
   if (!supabase) return null;
   const { data, error } = await withTimeout(
