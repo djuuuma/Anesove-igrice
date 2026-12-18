@@ -7,6 +7,7 @@ import { AuthProvider } from './auth/AuthProvider';
 import { Home } from './launcher/Home';
 import { Leaderboard } from './launcher/Leaderboard';
 import { Login } from './launcher/Login';
+import { PendingScores } from './launcher/PendingScores';
 import { Play } from './launcher/Play';
 import { RequireAuth } from './launcher/RequireAuth';
 import { Settings } from './launcher/Settings';
@@ -22,6 +23,8 @@ registerSW({ immediate: true });
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
+      {/* Šalje rezultate koji su čekali na telefonu (bez interneta). */}
+      <PendingScores />
       <BrowserRouter>
         <Routes>
           <Route path="/prijava" element={<Login />} />
