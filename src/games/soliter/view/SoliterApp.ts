@@ -3,7 +3,7 @@ import { reducedMotion } from './GameTable';
 import { playIntro } from './intro';
 import { KlasicniTable } from './klasicni';
 import { showModeMenu } from './modeMenu';
-import { KLASICNI, type ModeId } from './modes';
+import { isKlasicni, type ModeId } from './modes';
 import { SoliterSound } from './sounds';
 import { SpiderTable } from './spider';
 import { lastModeKey, writeItem } from './storage';
@@ -54,8 +54,9 @@ export class SoliterApp {
     this.closeScreen();
     writeItem(lastModeKey(this.ctx.playerId), mode);
     this.ctx.onModeChange(mode);
-    const Table = mode === KLASICNI ? KlasicniTable : SpiderTable;
-    const table = new Table(this.host, this.ctx, this.showMenu);
+    const table = isKlasicni(mode)
+      ? new KlasicniTable(this.host, this.ctx, this.showMenu, mode)
+      : new SpiderTable(this.host, this.ctx, this.showMenu);
     this.close = () => table.destroy();
     table.start();
   }
