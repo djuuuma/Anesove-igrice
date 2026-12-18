@@ -26,13 +26,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
   - Prvo zajednički dio: npr. `hasSavedRun?(playerId)` u `GameModule` (`src/games/types.ts`) i
     oznaka u `src/launcher/Home.tsx`; zatim svaka igra posebno.
 
-- [ ] **Zajedničko:** admin ekran za Anesa u Postavkama — nova lozinka za igrača i sakrivanje
-  naloga s rang-lista.
-  - Sada oboje ide ručnim SQL-om (`README.md` → „Zaboravljena lozinka“ i „Skriveni nalozi“).
-  - Tuđa lozinka se mijenja samo admin API-jem (service_role), pa treba Supabase Edge Function
-    koja provjeri da je pozivalac admin (npr. tabela admina u novoj migraciji). Ključ
-    service_role nikad ne ide u aplikaciju.
-
 - [ ] **Zajedničko:** dostignuća (bedževi) kroz sve igre, npr. „Prvo perfektno čišćenje“,
   „10 pobjeda u Slagalici“, „Drugi svijet u Block Escapeu“.
   - Prvo plan u `docs/plan-dostignuca.md` (spisak, izgled, gdje se vide, kako se čuvaju), pa

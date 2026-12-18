@@ -2,7 +2,7 @@
 
 Kolekcija mobilnih igrica (PWA). Vite + React + TypeScript.
 
-Trenutna verzija: **0.38.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
+Trenutna verzija: **0.39.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Igre
 
@@ -208,8 +208,10 @@ Može biti bilo koja poddomena domene koju posjeduješ — pošta se nikad ne š
 
 ### Zaboravljena lozinka
 
-Pošto nema emaila, „Reset password“ link ne može stići. Lozinku postavlja odrasla osoba u
-SQL Editoru (ime pisati malim slovima, uz domenu iz koraka iznad):
+Pošto nema emaila, „Reset password“ link ne može stići. Najlakše: admin postavi novu lozinku u
+aplikaciji (Postavke → Admin → „Lozinka“, vidi [Admin ekran](#admin-ekran-lozinke-i-skriveni-nalozi)).
+Bez admin ekrana lozinku postavlja odrasla osoba u SQL Editoru (ime pisati malim slovima, uz
+domenu iz koraka iznad):
 
 ```sql
 update auth.users
@@ -221,7 +223,8 @@ where email = 'ime@anesove-igrice.local';
 
 Nalog za probu ne treba biti na rang-listama. Skriven nalog se normalno prijavljuje i igra, ali
 ga nema ni na jednoj rang-listi, a partija Slagalice u kojoj je igrao ne daje pobjedu nikome
-(migracija `0038_skriveni_nalozi.sql`; `tester` je već skriven). U SQL Editoru:
+(migracija `0038_skriveni_nalozi.sql`; `tester` je već skriven). Admin to radi u aplikaciji
+(Postavke → Admin → „Sakrij“ / „Vrati“), a može i u SQL Editoru:
 
 ```sql
 -- sakrij
@@ -231,4 +234,40 @@ select id from public.profiles where lower(username) = 'ime' on conflict do noth
 -- vrati na rang-liste
 delete from public.skriveni_nalozi
 where user_id = (select id from public.profiles where lower(username) = 'ime');
+```
+
+### Admin ekran (lozinke i skriveni nalozi)
+
+Admin (na početku samo nalog `anes`) u **Postavkama** vidi panel **Admin**: spisak igrača s
+pretragom, „Sakrij“ / „Vrati“ (rang-liste) i „Lozinka“ (nova lozinka za igrača koji je zaboravio
+svoju). Ostali igrači panel ne vide. Postavlja se jednom:
+
+1. **Migracija.** U SQL Editoru pokreni [`supabase/migrations/0043_admin.sql`](supabase/migrations/0043_admin.sql).
+   Napravi tabelu `admini` i u nju doda nalog `anes`. Od tada panel radi, a sakrivanje odmah.
+2. **Edge Function za lozinke.** Tuđa lozinka se može promijeniti samo ključem `service_role`, pa
+   to radi mala funkcija na Supabase serveru:
+   [`supabase/functions/admin-lozinka/`](supabase/functions/admin-lozinka/) (`index.ts` + `logic.ts`).
+   Ključ joj Supabase daje sam (tajne `SUPABASE_URL` i `SUPABASE_SERVICE_ROLE_KEY` postoje u
+   svakoj funkciji), pa se ništa ne podešava ručno. **Ključ `service_role` nikad ne ide u
+   aplikaciju ni u `.env.local`.** Postavljanje s računara (treba Node, Docker ne treba):
+
+   ```bash
+   npx supabase login
+   npx supabase functions deploy admin-lozinka --project-ref <ref> --use-api
+   ```
+
+   `<ref>` je dio adrese projekta `https://<ref>.supabase.co`. Može i u Dashboardu: **Edge
+   Functions** → **Deploy a new function** → **Via Editor**, ime `admin-lozinka`, oba fajla pod
+   istim imenima. Funkcija sama provjerava token igrača i da je pozivalac u tabeli `admini`.
+   Ako „Postavi“ javlja grešku, a u **Edge Functions → admin-lozinka → Logs** piše `Invalid JWT`,
+   postavi je ponovo s `--no-verify-jwt` (provjera tokena je ionako u funkciji).
+3. **Provjera:** prijavi se kao `anes`, Postavke → Admin → kod nekog igrača „Lozinka“.
+
+Dok funkcija nije postavljena, „Postavi“ kaže da funkcija još nije postavljena na serveru;
+sakrivanje radi i bez nje. Lozinka drugog admina se ovdje ne mijenja (svoju admin mijenja u
+„Nalog“ → „Promijeni lozinku“). Novi admin, u SQL Editoru:
+
+```sql
+insert into public.admini (user_id)
+select id from public.profiles where lower(username) = 'ime' on conflict do nothing;
 ```

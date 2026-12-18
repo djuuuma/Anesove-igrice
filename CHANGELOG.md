@@ -17,6 +17,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.39.0] – 2026-12-18
+
+- Admin ekran u Postavkama (samo za Anesa): nova lozinka za igrača i sakrivanje naloga s
+  rang-lista.
+- Baza: migracija 0043 (tabela `admini`, `admin_je_li`, `admin_igraci`, `admin_sakrij`) i Edge
+  Function `admin-lozinka` (README → „Admin ekran“).
+
 ## [0.38.0] – 2026-12-18
 
 - Bolja statistika u Postavkama: Slagalica pobjede, porazi i neriješeno (po pravilima rang-liste),
