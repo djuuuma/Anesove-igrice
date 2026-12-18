@@ -25,6 +25,14 @@ export function scoreSaveErrorMessage(
 ): string {
   const msg = error?.message ?? '';
   if (msg.includes('rate_limited')) return 'Previše partija u minuti — ovaj rezultat nije sačuvan.';
-  if (/fetch|network|timeout/i.test(msg)) return 'Nema veze sa serverom — rezultat nije sačuvan.';
+  if (/fetch|network|timeout|load failed/i.test(msg)) return 'Nema veze sa serverom — rezultat nije sačuvan.';
   return 'Rezultat nije sačuvan.';
+}
+
+/** Poruka kad je rezultat sačuvan na telefonu i čeka slanje (`pendingScores.ts`). */
+export function scoreQueuedMessage(error: { message?: string } | null | undefined): string {
+  if ((error?.message ?? '').includes('rate_limited')) {
+    return 'Previše partija u minuti — rezultat će se poslati malo kasnije.';
+  }
+  return 'Nema veze sa serverom — rezultat će se poslati kad se veza vrati.';
 }

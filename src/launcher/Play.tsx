@@ -4,10 +4,12 @@ import { findGame } from '../games/registry';
 import type { GameContext, GameResult } from '../games/types';
 import { useAuth } from '../auth/useAuth';
 import { leaderboardPath, resolveScoreId, scoreIds } from '../lib/gameModes';
+import { isRateLimited, isRetryable, mightBeSaved, queueScore } from '../lib/pendingScores';
+import { sendPending, sendPendingLater } from '../lib/pendingSync';
 import { fetchPersonalBest, fetchPersonalBests, saveScore } from '../lib/scores';
 import { getSoundOn } from '../lib/sound';
 import { getVibrationOn } from '../lib/vibration';
-import { isNewRecord, scoreSaveErrorMessage } from '../lib/scoreUtils';
+import { isNewRecord, scoreQueuedMessage, scoreSaveErrorMessage } from '../lib/scoreUtils';
 import { Icon } from './Icon';
 import { Toast, type ToastMessage } from './Toast';
 
@@ -91,6 +93,8 @@ function PlayGame({ slug }: { slug: string }) {
       saveScore(id, result).then(
         () => {
           // Uspješno čuvanje je tiho — igra sama prikazuje rezultat i rekord.
+          // Veza radi, pa pošalji i rezultate koji su čekali na telefonu.
+          void sendPending(uid);
           fetchPersonalBest(uid, id).then(
             (b) => {
               if (b !== null && userIdRef.current === uid) {
@@ -100,7 +104,15 @@ function PlayGame({ slug }: { slug: string }) {
             () => {},
           );
         },
-        (err: { message?: string }) => {
+        (err: { message?: string; status?: number }) => {
+          // Nema interneta, isteklo vrijeme ili previše partija u minuti: rezultat čeka na
+          // telefonu i šalje se kasnije (rekord ostaje).
+          if (isRetryable(err) && queueScore(uid, id, result, mightBeSaved(err))) {
+            console.warn('Rezultat čeka slanje:', err);
+            if (isRateLimited(err)) sendPendingLater(uid);
+            showToast(scoreQueuedMessage(err), 'info');
+            return;
+          }
           // Kasna greška ne smije poništiti noviji, bolji rezultat.
           if (record && bestsRef.current[id] === score) {
             if (previous === null) delete bestsRef.current[id];

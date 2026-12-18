@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isNewRecord, sanitizeResult, scoreSaveErrorMessage } from './scoreUtils';
+import { isNewRecord, sanitizeResult, scoreQueuedMessage, scoreSaveErrorMessage } from './scoreUtils';
 
 describe('sanitizeResult', () => {
   it('zaokružuje i ograničava trajanje', () => {
@@ -33,6 +33,16 @@ describe('scoreSaveErrorMessage', () => {
     expect(scoreSaveErrorMessage({ message: 'rate_limited: previše' })).toMatch(/Previše/);
     expect(scoreSaveErrorMessage({ message: 'TypeError: Failed to fetch' })).toMatch(/veze/);
     expect(scoreSaveErrorMessage({ message: 'timeout' })).toMatch(/veze/);
+    expect(scoreSaveErrorMessage({ message: 'TypeError: Load failed' })).toMatch(/veze/); // Safari
     expect(scoreSaveErrorMessage(null)).toBe('Rezultat nije sačuvan.');
+  });
+});
+
+describe('scoreQueuedMessage', () => {
+  it('kaže da će se rezultat poslati kasnije', () => {
+    expect(scoreQueuedMessage({ message: 'timeout' })).toBe(
+      'Nema veze sa serverom — rezultat će se poslati kad se veza vrati.',
+    );
+    expect(scoreQueuedMessage({ message: 'rate_limited: previše' })).toMatch(/malo kasnije/);
   });
 });
