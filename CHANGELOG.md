@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.36.0] – 2026-12-18
+
+- Rezultat se ne gubi bez interneta: kad slanje ne uspije zbog veze (ili previše partija u
+  minuti), rezultat se čuva na telefonu i šalje kad se veza vrati, pri pokretanju aplikacije ili
+  poslije sljedećeg rezultata (`src/lib/pendingScores.ts`, `pendingSync.ts`).
+
 ## [0.35.10] – 2026-12-18
 
 - Soliter (Spider): nove karte se mogu podijeliti i kad ima praznih kolona — padnu i na prazna

@@ -20,14 +20,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Veliki zadaci
 
-- [ ] **Zajedničko:** rezultat se ne gubi bez interneta — kad slanje ne uspije, rezultat se
-  sačuva na telefonu i pošalje kad se veza vrati.
-  - Sada `handleGameOver` u `src/launcher/Play.tsx` samo pokaže „Rezultat nije sačuvan“
-    (`saveScore` u `src/lib/scores.ts`).
-  - Red čekanja po igraču u `localStorage` (uvijek u try/catch), slanje pri pokretanju
-    aplikacije i na `online`. Paziti na duplikate i na ograničenje od 10 rezultata u minuti
-    (`rate_limited`). Vrijeme partije upisuje baza, pa zakašnjeli rezultat dobija vrijeme slanja.
-
 - [ ] **Zajedničko:** sedmična rang-lista — uz „Sve vrijeme“ tab „Ova sedmica“.
   - Za igre s najboljim rezultatom (`get_leaderboard`) i za pobjede u Slagalici
     (`_sestoboj_pobjede` ima `won_at`). Block Escape i Čuvari čaršije (napredak) ostaju samo

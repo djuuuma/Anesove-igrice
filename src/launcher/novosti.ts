@@ -13,6 +13,13 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.36.0',
+    date: '2026-12-18',
+    items: [
+      'Rezultat se više ne gubi kad nema interneta — sačuva se na telefonu i pošalje kad se veza vrati.',
+    ],
+  },
+  {
     version: '0.35.10',
     date: '2026-12-18',
     items: [

@@ -131,16 +131,45 @@ export async function fetchMyWins(): Promise<number | null> {
   return Number(data ?? 0);
 }
 
-/** Upiši završenu partiju. user_id i vrijeme postavlja baza. */
+/**
+ * Upiši završenu partiju. user_id i vrijeme postavlja baza. Greška nosi i HTTP `status`
+ * (0 = nema mreže), da se zna da li rezultat vrijedi poslati kasnije (`pendingScores.ts`).
+ */
 export async function saveScore(gameId: string, result: GameResult): Promise<void> {
   if (!supabase) throw new Error('not_configured');
   const clean = sanitizeResult(result);
   if (!clean) throw new Error('invalid_result');
-  const { error } = await withTimeout(
+  const { error, status } = await withTimeout(
     supabase
       .from('scores')
       .insert({ game_id: gameId, score: clean.score, duration_ms: clean.durationMs }),
     TIMEOUT_MS,
   );
-  if (error) throw error;
+  if (error) throw Object.assign(new Error(error.message), { code: error.code, details: error.details, status });
+}
+
+/**
+ * Da li je ovaj rezultat već upisan (ista igra, bodovi i trajanje, od sat prije partije — sat
+ * telefona može kasniti). Za rezultat na čekanju čiji je zahtjev možda ipak stigao do baze.
+ */
+export async function scoreAlreadySaved(item: {
+  gameId: string;
+  score: number;
+  durationMs: number;
+  at: number;
+}): Promise<boolean> {
+  if (!supabase) return false;
+  const { data, error, status } = await withTimeout(
+    supabase
+      .from('scores')
+      .select('id')
+      .eq('game_id', item.gameId)
+      .eq('score', item.score)
+      .eq('duration_ms', item.durationMs)
+      .gte('created_at', new Date(item.at - 3_600_000).toISOString())
+      .limit(1),
+    TIMEOUT_MS,
+  );
+  if (error) throw Object.assign(new Error(error.message), { code: error.code, status });
+  return (data ?? []).length > 0;
 }

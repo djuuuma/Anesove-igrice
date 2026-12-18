@@ -50,15 +50,20 @@ scripts/data/               game content sources (Slagalica words, parovi/asocij
 supabase/seed/              generated seed SQL (Slagalica words, parovi, asocijacije, kviz)
 public/                     icon.svg, icon-192/512.png, apple-touch-icon.png
 src/
-  main.tsx                  routes + AuthProvider + applyTheme + registerSW + Vercel `<Analytics />`
+  main.tsx                  routes + AuthProvider + `<PendingScores />` + applyTheme + registerSW + Vercel `<Analytics />`
   env.d.ts / lib/env.d.ts   __APP_VERSION__, VITE_* env types
   auth/                     AuthProvider.tsx, context.ts (AuthState), useAuth.ts, errors.ts (→ Bosnian msgs)
   lib/
     supabase.ts             client or null (guest mode if env missing/invalid); authEmailDomain
     username.ts             validation + usernameToEmail (username → `<lower>@anesove-igrice.local`)
     scores.ts               fetchPersonalBests / fetchPersonalBest / fetchMyStats / fetchLeaderboard (rpc) /
-                            fetchWinsLeaderboard (rpc) / fetchMyWins (rpc) / saveScore; 6 s timeout
-    scoreUtils.ts           sanitizeResult (limits must match SQL checks), isNewRecord, save error msgs
+                            fetchWinsLeaderboard (rpc) / fetchMyWins (rpc) / saveScore (error carries HTTP
+                            `status`) / scoreAlreadySaved; 6 s timeout
+    scoreUtils.ts           sanitizeResult (limits must match SQL checks), isNewRecord, save/queued msgs
+    pendingScores.ts        offline queue of unsent results (pure, tested): localStorage `igrice.neposlano.<userId>`,
+                            max 50 (oldest dropped), isRetryable(err), sendPendingScores(userId, deps)
+    pendingSync.ts          sendPending(userId) / sendPendingLater: real send (Web Lock per user, only for the
+                            signed-in user, ≤ 8 per round, retry in 65 s after rate_limited)
     gameModes.ts            score ids, names and leaderboard links for games with or without modes
     icons.ts                shared SVG icon set: `iconSvg(name)` (currentColor, 1em); use instead of emojis
     async.ts                withTimeout
@@ -121,7 +126,17 @@ signed-in player's own value (null = none yet) for the Home card (`launcher/card
 
 `Play.tsx` flow: load personal bests → `game.mount()` once per slug (refs avoid remounts) →
 on `onGameOver` saves score in background (guest: skip); success is silent, failure shows a
-`Toast`. A game may call `onGameOver` more than once per mount. Games are framework-agnostic
+`Toast`. A game may call `onGameOver` more than once per mount.
+
+**Results are not lost offline:** if saving fails for a network/timeout/server/auth reason or
+`rate_limited` (`isRetryable`), Play puts the result in the player's queue (`lib/pendingScores.ts`)
+and the toast says it will be sent later; validation errors are not queued. `launcher/PendingScores.tsx`
+(in `main.tsx`) sends the queue when signed in / at app start, on `online` and when the app comes
+back to the foreground; Play also sends it after every successful save. A result whose request may
+have reached the DB (anything but `rate_limited`) is first looked up (`scoreAlreadySaved`: same game,
+score and duration_ms since 1 h before the game) to avoid duplicates; a rare duplicate is still
+possible and only adds one to „partija“ in the stats. `created_at` is set by the DB, so a late
+result gets the send time. Games are framework-agnostic
 (plain DOM/canvas); React renders nothing inside the container.
 
 **Modes (optional):** each mode has its own best score, statistics and leaderboard
