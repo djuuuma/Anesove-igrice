@@ -18,7 +18,7 @@ import { METE, VRSTE_TORNJEVA, type Dogadjaj, type Meta, type Protivnik, type St
 import { PRVI_TALAS } from '../data/talasi';
 import { mapaPoId } from '../maps';
 import type { Mapa } from '../maps/types';
-import type { SacuvanaPartija } from './cuvanje';
+import type { Grafika, SacuvanaPartija } from './cuvanje';
 import { MOST_Y } from './grad';
 import { HODA, kljucModela, napraviProtivnike, rotacije } from './likovi';
 import { Efekti, visinaMete } from './fx';
@@ -62,6 +62,10 @@ export interface PartijaOpcije {
   /** Izlaz iz igre (launcher). */
   izadji(): void;
   zvuk: CcZvuk;
+  /** Kvalitet grafike s uređaja (null = još nije biran, igra ga sama spusti ako je sporo). */
+  grafika?: Grafika | null;
+  /** Zapamti kvalitet (izbor u pauzi ili kad ga igra sama spusti). */
+  sacuvajGrafiku?(g: Grafika): void;
 }
 
 interface Duh { g: THREE.Group; prsten: THREE.Mesh; vrsta: VrstaTornja }
@@ -132,13 +136,17 @@ export class Partija {
     roditelj.append(this.el);
 
     const mapaEl = this.q('[data-mapa]');
-    this.scena = new Scena(mapaEl, o.mapa);
+    this.scena = new Scena(mapaEl, o.mapa, {
+      grafika: o.grafika,
+      naNisko: () => { this.fx.nisko = true; o.sacuvajGrafiku?.('niska'); },
+    });
     mapaEl.prepend(this.scena.renderer.domElement);
     const varijante = napraviProtivnike();
     this.gomila = new Gomila(this.scena.scene);
     for (const [k, v] of varijante) this.gomila.dodaj(k, v);
     this.rot = rotacije(varijante);
     this.fx = new Efekti(this.scena, this.q('[data-fx]'));
+    this.fx.nisko = !this.scena.visokKvalitet;
     this.domet = this.napraviDomet();
     this.scena.scene.add(this.domet);
     this.tlo = this.napraviTlo();
@@ -687,14 +695,21 @@ export class Partija {
     this.pauza = da;
     if (!da) { this.zatvoriProzor(); return; }
     this.prozor(`<h3>Pauza</h3><p>${this.o.mapa.naziv} · ${NAZIV_TEZINE[this.o.tezina]}</p>
-      <div class="cc-dugmad"><button class="cc-glavno" data-a="nastavi">Nastavi</button><button data-a="prirucnik">Priručnik</button><button data-a="kvalitet">Grafika: ${this.scena.visokKvalitet ? 'visoka' : 'niska'}</button><button data-a="meni">Izbor mape</button><button data-a="izlaz">Izađi iz igre</button></div>
+      <div class="cc-dugmad"><button class="cc-glavno" data-a="nastavi">Nastavi</button><button data-a="prirucnik">Priručnik</button><button data-a="kvalitet">Grafika: ${this.scena.visokKvalitet ? 'Visoka' : 'Niska'}</button><button data-a="meni">Izbor mape</button><button data-a="izlaz">Izađi iz igre</button></div>
       <p class="cc-izvor">Ulice i zgrade: © OpenStreetMap contributors (ODbL)</p>`, {
       nastavi: () => this.pauziraj(false),
-      kvalitet: () => { this.scena.postaviKvalitet(!this.scena.visokKvalitet, true); this.pauziraj(true); },
+      kvalitet: () => { this.postaviGrafiku(this.scena.visokKvalitet ? 'niska' : 'visoka'); this.pauziraj(true); },
       prirucnik: () => { this.prirucnik = new Prirucnik(this.el, { tezina: this.st.tezina, zatvori: () => this.zatvoriPrirucnik() }); },
       meni: () => this.o.uMeni(),
       izlaz: () => this.o.izadji(),
     });
+  }
+
+  /** Izbor igrača: vrijedi odmah (osim antialiasa, koji se mijenja od sljedeće partije) i pamti se. */
+  private postaviGrafiku(g: Grafika): void {
+    this.scena.postaviKvalitet(g === 'visoka', true);
+    this.fx.nisko = g === 'niska';
+    this.o.sacuvajGrafiku?.(g);
   }
 
   private kraj(pobjeda: boolean): void {

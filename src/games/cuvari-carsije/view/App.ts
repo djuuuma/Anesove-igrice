@@ -17,7 +17,7 @@ import { TEZINE, type Tezina } from '../logic/types';
 import { MAPE, mapaPoId } from '../maps';
 import type { Mapa } from '../maps/types';
 import { uskladiNapredak } from '../net/nalog';
-import { citajNapredak, citajPartiju, pisiNapredak, pisiPartiju, type SacuvanaPartija } from './cuvanje';
+import { citajGrafiku, citajNapredak, citajPartiju, pisiGrafiku, pisiNapredak, pisiPartiju, type SacuvanaPartija } from './cuvanje';
 import { pripremiTeksture } from './kit';
 import { Partija } from './partija';
 import { Prirucnik } from './prirucnik';
@@ -149,6 +149,7 @@ export class CuvariApp {
         ${sac ? `<button class="cc-igraj" data-nastavi>Nastavi<small>${NAZIV_TEZINE[sac.snimak.tezina]} · prije talasa ${sac.snimak.talas + 1}${sac.poraz ? ' (poslije poraza)' : ''}</small></button>` : ''}
         <button class="${sac ? 'cc-sporedno' : 'cc-igraj'}" data-igraj>${sac ? 'Nova partija' : 'Igraj'}</button>
         <button class="cc-sporedno" data-prirucnik>Priručnik: majstori, policija i pravila</button>
+        <button class="cc-sporedno cc-grafika" data-grafika>${this.natpisGrafike()}</button>
         <p class="cc-izvor">Ulice i zgrade: © OpenStreetMap contributors (ODbL)</p>
       </div>
       <div class="cc-prozor" data-prozor hidden></div>`;
@@ -161,12 +162,23 @@ export class CuvariApp {
     }));
     this.root.querySelector('[data-nastavi]')?.addEventListener('click', () => this.igraj(sac));
     this.root.querySelector('[data-igraj]')!.addEventListener('click', () => (sac ? this.potvrdiNovu(sac) : this.igraj(null)));
+    const grafika = this.root.querySelector<HTMLButtonElement>('[data-grafika]')!;
+    grafika.addEventListener('click', () => {
+      pisiGrafiku(citajGrafiku() === 'niska' ? 'visoka' : 'niska');
+      grafika.innerHTML = this.natpisGrafike();
+    });
     this.root.querySelector('[data-prirucnik]')!.addEventListener('click', () => {
       this.prirucnik = new Prirucnik(this.root, {
         tezina: this.tezina, dostupni: dostupniTornjevi(n),
         zatvori: () => { this.prirucnik?.destroy(); this.prirucnik = null; },
       });
     });
+  }
+
+  /** Natpis dugmeta za kvalitet; bez izbora igra počne s visokom (i sama je spusti ako je sporo). */
+  private natpisGrafike(): string {
+    const nisko = citajGrafiku() === 'niska';
+    return `Grafika: ${nisko ? 'Niska' : 'Visoka'}<small>${nisko ? 'bez sjenki i s manje efekata, za slabije telefone' : 'sjenke, svjetla i svi efekti'}</small>`;
   }
 
   /** Nova partija preko nedovršene: pitaj prije nego što se ona izbriše. */
@@ -204,6 +216,8 @@ export class CuvariApp {
           uMeni: () => this.meni(),
           izadji: () => { this.javi(); this.ctx.onExit(); },
           zvuk: this.zvuk,
+          grafika: citajGrafiku(),
+          sacuvajGrafiku: pisiGrafiku,
         });
       } catch (e) {
         console.error(e);

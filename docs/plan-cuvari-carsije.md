@@ -473,7 +473,38 @@ i puta iz tih smjerova su odbijeni.
 - Performanse: do ~200 protivnika i projektila na ekranu, mreža za brzo traženje meta. Isti
   protivnici se crtaju zajedno (instancing), grad je nekoliko spojenih mreža. Cilj je 60 fps na
   srednjem telefonu. **Kvalitet se sam prilagodi:** ako je sporo, gase se sjenke i smanji
-  rezolucija, a u postavkama postoji „Grafika: visoka / niska“.
+  rezolucija, a u postavkama postoji „Grafika: visoka / niska“ (detalji u nastavku).
+
+### Kvalitet grafike (dodato 2026-12-18)
+
+- **Gdje se bira:** dugme „Grafika: Visoka / Niska“ u meniju igre (ispod Priručnika, s kratkim
+  opisom) i u pauzi. Izbor je jedan za cijeli uređaj (`cuvari-carsije.grafika` u localStorageu, uz
+  try/catch; ako zapis ne uspije, vrijedi dok je igra otvorena).
+- **Niska grafika:** bez sjenki, platno s jednim pikselom po CSS pikselu (`pixelRatio` 1), bez
+  pravih svjetala fenjera (fenjeri i prozori i dalje svijetle), manje kuglica dima i plamena (3
+  umjesto 5 i 6), najviše 20 oblačića dima i 8 natpisa „+KM“ odjednom (inače 50 i 30). Kad je
+  niska izabrana prije partije, platno je i bez antialiasa (on se bira samo pri pravljenju platna).
+- **Automatski:** dok igrač nije birao, igra počne s visokom i pređe na nisku ako je prosjek 180
+  kadrova sporiji od 30 fps. To se zapamti kao „Niska“, pa sljedeća partija odmah počne brže.
+  Kad igrač sam izabere, igra više ne mijenja kvalitet sama.
+- **Mjerenje** (Playwright, Chromium bez grafičke kartice (SwiftShader), 360×740 uz gustinu 2,
+  Baščaršija s 10 tornjeva i 40–50 protivnika, 6 s; prosječno vrijeme kadra):
+
+  | | prije | poslije |
+  |---|---|---|
+  | visoka | 396 ms (2,5 fps) | 394 ms (2,5 fps) |
+  | niska, uključena u pauzi | 142 ms (7,0 fps) | 121 ms (8,2 fps) |
+  | niska, izabrana prije partije | — | 97 ms (10,3 fps) |
+
+  Softversko crtanje je mnogo sporije od telefona, pa su važni samo odnosi: niska grafika je oko
+  4 puta brža od visoke, a nova niska oko trećine brža od stare. Na pravom slabijem telefonu
+  mjerenje još nije urađeno.
+
+| Pitanje | Prijedlog |
+|---|---|
+| Gdje je izbor | **meni igre i pauza**, jedan za cijeli uređaj |
+| Šta niska gasi | **sjenke, oštrinu ×2, prava svjetla fenjera, dio dima i natpisa**; modeli i animacije ostaju |
+| Automatsko spuštanje | **ostaje**, i pamti se kao „Niska“ dok igrač ne izabere sam |
 
 ## 13. Koraci izrade
 
@@ -522,7 +553,8 @@ Potvrđeno 2026-12-10:
 17. **Ferhadija ostaje mapa 2** (odluka 2026-12-10), iako su spomen-obilježje na Markalama i
     sarajevska ruža blizu puta. Izuzetak je samo za ovu mapu (§2).
 
-Nema otvorenih odluka. Nove stvari koje traže odluku pitaju se prije izrade.
+Otvorene su samo odluke za potvrdu o kvalitetu grafike (§12, „Kvalitet grafike“, 2026-12-18).
+Nove stvari koje traže odluku pitaju se prije izrade.
 
 ## 15. Nije u prvoj verziji
 

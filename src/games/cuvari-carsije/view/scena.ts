@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import type { Mapa } from '../maps/types';
+import type { Grafika } from './cuvanje';
 import { type Grad, napraviGrad } from './grad';
 import { V } from './kit';
 
@@ -18,6 +19,13 @@ const DOBA: Record<Doba, Svjetlo> = {
 export const dobaZaTalas = (n: number): Doba => (n <= 10 ? 'dan' : n <= 25 ? 'sumrak' : 'noc');
 
 const NAGIB = (48 * Math.PI) / 180;
+
+export interface ScenaOpcije {
+  /** Izbor s uređaja; null = počni s visokom i pređi na nisku ako je dugo sporo. */
+  grafika?: Grafika | null;
+  /** Scena je sama prešla na nisku grafiku (da se zapamti za sljedeću partiju). */
+  naNisko?: () => void;
+}
 
 export class Scena {
   readonly renderer: THREE.WebGLRenderer;
@@ -36,8 +44,11 @@ export class Scena {
   private ray = new THREE.Raycaster();
   private ravan = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
-  constructor(readonly canvasRoditelj: HTMLElement, readonly mapa: Mapa) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  constructor(readonly canvasRoditelj: HTMLElement, readonly mapa: Mapa, private readonly opcije: ScenaOpcije = {}) {
+    const nisko = opcije.grafika === 'niska';
+    this.rucno = opcije.grafika != null;
+    // antialias se bira samo pri pravljenju; niska grafika ga nema od sljedeće partije
+    this.renderer = new THREE.WebGLRenderer({ antialias: !nisko, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -58,7 +69,8 @@ export class Scena {
     this.scene.add(this.hemi, this.sun, this.sun.target);
     this.grad = napraviGrad(this.scene, mapa);
     this.primijeni(DOBA.dan);
-    this.velicina();
+    if (nisko) this.postaviKvalitet(false);
+    else this.velicina();
   }
 
   /** Prilagodi platno i kameru veličini elementa. */
@@ -144,7 +156,7 @@ export class Scena {
   private nisko = false;
   /** Igrač je sam izabrao kvalitet: ne mijenjaj ga više sam. */
   private rucno = false;
-  /** Ako je dugo sporo, ugasi sjenke i smanji rezoluciju (plan §12). */
+  /** Ako je dugo sporo, pređi na nisku grafiku i javi to (plan §12). */
   private pratiBrzinu(dt: number): void {
     if (this.nisko || this.rucno) return;
     // skriven tab ili zastoj (npr. učitavanje) nije sporost uređaja
@@ -153,13 +165,18 @@ export class Scena {
     if (this.vremena.length < 180) return;
     const prosjek = this.vremena.reduce((s, x) => s + x, 0) / this.vremena.length;
     this.vremena = [];
-    if (prosjek > 1 / 30) this.postaviKvalitet(false);
+    if (prosjek > 1 / 30) { this.postaviKvalitet(false); this.opcije.naNisko?.(); }
   }
+  /**
+   * Niska grafika: bez sjenki, jedan piksel platna po CSS pikselu i bez pravih svjetala fenjera
+   * (fenjeri i dalje svijetle). Efekte (`fx.ts`) smanjuje partija.
+   */
   postaviKvalitet(visok: boolean, rucno = false): void {
     this.nisko = !visok;
     if (rucno) this.rucno = true;
     this.renderer.shadowMap.enabled = visok;
     this.sun.castShadow = visok;
+    for (const l of this.grad.svjetla) l.visible = visok;
     this.renderer.setPixelRatio(visok ? Math.min(window.devicePixelRatio || 1, 2) : 1);
     this.scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) m.needsUpdate = true; });
     this.velicina();

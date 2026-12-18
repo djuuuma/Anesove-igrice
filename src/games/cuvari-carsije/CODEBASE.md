@@ -10,6 +10,11 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
 - `index.ts` — `GameModule` with `leaderboard: rangLista`; `mount` lazy-loads `view/App`
   (three.js and the maps stay out of the launcher bundle) and waits for the Baloo 2 font
   (canvas textures use it).
+- `savedRun.ts` — `hasSavedRun(playerId)` for the launcher's „Nastavi“: any key
+  `cuvari-carsije.partija.<mapa>.<id|gost>` whose save passes `procitajPartiju` (the same check the
+  game uses; `view/cuvanje.ts` imports it with `kljucPartije` and the `SacuvanaPartija` type). Loaded
+  with the launcher, so it imports only `logic/types.ts` (no maps). Never throws; `imaPartiju(keys,
+  read, id)` is tested in `savedRun.test.ts`.
 - `net/rangLista.ts` — `CustomLeaderboard`: rows from `get_cuvari_carsije_leaderboard` (medals,
   then best wave; hidden accounts skipped), value = medals × 1000 + wave, shown by
   `opisBodova` („7 medalja · talas 42“); Home card from `get_my_cuvari_carsije_bodovi`. Loaded
@@ -80,7 +85,8 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
   `scripts/cuvari-carsije/mockup-3d-scene.js`):
   - `App.ts`: `CuvariApp` — menu: SVG city map (pins, padlocks), map cards with 3 medals and
     unlock hints, difficulty, „Nastavi“ for the map's saved game („Nova partija“ asks first),
-    „Priručnik“; then a `Partija` with callbacks that write progress and the saved game.
+    „Priručnik“, „Grafika: Visoka / Niska“ (toggle, saved per device); then a `Partija` with
+    callbacks that write progress, the saved game and the graphics choice.
     Account sync (signed-in only, one call at a time, failures only `console.warn`): on open,
     after a win, on return to the menu and on `online`; merges with `spojiNapredak` and redraws
     the menu if nothing is open over it. Personal best = `bodovi` (medals × 1000 + best wave):
@@ -96,7 +102,9 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     coins, upgrade, „no“, ability sounds per `KodSposobnosti`.
   - `cuvanje.ts`: localStorage per player (`cuvari-carsije.napredak.<id|gost>`,
     `cuvari-carsije.partija.<mapa>.<id|gost>` = `SacuvanaPartija` {snimak, povratak, poraz});
-    validates on read, falls back to memory if storage fails.
+    validates on read (`procitajPartiju` from `savedRun.ts`), falls back to memory if storage fails. Graphics quality is per device:
+    `citajGrafiku()` / `pisiGrafiku()` (`cuvari-carsije.grafika` = `visoka` | `niska`, missing = auto;
+    tested in `cuvanje.test.ts`).
   - `prirucnik.ts`: `Prirucnik` — guide overlay (tabs: towers with both branches, prices for
     the chosen difficulty and exact ability numbers; enemies with traits from `PROTIVNICI`,
     first wave and a hint; rules). Opened from the menu and from pause (Esc closes it).
@@ -110,10 +118,14 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     win/lose dialogs (one "continue from last wave" per game via `sacuvaj` before each wave;
     the snapshot also goes to `o.sacuvaj` → device; win dialog shows the medal and unlocks;
     locked towers show a padlock; first appearance of a new enemy type shows its tip),
-    sounds through `o.zvuk`, auto-pause on `visibilitychange`. On the dev server the instance is `window.ccPartija`.
-  - `scena.ts`: `Scena` — renderer, camera fitted to `mapa.vidljivo`, `naTlu`/`naEkran`,
-    day → dusk → night by wave (`dobaZaTalas`, smooth), auto low quality when slow (ignores
-    hidden-tab frames; manual choice in pause wins).
+    sounds through `o.zvuk`, auto-pause on `visibilitychange`. Pause has „Grafika: Visoka / Niska“
+    (`postaviGrafiku`: scene + `fx.nisko` + `o.sacuvajGrafiku`). On the dev server the instance is `window.ccPartija`.
+  - `scena.ts`: `Scena(el, mapa, { grafika, naNisko })` — renderer, camera fitted to `mapa.vidljivo`,
+    `naTlu`/`naEkran`, day → dusk → night by wave (`dobaZaTalas`, smooth). Quality
+    (`postaviKvalitet`): low = no shadows, pixelRatio 1, lamp `PointLight`s hidden; antialias only off
+    when the game starts low (`grafika: 'niska'`). With no saved choice it drops to low by itself
+    when 180 frames average < 30 fps (ignores hidden-tab frames) and calls `naNisko` (Partija saves
+    it); a saved/manual choice is never changed automatically.
   - `grad.ts`: `napraviGrad` — static city merged into few meshes; ≤ 6 real lamp lights.
   - `spoji.ts`: `spoji` (merge by material, colour baked into vertices), `napraviRig`,
     `Gomila` (one `InstancedMesh` per rig part per material; legs/arms/rotor animated per
@@ -125,6 +137,7 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     `slicice` (thumbnails for the bar), `VISINA_BACANJA`.
   - `fx.ts`: `Efekti` — instanced projectiles per `Oblik`, splash rings, mangal flame, ability
     zones (kiša, vrtlog, sofra), coins, puffs, stun stars; DOM KM pop-ups and screen flash.
+    `nisko` (low graphics): 3 smoke/flame balls instead of 5/6, ≤ 20 puffs and ≤ 8 KM pop-ups.
   - `kit.ts`: canvas textures (`pripremiTeksture` must run first), cached materials, helpers.
   - `tekst.ts`: HUD icons, difficulty and map-rule labels, guide texts (`ULOGA_TORNJA`,
     `OPIS_PROTIVNIKA`, `SAVJET_PROTIVNIKA`).
