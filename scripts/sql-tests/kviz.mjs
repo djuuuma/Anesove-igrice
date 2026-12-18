@@ -370,6 +370,10 @@ ok(d.winner === (d.p1_score > d.p2_score ? A : d.p2_score > d.p1_score ? B : nul
 // Izbor pitanja: bez ponavljanja dok ima neiskorištenih, tačan na svakoj poziciji ~25 %
 {
   await db.exec('update public.kviz_questions set last_used_at = null');
+  // Pitanja iz ranijih rundi ovog dvoboja se ne biraju ponovo; bez njih je bazen težih pitanja
+  // (60) tačno dovoljan za 15 partija bez ponavljanja, pa ih ovdje uklonimo da test ne zavisi od
+  // slučajnog izbora u ranijim rundama.
+  await db.query('delete from public.duel_secrets where duel_id = $1 and stage <> 99', [id]);
   const seen = new Set();
   let repeats = 0;
   const pos = [0, 0, 0, 0];
