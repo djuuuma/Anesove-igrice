@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { games } from '../games/registry';
 import { useAuth } from '../auth/useAuth';
 import { fetchPersonalBests } from '../lib/scores';
-import { rankValueLoader } from './cardValue';
+import { rankValueLoader, showsModeBests } from './cardValue';
 import { Icon } from './Icon';
 import { hasSavedRun } from './savedRun';
 import { UserBar } from './UserBar';
@@ -91,8 +91,8 @@ export function Home() {
                 <div className="card-row">
                   {signedIn ? (
                     <span className="card-best">
-                      {g.modes?.length ? (
-                        g.modes.map((m) => (
+                      {showsModeBests(g) ? (
+                        (g.modes ?? []).map((m) => (
                           <span key={m.id} className="card-mode">
                             {m.name} <b>{bestOf(m.id)}</b>
                           </span>

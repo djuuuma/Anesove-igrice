@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leaderboardPath, resolveScoreId, scoreIds, scoreName } from './gameModes';
+import { leaderboardModes, leaderboardPath, modesHaveOwnBoard, resolveScoreId, scoreIds, scoreName } from './gameModes';
 
 const plain = { slug: 'obicna', name: 'Obična' };
 const moded = {
@@ -42,5 +42,40 @@ describe('igra s modovima', () => {
     expect(leaderboardPath(moded, 'karte')).toBe('/karte/rang-lista');
     expect(leaderboardPath(moded, 'karte-drugi')).toBe('/karte/rang-lista?mod=karte-drugi');
     expect(leaderboardPath(moded, 'nepoznat')).toBe('/karte/rang-lista');
+  });
+});
+
+describe('modovi i rang-lista koja ne broji najbolji rezultat', () => {
+  const byWins = {
+    slug: 'duel',
+    name: 'Duel',
+    leaderboard: 'wins' as const,
+    modes: [
+      { id: 'duel', name: 'Dvoboj' },
+      { id: 'duel-grupa', name: 'Grupa' },
+    ],
+  };
+
+  it('najbolji rezultat: svaki mod ima svoju listu i tab', () => {
+    expect(modesHaveOwnBoard({})).toBe(true);
+    expect(modesHaveOwnBoard({ leaderboard: 'best' })).toBe(true);
+    expect(leaderboardModes(moded).map((m) => m.id)).toEqual(['karte', 'karte-drugi']);
+    expect(leaderboardModes(plain)).toEqual([]);
+    expect(leaderboardModes({ ...moded, modes: [moded.modes[0]] })).toEqual([]); // jedan mod: bez tabova
+  });
+
+  it('pobjede ili vlastita lista: jedna lista za sve modove, bez tabova i bez ?mod=', () => {
+    const custom = { ...byWins, leaderboard: { note: '', load: async () => [], loadMine: async () => null, format: String } };
+    for (const g of [byWins, custom]) {
+      expect(modesHaveOwnBoard(g)).toBe(false);
+      expect(leaderboardModes(g)).toEqual([]);
+      expect(leaderboardPath(g, 'duel-grupa')).toBe('/duel/rang-lista');
+    }
+  });
+
+  it('ali svaki mod i dalje čuva svoj rekord i ime u statistici', () => {
+    expect(resolveScoreId(byWins, 'duel-grupa')).toBe('duel-grupa');
+    expect(scoreIds(byWins)).toEqual(['duel', 'duel-grupa']);
+    expect(scoreName(byWins, 'duel-grupa')).toBe('Duel – Grupa');
   });
 });

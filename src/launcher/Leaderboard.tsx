@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { findGame } from '../games/registry';
 import { useAuth } from '../auth/useAuth';
-import { resolveScoreId } from '../lib/gameModes';
+import { leaderboardModes, resolveScoreId } from '../lib/gameModes';
 import { fetchLeaderboard, fetchWinsLeaderboard, type LeaderboardRow } from '../lib/scores';
 import { boardParams, hasPeriodTabs, PERIODS, readPeriod } from './boardPeriod';
 import { Icon } from './Icon';
@@ -72,9 +72,10 @@ export function Leaderboard() {
       {byWins && <p className="muted center board-note">Broj pobjeda</p>}
       {custom && <p className="muted center board-note">{custom.note}</p>}
 
-      {game.modes && game.modes.length > 1 && (
+      {/* Lista po pobjedama ili vlastita lista igre ne zavisi od moda: tada nema tabova moda. */}
+      {leaderboardModes(game).length > 0 && (
         <nav className="tabs board-tabs" aria-label="Mod igre">
-          {game.modes.map((m) => (
+          {leaderboardModes(game).map((m) => (
             <button
               key={m.id}
               type="button"
