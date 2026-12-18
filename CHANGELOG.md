@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.37.1] – 2026-12-18
+
+- Igra s modovima i rang-listom po pobjedama (ili vlastitom) na kartici pokazuje vrijednost s
+  rang-liste, a rang-lista nema tabove za modove (priprema za odvojene rekorde u Slagalici).
+
 ## [0.37.0] – 2026-12-18
 
 - Rang-lista ima tabove „Ova sedmica“ i „Sve vrijeme“; sedmica počinje u ponedjeljak u 00:00 po

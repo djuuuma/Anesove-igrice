@@ -1,4 +1,5 @@
 import type { GameModule } from '../games/types';
+import { modesHaveOwnBoard } from '../lib/gameModes';
 import { fetchMyWins } from '../lib/scores';
 
 /** „1 pobjeda“, „2–4 pobjede“, „5+ pobjeda“ (11–14 pobjeda). */
@@ -24,4 +25,13 @@ export function rankValueLoader(
     return () => board.loadMine().then((v) => (v === null ? null : board.format(v)));
   }
   return null;
+}
+
+/**
+ * Kartica pokazuje rekord svakog moda samo kad igra ima modove i rang-listu po najboljem
+ * rezultatu. Igra s modovima i rang-listom po pobjedama (ili vlastitom) pokazuje vrijednost
+ * rang-liste (`rankValueLoader`), npr. „8 pobjeda“.
+ */
+export function showsModeBests(game: Pick<GameModule, 'leaderboard' | 'modes'>): boolean {
+  return modesHaveOwnBoard(game) && (game.modes?.length ?? 0) > 0;
 }

@@ -121,7 +121,7 @@ show points; the Home card shows my wins (`fetchMyWins` → RPC `get_my_duel_win
 
 `leaderboard: CustomLeaderboard` (`{ note, load(limit), loadMine(), format(value) }`, in `games/types.ts`) lets a game
 load its own already-ranked `LeaderboardRow[]` (usually from its own RPC) and choose how `value` is shown;
-`note` is the caption above the list. Modes tabs still show, but `load` gets no mode. `loadMine()` gives the
+`note` is the caption above the list. `load` gets no mode (no mode tabs, see Modes). `loadMine()` gives the
 signed-in player's own value (null = none yet) for the Home card (`launcher/cardValue.ts`).
 
 `Play.tsx` flow: load personal bests → `game.mount()` once per slug (refs avoid remounts) →
@@ -143,6 +143,10 @@ result gets the send time. Games are framework-agnostic
 (`/:slug/rang-lista?mod=<id>`). `mode.id` is a score id (`games.id`, so it needs its own DB row), and
 the **first one must equal `slug`**. A result without `mode` is saved under `slug`; an unknown mode is
 never saved. `onModeChange` only sets which leaderboard the trophy opens. Helpers: `lib/gameModes.ts`.
+A per-mode leaderboard exists only for `leaderboard: 'best'` (`modesHaveOwnBoard`). With `'wins'` or a
+`CustomLeaderboard` there is one list for all modes: no mode tabs and no `?mod=` (`leaderboardModes`,
+`leaderboardPath`), and the Home card shows the rank value (`showsModeBests` in `cardValue.ts`) instead
+of a best per mode; personal bests and Settings stats stay per mode (e.g. „Slagalica – Grupa“).
 
 **Adding a game:** folder `src/games/<name>/` with `index.ts` exporting a `GameModule` and its own
 `CODEBASE.md`, add it to `registry.ts`, add a row to the README games table and to **Games** below, and the DB needs
