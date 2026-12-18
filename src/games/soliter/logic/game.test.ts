@@ -7,12 +7,14 @@ import {
   bestMove,
   canAutoFinish,
   deal,
+  drawOf,
   fitsColumn,
   hasAnyMove,
   hiddenCount,
   isWon,
   legalMoves,
   moveTo,
+  reachableWaste,
   type Move,
   type State,
 } from './game';
@@ -409,5 +411,141 @@ describe('karte', () => {
   it('boje se smjenjuju crvena/crna', () => {
     expect([H, S, D, C].map((x) => isRed(c(x, 1)))).toEqual([true, false, true, false]);
     expect(suitOf(c(C, 13))).toBe(C);
+  });
+});
+
+describe('tri karte', () => {
+  const tri = (p: Parameters<typeof make>[0] = {}) => ({ ...make(p), draw: 3 as const });
+
+  it('ista podjela kao Klasični, samo s oznakom načina otvaranja', () => {
+    const one = deal(11);
+    const three = deal(11, 3);
+    expect(three).toEqual({ ...one, draw: 3 });
+    expect(drawOf(three)).toBe(3);
+    expect(drawOf(one)).toBe(1);
+    expect('draw' in one).toBe(false); // stari zapisi i testovi Klasičnog se ne mijenjaju
+  });
+
+  it('otvara tri karte, treća je na vrhu, a vraćanje čuva redoslijed', () => {
+    const start = tri({ stock: [1, 2, 3, 4, 5], cols: { 0: { down: [9], up: [c(H, 13)] } } });
+    let s = applyMove(start, { t: 'draw' })!;
+    expect(s.stock).toEqual([1, 2]);
+    expect(s.waste).toEqual([5, 4, 3]);
+    s = applyMove(s, { t: 'draw' })!; // ostatak, manje od tri
+    expect(s.stock).toEqual([]);
+    expect(s.waste).toEqual([5, 4, 3, 2, 1]);
+    expect(applyMove(s, { t: 'draw' })).toBeNull();
+    s = applyMove(s, { t: 'recycle' })!;
+    expect(s).toEqual({ ...start, paidRecycles: 1 });
+  });
+
+  it('igra se samo gornja karta otvorene hrpe', () => {
+    const s = tri({ stock: [c(S, 1), c(H, 1), c(D, 5)] });
+    const drawn = applyMove(s, { t: 'draw' })!;
+    expect(drawn.waste).toEqual([c(D, 5), c(H, 1), c(S, 1)]);
+    const one = applyMove(drawn, { t: 'wf' })!;
+    expect(one.foundations[S]).toEqual([c(S, 1)]);
+    const two = applyMove(one, { t: 'wf' })!;
+    expect(two.foundations[H]).toEqual([c(H, 1)]);
+    expect(applyMove(two, { t: 'wf' })).toBeNull(); // petica ne ide na bazu
+  });
+
+  it('nasumične partije čuvaju sve karte', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const rng = new Rng(seed * 131);
+      let s = deal(seed, 3);
+      for (let n = 0; n < 150; n++) {
+        const moves = legalMoves(s);
+        if (!moves.length) break;
+        const before = JSON.stringify(s);
+        const next = applyMove(s, moves[rng.int(moves.length)])!;
+        expect(JSON.stringify(s)).toBe(before);
+        checkInvariants(next);
+        expect(next.draw).toBe(3);
+        s = next;
+      }
+    }
+  });
+
+  it('karta koju otvaranje nikad ne dovede na vrh ne računa se kao potez', () => {
+    // Pune kolone bez ijednog poteza (kao u testu „nema više poteza“).
+    const cols = {
+      0: { down: [c(H, 1)], up: [c(H, 9)] },
+      1: { down: [c(S, 1)], up: [c(D, 9)] },
+      2: { up: [c(S, 9)] },
+      3: { up: [c(C, 9)] },
+      4: { up: [c(H, 5)] },
+      5: { up: [c(D, 5)] },
+      6: { up: [c(S, 5)] },
+    };
+    // Tref 8 je u sredini paketa od tri: po tri nikad nije na vrhu, po jedna jeste.
+    const stock = [c(H, 12), c(C, 8), c(H, 11)];
+    expect(reachableWaste(tri({ cols, stock }))).toEqual([c(H, 12)]);
+    expect(hasAnyMove(tri({ cols, stock }))).toBe(false);
+    expect(hasAnyMove(make({ cols, stock }))).toBe(true);
+    // Na dnu paketa dođe na vrh hrpe; s četiri karte se krug pomjeri; i već otvorena na vrhu.
+    expect(hasAnyMove(tri({ cols, stock: [c(C, 8), c(H, 11), c(H, 12)] }))).toBe(true);
+    expect(hasAnyMove(tri({ cols, stock: [c(H, 12), c(C, 8), c(H, 11), c(H, 10)] }))).toBe(true);
+    expect(hasAnyMove(tri({ cols, waste: [c(C, 8)] }))).toBe(true);
+    // Samo dvije karte: poslije vraćanja se otvore obje i dama je opet na vrhu.
+    expect(hasAnyMove(tri({ cols, waste: [c(C, 8), c(H, 12)] }))).toBe(false);
+    // Četiri: poslije vraćanja je na vrhu treća karta odozgo.
+    expect(hasAnyMove(tri({ cols, waste: [c(H, 12), c(H, 11), c(C, 8), c(H, 10)] }))).toBe(true);
+    expect(hasAnyMove(tri({ cols, waste: [c(C, 8), c(H, 12), c(H, 11), c(H, 10)] }))).toBe(false);
+  });
+
+  it('„Završi“ samo kad ga igra sama može riješiti', () => {
+    // Fale srce J, Q i K, sve u špilu.
+    const foundations = [upTo(H, 10), upTo(S, 13), upTo(D, 13), upTo(C, 13)];
+    const order = (cards: number[]) => tri({ foundations, stock: cards });
+    // Špil J Q K (K na vrhu): otvaranje stavi J na vrh hrpe, pa ide redom.
+    expect(canAutoFinish(order([c(H, 11), c(H, 12), c(H, 13)]))).toBe(true);
+    // Špil K Q J (J na vrhu): na vrhu hrpe je kralj i krug se ponavlja.
+    const blocked = order([c(H, 13), c(H, 12), c(H, 11)]);
+    expect(autoFinishMoves(blocked)).toEqual([]);
+    expect(canAutoFinish(blocked)).toBe(false);
+    // Po jedna se isto stanje uvijek završi.
+    const { draw: _, ...one } = blocked;
+    expect(canAutoFinish(one)).toBe(true);
+  });
+
+  it('„Završi“ dovede do pobjede kad se nudi', () => {
+    let offered = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const start = { ...readyToFinish(seed, seed % 12), draw: 3 as const };
+      if (!canAutoFinish(start)) continue;
+      offered++;
+      let s: State = start;
+      for (const m of autoFinishMoves(start)) s = applyMove(s, m)!;
+      expect(isWon(s)).toBe(true);
+      expect(s.paidRecycles).toBe(2);
+    }
+    expect(offered).toBeGreaterThan(5);
+  });
+
+  it('pobjeda je i dalje uvijek ≥ 1000, a poraz ispod', () => {
+    const won = tri({ foundations: [H, S, D, C].map((x) => upTo(x, 13)), paidRecycles: 80 });
+    expect(scoreOf(won, 300, 9_000_000).total).toBe(1000);
+    const almost = tri({
+      foundations: [upTo(H, 13), upTo(S, 13), upTo(D, 13), upTo(C, 12)],
+      cols: { 0: { up: [c(C, 13)] } },
+    });
+    expect(scoreOf(almost, 0, 0).total).toBe(615);
+  });
+
+  it('zapis: snimi pa pročita, a modovi ne čitaju zapise jedan drugog', () => {
+    const run = { seed: 4, moves: [{ t: 'draw' }, { t: 'draw' }] as Move[], undos: 1, activeMs: 10, bestAtStart: 0 };
+    const raw = serializeRun(run, 3);
+    expect(JSON.parse(raw).draw).toBe(3);
+    const r = parseRun(raw, 3)!;
+    expect(r.run).toEqual({ v: 1, ...run, draw: 3 });
+    expect(r.state).toEqual(replay(4, run.moves, 3));
+    expect(r.state.waste).toHaveLength(6);
+    expect(parseRun(raw)).toBeNull();
+    const klasicni = serializeRun(run);
+    expect('draw' in JSON.parse(klasicni)).toBe(false);
+    expect(parseRun(klasicni)!.state.waste).toHaveLength(2);
+    expect(parseRun(klasicni, 3)).toBeNull();
+    expect(parseRun(JSON.stringify({ ...JSON.parse(raw), draw: 2 }), 3)).toBeNull();
   });
 });
