@@ -16,6 +16,7 @@ import { fetchMyStats, type GameStats } from '../lib/scores';
 import { getSoundOn, setSoundOn } from '../lib/sound';
 import { getThemePref, setThemePref, type ThemePref } from '../lib/theme';
 import { canVibrate, getVibrationOn, setVibrationOn } from '../lib/vibration';
+import { AdminPanel } from './AdminPanel';
 import { Icon } from './Icon';
 import { NOVOSTI } from './novosti';
 
@@ -103,6 +104,9 @@ export function Settings() {
       </section>
 
       {status === 'signedIn' && <StatsPanel />}
+
+      {/* Samo za admine (provjera u bazi); ostalima se ništa ne prikazuje. */}
+      {status === 'signedIn' && <AdminPanel />}
 
       <AppPanel />
 
