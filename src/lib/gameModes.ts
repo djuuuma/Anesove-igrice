@@ -1,7 +1,7 @@
-import type { GameModule } from '../games/types';
+import type { GameMode, GameModule } from '../games/types';
 
 /** Dio igre koji je potreban za modove (bez registra, da nema kružnog uvoza). */
-type GameInfo = Pick<GameModule, 'slug' | 'name' | 'modes'>;
+type GameInfo = Pick<GameModule, 'slug' | 'name' | 'modes' | 'leaderboard'>;
 
 /** Svi ID-evi pod kojima igra čuva rezultate (games.id u bazi). */
 export function scoreIds(game: GameInfo): string[] {
@@ -21,9 +21,23 @@ export function scoreName(game: GameInfo, id: string): string | null {
   return mode ? `${game.name} – ${mode.name}` : game.name;
 }
 
-/** Adresa rang-liste; prvi mod (= slug) se podrazumijeva. */
+/**
+ * Da li svaki mod ima svoju rang-listu. Tako je samo kad lista broji najbolji rezultat; lista po
+ * pobjedama ili vlastita lista igre je ista za sve modove (modovi tada imaju samo svoj rekord i
+ * statistiku).
+ */
+export function modesHaveOwnBoard(game: Pick<GameModule, 'leaderboard'>): boolean {
+  return game.leaderboard === undefined || game.leaderboard === 'best';
+}
+
+/** Modovi kao tabovi na rang-listi: samo kad svaki mod ima svoju listu i ima ih bar dva. */
+export function leaderboardModes(game: GameInfo): readonly GameMode[] {
+  return modesHaveOwnBoard(game) && game.modes && game.modes.length > 1 ? game.modes : [];
+}
+
+/** Adresa rang-liste; prvi mod (= slug) se podrazumijeva, a lista koja ne zavisi od moda ga nema. */
 export function leaderboardPath(game: GameInfo, mode?: string | null): string {
-  const id = resolveScoreId(game, mode) ?? game.slug;
+  const id = modesHaveOwnBoard(game) ? (resolveScoreId(game, mode) ?? game.slug) : game.slug;
   const path = `/${game.slug}/rang-lista`;
   return id === game.slug ? path : `${path}?mod=${encodeURIComponent(id)}`;
 }
