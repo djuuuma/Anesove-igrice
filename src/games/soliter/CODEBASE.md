@@ -1,14 +1,16 @@
 # Game: Soliter (`src/games/soliter/`)
 
-Two modes under one card. Each has its own rules, score id, saved game and leaderboard:
+Modes under one card. Each has its own rules, score id, saved game and leaderboard:
 
 - **Klasični** (`soliter`): Klondike, draw 1, unlimited recycles.
+- **Tri karte** (`soliter-tri`): Klondike, draw 3, unlimited recycles; same scoring as Klasični.
 - **Spider** (`soliter-spider`): 1 suit, 10 columns, a series of stages with a carried-over score.
 
-Deals are random (not always solvable). Plans and decisions: `docs/plan-soliter.md` (Klasični),
-`docs/plan-soliter-modovi.md` (modes and Spider). DB: each score id needs its row in `games` (scores
-FK). `soliter` is in `0021_soliter.sql` (applied 2026-11-30). The `soliter-spider` row
-is in `0024_soliter_spider.sql` (applied 2026-12-02).
+Deals are random (not always solvable). Plans and decisions: `docs/plan-soliter.md` (Klasični and
+Tri karte), `docs/plan-soliter-modovi.md` (modes and Spider). DB: each score id needs its row in
+`games` (scores FK). `soliter` is in `0021_soliter.sql` (applied 2026-11-30). The `soliter-spider` row
+is in `0024_soliter_spider.sql` (applied 2026-12-02). `soliter-tri` (and `soliter-spider-2`) are in
+`0046_soliter_novi_modovi.sql` (**not applied yet**; apply before release).
 
 ## Logic (`logic/`, pure, tested)
 
@@ -18,7 +20,13 @@ is in `0024_soliter_spider.sql` (applied 2026-12-02).
   `hasAnyMove` is conservative; `autoFinishMoves` once no column card is face down), `score.ts`, `run.ts`.
 - Score is computed from the state, never accumulated: 10/foundation card + 5/revealed card −
   5/undo − 10/recycle (free when nothing is face down), floored at 0; win adds 1000 +
-  max(0, 1200 − seconds). **Invariant: score ≥ 1000 ⇔ win** (best loss = 615).
+  max(0, 1200 − seconds). **Invariant: score ≥ 1000 ⇔ win** (best loss = 615), in both modes.
+- **Tri karte** = the same code with `State.draw: 3` (`deal(seed, 3)`; no field = draw 1, so Klasični
+  states and saves are unchanged). A draw moves up to 3 cards, the third one on top; only the top
+  waste card plays. `reachableWaste` simulates draw/recycle to find which cards can reach the top
+  (`hasAnyMove` uses it, so it stays exact). With draw 3 all cards face up is not a sure win, so
+  „Završi“ is offered only when `autoFinishMoves` (foundation moves + draw/recycle, stops after two
+  recycles without progress) finds the win.
 
 **Spider (`logic/spider/`)**
 - `cards.ts`: ids 0..103, rank = c % 13, always spades. Never use `suitOf` from `../cards` here.
@@ -40,7 +48,8 @@ is in `0024_soliter_spider.sql` (applied 2026-12-02).
 
 **Saved games** = seed + move list, rebuilt by `replay` (undo = replay without the last move).
 Bump `RUN_VERSION` / `SPIDER_RUN_VERSION` if the deal, move rules or format change (for Spider, also
-scoring). Keys: `<score id>.best|run.<id|gost>`, `soliter.mode.<id|gost>`. Clock: first move → end,
+scoring). A Tri karte save has `draw: 3` and `parseRun(raw, draw)` rejects the other mode's save.
+Keys: `<score id>.best|run.<id|gost>`, `soliter.mode.<id|gost>`. Clock: first move → end,
 visible time only. `view/storage.ts` falls back to memory when `localStorage` is unavailable.
 
 ## View (`view/`)
@@ -48,7 +57,8 @@ visible time only. `view/storage.ts` falls back to memory when `localStorage` is
 - `SoliterApp.ts` shows `modeMenu.ts` or one table inside its own `.sol-host` (position: relative), and calls `ctx.onModeChange`.
   On mount it plays `intro.ts` „Lepeza asova“ (~2.4 s overlay `.sol-intro`: four aces fall, fan out, flip,
   fly away) over the menu; tap skips, off with reduced motion. Changing modes saves
-  the game and never submits. Mode ids and names are in `modes.ts`.
+  the game and never submits. Mode ids, names and `drawFor` are in `modes.ts`; the menu is a
+  two-column grid (easier mode left, harder right). `KlasicniTable` serves both Klasični modes.
 - `GameTable.ts` is the shared base: DOM cards moved with `transform`, input, clock, undo, dialogs
   and effects. `klasicni.ts` and `spider.ts` add the rules, layout, HUD and game flow. **Call `start()`
   after `new`**, because subclass fields are not set during the base constructor. `state` is always
@@ -59,7 +69,8 @@ visible time only. `view/storage.ts` falls back to memory when `localStorage` is
   submits only if the current stage has started. Exit never submits. Failed submissions aren't
   retried, but later totals from the same series include those points.
 - `layout.ts` / `spiderLayout.ts` (pure, tested): positions, column squeezing and hit testing (input
-  uses geometry, not DOM targets). Label tests depend on corner sizes in `soliter.css`; Spider's
+  uses geometry, not DOM targets). With draw 3 the top 3 waste cards fan left into the empty slot
+  next to the foundations; the top card stays on the waste slot (the only tappable one). Label tests depend on corner sizes in `soliter.css`; Spider's
   must match `LABEL`.
 - Dev only: `__soliter.debugLoad(state)` for the open mode (every card required: 52 or 104); never
   saved or reported.

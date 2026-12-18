@@ -57,6 +57,40 @@ describe('raspored', () => {
   });
 });
 
+describe('tri karte', () => {
+  it('gornje tri karte otvorene hrpe su lepeza ulijevo, a gornja je na mjestu hrpe', () => {
+    const s = { ...deal(1, 3), waste: [] as number[] };
+    s.waste = s.stock.splice(0, 5);
+    const l = computeLayout(s, 360, 600);
+    const xs = s.waste.map((c) => l.cards[c].x);
+    const step = l.waste.x - l.cards[s.waste[3]].x;
+    expect(xs[4]).toBe(l.waste.x);
+    expect(step).toBeGreaterThan(l.cardW / 3);
+    expect(xs).toEqual([2, 2, 2, 1, 0].map((k) => l.waste.x - k * step));
+    // Lepeza ne prelazi na baze.
+    expect(xs[0]).toBeGreaterThanOrEqual(l.foundations[3].x + l.cardW);
+    expect(l.cards[s.waste[4]].z).toBeGreaterThan(l.cards[s.waste[3]].z);
+    // Uzima se samo gornja karta.
+    expect(hitTest(s, l, l.waste.x + 3, l.waste.y + 3)).toEqual({
+      p: 'cards',
+      source: { p: 'waste' },
+      cards: [s.waste[4]],
+    });
+    expect(hitTest(s, l, xs[3] + 2, l.waste.y + 3)).toBeNull();
+  });
+
+  it('s manje od tri karte lepeza je kraća, a Klasični je bez lepeze', () => {
+    const s = { ...deal(1, 3), waste: [] as number[] };
+    s.waste = s.stock.splice(0, 2);
+    const l = computeLayout(s, 360, 600);
+    expect(l.cards[s.waste[1]].x).toBe(l.waste.x);
+    expect(l.cards[s.waste[0]].x).toBeLessThan(l.waste.x);
+    const { draw: _, ...one } = s;
+    const k = computeLayout(one, 360, 600);
+    expect(s.waste.map((c) => k.cards[c].x)).toEqual([k.waste.x, k.waste.x]);
+  });
+});
+
 describe('dodir', () => {
   it('nalazi špil, dio niza i vidljivi dio karte', () => {
     const s = longest();

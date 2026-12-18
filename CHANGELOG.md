@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.42.0] – 2026-12-18
+
+- Soliter: novi mod „Tri karte“ — iz špila se otvaraju po tri karte, sa svojim rekordom i
+  rang-listom; izbor moda je u dvije kolone.
+- Baza: migracija 0046 (igre `soliter-tri` i `soliter-spider-2`).
+
 ## [0.41.0] – 2026-12-18
 
 - Slagalica: grupa i dvoboj imaju odvojen lični rekord i statistiku (Postavke: „Slagalica –

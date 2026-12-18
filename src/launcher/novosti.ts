@@ -13,6 +13,13 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.42.0',
+    date: '2026-12-18',
+    items: [
+      'Soliter: novi mod Tri karte — iz špila se otvaraju po tri karte, s posebnom rang-listom.',
+    ],
+  },
+  {
     version: '0.41.0',
     date: '2026-12-18',
     items: [

@@ -3,19 +3,23 @@ import { parseRun } from '../logic/run';
 import { SUIT } from '../logic/spider/cards';
 import { parseSpider } from '../logic/spider/series';
 import { suitSvg } from './cardView';
-import { KLASICNI, MODES, SPIDER, type ModeId } from './modes';
+import { KLASICNI, MODES, SPIDER, TRI_KARTE, drawFor, isKlasicni, type ModeId } from './modes';
 import { lastModeKey, readBest, readItem, runKey } from './storage';
 
-/** Znakovi na kartici moda: četiri boje ili samo jedna. */
+const suitArt = (suits: number[]) =>
+  suits.map((s) => `<i class="${s % 2 ? 'sol-black' : 'sol-red'}">${suitSvg(s)}</i>`).join('');
+
+/** Znakovi na kartici moda: četiri boje, lepeza od tri karte ili samo jedna boja. */
 const ART: Record<ModeId, string> = {
-  [KLASICNI]: [0, 1, 2, 3].map((s) => `<i class="${s % 2 ? 'sol-black' : 'sol-red'}">${suitSvg(s)}</i>`).join(''),
-  [SPIDER]: `<i class="sol-black">${suitSvg(SUIT)}</i>`.repeat(4),
+  [KLASICNI]: suitArt([0, 1, 2, 3]),
+  [TRI_KARTE]: `<span class="sol-mode-fan">${suitArt([0, 1, 2])}</span>`,
+  [SPIDER]: suitArt([SUIT, SUIT, SUIT, SUIT]),
 };
 
 /** Ima li sačuvane partije, i u kojoj je etapi (samo Spider). */
 function savedGame(mode: ModeId, playerId: string | null): { stage?: number } | null {
   const raw = readItem(runKey(mode, playerId));
-  if (mode === KLASICNI) return parseRun(raw) ? {} : null;
+  if (isKlasicni(mode)) return parseRun(raw, drawFor(mode)) ? {} : null;
   const saved = parseSpider(raw);
   return saved ? { stage: saved.run.won.length + 1 } : null;
 }
@@ -31,6 +35,7 @@ export function showModeMenu(
   root.className = 'sol sol-menu';
   root.innerHTML = `
     <h2>Izaberi igru</h2>
+    <div class="sol-modes">
     ${MODES.map(({ id, name, about }) => {
       const saved = savedGame(id, ctx.playerId);
       const best = readBest(id, ctx);
@@ -44,7 +49,8 @@ export function showModeMenu(
             <b>${saved ? 'Nastavi' : 'Igraj'}</b>
           </span>
         </button>`;
-    }).join('')}`;
+    }).join('')}
+    </div>`;
   root.addEventListener('click', (e) => {
     const id = (e.target as HTMLElement).closest<HTMLElement>('[data-mode]')?.dataset.mode;
     const mode = MODES.find((m) => m.id === id);

@@ -10,6 +10,9 @@ export interface Column {
   up: number[];
 }
 
+/** Koliko se karata otvara iz špila odjednom: 1 (Klasični) ili 3 (Tri karte). */
+export type Draw = 1 | 3;
+
 /** U svakoj hrpi je gornja karta posljednja u nizu. */
 export interface State {
   stock: number[];
@@ -18,7 +21,11 @@ export interface State {
   columns: Column[];
   /** Vraćanja karata u špil dok je bilo zatvorenih karata (naplaćuju se). */
   paidRecycles: number;
+  /** Otvaranje po tri karte; bez polja se otvara po jedna (pa je stanje Klasičnog isto kao ranije). */
+  draw?: 3;
 }
+
+export const drawOf = (s: State): Draw => s.draw ?? 1;
 
 export type Move =
   | { t: 'draw' }
@@ -40,7 +47,8 @@ export type Target = { p: 'foundation' } | { p: 'column'; i: number };
 
 const top = (a: readonly number[]): number | undefined => a[a.length - 1];
 
-export function deal(seed: number): State {
+/** Ista podjela za oba načina otvaranja; razlikuje se samo `draw`. */
+export function deal(seed: number, draw: Draw = 1): State {
   const rng = new Rng(seed);
   const deck = Array.from({ length: CARD_COUNT }, (_, i) => i);
   for (let i = deck.length - 1; i > 0; i--) {
@@ -59,6 +67,7 @@ export function deal(seed: number): State {
     foundations: Array.from({ length: SUITS }, () => []),
     columns,
     paidRecycles: 0,
+    ...(draw === 3 ? { draw } : {}),
   };
 }
 
@@ -96,9 +105,11 @@ const pushColumn = (cols: Column[], to: number, cards: number[]) =>
 export function applyMove(s: State, m: Move): State | null {
   switch (m.t) {
     case 'draw': {
-      const card = top(s.stock);
-      if (card === undefined) return null;
-      return { ...s, stock: s.stock.slice(0, -1), waste: [...s.waste, card] };
+      // Po tri: gornja karta špila ide prva, pa je treća otvorena karta na vrhu hrpe.
+      const n = Math.min(drawOf(s), s.stock.length);
+      if (n === 0) return null;
+      const cards = s.stock.slice(-n).reverse();
+      return { ...s, stock: s.stock.slice(0, -n), waste: [...s.waste, ...cards] };
     }
     case 'recycle': {
       if (s.stock.length > 0 || s.waste.length === 0) return null;
@@ -212,11 +223,32 @@ export function bestMove(s: State, from: Source): Move | null {
 }
 
 /**
+ * Karte iz špila i otvorene hrpe koje se samim otvaranjem i vraćanjem mogu dovesti na vrh
+ * hrpe. Po jedna: sve. Po tri: samo neke, jer se krug ponavlja dok se nijedna karta ne odigra.
+ */
+export function reachableWaste(s: State): number[] {
+  if (drawOf(s) === 1) return [...s.stock, ...s.waste];
+  const seen = new Set<number>();
+  let cur = s;
+  let recycles = 0;
+  // Do kraja špila, pa još jedan puni krug.
+  for (let guard = 0; guard <= 2 * CARD_COUNT && recycles < 2; guard++) {
+    const card = top(cur.waste);
+    if (card !== undefined) seen.add(card);
+    const next = applyMove(cur, { t: 'draw' }) ?? applyMove(cur, { t: 'recycle' });
+    if (!next) break;
+    if (next.stock.length > cur.stock.length) recycles++;
+    cur = next;
+  }
+  return [...seen];
+}
+
+/**
  * Ima li još ijednog poteza osim otvaranja špila i besmislenih selidbi?
- * Otvara se po jedna karta, pa je svaka karta iz špila i otvorene hrpe dostupna.
+ * Gleda svaku kartu koja se otvaranjem može dovesti na vrh hrpe (`reachableWaste`).
  */
 export function hasAnyMove(s: State): boolean {
-  for (const card of [...s.stock, ...s.waste]) {
+  for (const card of reachableWaste(s)) {
     if (fitsFoundation(s, card) || s.columns.some((_, i) => fitsColumn(s, card, i))) return true;
   }
   return legalMoves(s).some(
@@ -224,14 +256,20 @@ export function hasAnyMove(s: State): boolean {
   );
 }
 
-/** Kad su sve karte u kolonama otvorene, pobjeda je sigurna. */
-export const canAutoFinish = (s: State) => !isWon(s) && hiddenCount(s) === 0;
+/**
+ * Po jedna: kad su sve karte u kolonama otvorene, pobjeda je sigurna. Po tri nije (karta iz
+ * špila može ostati nedostupna), pa se „Završi“ nudi samo ako ga `autoFinishMoves` riješi.
+ */
+export const canAutoFinish = (s: State) =>
+  !isWon(s) && hiddenCount(s) === 0 && (drawOf(s) === 1 || autoFinishMoves(s).length > 0);
 
 /** Potezi do pobjede (prazan niz ako se partija ne može automatski završiti). */
 export function autoFinishMoves(s: State): Move[] {
-  if (!canAutoFinish(s)) return [];
+  if (isWon(s) || hiddenCount(s) > 0) return [];
   const moves: Move[] = [];
   let cur = s;
+  /** Vraćanja u špil otkad nijedna karta nije otišla na bazu: dva znače da se krug ponavlja. */
+  let idleRecycles = 0;
   // Sigurna granica: za svaku kartu najviše jedan puni krug kroz špil.
   for (let guard = 0; guard < CARD_COUNT * CARD_COUNT && !isWon(cur); guard++) {
     const options: Move[] = [{ t: 'wf' }];
@@ -242,10 +280,12 @@ export function autoFinishMoves(s: State): Move[] {
       next = applyMove(cur, m);
       if (next) {
         moves.push(m);
+        if (m.t === 'recycle') idleRecycles++;
+        else if (m.t !== 'draw') idleRecycles = 0;
         break;
       }
     }
-    if (!next) return [];
+    if (!next || idleRecycles > 1) return [];
     cur = next;
   }
   return isWon(cur) ? moves : [];
