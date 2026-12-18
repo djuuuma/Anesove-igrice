@@ -54,6 +54,7 @@ import { GrupaApi, type GrupaBackend, type GrupaSnapshot } from '../net/grupaApi
 import { GrupaApp, grupaShareText } from './grupaView';
 import { KVIZ_FAST, KVIZ_WRONG } from '../logic/kviz';
 import { HOST_PLAY_MS, OPPONENT_PLAY_MS } from '../logic/skocko';
+import { GRUPA_MODE } from '../logic/modovi';
 import { playIntro } from './intro';
 import { KrajPart } from './krajView';
 import { KvizPart } from './kvizView';
@@ -275,7 +276,8 @@ export class SestobojApp {
       fx: this.fx,
       userId: () => this.userId,
       backend: () => this.grupaApi,
-      onGameOver: (r) => this.ctx.onGameOver(r),
+      // Grupa ima svoj lični rekord (mod); dvoboj se čuva pod slugom igre, kao i do sada.
+      onGameOver: (r) => this.ctx.onGameOver({ ...r, mode: GRUPA_MODE }),
       toLobby: (message) => {
         this.toLobby();
         if (message) {
