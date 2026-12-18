@@ -107,6 +107,8 @@ path + query + hash (`launcher/returnPath.ts`), and Login returns there after si
 
 ```ts
 GameModule { slug, name, description, accent /*CSS bg, dark enough for white text*/, logo /*url*/,
+             statsUnit?: [one, few, many] /*Settings word for games_played, default partija*/,
+             statsWinScore?: {[scoreId]: minScore} /*Settings shows win % (count of own scores ≥ min)*/,
              leaderboard? /*'best' (default) | 'wins' | CustomLeaderboard*/, modes?: {id, name}[],
              mount(container, ctx: GameContext): () => void /*cleanup*/ }
 GameContext { bestScore: number|null /*for slug*/, bestScores: Record<scoreId, number>,
@@ -178,6 +180,15 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   Slagalica match (duel or group) with a hidden player gives nobody a win. The account still plays
   and keeps personal bests. Hide / unhide = SQL in README → „Skriveni nalozi“. A new leaderboard RPC
   must skip them too. PGlite test: `scripts/sql-tests/skriveni.mjs`.
+- **Settings stats** (`StatsPanel`, helpers `launcher/stats.ts`): rows in registry order, unit word from
+  `statsUnit` („nivoa“; only „partija“ games count in „Ukupno partija“), win % for `statsWinScore`,
+  wins/losses/draws for `leaderboard: 'wins'` (own row before the modes, or inside the single row).
+  `get_my_duel_record()` (`0042_slagalica_statistika.sql`) → (wins, losses, draws) for the
+  signed-in player in Slagalica; wins = `_sestoboj_pobjede()` (same as card/ranking), loss = lost on
+  points, own forfeit or leaving a group; draw = duel without winner or shared first place in a
+  group; opponent's forfeit and early-ended groups (if I stayed) don't count; matches with a hidden
+  account don't count. PGlite test: `scripts/sql-tests/statistika.mjs`. Soliter's win % needs no RPC
+  (`fetchMyScoreCount`: own scores ≥ 1000, RLS).
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
   can hold a number, e.g. 0039 = Ludi spust); keep `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old

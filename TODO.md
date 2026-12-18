@@ -33,13 +33,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
     koja provjeri da je pozivalac admin (npr. tabela admina u novoj migraciji). Ključ
     service_role nikad ne ide u aplikaciju.
 
-- [ ] **Zajedničko:** bolja statistika u Postavkama (`StatsPanel` u `src/launcher/Settings.tsx`).
-  - Block Escape broji riješene nivoe kao „partije“ — tu pisati „nivoa“.
-  - Soliter: postotak pobjeda (rezultat ≥ 1000 je uvijek pobjeda, vidi
-    `src/games/soliter/CODEBASE.md`).
-  - Slagalica: pobjede, porazi i neriješeno, po istom pravilu kao rang-lista
-    (`_sestoboj_pobjede`, migracija 0038).
-
 - [ ] **Zajedničko:** dostignuća (bedževi) kroz sve igre, npr. „Prvo perfektno čišćenje“,
   „10 pobjeda u Slagalici“, „Drugi svijet u Block Escapeu“.
   - Prvo plan u `docs/plan-dostignuca.md` (spisak, izgled, gdje se vide, kako se čuvaju), pa

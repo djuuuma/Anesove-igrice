@@ -17,6 +17,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.38.0] – 2026-12-18
+
+- Bolja statistika u Postavkama: Slagalica pobjede, porazi i neriješeno (po pravilima rang-liste),
+  Block Escape broji riješene nivoe („nivoa“), a igra može dobiti i postotak pobjeda
+  (`statsWinScore`).
+- Baza: migracija 0042 (`get_my_duel_record`).
+
 ## [0.37.1] – 2026-12-18
 
 - Igra s modovima i rang-listom po pobjedama (ili vlastitom) na kartici pokazuje vrijednost s

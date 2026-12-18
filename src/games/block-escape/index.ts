@@ -13,6 +13,7 @@ export const blockEscape: GameModule = {
   logo,
   /** Rang-lista po nivou na kojem je igrač (RPC get_block_escape_leaderboard, migracija 0027). */
   leaderboard: levelLeaderboard,
+  statsUnit: ['nivo', 'nivoa', 'nivoa'], // rezultat se upisuje po riješenom nivou
   mount(container, ctx) {
     const app = new BlockEscapeApp(container, ctx);
     return () => app.destroy();
