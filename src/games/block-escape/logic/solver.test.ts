@@ -36,6 +36,23 @@ describe('solve', () => {
     expect(solve(l, { maxStates: 1 }).status).toBe('unknown');
   });
 
+  it('rješava i od zadatog stanja (za savjet), a riješeno stanje ne traži poteze', () => {
+    const l = make({
+      map: ['AB.', '...'],
+      blocks: { A: { color: 'crvena' }, B: { color: 'plava' } },
+      doors: [{ at: [0, 0], side: 'left', len: 1, colors: ['crvena'] }, { at: [1, 0], side: 'left', len: 1, colors: ['plava'] }],
+    });
+    const start = applyMove(l, initialState(l), { t: 'exit', block: 'A', from: [0, 0], door: 0 })!;
+    for (const method of ['staged', 'events', 'bfs'] as const) {
+      const r = solve(l, { method, start });
+      expect(r.status, method).toBe('solved');
+      expect(r.moves.every((m) => m.block === 'B'), method).toBe(true);
+      expect(isSolved(replay(l, r.moves, start)!), method).toBe(true);
+    }
+    const end = replay(l, solve(l).moves)!;
+    expect(solve(l, { method: 'bfs', start: end }).moves).toEqual([]);
+  });
+
   it('šarena vrata: izlazak kroz obična vrata bi zaglavio nivo, a solver ga izbjegne', () => {
     const l = make({
       map: ['A.', '.B'],

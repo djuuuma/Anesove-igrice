@@ -1,5 +1,6 @@
 /**
- * Solver za alate i testove; aplikacija ga ne uvozi.
+ * Solver za alate i testove. Aplikacija ga koristi samo za savjet (`savjet.ts`, s malom granicom
+ * stanja i od trenutne table), i to tek kad igrač prvi put pritisne „Savjet“.
  *
  * Jedan potez je pomjeranje na bilo koje dostupno polje ili izlazak, isto kao u igri. Granica je
  * broj pregledanih stanja, ne vrijeme, pa je rezultat isti na svakom računaru.
@@ -25,6 +26,8 @@ export type Method = 'auto' | 'staged' | 'events' | 'bfs';
 export interface SolveOptions {
   maxStates?: number;
   method?: Method;
+  /** Stanje od kojeg se traži rješenje (podrazumijeva se početak nivoa). */
+  start?: State;
 }
 
 /**
@@ -71,9 +74,9 @@ function path(nodes: Node[], k: number): Move[] {
  * izlasci samo oslobađaju mjesto. Zato je dovoljno BFS-om naći prvi mogući izlazak, zadržati ga i
  * nastaviti od novog stanja.
  */
-function solveStaged(level: Level, max: number): SolveResult {
+function solveStaged(level: Level, max: number, start: State): SolveResult {
   const key = keyer(level), moves: Move[] = [];
-  let s = initialState(level), states = 0;
+  let s = start, states = 0;
   while (!isSolved(s)) {
     const nodes: Node[] = [{ s, parent: -1, move: null }], seen = new Set([key(s)]);
     let found: { at: number; exit: Move } | null = null;
@@ -133,7 +136,7 @@ function toMoves(level: Level, steps: Step[], start: State): Move[] {
  * pregleda korak po korak, a svaki nepovratni događaj (izlazak, bojenje) se odmah proba do kraja.
  * Ako ne vodi do rješenja, pretraga se vraća i nastavlja. Siguran izlazak je jedini nastavak.
  */
-function solveEvents(level: Level, max: number): SolveResult {
+function solveEvents(level: Level, max: number, start: State): SolveResult {
   const key = keyer(level), seen = new Set<string>(), safe = safety(level), LIMIT = new Error('limit');
   let states = 0;
   type CNode = { s: State; parent: number; step: Step | null };
@@ -188,8 +191,8 @@ function solveEvents(level: Level, max: number): SolveResult {
     return null;
   };
   try {
-    const steps = explore(initialState(level));
-    return steps ? { status: 'solved', moves: toMoves(level, steps, initialState(level)), states } : { status: 'unsolvable', moves: [], states };
+    const steps = explore(start);
+    return steps ? { status: 'solved', moves: toMoves(level, steps, start), states } : { status: 'unsolvable', moves: [], states };
   } catch (e) {
     if (e === LIMIT) return { status: 'unknown', moves: [], states };
     throw e;
@@ -197,8 +200,9 @@ function solveEvents(level: Level, max: number): SolveResult {
 }
 
 /** Obična pretraga svih stanja (BFS), bez prečica. Daje najkraće rješenje, ali je spora. */
-function solveBfs(level: Level, max: number): SolveResult {
-  const key = keyer(level), start = initialState(level);
+function solveBfs(level: Level, max: number, start: State): SolveResult {
+  const key = keyer(level);
+  if (isSolved(start)) return { status: 'solved', moves: [], states: 0 };
   const nodes: Node[] = [{ s: start, parent: -1, move: null }], seen = new Set([key(start)]);
   for (let k = 0; k < nodes.length; k++) {
     if (k >= max) return { status: 'unknown', moves: [], states: k };
@@ -213,11 +217,11 @@ function solveBfs(level: Level, max: number): SolveResult {
   return { status: 'unsolvable', moves: [], states: nodes.length };
 }
 
-export function solve(level: Level, { maxStates = 200_000, method = 'auto' }: SolveOptions = {}): SolveResult {
+export function solve(level: Level, { maxStates = 200_000, method = 'auto', start = initialState(level) }: SolveOptions = {}): SolveResult {
   const m = method === 'auto' ? (level.dynamic ? 'events' : 'staged') : method;
   if (m === 'staged') {
     if (level.dynamic) throw new Error('brza pretraga ne važi za nivo sa šarenim vratima ili bojom na podu');
-    return solveStaged(level, maxStates);
+    return solveStaged(level, maxStates, start);
   }
-  return m === 'events' ? solveEvents(level, maxStates) : solveBfs(level, maxStates);
+  return m === 'events' ? solveEvents(level, maxStates, start) : solveBfs(level, maxStates, start);
 }

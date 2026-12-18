@@ -6,7 +6,7 @@ import {
   record, serializeProgress, toOpen, toRows, totalPoints, totalStars, type Progress,
 } from './progress';
 import { parseRun, runLevelId, serializeRun } from './run';
-import { levelResult } from './score';
+import { HINTS_PER_TRY, levelResult } from './score';
 import type { Move, RawLevel } from './types';
 
 describe('bodovi', () => {
@@ -23,6 +23,12 @@ describe('bodovi', () => {
     expect(levelResult(lvl, 1e9, 24).points).toBe(500);
     expect(levelResult(lvl, 1e9, 999).points).toBe(500);
     expect(levelResult(lvl, -5, 0).points).toBe(1000);
+  });
+  it('savjet uzima samo treću zvjezdicu; bodovi ostaju isti', () => {
+    expect(levelResult(lvl, 0, 12, 1)).toMatchObject({ stars: 2, points: 1000 });
+    expect(levelResult(lvl, 0, 12, HINTS_PER_TRY)).toMatchObject({ stars: 2, points: 1000 });
+    expect(levelResult(lvl, 45_000, 15, 2)).toEqual(levelResult(lvl, 45_000, 15));
+    expect(levelResult(lvl, 120_001, 1, 1).stars).toBe(1);
   });
 });
 
@@ -97,6 +103,15 @@ describe('započet nivo', () => {
     expect(runLevelId(text)).toBe('k1-01');
   });
 
+  it('savjeti: zapis bez savjeta je isti kao prije, a iskorišteni savjeti se pamte', () => {
+    const base = { levelId: 'k1-01', levelHash: hash, moves, madeMoves: 3, activeMs: 1200 };
+    expect(serializeRun({ ...base, hints: 0 })).toBe(serializeRun(base));
+    expect(JSON.parse(serializeRun(base))).not.toHaveProperty('hints');
+    const r = parseRun(serializeRun({ ...base, hints: 2 }), level, hash)!;
+    expect(r.run.hints).toBe(2);
+    expect(parseRun(serializeRun(base), level, hash)!.run.hints).toBeUndefined();
+  });
+
   it('odbija pokvaren, stari, tuđi, promijenjen, nedozvoljen i završen zapis', () => {
     const ok = { v: 1, levelId: 'k1-01', levelHash: hash, moves, madeMoves: 1, activeMs: 0 };
     const bad = (o: object) => parseRun(JSON.stringify({ ...ok, ...o }), level, hash);
@@ -110,6 +125,11 @@ describe('započet nivo', () => {
     expect(bad({ madeMoves: 0 })).toBeNull();
     expect(bad({ activeMs: -1 })).toBeNull();
     expect(bad({ activeMs: Infinity })).toBeNull();
+    expect(bad({ hints: -1 })).toBeNull();
+    expect(bad({ hints: 1.5 })).toBeNull();
+    expect(bad({ hints: '1' })).toBeNull();
+    expect(bad({ hints: HINTS_PER_TRY + 1 })).toBeNull();
+    expect(bad({ hints: HINTS_PER_TRY })).not.toBeNull();
     expect(bad({ moves: [{ t: 'exit', block: 'A', from: [0, 0], door: 0 }, { t: 'exit', block: 'B', from: [0, 1], door: 1 }] })).toBeNull(); // B ne može tako
     const done = [{ t: 'exit', block: 'A', from: [0, 0], door: 0 }, { t: 'exit', block: 'B', from: [1, 0], door: 1 }];
     expect(bad({ moves: [{ t: 'move', block: 'B', to: [1, 1] }, ...done.slice(0, 1)], madeMoves: 2 })).not.toBeNull();

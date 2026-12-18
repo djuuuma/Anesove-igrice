@@ -9,6 +9,7 @@ const SHAPES = {
   da: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   ne: '<path d="M6 12h12"/>',
   igraj: '<path d="M8 5.5v13l10-6.5Z" fill="currentColor"/>',
+  savjet: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.7 10.7c.8.7 1.2 1.4 1.2 2.3h5c0-.9.4-1.6 1.2-2.3A6 6 0 0 0 12 3Z"/>',
   zvijezda: '<path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8Z" fill="currentColor"/>',
 } as const;
 
