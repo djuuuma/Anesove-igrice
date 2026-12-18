@@ -68,6 +68,12 @@ export interface GameModule {
   leaderboard?: 'best' | 'wins' | CustomLeaderboard;
   /** Modovi s odvojenim rezultatima. ID prvog mora biti isti kao slug. */
   modes?: readonly GameMode[];
+  /**
+   * Da li ovaj igrač (null = gost) ima započetu partiju koju bi igra nastavila; tada kartica na
+   * početnom ekranu pokazuje „Nastavi“. Mora biti brzo i sinhrono i nikad ne baca grešku
+   * (localStorage čitati u try/catch).
+   */
+  hasSavedRun?(playerId: string | null): boolean;
   /** Pokreni igru u zadatom elementu; vraća funkciju za gašenje. */
   mount(container: HTMLElement, ctx: GameContext): () => void;
 }

@@ -94,7 +94,7 @@ src/
 |------|--------|------|
 | `/prijava` | `Login.tsx` — hero (CSS dice + rainbow wordmark) above a bottom „sheet“ with tabs Prijava / Novi nalog, username+password (icons, show-password toggle), „Zaboravio si lozinku? Javi se Anesu.“ under Uđi | public |
 | `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + „Šta je novo“ (player news) + update check + install, author credits | public |
-| `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, the same value as the game's leaderboard — personal best, or e.g. „8 pobjeda“ / „Nivo 26“ via `cardValue.ts`, „Igraj ▶“; whole card is a link overlay, rang-lista link on top) | RequireAuth |
+| `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, the same value as the game's leaderboard — personal best, or e.g. „8 pobjeda“ / „Nivo 26“ via `cardValue.ts`, „Igraj ▶“ or „Nastavi ▶“ (`hasSavedRun`); whole card is a link overlay, rang-lista link on top) | RequireAuth |
 | `/:slug` | `Play.tsx` — mounts the game | RequireAuth |
 | `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'`, or the game's own list (`CustomLeaderboard`); tabs for games that have modes; smaller tabs „Ova sedmica“ / „Sve vrijeme“ (`?period=sedmica`, `launcher/boardPeriod.ts`) for best-score and wins lists, not for custom ones | RequireAuth |
 
@@ -108,11 +108,17 @@ path + query + hash (`launcher/returnPath.ts`), and Login returns there after si
 ```ts
 GameModule { slug, name, description, accent /*CSS bg, dark enough for white text*/, logo /*url*/,
              leaderboard? /*'best' (default) | 'wins' | CustomLeaderboard*/, modes?: {id, name}[],
+             hasSavedRun?(playerId|null): boolean /*unfinished game to resume → „Nastavi ▶“ on Home*/,
              mount(container, ctx: GameContext): () => void /*cleanup*/ }
 GameContext { bestScore: number|null /*for slug*/, bestScores: Record<scoreId, number>,
               playerId: string|null /*null = guest*/, soundOn: boolean, vibrationOn: boolean,
               onModeChange(id|null), onGameOver(r: {score, durationMs, mode?}), onExit() }
 ```
+
+`hasSavedRun(playerId)` (optional): true when this player (null = guest) has an unfinished game the
+game would resume. Synchronous, fast, never throws (read localStorage in try/catch); Home calls it
+once per visit through `launcher/savedRun.ts` (which also swallows errors) and then shows
+„Nastavi ▶“ (lemon pill) instead of „Igraj ▶“ on the card, for signed-in players and guests.
 
 `leaderboard: 'wins'` makes the leaderboard call RPC `get_duel_wins_leaderboard(p_limit)` (rows: rank,
 user_id, username, wins, achieved_at) instead of `get_leaderboard`. Used by Slagalica (`sestoboj`, migration 0025).
