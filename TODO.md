@@ -28,8 +28,8 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 - [ ] **Zajedničko:** dostignuća (bedževi) kroz sve igre, npr. „Prvo perfektno čišćenje“,
   „10 pobjeda u Slagalici“, „Drugi svijet u Block Escapeu“.
-  - Prvo plan u `docs/plan-dostignuca.md` (spisak, izgled, gdje se vide, kako se čuvaju), pa
-    odobrenje.
+  - Plan je gotov: [`docs/plan-dostignuca.md`](docs/plan-dostignuca.md) (28 dostignuća, gdje se
+    vide, kako se čuvaju). Čeka odluke D1–D12 u tabeli „Odluke za potvrdu“, pa izrada.
 
 - [ ] **Zajedničko:** dnevni izazov — ista podjela za sve u Soliteru (Klasični i Spider) i
   Eksploziji Blokova, s dnevnom rang-listom.

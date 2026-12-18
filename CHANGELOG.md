@@ -17,6 +17,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.45.3] – 2026-12-18
+
+- Plan dostignuća (bedževa) kroz sve igre u `docs/plan-dostignuca.md` — čeka odluke.
+
 ## [0.45.2] – 2026-12-18
 
 - Block Blast (Eksplozija Blokova): provjera nedovršene partije za oznaku „Nastavi“
