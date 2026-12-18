@@ -8,9 +8,13 @@ export const SPIDER_RUN_VERSION = 2;
 
 /** Po etapi. */
 export const MAX_UNDOS = 2;
-/** Savjeti na početku niza; svaka dobijena etapa doda još jedan, a neiskorišteni se prenose. */
+/** Savjeti na početku niza; dobijene etape donose još (`stageHints`), a neiskorišteni se prenose. */
 export const START_HINTS = 5;
-export const HINTS_PER_STAGE = 1;
+/** Najviše savjeta za jednu dobijenu etapu. */
+export const MAX_STAGE_HINTS = 5;
+
+/** Savjeti za dobijenu etapu `stage`: 1. etapa +2, 2. +3, 3. +4, a od 4. po +5. */
+export const stageHints = (stage: number) => Math.min(stage + 1, MAX_STAGE_HINTS);
 
 /**
  * Niz etapa. Trenutna etapa = `won.length + 1`. Bodovi se ne pamte, nego se računaju iz
@@ -38,12 +42,16 @@ export interface SpiderRun {
 export const stageStarted = (r: Pick<SpiderRun, 'moves' | 'undos' | 'hints'>) =>
   r.moves.length > 0 || r.undos > 0 || r.hints > 0;
 
-/** Poništen potez se i dalje broji, pa poništavanje ne smanjuje broj poteza. */
 /** Najviše savjeta koje niz može imati u ovoj etapi. */
-export const maxHintBank = (wonStages: number) => START_HINTS + HINTS_PER_STAGE * wonStages;
+export function maxHintBank(wonStages: number) {
+  let bank = START_HINTS;
+  for (let stage = 1; stage <= wonStages; stage++) bank += stageHints(stage);
+  return bank;
+}
 
 export const hintsLeft = (r: Pick<SpiderRun, 'hintBank' | 'hints'>) => r.hintBank - r.hints;
 
+/** Poništen potez se i dalje broji, pa poništavanje ne smanjuje broj poteza. */
 export const moveCount = (r: Pick<SpiderRun, 'moves' | 'undos'>) => r.moves.length + r.undos;
 
 export const runTotal = (run: SpiderRun, state: SpiderState) =>
@@ -61,7 +69,7 @@ export function nextStage(run: SpiderRun, seed: number): SpiderRun {
     seed,
     moves: [],
     undos: 0,
-    hintBank: hintsLeft(run) + HINTS_PER_STAGE,
+    hintBank: hintsLeft(run) + stageHints(run.won.length + 1),
     hints: 0,
     activeMs: 0,
   };

@@ -118,6 +118,8 @@
 .sol-still .sol-card,
 .sol-still .sol-inner,
 .sol-card.sol-drag { transition: none; }
+/* Miješanje između etapa: sve karte su licem dolje dok ne stignu na mjesto. */
+.sol-stage.sol-deck .sol-card .sol-inner { transform: rotateY(180deg); }
 .sol-front,
 .sol-back {
   position: absolute;
@@ -360,6 +362,74 @@
 }
 .sol-dialog .sol-record { margin: 0; font-weight: 800; color: var(--sol-accent); }
 
+/* Put etapa: na kartici etape i iznad stola dok se karte miješaju. */
+.sol-path {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding-top: 6px;
+}
+.sol .sol-medal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.4;
+  transition: background-color 0.25s, border-color 0.25s, color 0.25s, opacity 0.25s;
+}
+.sol .sol-medal-new { border-color: var(--sol-gold); opacity: 1; }
+.sol .sol-medal-won {
+  background: var(--sol-gold);
+  border-color: var(--sol-gold);
+  color: var(--sol-gold-ink);
+  opacity: 1;
+}
+.sol .sol-medal-lit {
+  border-color: var(--sol-gold);
+  box-shadow: 0 0 0 4px rgba(255, 210, 63, 0.35);
+  opacity: 1;
+}
+.sol-token {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid var(--sol-accent);
+  pointer-events: none;
+}
+.sol-path-table {
+  position: absolute;
+  z-index: 5;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--sol-veil);
+  color: #fff;
+  white-space: nowrap;
+}
+.sol-path-table .sol-medal { width: 26px; height: 26px; font-size: 0.78rem; }
+.sol-path-table span { margin-left: 2px; font-weight: 800; }
+.sol-gain .sol-pill {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sol-gold);
+  color: var(--sol-gold-ink);
+}
+
 @media (max-width: 479px) {
   .sol-tools .sol-small { flex: 0 0 46px; }
   .sol-tools .sol-small span,
@@ -448,7 +518,8 @@
 @media (prefers-reduced-motion: reduce) {
   .sol-card,
   .sol-inner,
-  .sol-note { transition: none; }
+  .sol-note,
+  .sol .sol-medal { transition: none; }
   .sol-dialog,
   .sol-hint .sol-front,
   .sol-slot.sol-hint { animation: none !important; }

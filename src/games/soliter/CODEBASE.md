@@ -48,8 +48,9 @@ is in `0024_soliter_spider.sql` (applied 2026-12-02). `soliter-tri` (and `solite
   many stages were won**.
 - `series.ts`: `SpiderRun` = won stages (time, moves) + the current stage's seed and moves. Totals
   are always recalculated, never saved. 2 undos per stage. Hints: 5 at
-  the start of a series, +1 per won stage, unused ones carry over (`hintBank` = hints at stage start,
-  `hints` = used this stage; v1 saves are upgraded on load); m = moves + undos. From stage
+  the start of a series; won stage n adds `stageHints(n)` = min(n + 1, 5) (+2, +3, +4, then +5);
+  unused ones carry over (`hintBank` = hints at stage start, `hints` = used this stage; a save is
+  rejected above `maxHintBank(won)`; v1 saves are upgraded on load); m = moves + undos. From stage
   2, a stage with no moves is also saved. A 2-suit save has `suits: 2`; `parseSpider(raw, suits)`
   rejects the other mode's save.
 - `spider.test.ts` includes the 10 moves from the reference video and a full 109-move win (seed 2).
@@ -74,7 +75,18 @@ launcher's „Nastavi“, never throws); `hasSavedRunIn(read, playerId)` for tes
   is a two-column grid (easier mode left, harder right). `KlasicniTable` serves both Klasični modes,
   `SpiderTable` both Spider modes. Root class is `sol sol-<mode id>`: Spider CSS lists both ids.
 - `GameTable.ts` is the shared base: DOM cards moved with `transform`, input, clock, undo, dialogs
-  and effects. `klasicni.ts` and `spider.ts` add the rules, layout, HUD and game flow. **Call `start()`
+  and effects. `beginShuffledDeal` (used between Spider stages): one WAAPI animation per card
+  (id `deal`) takes it from its old place to a center pile, splits it into two halves, riffles them
+  back and deals; class `sol-deck` keeps every card face down until the end, then the top cards
+  flip. A banner element can ride above the table meanwhile. A tap (`endDeal`) skips it; `begin`
+  always ends it quietly.
+- `sounds.ts` „Kristal“: marimba and bells synthesized with Web Audio (no audio files), notes from
+  one C-major pentatonic scale (a foundation card's bell rises with its rank), through a compressor.
+  Klasični and Spider also play `flip` when a move turns a card face up.
+- Spider stage card („Put etapa“): a row of 5 stage medals; the won one lights up, the points count
+  up to the new total, a token hops to the next stage and „+N savjeta“ pops (`playStagePath`, timers
+  in `fxTimers`). „Sljedeća etapa“ shows the medals above the table while it shuffles and deals.
+  With reduced motion everything is shown at once. `klasicni.ts` and `spider.ts` add the rules, layout, HUD and game flow. **Call `start()`
   after `new`**, because subclass fields are not set during the base constructor. `state` is always
   the truth; `shown` lags only during the win animation.
 - **Submitting:** Klasični clears the run and calls `report` once, on a win or a confirmed new game.

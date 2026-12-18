@@ -27,7 +27,7 @@ import {
   type WonStage,
 } from '../logic/spider/score';
 import {
-  HINTS_PER_STAGE,
+  MAX_STAGE_HINTS,
   MAX_UNDOS,
   SPIDER_RUN_VERSION,
   START_HINTS,
@@ -36,10 +36,11 @@ import {
   parseSpider,
   seriesMs,
   serializeSpider,
+  stageHints,
   stageStarted,
   type SpiderRun,
 } from '../logic/spider/series';
-import { GameTable, formatTime, newSeed, type DropTarget } from './GameTable';
+import { GameTable, formatTime, newSeed, reducedMotion, type DropTarget } from './GameTable';
 import type { Rect } from './layout';
 import { SPIDER, suitsFor, type SpiderMode } from './modes';
 import { computeSpiderLayout, spiderHitTest, type SpiderLayout } from './spiderLayout';
@@ -48,6 +49,25 @@ import { readItem, writeItem } from './storage';
 const HINT_MS = 1500;
 const DEAL_CARD_DELAY_MS = 35;
 const RUN_CARD_DELAY_MS = 25;
+/** Put etapa na kartici etape: medalja zasja, bodovi se izbroje, žeton skoči, stignu savjeti. */
+const MEDAL_AT_MS = 250;
+const COUNT_MS = 800;
+const HOP_AT_MS = 700;
+const HOP_MS = 420;
+const GAIN_AT_MS = 1250;
+/** Medalje na putu etapa. */
+const PATH_LEN = 5;
+
+const faceDown = (s: SpiderState) => s.columns.reduce((n, c) => n + c.down.length, 0);
+
+/** Medalje etapa od `first`: dobijene su zlatne, `lit` je istaknuta. */
+function pathMedals(first: number, won: number, lit: number, extra: (stage: number) => string = () => '') {
+  return Array.from({ length: PATH_LEN }, (_, i) => {
+    const s = first + i;
+    const cls = s <= won ? ' sol-medal-won' : s === lit ? ' sol-medal-lit' : '';
+    return `<i class="sol-medal${cls}${extra(s)}">${s}</i>`;
+  }).join('');
+}
 
 /** Spider s jednom ili dvije boje: niz etapa u kojem se bodovi prenose. */
 export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource, SpiderLayout> {
@@ -61,6 +81,8 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
   private info: HTMLElement | null = null;
   private hintTimer = 0;
   private hinted: HTMLElement[] = [];
+  /** Tajmeri animacije na kartici etape. */
+  private fxTimers: number[] = [];
 
   constructor(
     container: HTMLElement,
@@ -74,7 +96,13 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
 
   destroy() {
     clearTimeout(this.hintTimer);
+    this.clearFx();
     super.destroy();
+  }
+
+  private clearFx() {
+    this.fxTimers.forEach((t) => clearTimeout(t));
+    this.fxTimers = [];
   }
 
   protected markup() {
@@ -256,6 +284,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
   protected onWin(frames: SpiderState[]) {
     this.stopClock();
     const stage = this.stageNo;
+    const before = this.points(this.state);
     const next = nextStage(this.run, newSeed());
     this.ended = true;
     this.won = next.won;
@@ -266,13 +295,19 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
     next.recordShown = this.recordShown = this.recordShown || isRecord;
     if (!this.debug) writeItem(this.runKey, serializeSpider(next));
     this.report(total, seriesMs(next.won));
-    this.playWin(frames, () => this.showStageCard(stage, total, isRecord, next.seed));
+    this.playWin(frames, () => this.showStageCard(stage, before, total, isRecord, next.seed));
   }
 
+  /** Sto se promiješa i podijeli, a iznad njega je put etapa s novom etapom. */
   private startNextStage(seed: number) {
     const { debug } = this;
+    this.clearFx();
     this.hints = 0;
-    this.beginDeal(seed, this.bestAtStart);
+    const stage = this.won.length + 1;
+    const banner = document.createElement('div');
+    banner.className = 'sol-path sol-path-table';
+    banner.innerHTML = `${pathMedals(Math.max(1, stage - 3), stage - 1, stage)}<span>Etapa ${stage}</span>`;
+    this.beginShuffledDeal(seed, this.bestAtStart, banner);
     this.debug = debug;
   }
 
@@ -296,6 +331,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
       this.vibrate([20, 30, 20]);
     } else if (move.t === 'deal') this.sound.shuffle();
     else this.sound.place();
+    if (move.t !== 'deal' && faceDown(next) < faceDown(prev)) this.sound.flip(0.12);
   }
 
   // ---------- Savjet ----------
@@ -321,6 +357,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
       target.length ? this.cardEls[target[target.length - 1]] : this.slotEls.get(`c${m.to}`)!,
     );
     this.hinted.forEach((el) => el.classList.add('sol-hint'));
+    this.sound.hint();
     this.hintTimer = window.setTimeout(() => this.clearHint(), HINT_MS);
   }
 
@@ -398,7 +435,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
          <li>Dodirni kartu da sama ode na najbolje mjesto ili je prevuci. Dodirni špil za po jednu kartu na svaku kolonu, i na prazne.</li>
          <li>Kad složiš sve, počinje nova etapa, a bodovi se prenose. Niz se završava tek kad izabereš „Nova igra“.</li>
          <li>U svakoj etapi imaš ${MAX_UNDOS} poništavanja. Poništen potez se i dalje broji.</li>
-         <li>Na početku imaš ${START_HINTS} savjeta, a svaka dobijena etapa donosi još ${HINTS_PER_STAGE}. Neiskorišteni savjeti se prenose u sljedeću etapu.</li>
+         <li>Na početku imaš ${START_HINTS} savjeta. Dobijena etapa donosi još: prva ${stageHints(1)}, druga ${stageHints(2)}, treća ${stageHints(3)}, a svaka sljedeća ${MAX_STAGE_HINTS}. Neiskorišteni savjeti se prenose u sljedeću etapu.</li>
          <li>Podjela je slučajna, pa se neke partije ne mogu riješiti.</li>
        </ul>
        <h2>Bodovi</h2>
@@ -412,12 +449,23 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
     );
   }
 
-  private showStageCard(stage: number, total: number, isRecord: boolean, seed: number) {
+  private showStageCard(
+    stage: number,
+    before: number,
+    total: number,
+    isRecord: boolean,
+    seed: number,
+  ) {
     const won = this.won[stage - 1];
+    const gained = stageHints(stage);
+    const first = Math.max(1, stage - 2);
+    // Upravo dobijena etapa tek treba zasjati, a žeton čeka na njoj.
+    const medals = pathMedals(first, stage - 1, stage + 1, (s) => (s === stage ? ' sol-medal-new' : ''));
     this.openDialog(
-      `<h2>Etapa ${stage} završena!</h2>
+      `<div class="sol-path" aria-hidden="true">${medals}<b class="sol-token"></b></div>
+       <h2>Etapa ${stage} završena!</h2>
        ${isRecord ? '<p class="sol-record">Novi rekord!</p>' : ''}
-       <div class="sol-total">${total}</div>
+       <div class="sol-total" data-el="stage-total">${total}</div>
        <dl>
          <dt>Karte u etapi</dt><dd>+${stagePoints(stage, MAX_LINKS)}</dd>
          <dt>Vrijeme ${formatTime(won.activeMs)}</dt><dd>${timeMultiplier(won.activeMs)}</dd>
@@ -425,11 +473,90 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
          <dt>Bonus za pobjedu</dt><dd>+${winBonus(stage, won)}</dd>
        </dl>
        <p>Ukupno ${total} · Rekord ${this.best}</p>
-       <p>Savjeti: ${this.hintBank} (+${HINTS_PER_STAGE} za ovu etapu)</p>
+       <p class="sol-gain"><b class="sol-pill" data-el="gain">+${gained} savjeta</b> Sada imaš ${this.hintBank}.</p>
        <button type="button" class="sol-btn sol-btn-main" data-act="next">Sljedeća etapa</button>
        <button type="button" class="sol-btn" data-act="exit">Izlaz</button>`,
       `Etapa ${stage} završena`,
       { next: () => this.startNextStage(seed), exit: () => this.ctx.onExit() },
     );
+    this.playStagePath(before, total);
+  }
+
+  /** Animacija puta etapa na kartici. Dodir na dugme je ne čeka. */
+  private playStagePath(before: number, total: number) {
+    const box = this.el('.sol-dialog');
+    const path = box.querySelector<HTMLElement>('.sol-path');
+    const medal = box.querySelector<HTMLElement>('.sol-medal-new');
+    const next = box.querySelector<HTMLElement>('.sol-medal-lit');
+    const token = box.querySelector<HTMLElement>('.sol-token');
+    const totalEl = box.querySelector<HTMLElement>('[data-el="stage-total"]');
+    const gain = box.querySelector<HTMLElement>('[data-el="gain"]');
+    if (!path || !medal || !next || !token || !totalEl || !gain) return;
+    const over = (m: HTMLElement) =>
+      `translate(${m.offsetLeft + (m.offsetWidth - token.offsetWidth) / 2}px, ${
+        m.offsetTop + (m.offsetHeight - token.offsetHeight) / 2
+      }px)`;
+    const shine = () => {
+      medal.classList.remove('sol-medal-new');
+      medal.classList.add('sol-medal-won');
+    };
+    if (reducedMotion()) {
+      shine();
+      token.style.transform = over(next);
+      return;
+    }
+    token.style.transform = over(medal);
+    totalEl.textContent = String(before);
+    this.fxTimers.push(
+      window.setTimeout(() => {
+        shine();
+        this.sound.medal();
+        medal.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], {
+          duration: 500,
+          easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)',
+        });
+        this.countUp(totalEl, before, total);
+      }, MEDAL_AT_MS),
+      window.setTimeout(() => {
+        const from = over(medal);
+        const to = over(next);
+        token.style.transform = to;
+        token.animate(
+          [
+            { transform: from, easing: 'ease-out' },
+            { transform: `${from} translate(${(next.offsetLeft - medal.offsetLeft) / 2}px, -12px)`, easing: 'ease-in' },
+            { transform: to },
+          ],
+          { duration: HOP_MS },
+        );
+      }, HOP_AT_MS),
+      window.setTimeout(() => {
+        this.sound.place();
+        next.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.2)' }, { transform: 'scale(1)' }], {
+          duration: 260,
+        });
+      }, HOP_AT_MS + HOP_MS),
+      window.setTimeout(() => this.sound.hintsGained(), GAIN_AT_MS),
+    );
+    gain.animate(
+      [
+        { opacity: 0, transform: 'scale(0.3)' },
+        { opacity: 1, transform: 'scale(1.2)', offset: 0.6 },
+        { opacity: 1, transform: 'scale(1)' },
+      ],
+      { duration: 420, delay: GAIN_AT_MS, easing: 'ease-out', fill: 'backwards' },
+    );
+  }
+
+  /** Bodovi rastu do ukupnih; stane ako se kartica zatvori. */
+  private countUp(el: HTMLElement, from: number, to: number) {
+    const start = performance.now();
+    const step = (now: number) => {
+      if (!el.isConnected) return;
+      const p = Math.min(1, (now - start) / COUNT_MS);
+      el.textContent = String(Math.round(from + (to - from) * (1 - (1 - p) ** 3)));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 }

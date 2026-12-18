@@ -31,16 +31,18 @@ import {
   winBonus,
 } from './score';
 import {
-  HINTS_PER_STAGE,
+  MAX_STAGE_HINTS,
   MAX_UNDOS,
   START_HINTS,
   hintsLeft,
+  maxHintBank,
   moveCount,
   nextStage,
   parseSpider,
   runTotal,
   seriesMs,
   serializeSpider,
+  stageHints,
   type SpiderRun,
 } from './series';
 
@@ -491,7 +493,7 @@ describe('niz etapa i zapis', () => {
       seed: 99,
       moves: [],
       undos: 0,
-      hintBank: START_HINTS - 3 + HINTS_PER_STAGE,
+      hintBank: START_HINTS - 3 + 2,
       hints: 0,
       activeMs: 0,
       bestAtStart: 500,
@@ -501,12 +503,19 @@ describe('niz etapa i zapis', () => {
     expect(seriesMs(next.won, 5000)).toBe(605_000);
   });
 
-  it('savjeti: 5 na početku, +1 po dobijenoj etapi, neiskorišteni se prenose', () => {
+  it('savjeti: 5 na početku, dobijena etapa donosi +2, +3, +4, pa +5, neiskorišteni se prenose', () => {
+    expect([1, 2, 3, 4, 5, 50].map(stageHints)).toEqual([2, 3, 4, 5, 5, 5]);
+    expect(MAX_STAGE_HINTS).toBe(5);
+    expect([0, 1, 2, 3, 4, 5].map(maxHintBank)).toEqual([5, 7, 10, 14, 19, 24]);
     expect(hintsLeft(run())).toBe(2);
     const second = nextStage(run({ hints: 0 }), 1);
-    expect(hintsLeft(second)).toBe(START_HINTS + 1);
-    const third = nextStage({ ...second, hints: START_HINTS + 1 }, 2);
-    expect(hintsLeft(third)).toBe(1);
+    expect(hintsLeft(second)).toBe(START_HINTS + 2);
+    const third = nextStage({ ...second, hints: START_HINTS + 2 }, 2);
+    expect(hintsLeft(third)).toBe(3);
+    const fourth = nextStage({ ...third, hints: 1 }, 3);
+    expect(hintsLeft(fourth)).toBe(2 + 4);
+    // Ni najveći mogući broj savjeta ne prelazi granicu koju provjerava zapis.
+    expect(fourth.hintBank).toBeLessThanOrEqual(maxHintBank(fourth.won.length));
   });
 
   it('stari zapis (v1) dobije savjete po novom pravilu', () => {
@@ -514,7 +523,7 @@ describe('niz etapa i zapis', () => {
     delete old.hintBank;
     const saved = parseSpider(JSON.stringify(old))!;
     expect(saved.run.v).toBe(2);
-    expect(saved.run.hintBank).toBe(START_HINTS + 1);
+    expect(saved.run.hintBank).toBe(START_HINTS + 2);
     expect(hintsLeft(saved.run)).toBe(0);
   });
 

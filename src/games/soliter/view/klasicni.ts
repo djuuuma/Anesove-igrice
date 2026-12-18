@@ -23,6 +23,9 @@ import { computeLayout, hitTest, type Layout, type Rect } from './layout';
 import { KLASICNI, drawFor, type KlasicniMode } from './modes';
 import { readItem, writeItem } from './storage';
 
+/** Broj karata licem dolje u kolonama (kad padne, karta se upravo okrenula). */
+const faceDown = (s: State) => s.columns.reduce((n, c) => n + c.down.length, 0);
+
 /** Klasični soliter (Klondike): mod Klasični otvara po jednu kartu, a mod Tri karte po tri. */
 export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
   private readonly draw: Draw;
@@ -161,7 +164,7 @@ export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
     return true;
   }
 
-  protected onMove(move: Move, prev: State) {
+  protected onMove(move: Move, prev: State, next: State) {
     if (move.t === 'draw') this.sound.draw();
     else if (move.t === 'recycle') this.sound.shuffle();
     else if (move.t === 'wf' || move.t === 'cf') {
@@ -169,6 +172,7 @@ export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
       this.sound.foundation(rankOf(pile[pile.length - 1]));
       this.vibrate(15);
     } else this.sound.place();
+    if (faceDown(next) < faceDown(prev)) this.sound.flip(0.12);
   }
 
   protected onAction(act: string) {

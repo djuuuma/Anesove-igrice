@@ -554,7 +554,7 @@ from the TODO item. D2 said one suit for now; this adds two suits with its own l
   maximum, the win bonus and „a win beats the same stage unfinished“ all stay as in §2.3.
 - Tap: a same-suit target first (it makes a link), then the longest run, then leftmost, empty last.
   Hints and „no moves left“ use the same rules as 1 suit (a link only counts in the same suit).
-- Scoring numbers, undos (2), hints (5, +1 per won stage) and stages are the same as 1 suit. The
+- Scoring numbers, undos (2), hints (5 at the start, then +2, +3, +4 and +5 per won stage; changed 2026-12-19, was +1) and stages are the same as 1 suit. The
   leaderboard is separate, so the scales don't need to match. 2-suit stages take more moves, so the
   time/move multipliers will usually be lower; check with real games.
 

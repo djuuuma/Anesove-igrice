@@ -17,6 +17,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.47.0] – 2026-12-19
+
+- Soliter: novi zvukovi „Kristal“ (marimba i zvončići) u svim modovima, uz nove zvukove kad se
+  karta okrene, kad uzmeš savjet i kad stignu novi savjeti.
+- Soliter Spider: nova animacija između etapa „Put etapa“. Na kartici etape medalja dobijene
+  etape zasja, bodovi se izbroje, žeton skoči na sljedeću etapu i stignu savjeti. Za novu etapu
+  se karte skupe, promiješaju u dvije polovine i podijele. Dodir preskače animaciju.
+- Soliter Spider: dobijena etapa donosi više savjeta: +2, +3, +4, a od 4. etape +5 (bilo +1).
+
 ## [0.46.0] – 2026-12-18
 
 - Kartica igre pokazuje „Nastavi ▶“ kad imaš nedovršenu partiju (Block Blast, Soliter, Čuvari

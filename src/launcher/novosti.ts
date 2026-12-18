@@ -13,6 +13,14 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.47.0',
+    date: '2026-12-19',
+    items: [
+      'Soliter: novi zvukovi — marimba i zvončići.',
+      'Soliter Spider: nova animacija između etapa i više savjeta za dobijenu etapu (+2, +3, +4, pa +5).',
+    ],
+  },
+  {
     version: '0.46.0',
     date: '2026-12-18',
     items: [

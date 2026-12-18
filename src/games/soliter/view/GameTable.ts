@@ -13,6 +13,13 @@ const DEAL_STEP_MS = 24;
 const FINISH_STEP_MS = 75;
 const WIN_CARD_DELAY_MS = 900;
 const DIALOG_GUARD_MS = 350;
+// Miješanje između etapa: skupljanje, dvije polovine, preplitanje, pa dijeljenje.
+const GATHER_MS = 380;
+const SPLIT_MS = 260;
+const RIFFLE_MS = 520;
+const STOCK_MS = 140;
+const SHUFFLE_DEAL_MS = 300;
+const SHUFFLE_DEAL_TOTAL_MS = 800;
 const NOTE_MS = 2200;
 const CONFETTI = ['#ff4f7b', '#ffd23f', '#1fdc8a', '#2f7bff', '#b06bff'];
 
@@ -107,6 +114,9 @@ export abstract class GameTable<S, M, Src, L extends TableLayout> {
   private noteTimer = 0;
   private endTimers: number[] = [];
   private showResult: (() => void) | null = null;
+  /** Traka iznad stola dok se karte miješaju; null kad se ne miješa. */
+  private shuffleBanner: HTMLElement | null = null;
+  private shuffling = false;
   private returnFocus: HTMLElement | null = null;
 
   constructor(
@@ -264,7 +274,23 @@ export abstract class GameTable<S, M, Src, L extends TableLayout> {
     this.animateDeal();
   }
 
+  /**
+   * Nova podjela poslije dobijene etape: karte se skupe na sredinu stola, okrenu, promiješaju
+   * (dvije polovine se isprepletu) i podijele. `banner` se za to vrijeme vidi iznad stola.
+   * Dodir preskače animaciju.
+   */
+  protected beginShuffledDeal(seed: number, bestAtStart: number, banner?: HTMLElement) {
+    const from = this.layout?.cards;
+    this.begin({ seed, state: this.deal(seed), moves: [], undos: 0, activeMs: 0, bestAtStart });
+    if (!from || reducedMotion()) {
+      this.animateDeal();
+      return;
+    }
+    this.animateShuffle(from, banner);
+  }
+
   protected begin(round: Round<S, M>) {
+    this.endDeal(true);
     this.cancelDrag();
     this.clearEnd();
     this.closeDialog();
@@ -497,8 +523,100 @@ export abstract class GameTable<S, M, Src, L extends TableLayout> {
     );
   }
 
-  private endDeal() {
+  /**
+   * Karte idu od starih mjesta (`from`) na sredinu, gdje se promiješaju, pa na nova mjesta, koja je
+   * `begin` već postavio. Svaka karta ima jednu animaciju; vrijeme dijeljenja zavisi od njenog reda.
+   */
+  private animateShuffle(from: CardPos[], banner?: HTMLElement) {
+    const l = this.layout;
+    const w = this.stage.clientWidth;
+    const h = this.stage.clientHeight;
+    if (!l || !w || !h) return;
+    // Nova mjesta su već postavljena bez prelaza; tek sad se smije okretati karta.
+    void this.stage.offsetWidth;
+    this.stage.classList.remove('sol-still');
+    this.stage.classList.add('sol-deck');
+    this.shuffling = true;
+
+    const cx = (w - l.cardW) / 2;
+    const cy = (h - l.cardH) * 0.42;
+    const half = l.cardW * 0.72;
+    const n = this.cardEls.length;
+    const order = this.dealOrder(this.state);
+    const dealIdx = new Map(order.map((card, k) => [card, k]));
+    const step = Math.min(DEAL_STEP_MS, SHUFFLE_DEAL_TOTAL_MS / order.length);
+    const riffleAt = GATHER_MS + SPLIT_MS;
+    const dealAt = riffleAt + RIFFLE_MS;
+    const at = (x: number, y: number, deg = 0) => `translate(${x}px, ${y}px) rotate(${deg}deg)`;
+
+    let total = 0;
+    this.cardEls.forEach((el, card) => {
+      const old = from[card];
+      const to = l.cards[card];
+      // Lijeva i desna polovina se smjenjuju, pa se u špilu isprepletu.
+      const left = card % 2 === 0;
+      const side = left ? -1 : 1;
+      const inHalf = Math.floor(card / 2);
+      const pileY = cy - card * 0.1;
+      const gathered = GATHER_MS * (0.65 + (0.35 * card) / n);
+      const split = GATHER_MS + SPLIT_MS * 0.9;
+      // Svaka karta čeka u svojoj polovini, pa padne na špil.
+      const back = riffleAt + 100 + ((RIFFLE_MS - 140) * card) / n;
+      const leave = back - 80;
+      const k = dealIdx.get(card);
+      // Karte koje ostaju u špilu odlete zajedno, prije onih na stolu.
+      const start = k === undefined ? dealAt : dealAt + STOCK_MS + k * step;
+      const end = start + SHUFFLE_DEAL_MS;
+      total = Math.max(total, end);
+      el.animate(
+        [
+          { offset: 0, transform: at(old.x, old.y), easing: 'ease-in-out' },
+          { offset: gathered / end, transform: at(cx, pileY), easing: 'ease-out' },
+          { offset: split / end, transform: at(cx + side * half, cy - inHalf * 0.2, side * 7) },
+          { offset: leave / end, transform: at(cx + side * half, cy - inHalf * 0.2, side * 7), easing: 'ease-in' },
+          { offset: back / end, transform: at(cx, pileY) },
+          { offset: start / end, transform: at(cx, pileY), easing: 'cubic-bezier(0.25, 0.8, 0.35, 1)' },
+          { offset: 1, transform: at(to.x, to.y) },
+        ],
+        { duration: end, id: 'deal' },
+      );
+    });
+
+    if (banner) {
+      this.shuffleBanner = banner;
+      // Između kolona i špila na sredini, da ne pokrije bodove ni karte.
+      banner.style.left = `${this.stage.offsetLeft + w / 2}px`;
+      banner.style.top = `${this.stage.offsetTop + Math.max(8, cy - 56)}px`;
+      this.fx.appendChild(banner);
+      banner.animate(
+        [
+          { opacity: 0, transform: 'translate(-50%, -12px) scale(0.9)' },
+          { opacity: 1, transform: 'translate(-50%, 0) scale(1)' },
+        ],
+        { duration: 260, easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)', fill: 'both' },
+      );
+      banner.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 220,
+        delay: dealAt - 120,
+        fill: 'forwards',
+      });
+    }
+    this.endTimers.push(
+      window.setTimeout(() => this.sound.shuffle(), riffleAt),
+      window.setTimeout(() => this.endDeal(), total + 60),
+    );
+  }
+
+  /** Završi (ili preskoči) dijeljenje: karte odmah na svoja mjesta. */
+  private endDeal(quiet = false) {
     this.stage.getAnimations({ subtree: true }).forEach((a) => a.id === 'deal' && a.cancel());
+    if (!this.shuffling) return;
+    this.shuffling = false;
+    this.shuffleBanner?.remove();
+    this.shuffleBanner = null;
+    // Gornje karte se okrenu tek kad stignu.
+    this.stage.classList.remove('sol-deck');
+    if (!quiet) this.sound.flip();
   }
 
   protected updateHud() {
