@@ -29,6 +29,7 @@ import {
   type GrupaIgrac,
 } from '../logic/grupa';
 import { asocRoundLabel } from '../logic/grupaAsocijacije';
+import { grupaResultScore } from '../logic/rezultat';
 import { MIN_WORD, wordFromIdx } from '../logic/slagalica';
 import { miniGameName, NAMES } from '../names';
 import { duelErrorMessage } from '../net/api';
@@ -405,7 +406,9 @@ export class GrupaApp {
 
   private reported = new Set<string>();
   private reportResult(g: Grupa, me: number | null) {
-    if (me === null || this.reported.has(g.id)) return;
+    // Ko je izašao iz partije, ne dobija sačuvane bodove, kao predaja u dvoboju (logic/rezultat.ts).
+    const score = grupaResultScore(g, me);
+    if (score === null || this.reported.has(g.id)) return;
     this.reported.add(g.id);
     const key = `sestoboj.grupa.reported.${g.id}`;
     try {
@@ -415,7 +418,7 @@ export class GrupaApp {
       // privatni režim — prijavi svejedno (najviše jednom po učitavanju)
     }
     const durationMs = this.playStartedAt ? Date.now() - this.playStartedAt : 0;
-    this.ctx.onGameOver({ score: Math.max(0, g.igraci[me].score), durationMs: Math.min(durationMs, 3_600_000) });
+    this.ctx.onGameOver({ score, durationMs: Math.min(durationMs, 3_600_000) });
   }
 
   // -------------------------------------------------------------------------

@@ -37,7 +37,8 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   Dev console: `__sestoboj.debugDuel(raw, side)` (forced, sets the viewer) and
   `__sestoboj.debugMessage(raw)` (unforced — same path as a Realtime message; use it to test
   message ordering, duplicate skipping and transition animations). Resumes active duel on mount, polls `duel_sync` every 5 s as Realtime fallback, auto-submits
-  at deadline. On finish calls `onGameOver({score: my points})` once per duel (localStorage key).
+  at deadline. On finish calls `onGameOver({score: my points})` once per duel (localStorage key),
+  never for the player who forfeited (`logic/rezultat.ts` `duelResultScore`; the opponent still gets theirs).
   Root `.sb` sits in `.sb-wrap` next to an overlay `.sb-fx` (re-renders replace only root's
   innerHTML), used for transitions seen live in `applyDuel`: `playIntro` (`view/shared/curtain.ts` „Igra N od M“
   + rule from `MINI_GAME_INTRO` in `names.ts`, on ready→generate / next game; next round of the
@@ -284,7 +285,7 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   `--sb-p1…p6`, `grupa.css`), rijec/broj via `view/shared/` panels, reveal list ranked by points
   (`.sb-gres`, points fly to each card), end with podium (hidden on `ended_early`). Curtain only
   when the game changes (`view/shared/curtain.ts`, rule text `GROUP_RULE`). `onGameOver` once per
-  group (localStorage `sestoboj.grupa.reported.<id>`). Dev: `__sestoboj.debugGrupaSim({bots,
+  group (localStorage `sestoboj.grupa.reported.<id>`), not for a player who left (`grupaResultScore`). Dev: `__sestoboj.debugGrupaSim({bots,
   skill, botSpeed, quitter, only})` — `view/grupaSim.ts` fake server with bots, the real dictionary
   `scripts/data/kviz.json`, `scripts/data/parovi.json` and `scripts/data/asocijacije.json` (works in
   guest mode); `only: ['kviz']` / `['sifra']` / `['parovi']` plays just those rounds,
