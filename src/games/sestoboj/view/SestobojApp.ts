@@ -34,6 +34,7 @@ import {
   isAutoStart,
 } from '../logic/duel';
 import { MOVE_SECONDS, type ParoviLink } from '../logic/parovi';
+import { duelResultScore } from '../logic/rezultat';
 import {
   allOpen,
   canGuessTarget,
@@ -807,6 +808,9 @@ export class SestobojApp {
   }
 
   private reportResult(d: Duel) {
+    // Ko je predao, ne dobija sačuvane bodove (logic/rezultat.ts); ispod nule → 0.
+    const score = duelResultScore(d, this.userId);
+    if (score === null) return;
     const key = `sestoboj.reported.${d.id}`;
     try {
       if (localStorage.getItem(key)) return;
@@ -816,12 +820,8 @@ export class SestobojApp {
       if (this.reportedInMemory.has(d.id)) return;
     }
     this.reportedInMemory.add(d.id);
-    const side = this.userId ? sideOf(d, this.userId) : null;
-    if (!side) return;
-    const score = side === 'p1' ? d.p1Score : d.p2Score;
     const durationMs = this.playStartedAt ? Date.now() - this.playStartedAt : 0;
-    // Kviz može oboriti zbir ispod nule; rezultati u bazi su ≥ 0.
-    this.ctx.onGameOver({ score: Math.max(0, score), durationMs: Math.min(durationMs, 3_600_000) });
+    this.ctx.onGameOver({ score, durationMs: Math.min(durationMs, 3_600_000) });
   }
   private reportedInMemory = new Set<string>();
 
