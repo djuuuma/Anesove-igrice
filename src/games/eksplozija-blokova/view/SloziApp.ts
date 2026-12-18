@@ -22,6 +22,7 @@ import {
 } from '../logic';
 import { CANDY, SKINS, canvasTheme, drawBlock, roundRect, skinColor } from './draw';
 import { RecordParty } from './RecordParty';
+import { runKey } from '../savedRun';
 import { SloziSound } from './sounds';
 import logoUrl from '../logo.svg';
 
@@ -118,8 +119,6 @@ function writeLocalBest(key: string, v: number) {
   }
 }
 
-/** Nedovršena partija se pamti posebno za svakog igrača (i za gosta). */
-const runKey = (playerId: string | null) => `slozi.run.${playerId ?? 'gost'}`;
 /** Trenutni stil blokova se pamti na uređaju (zarađuje se čistom tablom). */
 const SKIN_KEY = 'slozi.skin';
 
