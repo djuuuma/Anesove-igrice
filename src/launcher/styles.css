@@ -362,6 +362,10 @@ body { background: var(--bg); overscroll-behavior: none; }
 .board-bar h1 { flex: 1; margin: 0; text-align: left; font-size: 1.6rem; }
 .board-note { margin: 0; }
 .board-tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+/* „Ova sedmica“ / „Sve vrijeme“: manji tabovi ispod tabova moda, da se ne miješaju */
+.board-period { width: min(100%, 320px); align-self: center; padding: 4px; }
+.board-period .tab { min-height: 38px; font-size: 0.92rem; }
+.board-period .tab.active { background: var(--lemon); color: #5a3d4a; }
 .board-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .board-row {
   display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px;

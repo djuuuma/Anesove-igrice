@@ -91,7 +91,7 @@ src/
 | `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + „Šta je novo“ (player news) + update check + install, author credits | public |
 | `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, the same value as the game's leaderboard — personal best, or e.g. „8 pobjeda“ / „Nivo 26“ via `cardValue.ts`, „Igraj ▶“; whole card is a link overlay, rang-lista link on top) | RequireAuth |
 | `/:slug` | `Play.tsx` — mounts the game | RequireAuth |
-| `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'`, or the game's own list (`CustomLeaderboard`); tabs for games that have modes | RequireAuth |
+| `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'`, or the game's own list (`CustomLeaderboard`); tabs for games that have modes; smaller tabs „Ova sedmica“ / „Sve vrijeme“ (`?period=sedmica`, `launcher/boardPeriod.ts`) for best-score and wins lists, not for custom ones | RequireAuth |
 
 `RequireAuth`: `loading` → spinner text, `signedOut` → redirect `/prijava`; `unconfigured`
 (no Supabase env) lets the user in as **guest** (nothing saved).
@@ -147,6 +147,11 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
 - View `personal_bests` (security_invoker): user_id, game_id, best_score, games_played, last_played_at.
 - RPC `get_leaderboard(p_game_id, p_limit=50)` security definer, best per user, max 100,
   authenticated only.
+- **Weekly lists** (`0041_sedmicna_rang_lista.sql`): `get_weekly_leaderboard(p_game_id, p_limit)` and
+  `get_weekly_duel_wins_leaderboard(p_limit)` — same columns as the all-time RPCs, only rows since
+  Monday 00:00 Europe/Sarajevo (private `_pocetak_sedmice(t)`; scores by `created_at`, wins by
+  `_sestoboj_pobjede().won_at`). Client: `fetchLeaderboard(id, limit, period)` /
+  `fetchWinsLeaderboard(limit, period)`. PGlite test: `scripts/sql-tests/sedmica.mjs`.
 - **Hidden accounts** (`0038_skriveni_nalozi.sql`): table `skriveni_nalozi(user_id)` (RLS on, no
   policies, no client access; `tester` is in it). Every leaderboard RPC skips hidden accounts, and a
   Slagalica match (duel or group) with a hidden player gives nobody a win. The account still plays
