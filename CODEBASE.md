@@ -2,7 +2,7 @@
 
 Read this first, then the notes of the game you work on (see **Games** below). Together they
 replace exploring the repo from scratch. Rules for commits/branches are in
-`CLAUDE.md` (mandatory). Last synced with code at **v0.10.0** (2026-11-28) — if `package.json`
+`CLAUDE.md` (mandatory). Last synced with code at **v0.35.3** (2026-12-18) — if `package.json`
 is much newer, verify details before relying on them, and update this file when you change
 architecture.
 
@@ -29,7 +29,9 @@ npm run build    # tsc -b && vite build
 
 `npm install` sets `core.hooksPath=.githooks` → pre-commit runs `scripts/check-version.mjs`:
 on `igra/*` the version and CHANGELOG must stay unchanged; on `main` no direct commits; elsewhere
-version +1 step, lockfile in sync, CHANGELOG entry.
+version +1 step, lockfile in sync, CHANGELOG entry — except a commit that changes only `TODO.md`
+(no new version; may go straight to `development`). The hook file must stay executable in git
+(mode 100755), or git silently skips it on Linux/macOS.
 
 ## Layout
 
@@ -38,11 +40,14 @@ index.html                  data-theme="dark", theme-color meta, apple icons
 vite.config.ts              PWA manifest (autoUpdate, offline font cache), __APP_VERSION__ define, vitest config
 vercel.json                 SPA rewrite to index.html; sw.js no-cache; /assets immutable
 TODO.md                     task list (Veliki / Sitni zadaci); a task's line is deleted in its merge commit
-supabase/migrations/0001_init.sql   whole DB schema (run manually in SQL editor)
+supabase/migrations/        0001_init.sql (base schema) + numbered migrations, applied in order to the live DB
 scripts/check-version.mjs   pre-commit rules
-scripts/build_slagalica_words.py  Slagalica dictionary builder (see src/games/sestoboj/CODEBASE.md → Slagalica)
-scripts/data/               slagalica-rijeci.txt (+ weights, report, blocklist); PDF/JSON/hunspell sources gitignored
-supabase/seed/              slagalica_words.csv / _1..12.sql (generated, load after 0007)
+scripts/build_*.mjs|.py     content builders per game (Slagalica words, Parovi, Asocijacije, Kviz,
+                            Block Escape levels, Čuvari čaršije maps) — see that game's notes
+scripts/sql-tests/*.mjs     PGlite tests of migrations (run each in a folder with
+                            `npm i @electric-sql/pglite@0.5.16`: `node <test>.mjs <repo path>`)
+scripts/data/               game content sources (Slagalica words, parovi/asocijacije/kviz JSON, Čuvari maps)
+supabase/seed/              generated seed SQL (Slagalica words, parovi, asocijacije, kviz)
 public/                     icon.svg, icon-192/512.png, apple-touch-icon.png
 src/
   main.tsx                  routes + AuthProvider + applyTheme + registerSW + Vercel `<Analytics />`
@@ -51,7 +56,8 @@ src/
   lib/
     supabase.ts             client or null (guest mode if env missing/invalid); authEmailDomain
     username.ts             validation + usernameToEmail (username → `<lower>@anesove-igrice.local`)
-    scores.ts               fetchPersonalBests / fetchPersonalBest / fetchLeaderboard (rpc) / fetchWinsLeaderboard (rpc) / saveScore; 6 s timeout
+    scores.ts               fetchPersonalBests / fetchPersonalBest / fetchMyStats / fetchLeaderboard (rpc) /
+                            fetchWinsLeaderboard (rpc) / fetchMyWins (rpc) / saveScore; 6 s timeout
     scoreUtils.ts           sanitizeResult (limits must match SQL checks), isNewRecord, save error msgs
     gameModes.ts            score ids, names and leaderboard links for games with or without modes
     icons.ts                shared SVG icon set: `iconSvg(name)` (currentColor, 1em); use instead of emojis
@@ -62,7 +68,7 @@ src/
     vibration.ts            localStorage `igrice.vibration` ('off' = no vibration; default on)
     pwa.ts                  install prompt (`beforeinstallprompt` captured in main.tsx), `checkForUpdate()` via SW registration
   launcher/                 React screens + styles.css (CSS tokens on :root / :root[data-theme='dark']);
-                            Icon.tsx = React wrapper for `iconSvg`;
+                            Icon.tsx = React wrapper for `iconSvg`; cardValue.ts = what a game card shows;
                             novosti.ts = short player-facing news („Šta je novo“ in Settings), hand-written,
                             NOT generated from CHANGELOG.md: add an entry on top with every version
                             that changes something players notice (skip technical-only versions)
@@ -71,7 +77,7 @@ src/
     registry.ts             `games` array + findGame(slug)
     <game>/CODEBASE.md      notes for that game
     eksplozija-blokova/     block puzzle (slug `slozi`)
-    sestoboj/               live 1v1 duel of mini-games (slug `sestoboj`)
+    sestoboj/               „Slagalica“: live 1v1 duel or 2–6 player group of six mini-games (slug `sestoboj`)
     soliter/                solitaire: modes Klasični (slug `soliter`) and Spider (`soliter-spider`)
     block-escape/           100-level sliding-block puzzle with a journey map (slug `block-escape`, DB 0026)
     cuvari-carsije/         3D tower defense on real Sarajevo streets (slug `cuvari-carsije`, DB 0040)
@@ -126,7 +132,7 @@ never saved. `onModeChange` only sets which leaderboard the trophy opens. Helper
 `insert into public.games (id, name) values ('<slug>', '<Name>');` (scores FK to `games.id`;
 slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
 
-## Supabase / DB (`supabase/migrations/0001_init.sql`)
+## Supabase / DB (`supabase/migrations/`)
 
 - Env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, optional `VITE_AUTH_EMAIL_DOMAIN`
   (in `.env.local`, never commit; never use service_role). "Confirm email" must be OFF.
@@ -146,9 +152,10 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   Slagalica match (duel or group) with a hidden player gives nobody a win. The account still plays
   and keeps personal bests. Hide / unhide = SQL in README → „Skriveni nalozi“. A new leaderboard RPC
   must skip them too. PGlite test: `scripts/sql-tests/skriveni.mjs`.
-- Any schema change → new migration file `0002_...sql`; keep `scoreUtils.ts` limits in sync.
+- Any schema change → new migration with the next free number (one shared sequence; unmerged work
+  can hold a number, e.g. 0039 = Ludi spust); keep `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
-  password first). Reset of a forgotten password is still manual SQL (see README). Note: DB row for `slozi` still has name 'Složi!'.
+  password first). Reset of a forgotten password is still manual SQL (see README).
 
 ## Games
 

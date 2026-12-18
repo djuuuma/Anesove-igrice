@@ -2,7 +2,8 @@
 // - grane igra/*: verzija i CHANGELOG.md se ne smiju mijenjati (upisuju se pri spajanju);
 // - main: direktan commit nije dozvoljen;
 // - development i ostale grane: svaki commit mora povećati verziju u package.json za tačno
-//   jedan korak (patch, minor ili major) i upisati tu verziju u CHANGELOG.md.
+//   jedan korak (patch, minor ili major) i upisati tu verziju u CHANGELOG.md;
+//   izuzetak je commit koji mijenja samo TODO.md (spisak zadataka): on ostaje bez nove verzije.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
@@ -60,6 +61,13 @@ if (branch?.startsWith('igra/')) {
     process.exit(1);
   }
   console.log(`✔ ${branch}: verzija se upisuje pri spajanju u development`);
+  process.exit(0);
+}
+
+// Commit koji mijenja samo TODO.md (npr. nova stavka na spisku zadataka) ne dobija novu verziju.
+const stagedFiles = (git('diff', '--cached', '--name-only') ?? '').split('\n').filter(Boolean);
+if (stagedFiles.length === 1 && stagedFiles[0] === 'TODO.md') {
+  console.log('✔ Samo TODO.md: verzija se ne mijenja');
   process.exit(0);
 }
 

@@ -12,6 +12,8 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 - Kad neko počne raditi na zadatku, iza opisa se dopiše grana:
   `- [ ] **Soliter:** novi zvuk — \`igra/soliter-zvuk\``.
 - Kad se zadatak spoji u `development`, stavka se briše u istom commitu (onom s verzijom).
+- Commit koji mijenja samo ovaj fajl ne dobija novu verziju i smije ići direktno na
+  `development`.
 
 **Veliki zadatak:** nova igra, nova mogućnost ili velika prerada (verzija minor ili major).
 **Sitni zadatak:** popravka, tekst, boja ili mala izmjena (verzija patch).
@@ -141,20 +143,3 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
   - `reportResult` u `src/games/sestoboj/view/SestobojApp.ts` šalje bodove i kad je `forfeitBy`
     ovaj igrač, pa predaja može postati lični rekord. Provjeriti isto za igrača koji izađe iz
     grupe (`src/games/sestoboj/view/grupaView.ts`).
-
-- [ ] **Zajedničko (rad na projektu):** provjera verzije pri commitu ne radi na Linuxu i Macu
-  (ni u sesijama u oblaku).
-  - `.githooks/pre-commit` je u gitu bez dozvole za izvršavanje (mode 100644), pa ga git
-    preskače uz poruku „hook was ignored“. Popravka:
-    `git update-index --chmod=+x .githooks/pre-commit`.
-
-- [ ] **Zajedničko (rad na projektu):** commit na `development` koji mijenja samo `TODO.md` ne
-  treba novu verziju.
-  - Izuzetak u `scripts/check-version.mjs`, i isto pravilo upisati u `CLAUDE.md`, `README.md`
-    („Verzije i evidencija promjena“) i `CODEBASE.md`.
-
-- [ ] **Zajedničko (rad na projektu):** zastarjela dokumentacija.
-  - `CODEBASE.md` kaže „Last synced with code at v0.10.0“: provjeriti mapu prema kodu i
-    ažurirati.
-  - `src/games/soliter/CODEBASE.md` kaže da `0024_soliter_spider.sql` nije primijenjena, a
-    primijenjena je 2026-12-02.

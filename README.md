@@ -2,7 +2,7 @@
 
 Kolekcija mobilnih igrica (PWA). Vite + React + TypeScript.
 
-Trenutna verzija: **0.35.2** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
+Trenutna verzija: **0.35.3** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Igre
 
@@ -55,7 +55,8 @@ Pravilo provjerava git hook [`.githooks/pre-commit`](.githooks/pre-commit)
 (skripta [`scripts/check-version.mjs`](scripts/check-version.mjs)). Na `igra/*` odbija commit
 koji mijenja verziju ili CHANGELOG. Na `development` odbija commit ako
 verzija nije povećana za jedan korak, ako `package-lock.json` ima drugu verziju ili ako
-CHANGELOG nema zapis za novu verziju. Hook se uključuje sam pri `npm install`
+CHANGELOG nema zapis za novu verziju. Izuzetak je commit koji mijenja samo `TODO.md`: on ne
+dobija novu verziju. Hook se uključuje sam pri `npm install`
 (ili ručno: `git config core.hooksPath .githooks`).
 
 ## Grane: `igra/*`, `development` i `main`

@@ -35,6 +35,9 @@ Svaki commit na `development` (i onaj kojim se spaja zadatak) mora povećati ver
 `.githooks/pre-commit` (`scripts/check-version.mjs`) odbija commit koji to ne uradi —
 nikad ga ne zaobilazi (`--no-verify`).
 
+Izuzetak: commit koji mijenja **samo `TODO.md`** (nova stavka ili izmjena opisa) ne mijenja
+verziju ni `CHANGELOG.md`; hook ga pušta, i smije ići direktno na `development`.
+
 - Sitna promjena ili popravka → `npm version patch --no-git-tag-version` (0.1.0 → 0.1.1)
 - Nova mogućnost ili nova igra → `npm version minor --no-git-tag-version` (0.1.3 → 0.2.0)
 - Veliki update / velika prerada → `npm version major --no-git-tag-version` (0.4.2 → 1.0.0)

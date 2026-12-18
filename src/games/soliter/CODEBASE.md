@@ -8,7 +8,7 @@ Two modes under one card. Each has its own rules, score id, saved game and leade
 Deals are random (not always solvable). Plans and decisions: `docs/plan-soliter.md` (Klasični),
 `docs/plan-soliter-modovi.md` (modes and Spider). DB: each score id needs its row in `games` (scores
 FK). `soliter` is in `0021_soliter.sql` (applied 2026-11-30). The `soliter-spider` row
-is in `0024_soliter_spider.sql`, **not applied yet**. Apply it before any signed-in Spider play or release.
+is in `0024_soliter_spider.sql` (applied 2026-12-02).
 
 ## Logic (`logic/`, pure, tested)
 

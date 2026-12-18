@@ -17,6 +17,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.35.3] – 2026-12-18
+
+- Provjera verzije pri commitu sada radi i na Linuxu i Macu (i u sesijama u oblaku):
+  `.githooks/pre-commit` je označen kao izvršni fajl, pa ga git više ne preskače.
+- Commit koji mijenja samo `TODO.md` ne traži novu verziju i smije ići direktno na
+  `development` (`scripts/check-version.mjs`, `CLAUDE.md`, `README.md`).
+- `CODEBASE.md` usklađen s kodom (migracije, skripte, PGlite testovi, Slagalica s grupom);
+  bilješke Solitera: migracija 0024 je primijenjena.
+
 ## [0.35.2] – 2026-12-18
 
 - `TODO.md`: 20 novih zadataka iz pregleda aplikacije — 13 velikih (npr. rezultati bez
