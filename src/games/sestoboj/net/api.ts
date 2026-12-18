@@ -101,6 +101,10 @@ export class DuelApi {
   leave(id: string) {
     return this.must('duel_leave', { p_id: id });
   }
+  /** Revanš završene partije: uđi u protivnikovu sobu za revanš ili napravi svoju (0044). */
+  revans(id: string) {
+    return this.must('duel_revans', { p_id: id });
+  }
 
   /**
    * Slušaj izmjene partije i prisustvo protivnika.
@@ -156,6 +160,7 @@ export function duelErrorMessage(err: unknown): string {
   if (msg.includes('not_enough_players')) return 'Treba bar 2 igrača.';
   if (msg.includes('not_all_ready')) return 'Čeka se da svi budu spremni.';
   if (msg.includes('own_duel')) return 'To je tvoja soba — kod pošalji protivniku.';
+  if (msg.includes('revans_closed')) return 'Revanš više nije moguć.';
   if (msg.includes('round_closed')) return 'Runda je već završila.';
   if (msg.includes('not_host')) return 'Čeka se domaćin runde.';
   if (msg.includes('not_your_turn')) return 'Sad nije tvoj red.';

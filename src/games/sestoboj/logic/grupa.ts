@@ -12,6 +12,7 @@ import { parseGrupaKvizData, type GrupaKvizData } from './grupaKviz';
 import { parseGrupaParoviData, parseGrupaParoviResult, type GrupaParoviData, type GrupaParoviResult } from './grupaParovi';
 import { parseGrupaSkockoData, parseGrupaSkockoResult, type GrupaSkockoData, type GrupaSkockoResult } from './grupaSkocko';
 import { COMPUTER_BEAT_BONUS, COMPUTER_EQUAL_BONUS, LONGER_BONUS } from './slagalica';
+import { parseRevans, type Revans } from './revans';
 
 export const GRUPA_MIN_PLAYERS = 2;
 export const GRUPA_MAX_PLAYERS = 6;
@@ -155,6 +156,8 @@ export interface Grupa {
   deadline: number | null;
   winner: string | null;
   endedEarly: boolean;
+  /** Revanš poslije kraja (0044); null = baza još nema revanš. */
+  revans: Revans | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -251,6 +254,7 @@ export function parseGrupa(x: unknown): Grupa | null {
     deadline: parseTime(x.deadline),
     winner: str(x.winner),
     endedEarly: x.ended_early === true,
+    revans: parseRevans(x),
     createdAt: parseTime(x.created_at) ?? 0,
     updatedAt: parseTime(x.updated_at) ?? 0,
   };

@@ -37,12 +37,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
   - Prvo plan u `docs/` (pravila, koliko pokušaja dnevno, rang-lista po danu, migracija), pa
     odobrenje. U planovima Solitera i Block Escapea stoji kao „nije u prvoj verziji“.
 
-- [ ] **Šestoboj (Slagalica):** dugme „Revanš“ na kraju partije — isti igrači odmah idu u novu
-  partiju.
-  - Sada „Novi dvoboj“ (`src/games/sestoboj/view/krajView.ts`) vraća u predvorje i treba novi
-    kod; isto u grupi (`src/games/sestoboj/view/grupaView.ts`).
-  - Treba nova RPC u migraciji (nova soba s istim igračima ili poziv koji oni prihvate).
-
 - [ ] **Šestoboj (Slagalica):** odvojeni rekordi za grupu i dvoboj.
   - Grupna partija ima više rundi (Asocijacije za svakog igrača), pa su bodovi veći, a ulaze u
     isti lični rekord (`sestoboj`) kao dvoboj.

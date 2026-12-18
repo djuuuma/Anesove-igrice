@@ -148,14 +148,20 @@ export class GrupaSim implements GrupaBackend {
     this.kvizAll = kviz;
     this.paroviAll = parovi.filter((x) => Array.isArray(x.parovi) && x.parovi.length === PAIR_COUNT);
     this.asocAll = asoc.filter((x) => Array.isArray(x.kolone) && x.kolone.length === 4);
+    this.g = this.lobby('u1', [this.player('u1', 'Ana', 0, true)]);
+    this.loop = setInterval(() => this.tick(), 200);
+  }
+
+  /** Nova čekaonica (pri pokretanju sima i za revanš). */
+  private lobby(owner: string, igraci: GrupaIgrac[]): Grupa {
     const now = this.stamp();
-    this.g = {
+    return {
       // Svaki sim ima svoj id: s istim id-em bi ekran ostao vezan za prethodni (ugašeni) sim.
       id: `g-sim-${now}`,
       code: 'GRP42',
       status: 'waiting',
-      owner: 'u1',
-      igraci: [this.player('u1', 'Ana', 0, true)],
+      owner,
+      igraci,
       stages: [],
       stage: 0,
       phase: 'lobby',
@@ -170,10 +176,10 @@ export class GrupaSim implements GrupaBackend {
       deadline: null,
       winner: null,
       endedEarly: false,
+      revans: { id: null, by: null },
       createdAt: now,
       updatedAt: now,
     };
-    this.loop = setInterval(() => this.tick(), 200);
   }
 
   destroy() {
@@ -188,7 +194,11 @@ export class GrupaSim implements GrupaBackend {
     return this.g.status === 'waiting' || this.g.status === 'playing' ? this.snap() : null;
   }
   async create() {
-    // Botovi ulaze jedan po jedan i nakon malo vremena su spremni.
+    this.botsJoin();
+    return this.snap();
+  }
+  /** Botovi ulaze jedan po jedan i nakon malo vremena su spremni. */
+  private botsJoin() {
     for (let i = 0; i < this.bots; i++) {
       this.later(900 * (i + 1), () => {
         if (this.g.status !== 'waiting') return;
@@ -200,7 +210,32 @@ export class GrupaSim implements GrupaBackend {
         });
       });
     }
+  }
+  /**
+   * Revanš (0044): nova čekaonica s istim botovima. Ako ga je tražio bot (botRevans), on je
+   * osnivač: svi su odmah unutra i spremni, a bot pokrene partiju; inače sam ja osnivač.
+   */
+  async revans(): Promise<GrupaSnapshot> {
+    if (this.g.status !== 'finished') throw new Error('revans_closed');
+    const by = this.g.revans?.by && this.g.revans.by !== 'u1' ? this.g.revans.by : null;
+    if (!by) {
+      this.g = this.lobby('u1', [this.player('u1', 'Ana', 0, true)]);
+      this.botsJoin();
+      return this.snap();
+    }
+    const old = this.g.igraci.filter((p) => p.id !== 'u1');
+    const order = [...old.filter((p) => p.id === by), ...old.filter((p) => p.id !== by), ...this.g.igraci.filter((p) => p.id === 'u1')];
+    this.g = this.lobby(by, order.map((p, i) => this.player(p.id, p.name, i, true)));
+    this.later(1500, () => void this.start());
     return this.snap();
+  }
+  /** Iz konzole: bot traži revanš na kraju partije (kao UPDATE starog reda, isti updated_at). */
+  botRevans(id = 'u2') {
+    if (this.g.status !== 'finished') return 'partija nije završena';
+    this.g = { ...this.g, revans: { id: 'g-sim-revans', by: id } };
+    const copy = structuredClone(this.g);
+    setTimeout(() => this.handlers.forEach((h) => h.onGrupa(structuredClone(copy))), 30);
+    return 'ok';
   }
   async join(): Promise<GrupaSnapshot> {
     throw new Error('grupa_not_found');

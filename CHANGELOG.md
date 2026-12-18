@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.40.0] – 2026-12-18
+
+- Slagalica: dugme „Revanš“ na kraju dvoboja i grupne partije — isti igrači odmah igraju novu
+  partiju, ostali ulaze jednim dodirom.
+- Baza: migracija 0044 (`duel_revans`, `grupa_revans`, kolone `revans_id` i `revans_by`).
+
 ## [0.39.1] – 2026-12-18
 
 - Igra može javiti da ima nedovršenu partiju (`GameModule.hasSavedRun`); kartica na početnom
