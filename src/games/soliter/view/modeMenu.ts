@@ -1,20 +1,9 @@
 import type { GameContext } from '../../types';
-import { parseRun } from '../logic/run';
 import { HEART, SUIT } from '../logic/spider/cards';
-import { parseSpider } from '../logic/spider/series';
+import { savedGame } from '../savedRun';
 import { suitSvg } from './cardView';
-import {
-  KLASICNI,
-  MODES,
-  SPIDER,
-  SPIDER_2,
-  TRI_KARTE,
-  drawFor,
-  isKlasicni,
-  suitsFor,
-  type ModeId,
-} from './modes';
-import { lastModeKey, readBest, readItem, runKey } from './storage';
+import { KLASICNI, MODES, SPIDER, SPIDER_2, TRI_KARTE, type ModeId } from './modes';
+import { lastModeKey, readBest, readItem } from './storage';
 
 const suitArt = (suits: number[]) =>
   suits.map((s) => `<i class="${s % 2 ? 'sol-black' : 'sol-red'}">${suitSvg(s)}</i>`).join('');
@@ -26,14 +15,6 @@ const ART: Record<ModeId, string> = {
   [SPIDER]: suitArt([SUIT, SUIT, SUIT, SUIT]),
   [SPIDER_2]: suitArt([SUIT, HEART, SUIT, HEART]),
 };
-
-/** Ima li sačuvane partije, i u kojoj je etapi (samo Spider). */
-function savedGame(mode: ModeId, playerId: string | null): { stage?: number } | null {
-  const raw = readItem(runKey(mode, playerId));
-  if (isKlasicni(mode)) return parseRun(raw, drawFor(mode)) ? {} : null;
-  const saved = parseSpider(raw, suitsFor(mode));
-  return saved ? { stage: saved.run.won.length + 1 } : null;
-}
 
 /** „Izaberi igru“. Vraća funkciju za gašenje. */
 export function showModeMenu(

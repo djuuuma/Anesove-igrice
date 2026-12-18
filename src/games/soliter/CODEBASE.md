@@ -60,6 +60,11 @@ scoring). A Tri karte save has `draw: 3` and `parseRun(raw, draw)` rejects the o
 Keys: `<score id>.best|run.<id|gost>`, `soliter.mode.<id|gost>`. Clock: first move → end,
 visible time only. `view/storage.ts` falls back to memory when `localStorage` is unavailable.
 
+`savedRun.ts` (game root): `savedGame(mode, playerId, read?)` — the save of one mode if `parseRun` /
+`parseSpider` of that mode accepts it (untouched games don't count; Spider also returns the stage),
+used by the mode menu's „Nastavi“; `hasSavedRun(playerId)` = any of the four modes (for the
+launcher's „Nastavi“, never throws); `hasSavedRunIn(read, playerId)` for tests (`savedRun.test.ts`).
+
 ## View (`view/`)
 
 - `SoliterApp.ts` shows `modeMenu.ts` or one table inside its own `.sol-host` (position: relative), and calls `ctx.onModeChange`.
