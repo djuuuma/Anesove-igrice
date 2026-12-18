@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { Fragment, useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { games } from '../games/registry';
@@ -11,13 +11,29 @@ import {
   subscribeInstall,
   type UpdateCheck,
 } from '../lib/pwa';
-import { scoreName } from '../lib/gameModes';
-import { fetchMyStats, type GameStats } from '../lib/scores';
+import {
+  fetchMyDuelRecord,
+  fetchMyScoreCount,
+  fetchMyStats,
+  type DuelRecord,
+  type GameStats,
+} from '../lib/scores';
 import { getSoundOn, setSoundOn } from '../lib/sound';
 import { getThemePref, setThemePref, type ThemePref } from '../lib/theme';
 import { canVibrate, getVibrationOn, setVibrationOn } from '../lib/vibration';
 import { Icon } from './Icon';
 import { NOVOSTI } from './novosti';
+import {
+  countWord,
+  gameOfScore,
+  orderStats,
+  recordLabel,
+  statsName,
+  statsUnit,
+  totalGames,
+  winPercent,
+  winScoreFor,
+} from './stats';
 
 const THEMES: { value: ThemePref; label: string }[] = [
   { value: 'dark', label: 'Tamna' },
@@ -292,13 +308,34 @@ function StatsPanel() {
   const userId = user?.id ?? null;
   const [stats, setStats] = useState<GameStats[] | null>(null);
   const [failed, setFailed] = useState(false);
+  // Dodatno, ako se uspije učitati: broj pobjeda po ID-u rezultata (igre sa `statsWinScore`) i
+  // pobjede/porazi/neriješeno po igri (rang-lista po pobjedama, migracija 0042).
+  const [wins, setWins] = useState<Record<string, number>>({});
+  const [records, setRecords] = useState<Record<string, DuelRecord>>({});
 
   useEffect(() => {
     if (!userId) return;
     let active = true;
     fetchMyStats(userId).then(
       (s) => {
-        if (active) setStats(s);
+        if (!active) return;
+        setStats(s);
+        for (const row of s) {
+          const min = winScoreFor(games, row.gameId);
+          if (min === undefined) continue;
+          fetchMyScoreCount(userId, row.gameId, min).then(
+            (n) => active && setWins((w) => ({ ...w, [row.gameId]: n })),
+            () => {},
+          );
+        }
+        const played = new Set(s.map((row) => gameOfScore(games, row.gameId)?.slug));
+        for (const game of games) {
+          if (game.leaderboard !== 'wins' || !played.has(game.slug)) continue;
+          fetchMyDuelRecord().then(
+            (r) => active && r && setRecords((rec) => ({ ...rec, [game.slug]: r })),
+            () => {},
+          );
+        }
       },
       () => {
         if (active) setFailed(true);
@@ -309,7 +346,7 @@ function StatsPanel() {
     };
   }, [userId]);
 
-  const total = stats?.reduce((n, s) => n + s.gamesPlayed, 0) ?? 0;
+  const total = stats ? totalGames(stats, games) : 0;
 
   return (
     <section className="panel">
@@ -327,37 +364,39 @@ function StatsPanel() {
             <span className="panel-value">{total}</span>
           </div>
           <ul className="stats-list">
-            {stats.map((s) => (
-              <li key={s.gameId} className="stats-item">
-                <span className="stats-name">{statsName(s.gameId)}</span>
-                <span className="stats-detail">
-                  <Icon name="trofej" /> {s.bestScore.toLocaleString('bs')} · {s.gamesPlayed}{' '}
-                  {partijaWord(s.gamesPlayed)} · {formatDate(s.lastPlayedAt)}
-                </span>
-              </li>
-            ))}
+            {orderStats(stats, games).map((s, i, all) => {
+              const game = gameOfScore(games, s.gameId);
+              // Pobjede/porazi/neriješeno jednom po igri: u njenom redu, a kad igra ima modove,
+              // u posebnom redu ispred prvog moda.
+              const firstOfGame = !!game && gameOfScore(games, all[i - 1]?.gameId ?? '') !== game;
+              const record = firstOfGame && game ? records[game.slug] : undefined;
+              const ownRow = !!record && !!game?.modes?.length;
+              const pct = s.gameId in wins ? winPercent(wins[s.gameId], s.gamesPlayed) : null;
+              return (
+                <Fragment key={s.gameId}>
+                  {ownRow && game && record && (
+                    <li className="stats-item">
+                      <span className="stats-name">{game.name}</span>
+                      <span className="stats-detail">{recordLabel(record)}</span>
+                    </li>
+                  )}
+                  <li className="stats-item">
+                    <span className="stats-name">{statsName(games, s.gameId)}</span>
+                    <span className="stats-detail">
+                      <Icon name="trofej" /> {s.bestScore.toLocaleString('bs')} · {s.gamesPlayed}{' '}
+                      {countWord(s.gamesPlayed, statsUnit(game))}
+                      {pct !== null && ` · ${pct} % pobjeda`} · {formatDate(s.lastPlayedAt)}
+                    </span>
+                    {record && !ownRow && <span className="stats-detail">{recordLabel(record)}</span>}
+                  </li>
+                </Fragment>
+              );
+            })}
           </ul>
         </>
       )}
     </section>
   );
-}
-
-/** Naziv igre (i moda); nepoznat ID (npr. iz novije verzije) prikazuje se kakav jeste. */
-function statsName(id: string): string {
-  for (const game of games) {
-    const name = scoreName(game, id);
-    if (name) return name;
-  }
-  return id;
-}
-
-/** 1 partija, 2–4 partije, 5+ partija (11–14 partija). */
-function partijaWord(n: number): string {
-  const d = n % 10;
-  const dd = n % 100;
-  if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return 'partije';
-  return 'partija';
 }
 
 function formatDate(iso: string): string {
