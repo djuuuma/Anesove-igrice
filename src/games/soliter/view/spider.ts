@@ -158,11 +158,9 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
     return bestMove(this.state, source);
   }
 
+  /** Prazan špil se ne može dodirnuti (`spiderHitTest`), pa se ovdje uvijek dijeli. */
   protected stockMove(): SpiderMove | null {
-    if (canDeal(this.state)) return { t: 'deal' };
-    this.note('Prvo popuni prazne kolone.');
-    this.sound.invalid();
-    return null;
+    return canDeal(this.state) ? { t: 'deal' } : null;
   }
 
   protected dropTargets(l: SpiderLayout): DropTarget<SpiderMove, SpiderSource>[] {
@@ -380,7 +378,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
        <ul>
          <li>Slaži karte naniže, od kralja do asa. Završen niz se sam sklanja. Složi svih 8 nizova.</li>
          <li>Možeš prenijeti niz ili njegov donji dio. Potamnjene karte se ne mogu uzeti. U praznu kolonu ide svaka karta ili niz.</li>
-         <li>Dodirni kartu da sama ode na najbolje mjesto ili je prevuci. Dodirni špil za po jednu kartu na svaku kolonu. Prije toga popuni prazne kolone, osim kad je na stolu manje od 10 karata.</li>
+         <li>Dodirni kartu da sama ode na najbolje mjesto ili je prevuci. Dodirni špil za po jednu kartu na svaku kolonu, i na prazne.</li>
          <li>Kad složiš sve, počinje nova etapa, a bodovi se prenose. Niz se završava tek kad izabereš „Nova igra“.</li>
          <li>U svakoj etapi imaš ${MAX_UNDOS} poništavanja. Poništen potez se i dalje broji.</li>
          <li>Na početku imaš ${START_HINTS} savjeta, a svaka dobijena etapa donosi još ${HINTS_PER_STAGE}. Neiskorišteni savjeti se prenose u sljedeću etapu.</li>

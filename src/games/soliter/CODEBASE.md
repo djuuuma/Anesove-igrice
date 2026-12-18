@@ -23,8 +23,9 @@ is in `0024_soliter_spider.sql` (applied 2026-12-02).
 **Spider (`logic/spider/`)**
 - `cards.ts`: ids 0..103, rank = c % 13, always spades. Never use `suitOf` from `../cards` here.
 - `game.ts`: one `applyMove` does the move, removes complete K→A runs and turns cards over. A deal
-  needs all columns filled, unless fewer than 10 cards are on the table (otherwise it could get stuck).
-  `hint` never looks at hidden cards. `hasAnyMove` is conservative.
+  is allowed whenever the stock has cards, and new cards also land on empty columns (earlier all
+  columns had to be filled; old saves still replay). `hint` never looks at hidden cards and never
+  fills an empty column just to deal. `hasAnyMove` is conservative.
 - `score.ts`: stage n scores 60 × n per link (a face-up card directly on the next-higher one; a
   completed run keeps its 12). A stage win adds n × floor(5 × (1320 − t) × (300 − m) / 108), with t
   limited to 240–960 s and m to 120–240. Total is capped at `MAX_SCORE`. With the same earlier

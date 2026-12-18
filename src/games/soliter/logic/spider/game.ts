@@ -65,16 +65,13 @@ export function linkCount(s: SpiderState): number {
 
 export const isWon = (s: SpiderState) => s.completed.length === RUNS;
 
-const tableCount = (s: SpiderState) =>
-  s.columns.reduce((n, c) => n + c.down.length + c.up.length, 0);
-
 /**
- * Za dijeljenje sve kolone moraju biti popunjene, osim kad na stolu nema dovoljno karata
- * da se popune (inače bi se partija zaglavila).
+ * Dijeli se dok ima karata u špilu, i kad su neke kolone prazne: nova karta tada padne na
+ * prazno mjesto. (Ranije su sve kolone morale biti popunjene; stari zapisi i dalje važe,
+ * jer je svako tadašnje dijeljenje dozvoljeno i sada.)
  */
 export function canDeal(s: SpiderState): boolean {
-  if (s.stock.length === 0) return false;
-  return s.columns.every((c) => c.up.length > 0) || tableCount(s) < COLUMNS;
+  return s.stock.length > 0;
 }
 
 /** Skloni završene nizove i okreni karte koje su ostale na vrhu. */
@@ -199,7 +196,7 @@ export function hint(s: SpiderState): CardMove | null {
   let bestRank: number[] = [];
   for (const m of usefulMoves(s)) {
     const next = applyMove(s, m)!;
-    let kind = gain(s, m, next);
+    const kind = gain(s, m, next);
     if (kind === 3) {
       // Koristi samo ako oslobodi bolji potez na koloni s koje su karte otišle.
       const helps = usefulMoves(next).some(
@@ -208,12 +205,7 @@ export function hint(s: SpiderState): CardMove | null {
           !(n.from === m.to && n.to === m.from) &&
           gain(next, n, applyMove(next, n)!) < 3,
       );
-      if (!helps) {
-        // Prazne kolone se moraju popuniti prije dijeljenja.
-        const fills = s.stock.length > 0 && !canDeal(s) && s.columns[m.to].up.length === 0;
-        if (!fills) continue;
-        kind = 4;
-      }
+      if (!helps) continue;
     }
     const rank = [kind, before - linkCount(next), -m.count, m.from, m.to];
     const diff = rank.findIndex((v, i) => v !== bestRank[i]);

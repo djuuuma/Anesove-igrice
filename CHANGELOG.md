@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.35.10] – 2026-12-18
+
+- Soliter (Spider): nove karte se mogu podijeliti i kad ima praznih kolona — padnu i na prazna
+  polja; savjet više ne traži popunjavanje kolona prije dijeljenja.
+
 ## [0.35.9] – 2026-12-18
 
 - Slagalica: ko preda dvoboj ili izađe iz grupne partije, ne dobija sačuvane bodove (predaja više

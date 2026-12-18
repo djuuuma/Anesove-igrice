@@ -197,7 +197,7 @@ describe('potezi', () => {
     expect(show(next.columns[0].up)).toBe('K');
   });
 
-  it('dijeljenje traži popunjene kolone', () => {
+  it('dijeljenje ide dok ima karata u špilu', () => {
     const stock = 'A 2 3 4 5 6 7 8 9 10';
     const full = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i, 'K'])) as Record<number, string>;
     // Samo 8 kraljeva postoji, pa zadnje dvije kolone imaju druge karte.
@@ -208,21 +208,36 @@ describe('potezi', () => {
     expect(next.columns.map((c) => show(c.up.slice(-1))).join(' ')).toBe('10 9 8 7 6 5 4 3 2 A');
     expect(canDeal(next)).toBe(false);
     expect(applyMove(next, DEAL)).toBeNull();
-
-    const gap = make({ ...full, 8: 'Q J 5', 9: '' }, { stock });
-    expect(canDeal(gap)).toBe(false);
-    expect(applyMove(gap, DEAL)).toBeNull();
   });
 
-  it('s manje od 10 karata na stolu dijeli i na prazne kolone', () => {
+  it('nove karte padaju i na prazne kolone', () => {
     const stock = 'A 2 3 4 5 6 7 8 9 10';
-    const nine = make({ 0: 'K Q J', 1: '9 8 7', 2: '4 3 2' }, { stock });
-    expect(canDeal(nine)).toBe(true);
-    expect(applyMove(nine, DEAL)!.columns.every((c) => c.up.length > 0)).toBe(true);
-    const ten = make({ 0: 'K Q J', 1: '9 8 7', 2: '4 3 2 2' }, { stock });
-    expect(canDeal(ten)).toBe(false);
-    const hidden = make({ 0: '5|K Q J', 1: '9 8 7', 2: '4 3 2' }, { stock });
-    expect(canDeal(hidden)).toBe(false);
+    const full = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [i, 'K'])) as Record<number, string>;
+    const gap = make({ ...full, 8: 'Q J 5', 9: '' }, { stock });
+    expect(canDeal(gap)).toBe(true);
+    const next = applyMove(gap, DEAL)!;
+    expect(next.columns.every((c) => c.up.length > 0)).toBe(true);
+    expect(show(next.columns[9].up)).toBe('A');
+    expect(show(next.columns[8].up)).toBe('Q J 5 2');
+    // I kad je na stolu manje od 10 karata, i kad su ispod zatvorene karte.
+    for (const cols of [
+      { 0: 'K Q J', 1: '9 8 7', 2: '4 3 2' },
+      { 0: '5|K Q J', 1: '9 8 7', 2: '4 3 2 2' },
+    ]) {
+      const s = make(cols, { stock });
+      expect(canDeal(s)).toBe(true);
+      expect(applyMove(s, DEAL)!.columns.every((c) => c.up.length > 0)).toBe(true);
+    }
+  });
+
+  it('stari zapis s dijeljenjem tek na popunjene kolone i dalje važi', () => {
+    // Pobjeda iz testa ispod odigrana je po starom pravilu.
+    for (let i = 0; i < WIN.length; i++) {
+      if (WIN[i].t !== 'deal') continue;
+      const before = replay(WIN_SEED, WIN.slice(0, i))!;
+      expect(before.columns.every((c) => c.up.length > 0)).toBe(true);
+    }
+    expect(isWon(replay(WIN_SEED, WIN)!)).toBe(true);
   });
 });
 
@@ -305,7 +320,7 @@ describe('nasumične partije', () => {
         const text = next.columns.map((c) => c.up.map(rankOf));
         const fresh = text.reduce((n, r) => n + r.filter((x, k) => k > 0 && r[k - 1] - x === 1).length, 0);
         expect(linkCount(next)).toBe(fresh + 12 * next.completed.length);
-        // Nema lažnog „nema više poteza“: prazna kolona uz špil se uvijek može popuniti.
+        // Nema lažnog „nema više poteza“: dok ima karata u špilu, može se dijeliti.
         if (next.stock.length > 0) expect(hasAnyMove(next)).toBe(true);
         s = next;
       }
@@ -345,13 +360,15 @@ describe('dodir, savjet i kraj', () => {
     expect(hint(helps)).toEqual(mv(0, 2, 2)); // oboje odjednom je još bolje
   });
 
-  it('savjet popunjava praznu kolonu kad se inače ne može dijeliti', () => {
+  it('savjet ne popunjava praznu kolonu samo zbog dijeljenja', () => {
     const cols = { 0: 'K 5 2', 1: 'K', 2: 'K', 3: 'K', 4: 'K', 5: 'K', 6: 'K', 7: 'K', 8: 'J 9' };
     expect(hint(make(cols))).toBeNull();
     // Ako se skloni 10, dama može na kralja.
     expect(hint(make({ ...cols, 8: 'Q 10' }))).toEqual(mv(8, 1, 9));
-    const h = hint(make(cols, { stock: 'A A A A A A A A 2 2' }));
-    expect(h?.to).toBe(9);
+    // S kartama u špilu prazna kolona ostaje prazna, a igrač dobija „Podijeli nove karte.“
+    const s = make(cols, { stock: 'A A A A A A A A 2 2' });
+    expect(hint(s)).toBeNull();
+    expect(canDeal(s)).toBe(true);
   });
 
   it('savjet je uvijek dozvoljen potez i ne mijenja stanje', () => {

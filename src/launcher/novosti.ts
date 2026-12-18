@@ -13,6 +13,13 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.35.10',
+    date: '2026-12-18',
+    items: [
+      'Soliter Spider: nove karte možeš podijeliti i kad imaš prazne kolone.',
+    ],
+  },
+  {
     version: '0.35.8',
     date: '2026-12-18',
     items: [
