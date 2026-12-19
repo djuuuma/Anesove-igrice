@@ -12,6 +12,8 @@ export const eksplozijaBlokova: GameModule = {
   accent: 'linear-gradient(135deg, #2549c4 0%, #16287a 100%)',
   logo,
   hasSavedRun,
+  /** Dnevni izazov (docs/plan-dnevni-izazov.md): isti seed za sve, pa svi kreću od istih komada. */
+  dnevni: ['slozi'],
   /**
    * Značke (docs/plan-dostignuca.md §6): bodovi i partije računa baza iz rezultata; kombo i
    * čistu tablu javlja SloziApp (`ctx.onAchievement`).

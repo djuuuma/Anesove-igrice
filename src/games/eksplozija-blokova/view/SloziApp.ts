@@ -1,5 +1,7 @@
+import { doNovogIzazova, kratkiDatum, tekstDoNovog } from '../../../lib/dnevni';
 import { iconSvg } from '../../../lib/icons';
-import type { GameContext } from '../../types';
+import type { DnevniIzazov, GameContext } from '../../types';
+import { dnevniKey, jeZavrsen, parseDnevni, serializeDnevni, type DnevniRezultat } from '../logic/dnevni';
 import {
   BOARD_SIZE,
   TRAY_SIZE,
@@ -149,9 +151,9 @@ interface SkinFx {
 const SKIN_FLIP_MS = 320;
 const SKIN_SWEEP_MS = 900;
 
-function readRun(key: string): SavedRun | null {
+function readRaw(key: string): string | null {
   try {
-    return parseRun(localStorage.getItem(key));
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
@@ -291,6 +293,11 @@ export class SloziApp {
   private bestAtStart = 0;
   private ended = false;
   private shownScore = 0;
+  /**
+   * Dnevni izazov (null = obična partija): početak iz seeda dana, jedan pokušaj, „Kraj“ umjesto
+   * „Nova igra“. Rezultat ide na dnevnu listu, ne u rekorde (docs/plan-dnevni-izazov.md).
+   */
+  private readonly izazov: DnevniIzazov | null;
 
   private layout!: Layout;
   private dpr = 1;
@@ -323,7 +330,8 @@ export class SloziApp {
     private ctx: GameContext,
   ) {
     this.bestKey = bestKey(ctx.playerId);
-    this.runKey = runKey(ctx.playerId);
+    this.izazov = ctx.dnevni?.igra === 'slozi' ? ctx.dnevni : null;
+    this.runKey = this.izazov ? dnevniKey(ctx.playerId) : runKey(ctx.playerId);
     this.sound = new SloziSound(ctx.soundOn);
     vibrationOn = ctx.vibrationOn;
     this.best = Math.max(ctx.bestScore ?? 0, readScaledLocalBest(ctx.playerId));
@@ -333,8 +341,12 @@ export class SloziApp {
     this.root.innerHTML = `
       <div class="slozi-hud">
         <div class="slozi-stat">
-          <span class="slozi-label">Rekord</span><span class="slozi-best">0</span>
-          <button type="button" class="slozi-new" hidden>${iconSvg('nova')} Nova igra</button>
+          <span class="slozi-label">${this.izazov ? 'Izazov' : 'Rekord'}</span><span class="slozi-best">0</span>
+          ${
+            this.izazov
+              ? '<button type="button" class="slozi-new" aria-label="Završi izazov" hidden>Kraj</button>'
+              : `<button type="button" class="slozi-new" hidden>${iconSvg('nova')} Nova igra</button>`
+          }
         </div>
         <div class="slozi-score">0</div>
         <div class="slozi-combo" aria-live="polite"></div>
@@ -365,11 +377,18 @@ export class SloziApp {
 
     document.addEventListener('visibilitychange', this.onVisibility);
 
-    const saved = readRun(this.runKey);
-    if (saved) this.resumeRound(saved);
+    const played = this.playedChallenge();
+    const saved = played ? null : this.readSaved();
+    if (played) this.showPlayed(played);
+    else if (saved) this.resumeRound(saved);
     else this.startRound();
     this.resize();
-    this.startIntro();
+    if (!played) this.startIntro();
+    if (this.izazov && !played && !saved) {
+      // Varijanta A iz plana: isti seed, pa svi dobiju isti prvi set; kasnije zavisi od table.
+      const at = this.intro ? this.intro.boom + INTRO_AFTER_BOOM_MS : performance.now() + 300;
+      this.floats.push({ x: 4, y: 4.4, text: 'Svi kreću od istih komada', t0: at, size: 0.5, color: canvasTheme().ink });
+    }
     // Samo u razvoju: pristup iz konzole radi testiranja (window.__slozi.debugSetState(...)).
     if (import.meta.env.DEV) (window as unknown as { __slozi?: SloziApp }).__slozi = this;
     this.raf = requestAnimationFrame(this.frame);
@@ -395,8 +414,60 @@ export class SloziApp {
   // ---------- Partija ----------
 
   private startRound() {
-    writeRun(this.runKey, null);
-    this.beginRound(newGame(), 0, this.best);
+    this.storeRun(null);
+    if (this.izazov) this.beginRound(newGame(this.izazov.seed), 0, 0);
+    else this.beginRound(newGame(), 0, this.best);
+  }
+
+  /** Partija u toku za nastavak; u izazovu samo današnji pokušaj s podjelom dana. */
+  private readSaved(): SavedRun | null {
+    const raw = readRaw(this.runKey);
+    if (!this.izazov) return parseRun(raw);
+    const z = parseDnevni(raw, this.izazov.dan);
+    if (!z || jeZavrsen(z)) return null;
+    const run = parseRun(z.run);
+    return run && run.state.seed === this.izazov.seed ? run : null;
+  }
+
+  /** Sačuvaj (null = obriši) partiju u toku; u izazovu kao pokušaj dana. Završen pokušaj ostaje. */
+  private storeRun(value: string | null) {
+    if (!this.izazov) writeRun(this.runKey, value);
+    else if (value !== null) writeRun(this.runKey, serializeDnevni({ dan: this.izazov.dan, run: value }));
+    else if (!jeZavrsen(parseDnevni(readRaw(this.runKey), this.izazov.dan))) writeRun(this.runKey, null);
+  }
+
+  /** Rezultat današnjeg izazova ako je već odigran. */
+  private playedChallenge(): DnevniRezultat | null {
+    if (!this.izazov) return null;
+    const z = parseDnevni(readRaw(this.runKey), this.izazov.dan);
+    return jeZavrsen(z) ? z : null;
+  }
+
+  /** Poruka na kartici izazova: lista i vrijeme do novog izazova. */
+  private challengeNote() {
+    const lista = this.ctx.playerId ? 'Rezultat je na dnevnoj listi.' : 'Prijavi se da uđeš na dnevnu listu.';
+    return `${lista} <span class="slozi-nowrap">${tekstDoNovog(doNovogIzazova())}.</span>`;
+  }
+
+  /** Izazov je danas već odigran: tabla dana bez poteza (zaključana) i kartica s rezultatom. */
+  private showPlayed(z: DnevniRezultat) {
+    const izazov = this.izazov!;
+    this.beginRound({ ...newGame(izazov.seed), score: z.score }, z.durationMs, 0);
+    this.ended = true;
+    this.activeSince = null;
+    this.shownScore = z.score;
+    this.scoreEl.textContent = String(z.score);
+    this.updateHud();
+    this.overlay.innerHTML = `
+      <div class="slozi-over-card">
+        <p class="slozi-kicker">Dnevni izazov · ${kratkiDatum(izazov.dan)}</p>
+        <h2>Izazov je odigran</h2>
+        <div class="slozi-over-score">${z.score}</div>
+        <p>${this.challengeNote()}</p>
+        <button type="button" class="slozi-btn slozi-btn-main" data-act="exit">Nazad</button>
+      </div>`;
+    this.overlay.hidden = false;
+    this.overlay.querySelector('[data-act="exit"]')!.addEventListener('click', () => this.ctx.onExit());
   }
 
   /** Nastavi partiju sačuvanu na uređaju, tačno tamo gdje je stala. */
@@ -507,7 +578,8 @@ export class SloziApp {
       if (!this.state.gameOver) this.sound.refill();
     }
 
-    if (this.state.score > this.best) {
+    // Izazov ne ulazi u obične rekorde.
+    if (!this.izazov && this.state.score > this.best) {
       this.best = this.state.score;
       writeLocalBest(this.bestKey, this.best);
     }
@@ -526,10 +598,7 @@ export class SloziApp {
   /** Upiši partiju u toku na uređaj (prazna partija se ne pamti). */
   private saveRun() {
     if (this.ended || this.state.moves === 0) return;
-    writeRun(
-      this.runKey,
-      serializeRun({ state: this.state, activeMs: this.playedMs(), bestAtStart: this.bestAtStart }),
-    );
+    this.storeRun(serializeRun({ state: this.state, activeMs: this.playedMs(), bestAtStart: this.bestAtStart }));
   }
 
   /** Dok je aplikacija u pozadini, vrijeme igranja stoji. */
@@ -545,17 +614,25 @@ export class SloziApp {
     }
   };
 
-  /** „Nova igra“ usred partije: trenutni rezultat se računa kao završena partija. */
+  /**
+   * „Nova igra“ usred partije: trenutni rezultat se računa kao završena partija. U izazovu je to
+   * „Kraj“: pokušaj se zaključuje s trenutnim bodovima.
+   */
   private confirmNewGame() {
     if (this.ended || this.state.moves === 0) return;
     this.drag = null;
+    const note = this.izazov
+      ? 'Pokušaj se zaključuje s ovim bodovima. Izazov se igra jednom dnevno.'
+      : this.ctx.playerId
+        ? 'Ova partija se završava i rezultat se upisuje na rang-listu.'
+        : 'Ova partija se završava.';
     this.overlay.innerHTML = `
       <div class="slozi-over-card">
-        <h2>Nova igra?</h2>
+        <h2>${this.izazov ? 'Završiti izazov?' : 'Nova igra?'}</h2>
         <div class="slozi-over-score">${this.state.score}</div>
-        <p class="slozi-over-note">${this.ctx.playerId ? 'Ova partija se završava i rezultat se upisuje na rang-listu.' : 'Ova partija se završava.'}</p>
-        <button type="button" class="slozi-btn slozi-btn-main" data-act="new">Nova igra</button>
-        <button type="button" class="slozi-btn" data-act="keep">Nastavi ovu</button>
+        <p class="slozi-over-note">${note}</p>
+        <button type="button" class="slozi-btn slozi-btn-main" data-act="new">${this.izazov ? 'Završi izazov' : 'Nova igra'}</button>
+        <button type="button" class="slozi-btn" data-act="keep">${this.izazov ? 'Igraj dalje' : 'Nastavi ovu'}</button>
       </div>`;
     this.overlay.hidden = false;
     this.overlay.querySelector('[data-act="keep"]')!.addEventListener('click', () => {
@@ -563,19 +640,41 @@ export class SloziApp {
       this.overlay.innerHTML = '';
     });
     this.overlay.querySelector('[data-act="new"]')!.addEventListener('click', () => {
+      if (this.izazov) {
+        this.endChallenge();
+        return;
+      }
       this.finishRound();
       this.startRound();
     });
   }
 
-  /** Zaključi partiju: obriši je s uređaja i javi rezultat launcheru. */
+  /** „Kraj“ u izazovu: blokovi otpadnu s table, pa kartica izazova (bez „ovi ne stanu“). */
+  private endChallenge() {
+    const { score } = this.finishRound();
+    this.overlay.hidden = true;
+    this.overlay.innerHTML = '';
+    this.drag = null;
+    this.over = { t0: performance.now(), phase: 'stuck', fallT0: 0, score, isRecord: false, prevBest: 0 };
+    this.startFall();
+    this.overTimers.push(window.setTimeout(() => this.showOverCard(), FALL_MS));
+    this.root.addEventListener('pointerdown', this.onOverSkip);
+  }
+
+  /**
+   * Zaključi partiju: obriši je s uređaja i javi rezultat launcheru. Pokušaj izazova ostaje
+   * zapisan kao rezultat dana i ide na dnevnu listu (`dnevni`), ne u rekorde.
+   */
   private finishRound(): { score: number; isRecord: boolean } {
     this.ended = true;
-    writeRun(this.runKey, null);
+    this.storeRun(null);
     const score = this.state.score;
-    const isRecord = score > this.bestAtStart && score > 0;
+    const durationMs = this.playedMs();
+    const dan = this.izazov?.dan;
+    if (dan) writeRun(this.runKey, serializeDnevni({ dan, score, durationMs }));
+    const isRecord = !dan && score > this.bestAtStart && score > 0;
     try {
-      this.ctx.onGameOver({ score, durationMs: this.playedMs() });
+      this.ctx.onGameOver(dan ? { score, durationMs, dnevni: dan } : { score, durationMs });
     } catch (e) {
       console.error(e);
     }
@@ -677,25 +776,29 @@ export class SloziApp {
            </div>`
         : '';
 
+    const izazov = this.izazov;
     this.overlay.innerHTML = `
       <div class="slozi-over-card ${isRecord ? 'slozi-record' : ''}">
         ${isRecord ? '<div class="slozi-crown" aria-hidden="true"></div>' : ''}
+        ${izazov ? `<p class="slozi-kicker">Dnevni izazov · ${kratkiDatum(izazov.dan)}</p>` : ''}
         <h2>Kraj igre</h2>
         <div class="slozi-over-score">0</div>
         ${
           isRecord
             ? `${race}<div class="slozi-gain">${this.recordPraise(score, prevBest)}</div>`
-            : `<p class="${close ? 'slozi-over-close' : ''}" data-note hidden>${note}</p>`
+            : izazov
+              ? `<p data-note hidden>${this.challengeNote()}</p>`
+              : `<p class="${close ? 'slozi-over-close' : ''}" data-note hidden>${note}</p>`
         }
-        <button type="button" class="slozi-btn slozi-btn-main" data-act="again" disabled>Igraj ponovo</button>
-        <button type="button" class="slozi-btn" data-act="exit" disabled>Nazad</button>
+        ${izazov ? '' : '<button type="button" class="slozi-btn slozi-btn-main" data-act="again" disabled>Igraj ponovo</button>'}
+        <button type="button" class="slozi-btn${izazov ? ' slozi-btn-main' : ''}" data-act="exit" disabled>Nazad</button>
       </div>`;
     this.overlay.hidden = false;
     const card = this.overlay.querySelector<HTMLElement>('.slozi-over-card')!;
     const scoreEl = card.querySelector<HTMLElement>('.slozi-over-score')!;
     const raceEl = card.querySelector<HTMLElement>('.slozi-race');
     const buttons = card.querySelectorAll<HTMLButtonElement>('button');
-    card.querySelector('[data-act="again"]')!.addEventListener('click', () => this.startRound());
+    card.querySelector('[data-act="again"]')?.addEventListener('click', () => this.startRound());
     card.querySelector('[data-act="exit"]')!.addEventListener('click', () => this.ctx.onExit());
 
     // Zaštita od slučajnog dodira: dugmad rade tek malo kasnije
@@ -870,7 +973,7 @@ export class SloziApp {
   }
 
   private updateHud() {
-    this.bestEl.textContent = String(this.best);
+    this.bestEl.textContent = this.izazov ? kratkiDatum(this.izazov.dan) : String(this.best);
     this.newGameBtn.hidden = this.ended || this.state.moves === 0;
     const left = comboMovesLeft(this.state);
     if (this.state.combo > 0) {

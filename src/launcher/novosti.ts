@@ -13,6 +13,14 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.53.0',
+    date: '2026-12-19',
+    items: [
+      'Dnevni izazov: svaki dan svi igraju istu podjelu u Soliteru (Klasični i Spider) i iste komade u Block Blastu.',
+      'Jedan pokušaj dnevno. Traka je na početnom ekranu, a dnevna lista pokazuje danas i juče.',
+    ],
+  },
+  {
     version: '0.50.0',
     date: '2026-12-19',
     items: [

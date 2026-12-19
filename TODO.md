@@ -20,14 +20,12 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Veliki zadaci
 
-- [ ] **Zajedničko:** dnevni izazov — ista podjela za sve u Soliteru (Klasični i Spider) i
-  Eksploziji Blokova, s dnevnom rang-listom.
-  - Plan: [`docs/plan-dnevni-izazov.md`](docs/plan-dnevni-izazov.md); odluke iz §13 potvrđene.
-  - Korak 1 (launcher i baza 0049) i Soliter su gotovi. Slijedi Eksplozija Blokova
-    (`igra/eksplozija-blokova-dnevni-izazov`).
+Trenutno nema.
 
 ## Sitni zadaci
 
+- [ ] **Zajedničko:** pokrenuti migraciju `0049_dnevni_izazov.sql` na živoj bazi prije objave
+  dnevnog izazova (0.51.0–0.53.0) na `main`.
 - [ ] **Zajedničko:** čišćenje poslije objave znački (plan §12, korak 4): ukloniti prekidač
   `DOSTIGNUCA_UKLJUCENA` i stari izgled Postavki (nalog i statistika su na profilu).
 - [ ] **Zajedničko:** sedmicu poslije objave znački (od 2026-12-19) pogledati koliko je igrača

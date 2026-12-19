@@ -185,6 +185,17 @@
 .slozi-new .icon { vertical-align: -0.14em; }
 .slozi-new:active { transform: translateY(2px); box-shadow: none; }
 
+/* --- Dnevni izazov ------------------------------------------------------- */
+.slozi-over-card .slozi-kicker {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.slozi-nowrap { white-space: nowrap; }
+
 /* --- Kraj igre ---------------------------------------------------------- */
 .slozi-over-card { position: relative; }
 .slozi-over-card [data-note] { animation: slozi-fade 0.3s ease-out; }

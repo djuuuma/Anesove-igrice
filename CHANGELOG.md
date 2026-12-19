@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.53.0] – 2026-12-19
+
+- Block Blast: dnevni izazov — svi tog dana kreću od istih komada, jedan pokušaj dnevno („Kraj“
+  ga zaključuje); rezultat ide na dnevnu listu, ne u rekorde.
+
 ## [0.52.0] – 2026-12-19
 
 - Soliter: dnevni izazov u Klasičnom i Spideru — svi tog dana igraju istu podjelu, jedan pokušaj

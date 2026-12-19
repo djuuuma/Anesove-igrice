@@ -60,6 +60,15 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
     `slozi.run.<id>` unfinished run (saved on moves, visibility change, destroy → resumes exactly).
     Duration counts only active (visible) time.
   - Dev only: `window.__slozi.debugSetState({...})` in console.
+- **Daily challenge** (`dnevni: ['slozi']` in `index.ts`; docs/plan-dnevni-izazov.md, variant A).
+  With `ctx.dnevni`, `SloziApp.izazov` is set: `newGame(izazov.seed)` (same empty board and first
+  tray for everyone; later trays depend on the board), `runKey` = `slozi.dnevni.<id|gost>` holding
+  `logic/dnevni.ts` records (`{dan, run}` while playing, `{dan, score, durationMs}` when done;
+  another day doesn't count), read through `readSaved` and written through `storeRun`. HUD shows
+  „Izazov · date“; „Nova igra“ becomes „Kraj“ (`endChallenge`: blocks fall, then the card). The
+  result goes out as `onGameOver({…, dnevni: dan})`, never into the local or DB best. The end card
+  has no „Igraj ponovo“; reopening a played challenge shows `showPlayed` (locked board + score).
+  A float „Svi kreću od istih komada“ appears once after the intro of a fresh attempt.
 - `view/RecordParty.ts` — canvas fireworks + confetti rain behind the card; winds down and stops its
   loop after ~20 s, a tap wakes it. Destroyed in `clearOverTimers`.
 - `view/draw.ts` — `CANDY` colors, `canvasTheme()` (reads theme), `drawCandy`, `roundRect`, `shade`.
