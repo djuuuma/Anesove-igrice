@@ -4,9 +4,12 @@ Igra sankanja s nivoima za jednog igrača. Igrač se praćkom izbaci na zaleđen
 spušta se kroz grad i planinu, izbjegava prepreke, skače preko rampi i stiže do cilja. Za
 pečene kestene otključava nova „sanjkala“: od najlon kese do sanki na raketni pogon.
 
-**Status (2026-12-10):** nacrt za potvrdu. **Igra je u pravom 3D-u** (three.js); izgled pokazuje
+**Status (2026-12-19):** **Igra je u pravom 3D-u** (three.js); izgled je pokazao
 igrivi probni nivo `mockups/ludi-spust-3d.html`. Prvi mockup `mockups/ludi-spust.html` (canvas)
-ostaje samo za poređenje. Kod igre nije napravljen. Odluke su u §11.
+ostaje samo za poređenje. Kod igre: urađeni su koraci 2–7 iz §10 (logika s testovima, 3D prikaz, svi elementi staze,
+bodovi, ★, napredak i rezultat za rang-listu, mapa svjetova, garaža sa 7 sanjkala i 50 nivoa u pet
+svjetova, svaki sa svojim nebom i okolinom). Ostaju dorada izgleda (korak 8) te zvuk i vibracija
+(korak 9). Odluke su u §11.
 
 ## 1. Inspiracija i šta je naše
 
@@ -103,7 +106,7 @@ Kapa i šal Pahuljka mijenjaju boju po sanjkalu. Nema nadogradnji po nivoima ni 
 ## 7. Napredak
 
 Otključani nivoi, ★ po nivou, najbolji bodovi, kestenovi i sanjkala čuvaju se u
-`localStorage` (`igrice.ludi-spust.v1`, uz try/catch), radi i bez interneta i kao gost.
+`localStorage` (`igrice.ludi-spust.v1.<igrač ili gost>`, uz try/catch), radi i bez interneta i kao gost.
 Napredak na nalogu (kao `block_escape_progress`) je prijedlog za drugu verziju (§11).
 
 ## 8. Ekrani
@@ -171,10 +174,16 @@ smatra gotovom dok ova dorada nije urađena i probana na telefonu:
 1. Zajednička promjena: `three` i `@types/three` u projekat (`igra/zajednicko-three`).
 2. Logika: staza od komada, fizika (strmina, trenje, upravljanje), sudari, praćka; testovi.
 3. 3D prikaz staze i Pahuljka (iz 3D probe), kamera, upravljanje prstom; jedan probni nivo.
-4. Rampe, korito, pokretne prepreke, ubrzivači, kestenovi.
+4. Rampe, korito, pokretne prepreke, ubrzivači, kestenovi. *(Urađeno; od pokretnih prepreka zasad
+   samo auto na raskrsnici, tramvaj i žičara dolaze sa svojim svjetovima.)*
 5. Bodovi, ★, kraj nivoa, napredak, `GameModule` i red u `registry.ts`; migracija s redom u `games`.
-6. Mapa svjetova i garaža.
-7. 50 nivoa i test koji ih provjerava; izgled pet svjetova.
+   *(Urađeno; migracija `0039_ludi_spust.sql`.)*
+6. Mapa svjetova i garaža. *(Urađeno: mapa s 50 mjesta, zaključani nivoi „stižu uskoro“; garaža
+   sa 3D izlogom i 7 sanjkala, svako s vlastitim osobinama u fizici.)*
+7. 50 nivoa i test koji ih provjerava; izgled pet svjetova. *(Urađeno: nivoe slaže alat
+   `scripts/ludi-spust-nivoi.mjs` od obrazaca, a zadržava samo one koje autopilot pređe svakim
+   sanjkalom; testovi po svijetu provjeravaju prolaze, doskoke, trajanje i ★★★. Novo po svjetovima:
+   kiosk, tramvaj, kamen, rijeka s mostovima, jelka, skijaš, žičara, bala sijena, noć sa zvijezdama.)*
 8. Dorada izgleda i animacija (§9 → „Dorada izgleda“), svijet po svijet, uz probu na pravom telefonu.
 9. Zvuk, vibracija, efekti; završna proba na pravom telefonu.
 

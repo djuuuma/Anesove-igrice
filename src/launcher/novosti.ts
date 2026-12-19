@@ -13,6 +13,14 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.48.0',
+    date: '2026-12-19',
+    items: [
+      'Nova igra Ludi spust: sankaj se kroz 50 nivoa, od mahale do noćne bob-staze.',
+      'Skupljaj pečene kestene i u garaži uzmi bolja sanjkala, sve do sanki s raketom.',
+    ],
+  },
+  {
     version: '0.47.0',
     date: '2026-12-19',
     items: [

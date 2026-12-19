@@ -17,6 +17,19 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.48.0] – 2026-12-19
+
+- Nova igra **Ludi spust** (`/ludi-spust`, u izradi): 3D sankanje. Pahuljko se praćkom izbaci na
+  zaleđenu stazu i spušta kroz 50 nivoa u pet svjetova (mahala, čaršija, stari most, planina,
+  bob-staza), svaki sa svojim nebom, okolinom i preprekama: rampe, korita, ubrzivači, auta,
+  tramvaji i skijaši.
+- Pečeni kestenovi se troše u garaži na 7 sanjkala (od najlon kese do sanki s raketom), svako s
+  drugačijom vožnjom. Do ★★★ po nivou; rang-lista je zbir najboljih bodova svih nivoa (migracija
+  `0039_ludi_spust.sql`, već pokrenuta u bazi).
+- Još nisu urađeni dorada izgleda, zvuk i vibracija (koraci 8 i 9 u `docs/plan-ludi-spust.md`).
+- Alat `scripts/ludi-spust-nivoi.mjs` slaže nivoe i snima rute autopilota (`--rute`); testovi
+  nivoa ponavljaju rute, pa traju oko sekunde.
+
 ## [0.47.0] – 2026-12-19
 
 - Soliter: novi zvukovi „Kristal“ (marimba i zvončići) u svim modovima, uz nove zvukove kad se

@@ -2,7 +2,7 @@
 
 Kolekcija mobilnih igrica (PWA). Vite + React + TypeScript.
 
-Trenutna verzija: **0.47.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
+Trenutna verzija: **0.48.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Igre
 
@@ -13,6 +13,7 @@ Trenutna verzija: **0.47.0** — šta je mijenjano po verzijama piše u [CHANGEL
 | Soliter | [`src/games/soliter/`](src/games/soliter/) | `/soliter` |
 | Block Escape | [`src/games/block-escape/`](src/games/block-escape/) | `/block-escape` |
 | Čuvari čaršije | [`src/games/cuvari-carsije/`](src/games/cuvari-carsije/) | `/cuvari-carsije` |
+| Ludi spust (u izradi) | [`src/games/ludi-spust/`](src/games/ludi-spust/) | `/ludi-spust` |
 
 Svaka igra živi u svom folderu `src/games/<ime-igre>/` (njen `index.ts` izvozi `GameModule`)
 i dodaje se u spisak u [`src/games/registry.ts`](src/games/registry.ts). Bilješke o kodu igre su
