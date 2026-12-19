@@ -24,8 +24,6 @@ Trenutno nema.
 
 ## Sitni zadaci
 
-- [ ] **Zajedničko:** pokrenuti migraciju `0049_dnevni_izazov.sql` na živoj bazi prije objave
-  dnevnog izazova (0.51.0–0.53.0) na `main`.
 - [ ] **Zajedničko:** čišćenje poslije objave znački (plan §12, korak 4): ukloniti prekidač
   `DOSTIGNUCA_UKLJUCENA` i stari izgled Postavki (nalog i statistika su na profilu).
 - [ ] **Zajedničko:** sedmicu poslije objave znački (od 2026-12-19) pogledati koliko je igrača
