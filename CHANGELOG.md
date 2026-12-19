@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.49.1] – 2026-12-19
+
+- Block Blast: spisak znački (Majstor eksplozija, Još jedna partija, Lančana reakcija, Prvi
+  prasak); igra javlja combo i čistu tablu. Značke su još isključene.
+
 ## [0.49.0] – 2026-12-19
 
 - Zajedničko: pripremljene značke (dostignuća), nivo i profil igrača s avatarom — stranica

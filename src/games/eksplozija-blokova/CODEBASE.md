@@ -3,7 +3,10 @@
 Original Block-Blast-genre puzzle. **Slug stays `slozi`** (URL, DB scores, localStorage keys
 depend on it) even though it was renamed from "Složi!"; class names use `slozi-` prefix.
 
-- `index.ts` — GameModule; mounts `SloziApp`.
+- `index.ts` — GameModule; mounts `SloziApp`. `achievements` = badge text (docs/plan-dostignuca.md):
+  `slozi.bodovi` / `slozi.partije` come from scores in the DB; `SloziApp.applyMove` reports
+  `ctx.onAchievement('slozi.kombo', min(combo, 30))` from combo ×2 and `'slozi.cista-tabla'` on a
+  perfect clear.
 - `savedRun.ts` — `hasSavedRun(playerId)` for the launcher's „Nastavi“ (true = valid unfinished
   `slozi.run.<id|gost>` that `SloziApp` would resume, via `parseRun`; never throws), `hasSavedRunIn`
   (injected reader, tested in `savedRun.test.ts`) and `runKey` (also used by `SloziApp`).

@@ -474,6 +474,8 @@ export class SloziApp {
         res.state.combo >= 2 ? `Combo ×${res.state.combo}!` : lines >= 3 ? 'Super!' : lines === 2 ? 'Bravo!' : '';
       if (msg) this.floats.push({ x: 4, y: 3.4, text: msg, t0: now + 80, size: 1.1, color: CANDY[1] });
       if (res.state.combo >= 2) {
+        // značka „Lančana reakcija“ (baza prima najviše 30)
+        this.ctx.onAchievement('slozi.kombo', Math.min(res.state.combo, 30));
         vibrate(comboVibration(res.state.combo));
         this.startShake({
           t0: now,
@@ -491,6 +493,7 @@ export class SloziApp {
       this.sound.place();
     }
     if (res.perfectClear) {
+      this.ctx.onAchievement('slozi.cista-tabla'); // značka „Prvi prasak“
       this.floats.push({ x: 4, y: 4.6, text: `Čista tabla! +${res.perfectBonus}`, t0: now + 200, size: 0.9, color: CANDY[4] });
       this.sound.perfect();
       this.changeSkin(now + 450);
