@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.49.3] – 2026-12-19
+
+- Slagalica: spisak znački (Šampion, U naletu, Društven, Rječnik, Prvi u grupi, Iz prve, Na
+  dlaku); igra javlja dužinu riječi, Skocka iz prve i tačan broj, u dvoboju i u grupi. Značke
+  su još isključene.
+
 ## [0.49.2] – 2026-12-19
 
 - Soliter: spisak znački (Pasijans, Munja, Pauk, Bez kajanja); igra javlja pobjedu bez

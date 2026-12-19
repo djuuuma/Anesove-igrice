@@ -46,6 +46,12 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   message ordering, duplicate skipping and transition animations). Resumes active duel on mount, polls `duel_sync` every 5 s as Realtime fallback, auto-submits
   at deadline. On finish calls `onGameOver({score: my points})` once per duel (localStorage key),
   never for the player who forfeited (`logic/rezultat.ts` `duelResultScore`; the opponent still gets theirs).
+  **Badges** (`achievements` in `index.ts`, docs/plan-dostignuca.md): wins, streak, opponents and
+  group win come from the DB (0047). When a round is revealed, `applyDuel` / `GrupaApp.applyGrupa`
+  report once per round (`logic/znacke.ts`, pure, tested: `duelZnacke` / `grupaZnacke`) my valid
+  word length (`sestoboj.rijec`, max 12), Skocko solved in attempt 1 and an exact Moj broj, via
+  `ctx.onAchievement` (group: `GrupaCtx.onAchievement`) — only when `userId === ctx.playerId`, so the
+  dev sims (`userId = 'u1'`) never report.
   Root `.sb` sits in `.sb-wrap` next to an overlay `.sb-fx` (re-renders replace only root's
   innerHTML), used for transitions seen live in `applyDuel`: `playIntro` (`view/shared/curtain.ts` „Igra N od M“
   + rule from `MINI_GAME_INTRO` in `names.ts`, on ready→generate / next game; next round of the

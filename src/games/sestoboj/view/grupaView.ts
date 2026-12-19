@@ -5,6 +5,7 @@
  * klikove, tastaturu i tajmere. Stanje partije je jedan red `grupe` (logic/grupa.ts).
  */
 import { iconSvg } from '../../../lib/icons';
+import { grupaZnacke, rundaKljuc } from '../logic/znacke';
 import {
   canAppend,
   evaluateTokens,
@@ -69,6 +70,8 @@ export interface GrupaCtx {
   userId(): string | null;
   backend(): GrupaBackend | null;
   onGameOver(r: { score: number; durationMs: number }): void;
+  /** Značka iz otkrivene runde (launcher `ctx.onAchievement`; SestobojApp pušta samo pravog igrača). */
+  onAchievement(id: string, value?: number): void;
   /** Nazad u glavni meni Slagalice (s porukom). */
   toLobby(message?: string): void;
   share(code: string): Promise<string>;
@@ -89,6 +92,9 @@ export class GrupaApp {
   private lastSyncAt = 0;
   private syncing = false;
   private destroyed = false;
+
+  /** Runde (grupa:runda) za koje su značke već javljene. */
+  private znackeJavljene = new Set<string>();
 
   // Runda
   private roundKey = '';
@@ -297,6 +303,10 @@ export class GrupaApp {
       return;
     }
     this.g = g;
+    if (g.phase === 'reveal' && g.stageResult && !this.znackeJavljene.has(rundaKljuc(g.id, g.stage))) {
+      this.znackeJavljene.add(rundaKljuc(g.id, g.stage));
+      for (const [id, v] of grupaZnacke(g, me)) this.ctx.onAchievement(id, v);
+    }
 
     const key = `${g.id}:${g.stage}:${g.phase === 'lobby' ? 'l' : ''}`;
     if (key !== this.roundKey) {

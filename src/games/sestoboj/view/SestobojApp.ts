@@ -52,6 +52,7 @@ import { MINI_GAME_ORDER, miniGameName, NAMES, READY_MINI_GAMES } from '../names
 import { DuelApi, duelErrorMessage, type DuelSnapshot } from '../net/api';
 import { GrupaApi, type GrupaBackend, type GrupaSnapshot } from '../net/grupaApi';
 import { GrupaApp, grupaShareText } from './grupaView';
+import { duelZnacke, rundaKljuc } from '../logic/znacke';
 import { KVIZ_FAST, KVIZ_WRONG } from '../logic/kviz';
 import { HOST_PLAY_MS, OPPONENT_PLAY_MS } from '../logic/skocko';
 import { GRUPA_MODE } from '../logic/modovi';
@@ -116,6 +117,8 @@ export class SestobojApp {
   private api: DuelApi | null;
   /** Prijavljeni igrač (mijenja se samo u razvojnom __sestoboj.debugDuel). */
   private userId: string | null;
+  /** Runde (duel:runda) za koje su značke već javljene. */
+  private znackeJavljene = new Set<string>();
 
   private screen: Screen = 'loading';
   private busy = false;
@@ -278,6 +281,10 @@ export class SestobojApp {
       backend: () => this.grupaApi,
       // Grupa ima svoj lični rekord (mod); dvoboj se čuva pod slugom igre, kao i do sada.
       onGameOver: (r) => this.ctx.onGameOver({ ...r, mode: GRUPA_MODE }),
+      // značke samo za pravog igrača (probe s lažnim serverom mijenjaju userId)
+      onAchievement: (id, value) => {
+        if (this.ctx.playerId && this.userId === this.ctx.playerId) this.ctx.onAchievement(id, value);
+      },
       toLobby: (message) => {
         this.toLobby();
         if (message) {
@@ -647,6 +654,7 @@ export class SestobojApp {
       return;
     }
     this.duel = d;
+    this.javiZnacke(d);
 
     const key = `${d.id}:${d.stage}`;
     if (key !== this.roundKey) {
@@ -853,6 +861,20 @@ export class SestobojApp {
       this.error = duelErrorMessage(e);
       this.render();
     }
+  }
+
+  /**
+   * Značke iz runde koja je upravo otkrivena (riječ, tačan broj, Skocko iz prve), jednom po
+   * rundi, samo za pravog igrača (ne za probe s lažnim serverom).
+   */
+  private javiZnacke(d: Duel) {
+    if (d.phase !== 'reveal' || !d.stageResult) return;
+    const side = this.mySide();
+    if (!side || !this.ctx.playerId || this.userId !== this.ctx.playerId) return;
+    const key = rundaKljuc(d.id, d.stage);
+    if (this.znackeJavljene.has(key)) return;
+    this.znackeJavljene.add(key);
+    for (const [id, v] of duelZnacke(d, side)) this.ctx.onAchievement(id, v);
   }
 
   private mySide(): Side | null {
