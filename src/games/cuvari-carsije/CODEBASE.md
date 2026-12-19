@@ -91,7 +91,10 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     after a win, on return to the menu and on `online`; merges with `spojiNapredak` and redraws
     the menu if nothing is open over it. Personal best = `bodovi` (medals × 1000 + best wave):
     `ctx.onGameOver` only when it beats the best reported so far (after a win, back to the menu,
-    exit, or a sync that brought more), so waves don't each write a score row. Plays the intro
+    exit, or a sync that brought more), so waves don't each write a score row. After every
+    successful sync: `ctx.onProgressSaved()` (launcher checks badges; the DB counts
+    `cuvari-carsije.medalje` / `.talas` / `.tesko` from `cuvari_carsije_progress`; text in
+    `index.ts` `achievements`). Plays the intro
     unless `prefers-reduced-motion`; owns the `CcZvuk` (unlocked on first pointerdown).
   - `uvod.ts`: `pustiUvod(root, zvuk)` — ~2.4 s „Sumrak na čaršiji“ overlay (skyline with
     Sebilj, domes and minaret rises, windows light up, title on copper tiles; Web Animations);

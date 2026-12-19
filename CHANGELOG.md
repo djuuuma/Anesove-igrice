@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.49.5] – 2026-12-19
+
+- Čuvari čaršije: spisak znački (Čuvar, Talas za talasom, Zlatni čuvar); poslije sačuvanog
+  napretka launcher ponovo provjeri značke. Značke su još isključene.
+
 ## [0.49.4] – 2026-12-19
 
 - Block Escape: spisak znački (Putnik, Zvjezdano nebo); poslije sačuvanog napretka launcher

@@ -17,6 +17,31 @@ export const cuvariCarsije: GameModule = {
   /** Rang-lista po broju medalja, pa najvećem talasu (RPC get_cuvari_carsije_leaderboard, migracija 0040). */
   leaderboard: rangLista,
   hasSavedRun,
+  /** Značke (docs/plan-dostignuca.md §6): sve tri računa baza iz cuvari_carsije_progress, i stari napredak. */
+  achievements: [
+    {
+      id: 'cuvari-carsije.medalje',
+      name: 'Čuvar',
+      icon: 'stit',
+      description: 'medalje za odbranjene mape (lako, srednje, teško)',
+      goal: '{n} {w}',
+      words: ['medalja', 'medalje', 'medalja'],
+    },
+    {
+      id: 'cuvari-carsije.talas',
+      name: 'Talas za talasom',
+      icon: 'talas',
+      description: 'najveći preživljeni talas',
+      goal: 'preživljen {n}. talas',
+    },
+    {
+      id: 'cuvari-carsije.tesko',
+      name: 'Zlatni čuvar',
+      icon: 'rekord',
+      description: 'pobjeda na Teškom',
+      goal: 'pobjeda na Teškom (bilo koja mapa)',
+    },
+  ],
   mount(container, ctx) {
     let app: { destroy(): void } | null = null;
     let ugasena = false;

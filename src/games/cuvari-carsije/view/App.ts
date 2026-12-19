@@ -89,6 +89,8 @@ export class CuvariApp {
         if (this.uMeniju && !this.prirucnik && (!prozor || prozor.hidden)) this.meni();
       }
       this.javi();
+      // napredak je sad na nalogu: launcher provjeri značke (medalje, talas, Teško)
+      this.ctx.onProgressSaved();
     } catch (e) {
       console.warn('Čuvari čaršije: napredak nije usklađen s nalogom', e);
     } finally {
