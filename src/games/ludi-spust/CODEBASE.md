@@ -17,6 +17,11 @@ best points of every level** in `LEVEL_IDS` (computed on the phone); it calls `o
 **every** finished level with the new sum, and once on mount if the local sum is above
 `ctx.bestScore` (e.g. played offline). DB: `0039_ludi_spust.sql` (only the row in `games`).
 
+**Badges** (`achievements` in `index.ts`, docs/plan-dostignuca.md): progress lives only on the
+phone, so `LudiSpustApp.reportBadges()` sends `badgeValues(progress, LEVEL_IDS, SLEDS.length)`
+(`logic/progress.ts`, tested) as `ctx.onAchievement('ludi-spust.nivoi' | '.zvjezdice' | '.garaza')`
+on mount, after every finished level and after taking a sled in the garage (limits 100 / 300 / 1).
+
 - `index.ts` — GameModule (slug **`ludi-spust`**, never change). `mount` shows „Učitavam…“ and
   loads `view/LudiSpustApp` with a dynamic `import()`, so three.js (~600 kB) is its own chunk,
   not in the launcher bundle. `ludi-spust.css` (class prefix `ls-`) is imported eagerly.

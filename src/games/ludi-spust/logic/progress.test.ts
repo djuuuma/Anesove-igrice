@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addResult, emptyProgress, isOpen, nextLevel, parseProgress, totalPoints, totalStars } from './progress';
-import { FIRST_SLED } from './sleds';
+import { addResult, badgeValues, emptyProgress, isOpen, nextLevel, parseProgress, totalPoints, totalStars } from './progress';
+import { FIRST_SLED, SLEDS } from './sleds';
 import type { LevelScore } from './score';
 
 const score = (total: number, stars: 1 | 2 | 3, kest = 10): LevelScore =>
@@ -81,5 +81,16 @@ describe('čitanje sačuvanog napretka', () => {
   it('upisan pa pročitan napredak je isti', () => {
     const p = addResult(emptyProgress(), 'a-01', score(1500, 2, 30)).progress;
     expect(parseProgress(JSON.parse(JSON.stringify(p)))).toEqual(p);
+  });
+});
+
+describe('vrijednosti za značke', () => {
+  it('broji samo nivoe iz spiska, zvjezdice i punu garažu', () => {
+    let p = addResult(emptyProgress(), 'a-01', score(1500, 2)).progress;
+    p = addResult(p, 'a-02', score(900, 3)).progress;
+    p = { ...p, levels: { ...p.levels, 'z-99': { stars: 3, points: 10 } } };
+    expect(badgeValues(p, IDS, SLEDS.length)).toEqual({ nivoi: 2, zvjezdice: 5, garaza: 0 });
+    const sve = { ...p, owned: SLEDS.map((s) => s.id) };
+    expect(badgeValues(sve, IDS, SLEDS.length).garaza).toBe(1);
   });
 });

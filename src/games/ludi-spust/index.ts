@@ -9,6 +9,32 @@ export const ludiSpust: GameModule = {
   description: 'Sankanje kroz mahalu: praćkom na led, pa između snješka, auta i sanduka do cilja.',
   accent: 'linear-gradient(135deg, #3b6f9e 0%, #1f2f4a 100%)',
   logo,
+  /** Značke (docs/plan-dostignuca.md §6): napredak je na uređaju, pa sve tri javlja LudiSpustApp. */
+  achievements: [
+    {
+      id: 'ludi-spust.nivoi',
+      name: 'Sankaš',
+      icon: 'sanke',
+      description: 'završeni nivoi',
+      goal: '{n} {w}',
+      words: ['završen nivo', 'završena nivoa', 'završenih nivoa'],
+    },
+    {
+      id: 'ludi-spust.zvjezdice',
+      name: 'Zvjezdana staza',
+      icon: 'zvijezda',
+      description: 'zvjezdice sa svih nivoa',
+      goal: '{n} {w}',
+      words: ['zvjezdica', 'zvjezdice', 'zvjezdica'],
+    },
+    {
+      id: 'ludi-spust.garaza',
+      name: 'Puna garaža',
+      icon: 'garaza',
+      description: 'sva sanjkala u garaži',
+      goal: 'skupi svih 7 sanjkala u garaži',
+    },
+  ],
   mount(container, ctx) {
     const root = document.createElement('div');
     root.className = 'ludi-spust';

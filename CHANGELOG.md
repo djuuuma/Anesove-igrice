@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.49.6] – 2026-12-19
+
+- Ludi spust: spisak znački (Sankaš, Zvjezdana staza, Puna garaža); igra javlja završene
+  nivoe, zvjezdice i punu garažu. Značke su još isključene.
+
 ## [0.49.5] – 2026-12-19
 
 - Čuvari čaršije: spisak znački (Čuvar, Talas za talasom, Zlatni čuvar); poslije sačuvanog

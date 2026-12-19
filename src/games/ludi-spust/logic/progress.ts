@@ -86,6 +86,22 @@ export function totalStars(p: Progress, levelIds: readonly string[]): number {
   return levelIds.reduce((sum, id) => sum + (p.levels[id]?.stars ?? 0), 0);
 }
 
+/**
+ * Vrijednosti za značke (docs/plan-dostignuca.md §6), u granicama koje baza prima: završeni
+ * nivoi (≤ 100), zvjezdice (≤ 300) i 1 kad su u garaži sva sanjkala (`sledCount` = koliko ih ima).
+ */
+export function badgeValues(
+  p: Progress,
+  levelIds: readonly string[],
+  sledCount: number,
+): { nivoi: number; zvjezdice: number; garaza: 0 | 1 } {
+  return {
+    nivoi: Math.min(levelIds.filter((id) => p.levels[id]).length, 100),
+    zvjezdice: Math.min(totalStars(p, levelIds), 300),
+    garaza: p.owned.length >= sledCount ? 1 : 0,
+  };
+}
+
 /** Prvi nivo je uvijek otvoren, a svaki sljedeći kad se završi prethodni. */
 export function isOpen(p: Progress, levelIds: readonly string[], id: string): boolean {
   const i = levelIds.indexOf(id);

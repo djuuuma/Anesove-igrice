@@ -4,10 +4,10 @@ import { LEVEL_IDS, LEVELS } from '../levels';
 import { FIXED_DT, PULL_BACK, STEER_KEYS, VMAX } from '../logic/constants';
 import { parseLevel, type Level } from '../logic/level';
 import { clamp, damp } from '../logic/math';
-import { addResult, isOpen, nextLevel, totalPoints, type LevelBest, type Progress } from '../logic/progress';
+import { addResult, badgeValues, isOpen, nextLevel, totalPoints, type LevelBest, type Progress } from '../logic/progress';
 import { newRide, step, steerBy, type RideEvent, type RideState } from '../logic/ride';
 import { POINTS, scoreRide, type LevelScore } from '../logic/score';
-import { sledById, takeSled, type SledId } from '../logic/sleds';
+import { SLEDS, sledById, takeSled, type SledId } from '../logic/sleds';
 import { holdTick, release, setPull } from '../logic/slingshot';
 import { surfaceHeight, surfaceSlope, xLimit } from '../logic/surface';
 import { trackAt, type TrackPoint } from '../logic/track';
@@ -93,6 +93,7 @@ export class LudiSpustApp {
     // Napredak s uređaja koji još nije u bazi (npr. igrao bez interneta) pošalji odmah.
     const total = totalPoints(this.progress, LEVEL_IDS);
     if (ctx.playerId && total > (ctx.bestScore ?? 0)) ctx.onGameOver({ score: total, durationMs: 0 });
+    this.reportBadges();
     root.tabIndex = 0;
     root.classList.add('ls-pocetak');
 
@@ -213,6 +214,7 @@ export class LudiSpustApp {
     if (!p) return;
     this.progress = p;
     saveProgress(this.ctx.playerId, p);
+    this.reportBadges();
     this.pah.setSled(id);
     this.garaza.update(p);
   }
@@ -356,6 +358,18 @@ export class LudiSpustApp {
     this.result = { score, newBest: r.newBest, before: r.before };
     saveProgress(this.ctx.playerId, this.progress);
     this.ctx.onGameOver({ score: totalPoints(this.progress, LEVEL_IDS), durationMs: Math.round(c.time * 1000) });
+    this.reportBadges();
+  }
+
+  /**
+   * Značke Ludog spusta: napredak je samo na uređaju, pa ga igra javi launcheru (pri otvaranju,
+   * poslije nivoa i u garaži). Launcher šalje samo veće vrijednosti od već poslanih.
+   */
+  private reportBadges(): void {
+    const v = badgeValues(this.progress, LEVEL_IDS, SLEDS.length);
+    if (v.nivoi > 0) this.ctx.onAchievement('ludi-spust.nivoi', v.nivoi);
+    if (v.zvjezdice > 0) this.ctx.onAchievement('ludi-spust.zvjezdice', v.zvjezdice);
+    if (v.garaza) this.ctx.onAchievement('ludi-spust.garaza');
   }
 
   private vibrate(ms: number): void {
