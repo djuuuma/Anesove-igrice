@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.52.0] – 2026-12-19
+
+- Soliter: dnevni izazov u Klasičnom i Spideru — svi tog dana igraju istu podjelu, jedan pokušaj
+  dnevno („Kraj“ ga zaključuje), Spider samo jedna etapa. Ulaz je traka „Dnevni izazov“ na
+  početnom ekranu, a rezultat ide na dnevnu listu, ne u rekorde.
+
 ## [0.51.0] – 2026-12-19
 
 - Dnevni izazov, zajednički dio: tabela dnevnih rezultata i dnevna rang-lista u bazi

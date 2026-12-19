@@ -98,6 +98,17 @@ launcher's „Nastavi“, never throws); `hasSavedRunIn(read, playerId)` for tes
   series total, then animates, so closing the app can't lose or repeat a win. A confirmed new game
   submits only if the current stage has started. Exit never submits. Failed submissions aren't
   retried, but later totals from the same series include those points.
+- **Daily challenge** (`dnevni` in `index.ts` = `DNEVNI_MODOVI`: Klasični and Spider 1 suit;
+  docs/plan-dnevni-izazov.md). With `ctx.dnevni` for one of them, `SoliterApp` opens that table
+  directly (no intro, no menu, last mode untouched). `GameTable.izazov` switches the table: deal
+  from `izazov.seed`, `runKey` = `<mode>.dnevni.<id|gost>` holding `logic/dnevni.ts` records
+  (`{dan, run}` while playing, `{dan, score, durationMs}` when done; another day doesn't count),
+  read and written only through `readRun` / `writeRun` (`fitsChallenge` rejects a save with
+  another seed). HUD shows „Izazov · date“ instead of the record; „Nova“ and „Mod“ become „Kraj“
+  (`confirmEnd` → `endChallenge`: lock the attempt with the current points). `report` in a
+  challenge writes the done record and sends `{…, dnevni: dan}` without touching the record or
+  best. Spider plays one stage (2 undos, 5 hints), a win doesn't continue the series. Reopening a
+  played challenge shows the deal locked and the challenge card („Izazov je odigran“).
 - `layout.ts` / `spiderLayout.ts` (pure, tested): positions, column squeezing and hit testing (input
   uses geometry, not DOM targets). With draw 3 the top 3 waste cards fan left into the empty slot
   next to the foundations; the top card stays on the waste slot (the only tappable one). Label tests depend on corner sizes in `soliter.css`; Spider's

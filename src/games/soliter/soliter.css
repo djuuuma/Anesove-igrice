@@ -360,6 +360,15 @@
   color: var(--sol-main-ink);
   font-size: 0.85em;
 }
+.sol-dialog .sol-kicker {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sol-accent);
+}
+.sol-dialog .sol-nowrap { white-space: nowrap; }
 .sol-dialog .sol-record { margin: 0; font-weight: 800; color: var(--sol-accent); }
 
 /* Put etapa: na kartici etape i iznad stola dok se karte miješaju. */

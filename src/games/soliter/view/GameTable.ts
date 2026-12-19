@@ -1,9 +1,12 @@
-import type { GameContext } from '../../types';
+import { doNovogIzazova, kratkiDatum, tekstDoNovog } from '../../../lib/dnevni';
+import { iconSvg } from '../../../lib/icons';
+import type { DnevniIzazov, GameContext } from '../../types';
+import { jeZavrsen, parseDnevni, serializeDnevni, type DnevniRezultat } from '../logic/dnevni';
 import { createCard } from './cardView';
 import { overlap, type CardPos, type Rect } from './layout';
 import type { ModeId } from './modes';
 import { SoliterSound } from './sounds';
-import { bestKey, readBest, runKey, writeItem } from './storage';
+import { bestKey, dnevniKey, readBest, readItem, runKey, writeItem } from './storage';
 
 const DRAG_THRESHOLD = 6;
 const MOVE_MS = 220;
@@ -83,7 +86,15 @@ export abstract class GameTable<S, M, Src, L extends TableLayout> {
   protected slotEls = new Map<string, HTMLElement>();
   protected sound: SoliterSound;
   protected readonly bestKey: string;
+  /** Ključ nedovršene partije; u izazovu ključ pokušaja tog moda (`readRun` / `writeRun`). */
   protected readonly runKey: string;
+  /**
+   * Dnevni izazov ovog moda (null = obična partija): podjela iz seeda dana, jedan pokušaj, „Kraj“
+   * umjesto „Nova“ i „Mod“. Rezultat ide na dnevnu listu, ne u rekorde (docs/plan-dnevni-izazov.md).
+   */
+  protected readonly izazov: DnevniIzazov | null;
+  /** Završen pokušaj izazova: njegovi bodovi u HUD-u (stol ih poslije „Kraj“ više ne daje). */
+  private dnevniRezultat: DnevniRezultat | null = null;
 
   // Partija. `state` je uvijek tačno; `shown` je ono što je nacrtano (kasni samo na kraju).
   protected seed = 0;
@@ -126,7 +137,8 @@ export abstract class GameTable<S, M, Src, L extends TableLayout> {
     private openMenu: () => void,
   ) {
     this.bestKey = bestKey(mode, ctx.playerId);
-    this.runKey = runKey(mode, ctx.playerId);
+    this.izazov = ctx.dnevni?.igra === mode ? ctx.dnevni : null;
+    this.runKey = this.izazov ? dnevniKey(mode, ctx.playerId) : runKey(mode, ctx.playerId);
     this.best = readBest(mode, ctx);
     this.sound = new SoliterSound(ctx.soundOn);
   }
@@ -162,7 +174,29 @@ export abstract class GameTable<S, M, Src, L extends TableLayout> {
   protected abstract onWin(frames: S[]): void;
   protected abstract onMove(move: M, prev: S, next: S): void;
   protected abstract confirmNew(): void;
+  /** „Kraj“ u izazovu (potvrđen): zaključi pokušaj s trenutnim bodovima i pokaži karticu izazova. */
+  protected abstract endChallenge(): void;
   protected abstract showHelp(): void;
+
+  /** Prvo polje HUD-a: rekord, a u izazovu dan izazova. */
+  protected hudFirst() {
+    return `<div><span>${this.izazov ? 'Izazov' : 'Rekord'}</span><b data-el="best"></b></div>`;
+  }
+
+  /** „Nova“ i „Mod“; u izazovu samo „Kraj“ (isti `data-act`, pa ga i traka „Nema poteza“ zove). */
+  protected roundTools() {
+    if (this.izazov) return '<button type="button" data-act="new" aria-label="Završi izazov"><span>Kraj</span></button>';
+    return `
+        <button type="button" data-act="new" class="sol-small" aria-label="Nova igra">${iconSvg('nova')} <span>Nova</span></button>
+        <button type="button" data-act="mode" class="sol-small" aria-label="Promijeni mod">${iconSvg('modovi')} <span>Mod</span></button>`;
+  }
+
+  /** Pravila izazova na vrhu prozora s pravilima. */
+  protected challengeRules() {
+    return `<li>Danas svi igraju istu podjelu. Imaš jedan pokušaj.</li>
+         <li>„Kraj“ zaključuje pokušaj s trenutnim bodovima. Izlaz ga ne prekida: nastavljaš kad se vratiš.</li>
+         <li>Rezultat ide na dnevnu listu, a ne u rekorde.</li>`;
+  }
 
   protected canUndo(): boolean {
     return !this.ended && !this.debug && this.moves.length > 0;
@@ -192,7 +226,7 @@ export abstract class GameTable<S, M, Src, L extends TableLayout> {
         <div class="sol-stuck" role="status" hidden>
           <span>Nema više poteza.</span>
           <button type="button" data-act="undo">Poništi</button>
-          <button type="button" data-act="new" aria-label="Nova igra">Nova</button>
+          <button type="button" data-act="new" aria-label="${this.izazov ? 'Završi izazov' : 'Nova igra'}">${this.izazov ? 'Kraj' : 'Nova'}</button>
         </div>
         <div class="sol-tools">${tools}</div>
       </div>
@@ -220,7 +254,7 @@ export abstract class GameTable<S, M, Src, L extends TableLayout> {
     this.root.addEventListener('pointerdown', this.onSkip, true);
     document.addEventListener('visibilitychange', this.onVisibility);
 
-    if (!this.restore()) this.startRound();
+    if (!this.openPlayedChallenge() && !this.restore()) this.startRound();
 
     this.ro = new ResizeObserver(() => {
       this.cancelDrag();
@@ -264,8 +298,47 @@ export abstract class GameTable<S, M, Src, L extends TableLayout> {
   protected startRound() {
     // Iz probnog stanja se vraća na sačuvanu partiju, da je proba ne obriše.
     if (this.debug && this.restore()) return;
-    writeItem(this.runKey, null);
-    this.beginDeal(newSeed(), this.best);
+    this.writeRun(null);
+    if (!this.izazov) this.beginDeal(newSeed(), this.best);
+    else if (!this.openPlayedChallenge()) this.beginDeal(this.izazov.seed, 0);
+  }
+
+  /** Zapis nedovršene partije; u izazovu samo današnji pokušaj koji još traje. */
+  protected readRun(): string | null {
+    const raw = readItem(this.runKey);
+    if (!this.izazov) return raw;
+    const z = parseDnevni(raw, this.izazov.dan);
+    return z && !jeZavrsen(z) ? z.run : null;
+  }
+
+  /** Sačuvaj nedovršenu partiju (null = obriši). Završen pokušaj izazova se ne briše. */
+  protected writeRun(value: string | null) {
+    if (this.debug) return;
+    if (!this.izazov) writeItem(this.runKey, value);
+    else if (value !== null) writeItem(this.runKey, serializeDnevni({ dan: this.izazov.dan, run: value }));
+    else if (!jeZavrsen(parseDnevni(readItem(this.runKey), this.izazov.dan))) writeItem(this.runKey, null);
+  }
+
+  /** Sačuvana partija smije u ovaj sto: u izazovu samo ona s podjelom dana. */
+  protected fitsChallenge(seed: number) {
+    return !this.izazov || seed === this.izazov.seed;
+  }
+
+  /**
+   * Izazov je danas već odigran: podjela bez poteza (stol je zaključan), rezultat u HUD-u i
+   * kartica izazova. Drugi pokušaj istog dana ne postoji ni na uređaju.
+   */
+  private openPlayedChallenge(): boolean {
+    if (!this.izazov) return false;
+    const z = parseDnevni(readItem(this.runKey), this.izazov.dan);
+    if (!jeZavrsen(z)) return false;
+    const { seed } = this.izazov;
+    this.begin({ seed, state: this.deal(seed), moves: [], undos: 0, activeMs: z.durationMs, bestAtStart: 0 });
+    this.ended = true;
+    this.dnevniRezultat = z;
+    this.updateHud();
+    this.showChallengeCard(z.score, z.durationMs, null);
+    return true;
   }
 
   /** Nova podjela, s animacijom. */
@@ -380,15 +453,72 @@ export abstract class GameTable<S, M, Src, L extends TableLayout> {
   /** Zapamti rekord i javi rezultat launcheru. Zapis partije prije toga sređuje mod. */
   protected report(score: number, durationMs: number) {
     if (this.debug) return;
+    if (this.izazov) {
+      // Pokušaj izazova ne ulazi u obične rekorde. Zapis ostaje do kraja dana: izazov je odigran.
+      const { dan } = this.izazov;
+      this.dnevniRezultat = { dan, score, durationMs };
+      writeItem(this.runKey, serializeDnevni(this.dnevniRezultat));
+      this.gameOver({ score, durationMs, mode: this.mode, dnevni: dan });
+      return;
+    }
     if (score > this.best) {
       this.best = score;
       writeItem(this.bestKey, String(score));
     }
+    this.gameOver({ score, durationMs, mode: this.mode });
+  }
+
+  private gameOver(result: Parameters<GameContext['onGameOver']>[0]) {
     try {
-      this.ctx.onGameOver({ score, durationMs, mode: this.mode });
+      this.ctx.onGameOver(result);
     } catch (e) {
       console.error(e);
     }
+  }
+
+  /**
+   * Kartica izazova: poslije pokušaja (`win`: pobjeda ili „Kraj“) ili kad se otvori izazov koji je
+   * danas već odigran (null). Sljedeći pokušaj je tek sutra, pa nema „Igraj ponovo“. `details` s
+   * vremenom (raspodjela bodova Spidera) zamjenjuje red „Vrijeme“.
+   */
+  protected showChallengeCard(score: number, durationMs: number, win: boolean | null, details = '', withTime = true) {
+    if (!this.izazov) return;
+    const title = win === null ? 'Izazov je odigran' : win ? 'Pobjeda!' : 'Izazov završen';
+    const lista = this.ctx.playerId ? 'Rezultat je na dnevnoj listi.' : 'Prijavi se da uđeš na dnevnu listu.';
+    this.openDialog(
+      `<p class="sol-kicker">Dnevni izazov · ${kratkiDatum(this.izazov.dan)}</p>
+       <h2>${title}</h2>
+       <div class="sol-total">${score}</div>
+       ${details}
+       ${withTime ? `<p>Vrijeme ${formatTime(durationMs)}</p>` : ''}
+       <p>${lista} <span class="sol-nowrap">${tekstDoNovog(doNovogIzazova())}.</span></p>
+       <button type="button" class="sol-btn sol-btn-main" data-act="exit">Izlaz</button>
+       <button type="button" class="sol-btn" data-act="close">Pogledaj sto</button>`,
+      'Dnevni izazov',
+      { exit: () => this.ctx.onExit(), close: () => this.closeDialog() },
+      'close',
+    );
+  }
+
+  /** „Kraj“ u izazovu: potvrda, pa `endChallenge`. */
+  private confirmEnd() {
+    if (this.ended || this.debug) return;
+    this.openDialog(
+      `<h2>Završiti izazov?</h2>
+       <div class="sol-total">${this.points(this.state)}</div>
+       <p>Pokušaj se zaključuje s ovim bodovima. Izazov se igra jednom dnevno.</p>
+       <button type="button" class="sol-btn" data-act="keep">Igraj dalje</button>
+       <button type="button" class="sol-btn sol-btn-main" data-act="end">Završi izazov</button>`,
+      'Završiti izazov',
+      {
+        keep: () => this.closeDialog(),
+        end: () => {
+          this.closeDialog();
+          this.endChallenge();
+        },
+      },
+      'keep',
+    );
   }
 
   /** Završna animacija pa kartica. Rezultat je već zaključen. */
@@ -620,9 +750,12 @@ export abstract class GameTable<S, M, Src, L extends TableLayout> {
   }
 
   protected updateHud() {
-    this.el('[data-el="best"]').textContent = String(this.best);
-    this.el('[data-el="score"]').textContent = String(this.points(this.state));
+    this.el('[data-el="best"]').textContent = this.izazov ? kratkiDatum(this.izazov.dan) : String(this.best);
+    this.el('[data-el="score"]').textContent = String(this.dnevniRezultat?.score ?? this.points(this.state));
     this.undoBtn.disabled = !this.canUndo();
+    if (this.izazov) {
+      this.root.querySelectorAll<HTMLButtonElement>('[data-act="new"]').forEach((b) => (b.disabled = this.ended));
+    }
     const stuck = !this.ended && !this.isWon(this.state) && !this.hasAnyMove(this.state);
     this.stuckEl.hidden = !stuck;
     this.stuckEl.querySelector<HTMLButtonElement>('[data-act="undo"]')!.disabled =
@@ -815,7 +948,10 @@ export abstract class GameTable<S, M, Src, L extends TableLayout> {
     if (!btn || this.showResult) return;
     const act = btn.dataset.act!;
     if (act === 'undo') this.undo();
-    else if (act === 'new') this.confirmNew();
+    else if (act === 'new') {
+      if (this.izazov) this.confirmEnd();
+      else this.confirmNew();
+    }
     else if (act === 'help') this.showHelp();
     else if (act === 'mode') this.openMenu();
     else this.onAction(act);
@@ -847,8 +983,9 @@ export abstract class GameTable<S, M, Src, L extends TableLayout> {
 
   /** Pravila: dugme je na dnu, pa se prozor vrati na početak teksta. */
   protected openHelp(html: string) {
+    const izazov = this.izazov ? `<h2>Dnevni izazov</h2><ul>${this.challengeRules()}</ul>` : '';
     this.openDialog(
-      `${html}<button type="button" class="sol-btn sol-btn-main" data-act="close">Nazad u igru</button>`,
+      `${izazov}${html}<button type="button" class="sol-btn sol-btn-main" data-act="close">Nazad u igru</button>`,
       'Pravila i bodovanje',
       { close: () => this.closeDialog() },
       'close',

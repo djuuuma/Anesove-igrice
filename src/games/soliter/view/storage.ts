@@ -27,6 +27,8 @@ export function writeItem(key: string, value: string | null) {
 /** Rekord i nedovršena partija se pamte posebno za svaki mod i svakog igrača (i za gosta). */
 export const bestKey = (mode: ModeId, playerId: string | null) => `${mode}.best.${playerId ?? 'gost'}`;
 export const runKey = (mode: ModeId, playerId: string | null) => `${mode}.run.${playerId ?? 'gost'}`;
+/** Pokušaj dnevnog izazova moda (logic/dnevni.ts); obični zapis partije se ne dira. */
+export const dnevniKey = (mode: ModeId, playerId: string | null) => `${mode}.dnevni.${playerId ?? 'gost'}`;
 export const lastModeKey = (playerId: string | null) => `soliter.mode.${playerId ?? 'gost'}`;
 
 /** Veći od rekorda iz baze i onog na uređaju. */

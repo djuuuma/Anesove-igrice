@@ -21,7 +21,6 @@ import { suitSvg } from './cardView';
 import { GameTable, formatTime, type DropTarget } from './GameTable';
 import { computeLayout, hitTest, type Layout, type Rect } from './layout';
 import { KLASICNI, drawFor, type KlasicniMode } from './modes';
-import { readItem, writeItem } from './storage';
 
 /** Broj karata licem dolje u kolonama (kad padne, karta se upravo okrenula). */
 const faceDown = (s: State) => s.columns.reduce((n, c) => n + c.down.length, 0);
@@ -43,14 +42,13 @@ export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
   protected markup() {
     return {
       hud: `
-        <div><span>Rekord</span><b data-el="best"></b></div>
+        ${this.hudFirst()}
         <div class="sol-score"><span>Bodovi</span><b data-el="score"></b></div>
         <div><span>Vrijeme</span><b data-el="time"></b></div>`,
       tools: `
         <button type="button" data-act="undo" data-el="undo" aria-label="Poništi potez">${iconSvg('ponisti')} <span>Poništi</span></button>
         <button type="button" data-act="finish" data-el="finish" class="sol-finish" hidden><span>Završi</span></button>
-        <button type="button" data-act="new" class="sol-small" aria-label="Nova igra">${iconSvg('nova')} <span>Nova</span></button>
-        <button type="button" data-act="mode" class="sol-small" aria-label="Promijeni mod">${iconSvg('modovi')} <span>Mod</span></button>
+        ${this.roundTools()}
         <button type="button" data-act="help" aria-label="Pravila i bodovanje">?</button>`,
     };
   }
@@ -149,15 +147,12 @@ export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
   protected saveRun() {
     if (this.ended || this.debug || !this.clockStarted) return;
     const { seed, moves, undos, bestAtStart } = this;
-    writeItem(
-      this.runKey,
-      serializeRun({ seed, moves, undos, activeMs: this.playedMs(), bestAtStart }, this.draw),
-    );
+    this.writeRun(serializeRun({ seed, moves, undos, activeMs: this.playedMs(), bestAtStart }, this.draw));
   }
 
   protected restore() {
-    const saved = parseRun(readItem(this.runKey), this.draw);
-    if (!saved) return false;
+    const saved = parseRun(this.readRun(), this.draw);
+    if (!saved || !this.fitsChallenge(saved.run.seed)) return false;
     const { run, state } = saved;
     this.begin({ ...run, state, bestAtStart: Math.min(run.bestAtStart, this.best) });
     this.startClock();
@@ -204,7 +199,7 @@ export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
     const durationMs = this.activeMs;
     const score = scoreOf(this.state, this.undos, durationMs);
     const isRecord = score.total > this.bestAtStart;
-    if (!this.debug) writeItem(this.runKey, null);
+    this.writeRun(null);
     this.report(score.total, durationMs);
     return { score, durationMs, isRecord };
   }
@@ -213,7 +208,18 @@ export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
     const { score, durationMs, isRecord } = this.finishRound();
     // značka „Bez kajanja“: pobjeda bez ijednog poništavanja (Klasični ili Tri karte)
     if (this.undos === 0 && !this.debug) this.ctx.onAchievement('soliter.bez-ponistavanja');
-    this.playWin(frames, () => this.showWinCard(score, durationMs, isRecord));
+    this.playWin(frames, () =>
+      this.izazov
+        ? this.showChallengeCard(score.total, durationMs, true, this.scoreRows(score, durationMs))
+        : this.showWinCard(score, durationMs, isRecord),
+    );
+  }
+
+  protected endChallenge() {
+    if (this.ended) return;
+    const { score, durationMs } = this.finishRound();
+    this.updateHud();
+    this.showChallengeCard(score.total, durationMs, false, this.scoreRows(score, durationMs));
   }
 
   protected updateHud() {
@@ -274,20 +280,25 @@ export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
     );
   }
 
-  private showWinCard(score: Score, durationMs: number, isRecord: boolean) {
+  /** Raspodjela bodova (redovi koji nisu nula). */
+  private scoreRows(score: Score, durationMs: number) {
     const row = (label: string, value: number, sign = '+') =>
       value ? `<dt>${label}</dt><dd>${sign}${value}</dd>` : '';
-    this.openDialog(
-      `<h2>${isRecord ? 'Novi rekord!' : 'Pobjeda!'}</h2>
-       <div class="sol-total">${score.total}</div>
-       <dl>
+    return `<dl>
          ${row('Karte na bazama', score.foundation)}
          ${row('Otkrivene karte', score.revealed)}
          ${row('Poništavanja', score.undoPenalty, '−')}
          ${row('Vraćanja u špil', score.recyclePenalty, '−')}
          ${row('Pobjeda', score.win)}
          ${row(`Brzina (${formatTime(durationMs)})`, score.time)}
-       </dl>
+       </dl>`;
+  }
+
+  private showWinCard(score: Score, durationMs: number, isRecord: boolean) {
+    this.openDialog(
+      `<h2>${isRecord ? 'Novi rekord!' : 'Pobjeda!'}</h2>
+       <div class="sol-total">${score.total}</div>
+       ${this.scoreRows(score, durationMs)}
        <p>Vrijeme ${formatTime(durationMs)} · Rekord ${this.best}</p>
        <button type="button" class="sol-btn sol-btn-main" data-act="again">Igraj ponovo</button>
        <button type="button" class="sol-btn" data-act="exit">Izlaz</button>`,

@@ -44,7 +44,6 @@ import { GameTable, formatTime, newSeed, reducedMotion, type DropTarget } from '
 import type { Rect } from './layout';
 import { SPIDER, suitsFor, type SpiderMode } from './modes';
 import { computeSpiderLayout, spiderHitTest, type SpiderLayout } from './spiderLayout';
-import { readItem, writeItem } from './storage';
 
 const HINT_MS = 1500;
 const DEAL_CARD_DELAY_MS = 35;
@@ -108,14 +107,13 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
   protected markup() {
     return {
       hud: `
-        <div><span>Rekord</span><b data-el="best"></b></div>
+        ${this.hudFirst()}
         <div class="sol-score"><span>Bodovi</span><b data-el="score"></b></div>
         <div><span>Vrijeme</span><b><i data-el="time"></i> <i class="sol-mult" data-el="time-mult"></i></b></div>`,
       tools: `
         <button type="button" data-act="undo" data-el="undo" class="sol-limited">${iconSvg('ponisti')} <span>Poništi</span> <b data-el="undos-left"></b></button>
         <button type="button" data-act="hint" data-el="hint" class="sol-limited">${iconSvg('savjet')} <span>Savjet</span> <b data-el="hints-left"></b></button>
-        <button type="button" data-act="new" class="sol-small" aria-label="Nova igra">${iconSvg('nova')} <span>Nova</span></button>
-        <button type="button" data-act="mode" class="sol-small" aria-label="Promijeni mod">${iconSvg('modovi')} <span>Mod</span></button>
+        ${this.roundTools()}
         <button type="button" data-act="help" aria-label="Pravila i bodovanje">?</button>`,
     };
   }
@@ -210,8 +208,9 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
 
   // ---------- Niz etapa ----------
 
+  /** Poslije „Kraj“ u izazovu nema dobijene etape, a etapa je i dalje prva. */
   private get stageNo() {
-    return this.ended ? this.won.length : this.won.length + 1;
+    return Math.max(1, this.ended ? this.won.length : this.won.length + 1);
   }
 
   private get run(): SpiderRun {
@@ -244,12 +243,13 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
   protected saveRun() {
     if (this.ended || this.debug) return;
     if (this.won.length === 0 && !stageStarted(this.run)) return;
-    writeItem(this.runKey, serializeSpider(this.run));
+    this.writeRun(serializeSpider(this.run));
   }
 
   protected restore() {
-    const saved = parseSpider(readItem(this.runKey), this.suits);
-    if (!saved) return false;
+    const saved = parseSpider(this.readRun(), this.suits);
+    // Izazov je jedna etapa podjele dana.
+    if (!saved || !this.fitsChallenge(saved.run.seed) || (this.izazov && saved.run.won.length > 0)) return false;
     const { run, state } = saved;
     this.won = run.won;
     this.hintBank = run.hintBank;
@@ -270,7 +270,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
   }
 
   protected beforeSave() {
-    if (this.recordShown || this.bestAtStart === 0 || this.debug) return;
+    if (this.recordShown || this.bestAtStart === 0 || this.debug || this.izazov) return;
     if (this.points(this.state) <= this.bestAtStart) return;
     this.recordShown = true;
     this.note('Novi rekord!');
@@ -282,6 +282,10 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
    * Tako se pobjeda ne može ni izgubiti ni upisati dvaput ako se aplikacija zatvori.
    */
   protected onWin(frames: SpiderState[]) {
+    if (this.izazov) {
+      this.winChallenge(frames);
+      return;
+    }
     this.stopClock();
     const stage = this.stageNo;
     const before = this.points(this.state);
@@ -293,11 +297,36 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
     const total = seriesTotal(next.won);
     const isRecord = !this.recordShown && total > this.bestAtStart;
     next.recordShown = this.recordShown = this.recordShown || isRecord;
-    if (!this.debug) writeItem(this.runKey, serializeSpider(next));
+    this.writeRun(serializeSpider(next));
     this.report(total, seriesMs(next.won));
     // značka „Pauk“: dobijene etape u ovoj seriji (baza prima najviše 8)
     if (!this.debug) this.ctx.onAchievement('soliter-spider.etape', Math.min(next.won.length, 8));
     this.playWin(frames, () => this.showStageCard(stage, before, total, isRecord, next.seed));
+  }
+
+  /** Izazov je jedna etapa: pobjeda ga zaključuje bodovima te etape, bez nastavka u niz. */
+  private winChallenge(frames: SpiderState[]) {
+    this.stopClock();
+    const won = nextStage(this.run, this.seed).won;
+    this.ended = true;
+    this.won = won;
+    const total = seriesTotal(won);
+    this.writeRun(null);
+    this.report(total, won[0].activeMs);
+    if (!this.debug) this.ctx.onAchievement('soliter-spider.etape', 1);
+    this.playWin(frames, () => this.showChallengeCard(total, won[0].activeMs, true, this.stageRows(1, won[0]), false));
+  }
+
+  /** „Kraj“ u izazovu: bodovi etape do sada, bez bonusa za pobjedu. */
+  protected endChallenge() {
+    if (this.ended) return;
+    this.stopClock();
+    const total = this.points(this.state);
+    this.ended = true;
+    this.writeRun(null);
+    this.report(total, this.activeMs);
+    this.updateHud();
+    this.showChallengeCard(total, this.activeMs, false);
   }
 
   /** Sto se promiješa i podijeli, a iznad njega je put etapa s novom etapom. */
@@ -416,7 +445,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
     if (stageStarted(this.run)) {
       this.stopClock();
       const total = this.points(this.state);
-      writeItem(this.runKey, null);
+      this.writeRun(null);
       this.report(total, seriesMs(this.won, this.activeMs));
     }
     this.startRound();
@@ -468,12 +497,7 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
        <h2>Etapa ${stage} završena!</h2>
        ${isRecord ? '<p class="sol-record">Novi rekord!</p>' : ''}
        <div class="sol-total" data-el="stage-total">${total}</div>
-       <dl>
-         <dt>Karte u etapi</dt><dd>+${stagePoints(stage, MAX_LINKS)}</dd>
-         <dt>Vrijeme ${formatTime(won.activeMs)}</dt><dd>${timeMultiplier(won.activeMs)}</dd>
-         <dt>Potezi ${won.moves}</dt><dd>${movesMultiplier(won.moves)}</dd>
-         <dt>Bonus za pobjedu</dt><dd>+${winBonus(stage, won)}</dd>
-       </dl>
+       ${this.stageRows(stage, won)}
        <p>Ukupno ${total} · Rekord ${this.best}</p>
        <p class="sol-gain"><b class="sol-pill" data-el="gain">+${gained} savjeta</b> Sada imaš ${this.hintBank}.</p>
        <button type="button" class="sol-btn sol-btn-main" data-act="next">Sljedeća etapa</button>
@@ -482,6 +506,21 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
       { next: () => this.startNextStage(seed), exit: () => this.ctx.onExit() },
     );
     this.playStagePath(before, total);
+  }
+
+  /** Bodovi dobijene etape. */
+  private stageRows(stage: number, won: WonStage) {
+    return `<dl>
+         <dt>Karte u etapi</dt><dd>+${stagePoints(stage, MAX_LINKS)}</dd>
+         <dt>Vrijeme ${formatTime(won.activeMs)}</dt><dd>${timeMultiplier(won.activeMs)}</dd>
+         <dt>Potezi ${won.moves}</dt><dd>${movesMultiplier(won.moves)}</dd>
+         <dt>Bonus za pobjedu</dt><dd>+${winBonus(stage, won)}</dd>
+       </dl>`;
+  }
+
+  protected challengeRules() {
+    return `${super.challengeRules()}
+         <li>Igra se samo jedna etapa: bodovi te etape su rezultat.</li>`;
   }
 
   /** Animacija puta etapa na kartici. Dodir na dugme je ne čeka. */

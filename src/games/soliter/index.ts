@@ -1,7 +1,7 @@
 import { vrijemeTekst } from '../../lib/dostignuca';
 import type { GameModule } from '../types';
 import { hasSavedRun } from './savedRun';
-import { MODES } from './view/modes';
+import { DNEVNI_MODOVI, MODES } from './view/modes';
 import { SoliterApp } from './view/SoliterApp';
 import './soliter.css';
 import logo from './logo.svg';
@@ -17,6 +17,8 @@ export const soliter: GameModule = {
   /** Klasični i Tri karte: rezultat ≥ 1000 je uvijek pobjeda (vidi CODEBASE.md → Logic). */
   statsWinScore: { soliter: 1000, 'soliter-tri': 1000 },
   hasSavedRun,
+  /** Dnevni izazov (docs/plan-dnevni-izazov.md): Klasični i Spider s jednom bojom. */
+  dnevni: DNEVNI_MODOVI,
   /**
    * Značke (docs/plan-dostignuca.md §6): pobjede i Munju računa baza iz rezultata (≥ 1000);
    * „Pauk“ javlja spider.ts, „Bez kajanja“ klasicni.ts (`ctx.onAchievement`).

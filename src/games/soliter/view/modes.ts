@@ -19,6 +19,9 @@ export const MODES: readonly { id: ModeId; name: string; about: string }[] = [
   { id: SPIDER_2, name: 'Spider 2 boje', about: '10 kolona · pik i srce · teže' },
 ];
 
+/** Modovi s dnevnim izazovom (docs/plan-dnevni-izazov.md §2); isti spisak je u `index.ts`. */
+export const DNEVNI_MODOVI: readonly ModeId[] = [KLASICNI, SPIDER];
+
 export const isKlasicni = (mode: ModeId): mode is KlasicniMode =>
   mode === KLASICNI || mode === TRI_KARTE;
 
