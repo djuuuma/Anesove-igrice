@@ -22,8 +22,9 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 - [ ] **Zajedničko:** dnevni izazov — ista podjela za sve u Soliteru (Klasični i Spider) i
   Eksploziji Blokova, s dnevnom rang-listom.
-  - Plan je gotov: [`docs/plan-dnevni-izazov.md`](docs/plan-dnevni-izazov.md). Čeka odluke u
-    tabeli „Odluke za potvrdu“ (§13), pa izrada.
+  - Plan: [`docs/plan-dnevni-izazov.md`](docs/plan-dnevni-izazov.md); odluke iz §13 potvrđene.
+  - Korak 1 (launcher i baza 0049) je gotov. Traka i `/dnevni` se ne vide dok nijedna igra nema
+    izazov. Slijede Soliter (Klasični i Spider) i Eksplozija Blokova, svaki na svojoj grani.
 
 ## Sitni zadaci
 

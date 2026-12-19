@@ -4,6 +4,7 @@ import { Analytics } from '@vercel/analytics/react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 import { AuthProvider } from './auth/AuthProvider';
+import { Dnevni } from './launcher/Dnevni';
 import { Home } from './launcher/Home';
 import { Leaderboard } from './launcher/Leaderboard';
 import { Login } from './launcher/Login';
@@ -34,6 +35,8 @@ createRoot(document.getElementById('root')!).render(
           {/* „profil“ nikad ne smije biti slug igre (rute bez parametra imaju prednost). */}
           <Route path="/profil" element={<RequireAuth><Profil /></RequireAuth>} />
           <Route path="/profil/:ime" element={<RequireAuth><Profil /></RequireAuth>} />
+          {/* „dnevni“ također nikad ne smije biti slug igre. */}
+          <Route path="/dnevni" element={<RequireAuth><Dnevni /></RequireAuth>} />
           <Route path="/:slug" element={<RequireAuth><Play /></RequireAuth>} />
           <Route path="/:slug/rang-lista" element={<RequireAuth><Leaderboard /></RequireAuth>} />
         </Routes>

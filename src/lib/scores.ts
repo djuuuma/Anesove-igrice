@@ -213,3 +213,74 @@ export async function scoreAlreadySaved(item: {
   if (error) throw Object.assign(new Error(error.message), { code: error.code, status });
   return (data ?? []).length > 0;
 }
+
+// ---------------------------------------------------------------------------
+// Dnevni izazov (0049): jedan rezultat po igri i danu, posebna lista
+// ---------------------------------------------------------------------------
+
+/** Red dnevne liste: kao obična lista (value = bodovi) i trajanje pokušaja. */
+export interface DailyRow extends LeaderboardRow {
+  durationMs: number;
+}
+
+/**
+ * Upiši dnevni rezultat. true = upisan, false = za taj dan već postoji (npr. s drugog uređaja).
+ * Greška nosi HTTP `status` kao kod `saveScore` (0 = nema mreže), da se zna da li čekati.
+ */
+export async function saveDailyResult(igra: string, dan: string, result: GameResult): Promise<boolean> {
+  if (!supabase) throw new Error('not_configured');
+  const clean = sanitizeResult(result);
+  if (!clean) throw new Error('invalid_result');
+  const { data, error, status } = await withTimeout(
+    supabase.rpc('upisi_dnevni_rezultat', {
+      p_igra: igra,
+      p_dan: dan,
+      p_score: clean.score,
+      p_duration_ms: clean.durationMs,
+    }),
+    TIMEOUT_MS,
+  );
+  if (error) throw Object.assign(new Error(error.message), { code: error.code, details: error.details, status });
+  return data === true;
+}
+
+/** Dnevna lista jedne igre za dan (bez skrivenih naloga): bodovi, pa kraće vrijeme. */
+export async function fetchDailyLeaderboard(igra: string, dan: string, limit = 50): Promise<DailyRow[]> {
+  if (!supabase) return [];
+  const { data, error } = await withTimeout(
+    supabase.rpc('get_dnevna_rang_lista', { p_igra: igra, p_dan: dan, p_limit: limit }),
+    TIMEOUT_MS,
+  );
+  if (error) throw error;
+  const rows = (data ?? []) as {
+    rank: number | string;
+    user_id: string;
+    username: string;
+    score: number;
+    duration_ms: number;
+    achieved_at: string;
+  }[];
+  return rows.map((r) => ({
+    rank: Number(r.rank),
+    userId: r.user_id,
+    username: r.username,
+    value: r.score,
+    durationMs: r.duration_ms,
+    achievedAt: r.achieved_at,
+  }));
+}
+
+/** Moji dnevni rezultati za zadate dane (RLS: samo svoji redovi): { igra: { dan: bodovi } }. */
+export async function fetchMyDaily(dani: readonly string[]): Promise<Record<string, Record<string, number>>> {
+  if (!supabase || dani.length === 0) return {};
+  const { data, error } = await withTimeout(
+    supabase.from('dnevni_rezultati').select('igra, dan, score').in('dan', [...dani]),
+    TIMEOUT_MS,
+  );
+  if (error) throw error;
+  const out: Record<string, Record<string, number>> = {};
+  for (const r of (data ?? []) as { igra: string; dan: string; score: number }[]) {
+    (out[r.igra] ??= {})[r.dan] = r.score;
+  }
+  return out;
+}

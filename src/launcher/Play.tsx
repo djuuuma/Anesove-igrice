@@ -1,18 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { findGame, games } from '../games/registry';
 import type { GameContext, GameResult } from '../games/types';
 import { useAuth } from '../auth/useAuth';
+import { danas, jeDan, juce, staviNeposlan } from '../lib/dnevni';
+import { posaljiNeposlaneDnevne } from '../lib/dnevniSync';
 import { dostignucaUkljucena, grupeZnacki } from '../lib/dostignuca';
 import { posaljiMjere, provjeriZnacke, zapamtiMjeru, type Provjera } from '../lib/dostignucaApi';
 import { leaderboardPath, resolveScoreId, scoreIds } from '../lib/gameModes';
 import { isRateLimited, isRetryable, mightBeSaved, queueScore } from '../lib/pendingScores';
 import { sendPending, sendPendingLater } from '../lib/pendingSync';
-import { fetchPersonalBest, fetchPersonalBests, saveScore } from '../lib/scores';
+import { fetchPersonalBest, fetchPersonalBests, saveDailyResult, saveScore } from '../lib/scores';
 import { getSoundOn } from '../lib/sound';
 import { getVibrationOn } from '../lib/vibration';
 import { isNewRecord, scoreQueuedMessage, scoreSaveErrorMessage } from '../lib/scoreUtils';
 import { trzaj, zvonce } from '../lib/zvonce';
+import { izazovZaIgru } from './dnevneIgre';
 import { Icon } from './Icon';
 import { Toast, type ToastMessage } from './Toast';
 import { porukeZaZnacke, type NovaPoruka } from './porukeZnacki';
@@ -32,14 +35,18 @@ function reducedMotion(): boolean {
   }
 }
 
-/** Ključ po slug-u: prelazak na drugu igru = potpuno novo stanje. */
+/** Ključ po slug-u i izazovu: druga igra ili izazov = potpuno novo stanje. */
 export function Play() {
   const { slug = '' } = useParams();
-  return <PlayGame key={slug} slug={slug} />;
+  // Dnevni izazov: /<slug>?dnevni=<igra> (plan dnevnog izazova §9).
+  const dnevni = useSearchParams()[0].get('dnevni');
+  return <PlayGame key={`${slug}?${dnevni ?? ''}`} slug={slug} dnevni={dnevni} />;
 }
 
-function PlayGame({ slug }: { slug: string }) {
+function PlayGame({ slug, dnevni }: { slug: string; dnevni: string | null }) {
   const game = findGame(slug);
+  // Izazov se veže za dan kad je igra otvorena; pokušaj preko ponoći ostaje u svom danu.
+  const izazov = useMemo(() => (game ? izazovZaIgru(game, dnevni) : null), [game, dnevni]);
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { status, user } = useAuth();
@@ -151,10 +158,53 @@ function PlayGame({ slug }: { slug: string }) {
     };
   }, [game, status, userId]);
 
+  // 2b) Završen pokušaj dnevnog izazova → dnevna lista (0049), ne obični rekordi.
+  const handleDaily = useCallback(
+    (result: GameResult, dan: string) => {
+      if (!game || !izazov) {
+        console.error('Rezultat izazova izvan izazova:', dan);
+        return;
+      }
+      if (result.mode !== undefined && resolveScoreId(game, result.mode) !== izazov.igra) {
+        console.error('Rezultat izazova za drugi mod:', result.mode);
+        showToast(scoreSaveErrorMessage(null), 'error');
+        return;
+      }
+      const sad = danas();
+      if (!jeDan(dan) || dan < juce(sad) || dan > sad) {
+        showToast('Izazov za taj dan je istekao.', 'error');
+        return;
+      }
+      const uid = userIdRef.current;
+      if (!uid) return; // gost: rezultat ostaje u igri, na uređaju
+      saveDailyResult(izazov.igra, dan, result).then(
+        (upisan) => {
+          showToast(upisan ? 'Rezultat je na dnevnoj listi.' : 'Za taj dan se računa prvi rezultat.', upisan ? 'success' : 'info');
+          void posaljiNeposlaneDnevne(uid);
+        },
+        (err: { message?: string; status?: number }) => {
+          const item = { igra: izazov.igra, dan, score: Math.round(result.score), durationMs: Math.round(result.durationMs) };
+          if (isRetryable(err) && staviNeposlan(uid, item)) {
+            console.warn('Rezultat izazova čeka slanje:', err);
+            showToast('Rezultat izazova se šalje čim bude interneta.', 'info');
+            return;
+          }
+          console.warn('Čuvanje rezultata izazova nije uspjelo:', err);
+          showToast(/pogresan_dan/.test(err.message ?? '') ? 'Izazov za taj dan je istekao.' : scoreSaveErrorMessage(err), 'error');
+        },
+      );
+    },
+    [game, izazov, showToast],
+  );
+
   // 2) Završena partija → sačuvaj u pozadini, ne blokiraj igru.
   const handleGameOver = useCallback(
     (result: GameResult) => {
       if (!game) return;
+      if (result.dnevni !== undefined) {
+        handleDaily(result, result.dnevni);
+        return;
+      }
       const uid = userIdRef.current;
       if (!uid) return; // gost: ništa se ne čuva
       const id = resolveScoreId(game, result.mode);
@@ -203,7 +253,7 @@ function PlayGame({ slug }: { slug: string }) {
         },
       );
     },
-    [game, showToast, provjeriKasnije],
+    [game, showToast, provjeriKasnije, handleDaily],
   );
   const gameOverRef = useRef(handleGameOver);
   gameOverRef.current = handleGameOver;
@@ -222,9 +272,10 @@ function PlayGame({ slug }: { slug: string }) {
       onExit: () => navigate('/'),
       onAchievement: (id, value) => achievementRef.current(id, value),
       onProgressSaved: () => provjeriRef.current(),
+      dnevni: izazov,
     };
     return game.mount(ref.current, ctx);
-  }, [game, bestLoaded, navigate]);
+  }, [game, bestLoaded, navigate, izazov]);
 
   if (!game) {
     return (
@@ -245,7 +296,11 @@ function PlayGame({ slug }: { slug: string }) {
         </Link>
         <span className="play-title">{game.name}</span>
         {status === 'signedIn' && (
-          <Link to={leaderboardPath(game, mode)} className="icon-btn" aria-label="Rang-lista">
+          <Link
+            to={izazov ? `/dnevni?igra=${izazov.igra}` : leaderboardPath(game, mode)}
+            className="icon-btn"
+            aria-label={izazov ? 'Dnevna lista' : 'Rang-lista'}
+          >
             <Icon name="trofej" />
           </Link>
         )}

@@ -4,6 +4,7 @@ import { games } from '../games/registry';
 import { useAuth } from '../auth/useAuth';
 import { fetchPersonalBests } from '../lib/scores';
 import { rankValueLoader, showsModeBests } from './cardValue';
+import { DnevnaTraka } from './DnevnaTraka';
 import { Icon } from './Icon';
 import { hasSavedRun } from './savedRun';
 import { UserBar } from './UserBar';
@@ -65,6 +66,8 @@ export function Home() {
         <br />
         Šta igramo?
       </h1>
+
+      <DnevnaTraka />
 
       <ul className="cards">
         {games.map((g) => {

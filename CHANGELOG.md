@@ -17,6 +17,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.51.0] – 2026-12-19
+
+- Dnevni izazov, zajednički dio: tabela dnevnih rezultata i dnevna rang-lista u bazi
+  (migracija `0049_dnevni_izazov.sql`: jedan rezultat po igri i danu, samo danas i juče, bez
+  skrivenih naloga).
+- Traka „Dnevni izazov“ na početnom ekranu i stranica `/dnevni` (Danas / Juče, vrijeme do novog
+  izazova); vide se tek kad neka igra dobije izazov.
+- Rezultat izazova koji nije poslan čeka na telefonu i šalje se kasnije.
+
 ## [0.50.0] – 2026-12-19
 
 - Zajedničko: **značke su uključene za sve.** Dodir na svoje ime gore lijevo otvara profil sa

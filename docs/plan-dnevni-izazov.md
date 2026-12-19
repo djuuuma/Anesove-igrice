@@ -3,8 +3,10 @@
 Svaki dan svi igrači dobiju isti izazov: istu podjelu u Soliteru (Klasični i Spider) i isti
 početak u Eksploziji Blokova. Rezultati idu na dnevnu rang-listu, odvojenu od običnih rekorda.
 
-**Status (2026-12-18): samo plan, ništa nije napravljeno.** Stavka „Zajedničko: dnevni izazov“
-iz `TODO.md`. Prije izrade korisnik treba potvrditi odluke iz §13. Plan Solitera
+**Status (2026-12-19): korak 1 (zajednički dio i baza 0049) je napravljen na grani
+`igra/zajednicko-dnevni-izazov`; koraci 2 (Soliter) i 3 (Eksplozija) idu poslije njegovog
+spajanja.** Odluke iz §13 su potvrđene onako kako su predložene. Stavka „Zajedničko: dnevni izazov“
+iz `TODO.md`. Plan Solitera
 (`docs/plan-soliter.md`) i plan Block Escapea izazov vode kao „nije u prvoj verziji“; ovaj
 dokument to ne mijenja.
 
