@@ -211,6 +211,8 @@ export class KlasicniTable extends GameTable<State, Move, Source, Layout> {
 
   protected onWin(frames: State[]) {
     const { score, durationMs, isRecord } = this.finishRound();
+    // značka „Bez kajanja“: pobjeda bez ijednog poništavanja (Klasični ili Tri karte)
+    if (this.undos === 0 && !this.debug) this.ctx.onAchievement('soliter.bez-ponistavanja');
     this.playWin(frames, () => this.showWinCard(score, durationMs, isRecord));
   }
 

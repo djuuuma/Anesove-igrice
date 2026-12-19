@@ -1,3 +1,4 @@
+import { vrijemeTekst } from '../../lib/dostignuca';
 import type { GameModule } from '../types';
 import { hasSavedRun } from './savedRun';
 import { MODES } from './view/modes';
@@ -16,6 +17,43 @@ export const soliter: GameModule = {
   /** Klasični i Tri karte: rezultat ≥ 1000 je uvijek pobjeda (vidi CODEBASE.md → Logic). */
   statsWinScore: { soliter: 1000, 'soliter-tri': 1000 },
   hasSavedRun,
+  /**
+   * Značke (docs/plan-dostignuca.md §6): pobjede i Munju računa baza iz rezultata (≥ 1000);
+   * „Pauk“ javlja spider.ts, „Bez kajanja“ klasicni.ts (`ctx.onAchievement`).
+   */
+  achievements: [
+    {
+      id: 'soliter.pobjede',
+      name: 'Pasijans',
+      icon: 'karte',
+      description: 'pobjede u Klasičnom ili Tri karte',
+      goal: '{n} {w}',
+      words: ['pobjeda', 'pobjede', 'pobjeda'],
+    },
+    {
+      id: 'soliter.munja',
+      name: 'Munja',
+      icon: 'munja',
+      description: 'brza pobjeda u Klasičnom ili Tri karte',
+      goal: 'pobjeda za manje od {n}',
+      format: vrijemeTekst, // pragovi su u milisekundama: 5:00 / 3:00 / 1:30
+    },
+    {
+      id: 'soliter-spider.etape',
+      name: 'Pauk',
+      icon: 'pauk',
+      description: 'dobijene etape u jednoj seriji Spidera (bilo koja boja)',
+      goal: '{n} {w} u seriji',
+      words: ['etapa', 'etape', 'etapa'],
+    },
+    {
+      id: 'soliter.bez-ponistavanja',
+      name: 'Bez kajanja',
+      icon: 'ponisti',
+      description: 'pobjeda bez poništavanja',
+      goal: 'pobjeda u Klasičnom ili Tri karte bez ijednog poništavanja',
+    },
+  ],
   mount(container, ctx) {
     const app = new SoliterApp(container, ctx);
     return () => app.destroy();

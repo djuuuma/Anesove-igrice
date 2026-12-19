@@ -89,6 +89,10 @@ launcher's „Nastavi“, never throws); `hasSavedRunIn(read, playerId)` for tes
   With reduced motion everything is shown at once. `klasicni.ts` and `spider.ts` add the rules, layout, HUD and game flow. **Call `start()`
   after `new`**, because subclass fields are not set during the base constructor. `state` is always
   the truth; `shown` lags only during the win animation.
+- **Badges** (`achievements` in `index.ts`, docs/plan-dostignuca.md): `soliter.pobjede` and
+  `soliter.munja` come from scores ≥ 1000 in the DB. On a win `klasicni.ts` reports
+  `ctx.onAchievement('soliter.bez-ponistavanja')` when `undos === 0`, and `spider.ts` reports
+  `'soliter-spider.etape'` = stages won in the series (max 8); never in debug.
 - **Submitting:** Klasični clears the run and calls `report` once, on a win or a confirmed new game.
   A Spider win makes **one** save with the won stage and next seed, then calls `report` with the
   series total, then animates, so closing the app can't lose or repeat a win. A confirmed new game

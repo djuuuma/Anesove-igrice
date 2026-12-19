@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.49.2] – 2026-12-19
+
+- Soliter: spisak znački (Pasijans, Munja, Pauk, Bez kajanja); igra javlja pobjedu bez
+  poništavanja i broj dobijenih etapa u Spideru. Značke su još isključene.
+
 ## [0.49.1] – 2026-12-19
 
 - Block Blast: spisak znački (Majstor eksplozija, Još jedna partija, Lančana reakcija, Prvi

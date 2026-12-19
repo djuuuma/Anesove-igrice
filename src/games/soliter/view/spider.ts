@@ -295,6 +295,8 @@ export class SpiderTable extends GameTable<SpiderState, SpiderMove, SpiderSource
     next.recordShown = this.recordShown = this.recordShown || isRecord;
     if (!this.debug) writeItem(this.runKey, serializeSpider(next));
     this.report(total, seriesMs(next.won));
+    // značka „Pauk“: dobijene etape u ovoj seriji (baza prima najviše 8)
+    if (!this.debug) this.ctx.onAchievement('soliter-spider.etape', Math.min(next.won.length, 8));
     this.playWin(frames, () => this.showStageCard(stage, before, total, isRecord, next.seed));
   }
 
