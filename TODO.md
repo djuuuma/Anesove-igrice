@@ -24,8 +24,9 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
   „10 pobjeda u Slagalici“, „Talas za talasom“
   - Plan: [`docs/plan-dostignuca.md`](docs/plan-dostignuca.md) (profil, avatar, nivo, 30 emajl
     znački sa stepenima, i Ludi spust). Odobren 2026-12-19 (odluke §1, spisak i pragovi §14).
-    Korak 1 iz §12 (migracija 0047 + launcher, prekidač isključen) je spojen u 0.49.0;
-    sljedeći je korak 2 (značke u igrama, grane `igra/<igra>-dostignuca`), pa objava.
+    Korak 1 iz §12 (migracija 0047 + launcher, prekidač isključen) je spojen u 0.49.0, korak 2
+    (značke u svih šest igara) u 0.49.1–0.49.6. Migracija 0047 još **nije** na živoj bazi;
+    zatim proba sa skrivenim nalogom, pa objava (`…_dostignuca_on.sql` i prekidač).
     Izgled: [`mockups/dostignuca-profil.html`](mockups/dostignuca-profil.html).
   - Poslije zajedničkog dijela svaka igra ima svoju granu (§12); objava je jedna, za sve igre.
 
