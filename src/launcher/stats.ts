@@ -1,24 +1,17 @@
 import type { GameModule } from '../games/types';
 import { scoreIds, scoreName } from '../lib/gameModes';
+import { countWord, type WordForms } from '../lib/rijeci';
 import type { DuelRecord, GameStats } from '../lib/scores';
 
 /** Dio igre koji treba statistici u Postavkama. */
 export type StatsGame = Pick<GameModule, 'slug' | 'name' | 'modes' | 'leaderboard' | 'statsUnit' | 'statsWinScore'>;
 
-type Forms = readonly [one: string, few: string, many: string];
+type Forms = WordForms;
+
+export { countWord };
 
 /** Podrazumijevana riječ za broj upisanih rezultata. */
 export const PARTIJA: Forms = ['partija', 'partije', 'partija'];
-
-/** Oblik riječi za broj: 1 (21, 31…), 2–4 (22–24…), ostalo; 11–14 uvijek treći oblik. */
-export function countWord(n: number, forms: Forms): string {
-  const d = n % 10;
-  const dd = n % 100;
-  if (dd >= 11 && dd <= 14) return forms[2];
-  if (d === 1) return forms[0];
-  if (d >= 2 && d <= 4) return forms[1];
-  return forms[2];
-}
 
 /** Igra kojoj pripada ID rezultata (slug ili mod). */
 export function gameOfScore<G extends StatsGame>(games: readonly G[], id: string): G | undefined {
@@ -69,4 +62,11 @@ export function winPercent(wins: number, played: number): number | null {
 export function recordLabel(r: DuelRecord): string {
   const n = (v: number) => v.toLocaleString('bs');
   return `Pobjede ${n(r.wins)} · porazi ${n(r.losses)} · neriješeno ${n(r.draws)}`;
+}
+
+/** Datum kao „19.12.2026.“ (prazno za neispravan). */
+export function formatDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}.`;
 }

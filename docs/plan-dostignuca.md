@@ -1,307 +1,414 @@
-# Plan: dostignuća (bedževi) kroz sve igre
+# Plan: profil igrača i dostignuća (značke)
 
-**Status (2026-12-18):** samo plan, čeka odobrenje (§11). Ništa nije napravljeno ni primijenjeno
-na bazu. TODO: „Zajedničko: dostignuća (bedževi) kroz sve igre“.
+**Status (2026-12-19):** plan je odobren (odluke u §1, spisak, pragovi i bodovi u §14) i dopunjen
+značkama za Ludi spust (§6, P6). Korak 1 iz §12 je u izradi na grani `igra/zajednicko-dostignuca`
+(migracija 0047 + launcher s isključenim prekidačem); ništa nije primijenjeno na bazu.
+Izgled: [`mockups/dostignuca-profil.html`](../mockups/dostignuca-profil.html).
+TODO: „Zajedničko: profil igrača i dostignuća (značke)“, grana `igra/zajednicko-dostignuca`.
 
-Dostignuće je mala značka za jedan konkretan uspjeh, npr. „Prvi prasak“ (prvo čišćenje cijele
-table) ili „Deset pobjeda“ u Slagalici. Svaki igrač vidi svoja dostignuća u Postavkama, a novo
-dostignuće se javi kratkom porukom čim se otključa. Nema nagrada ni bodova: dostignuća su samo
-za zabavu i da se otkriju dijelovi igara koje igrač još nije probao.
+Svaki igrač dobija **profil**: avatar, nivo, značke i statistiku. Profil se otvara dodirom na
+svoje ime u zaglavlju, a tuđi dodirom na ime na rang-listi. **Značka** je emajl značka za jedan
+cilj. Ono što se broji (pobjede, bodovi, nivoi) ima tri stepena: bronzu, srebro i zlato.
+Poseban podvig (npr. Skocko iz prve) je jedna okrugla značka. Svaki stepen donosi **bodove**, a
+zbir bodova daje **nivo** igrača s domaćim imenom i okvirom avatara.
 
 Ukratko:
 
-- **28 dostignuća** u pet igara i 2 zajednička (§2).
-- **Većinu (21) računa baza** iz podataka koje već čuva (rezultati, dvoboji, grupe, napredak u
-  Block Escapeu i Čuvarima). Ona se dobiju i **unazad**, za već odigrane partije.
-- **Ostalih 7 javlja igra**, jer baza za njih nema podatke (npr. kombo ili Skocko iz prve).
-  Za njih igra dobija jedan novi poziv u ugovoru (`ctx.onAchievement`).
-- Jedna nova tabela `dostignuca` i tri RPC-a, u jednoj migraciji (§5).
+- **30 znački**: 18 sa stepenima, 8 podviga i 4 tajne (§6). Najviše 1 830 bodova, nivo 18.
+- **Svi kreću od nule** od dana objave. Izuzetak su Block Escape, Čuvari čaršije i Ludi spust,
+  kod kojih se priznaje dosadašnji napredak (§2).
+- **20 znački računa baza** iz podataka koje već ima, a **10 javljaju same igre** (§8).
+- **Objava je jedna**, kad su gotovi baza, launcher i svih šest igara (§12).
 
-## 1. Pravila
+## 1. Odluke (2026-12-19)
 
-- Dostignuće se otključava **jednom** i ostaje zauvijek (i kad se npr. obriše rezultat).
-- Vrijeme otključavanja je vrijeme samog uspjeha kad ga baza zna (npr. vrijeme desete pobjede),
-  inače vrijeme upisa.
-- Partije sa **skrivenim nalogom** (`skriveni_nalozi`, 0038, npr. tester) ne daju dostignuća
-  iz pobjeda, isto kao što ne daju pobjede na rang-listi. Skriveni nalog sam može imati
-  dostignuća (ne vide se nigdje osim u njegovim Postavkama).
-- Dostignuća ne utiču na rang-liste i ne vide se drugim igračima (prva verzija).
-- Kao i rezultate, igra javlja uspjeh sa telefona. To je zaštita za porodicu i prijatelje, ne
-  zaštita od varanja.
+| # | Pitanje | Odluka |
+|---|---|---|
+| O1 | Ko vidi profil | **Moj i tuđi.** Dodir na moje ime u zaglavlju → moj profil; dodir na red rang-liste → profil tog igrača |
+| O2 | Šta je na profilu | značke, **avatar**, nivo, **statistika** i **nalog** (lozinka) — oba se sele iz Postavki |
+| O3 | Vrsta znački | **mješano**: brojive stvari imaju bronzu, srebro i zlato; podvizi su jedna značka |
+| O4 | Napredak | **traka napretka** („8 / 10“) **i nivo igrača** od bodova |
+| O5 | Obavještenje | **poruka** na vrhu (ne prekida igru) + **tačkica** na avataru dok se ne otvori profil |
+| O6 | Nivo | **ime nivoa + okvir avatara** na nekim nivoima |
+| O7 | Imena nivoa | **komšijska**: Novajlija → Komšija → Stalni gost → Domaćin → Gazda → Legenda mahale |
+| O8 | Tajne značke | **nekoliko šaljivih** (4); zaključana pokazuje samo „?“ |
+| O9 | Poređenje | uz značku piše **koliko igrača je ima**. Nema nivoa na rang-listama ni rang-liste po nivou |
+| O10 | Stil značke | **A · emajl značka**; stepeni se moraju jako razlikovati, „WOW“ (§4) |
+| O11 | Avatar | 10 ikonica (fildžan, džezva, sebilj, most, golub, tramvaj, lopta, mačka, zvijezda, slovo) + 8 boja |
+| O12 | Unazad | **ne, svi od nule**, osim napretka u Block Escapeu i Čuvarima čaršije (O13) |
+| O13 | Block Escape, Čuvari | **priznaje se stari napredak** (riješen nivo i medalja se ne mogu osvojiti ponovo) |
+| O14 | Objava | **sve odjednom** (baza, launcher i sve igre zajedno) |
+| O15 | Zvuk | **kratko zvonce** i trzaj vibracije pri otključavanju, ako su uključeni u Postavkama; zlato zvuči jače |
 
-## 2. Spisak
+## 2. Pravila
 
-ID = `<games.id>.<kratko-ime>` (slug igre ili mod, npr. `soliter-spider`; zajednička:
-`zajednicko.<ime>`). ID se nikad ne mijenja
-nakon objave; ime i opis se smiju mijenjati. **Izvor:** *baza* = računa `dostignuca_provjeri()`
-iz postojećih tabela; *igra* = igra javlja `ctx.onAchievement(id)`. **Unazad** = da li ga igrači
-dobiju za partije odigrane prije objave.
+- **Početak:** svaka značka broji samo ono što se desilo poslije trenutka objave
+  (`dostignuca_postavke.pocetak`, upisuje ga migracija `…_dostignuca_on.sql`, §9). Prije toga
+  sistem je isključen i ništa ne broji.
+- **Izuzetak (O13):** značke Block Escapea i Čuvara čaršije čitaju cijeli napredak iz
+  `block_escape_progress` i `cuvari_carsije_progress`, bez obzira na vrijeme. Igrač koji je već
+  na nivou 49 dobije bronzu za „20 nivoa“ pri prvoj provjeri poslije objave. Isto važi za
+  **Ludi spust**: napredak je na telefonu, a igra javlja ukupne brojeve (nivoi, zvjezdice, sanke)
+  pri pokretanju i poslije svakog nivoa, pa se i stari napredak broji od prve partije poslije objave.
+- **Proba prije objave:** dok je sistem isključen (`pocetak` null), provjera ipak radi za
+  **skrivene naloge** (`tester`) i broji im sve, bez obzira na vrijeme. Tako se cijeli tok može
+  isprobati na `development` preview adresi, a pravi igrači i dalje kreću od nule.
+- **Stepeni idu redom:** bronza → srebro → zlato. Ako jedna partija pređe dva praga, dobiju se oba
+  stepena odjednom (i bodovi za oba).
+- **Jednom zauvijek:** otključan stepen ostaje i kad se npr. obriše rezultat ili promijeni bodovanje igre.
+- **Vrijeme otključavanja** = trenutak provjere u bazi (provjera ide odmah poslije partije, pa je
+  to praktično vrijeme uspjeha).
+- **Skriveni nalozi** (`skriveni_nalozi`, 0038): partije sa skrivenim igračem ne daju pobjede ni
+  značke iz pobjeda (isto kao rang-lista, preko `_sestoboj_pobjede()`). Skriveni nalog ima svoj
+  profil i značke, ali ga drugi ne mogu otvoriti i ne ulazi u „ima je X od Y igrača“.
+- **Gost** (bez Supabasea) nema profil, značke ni nivo.
+- Značke ne utiču na rang-liste i ne daju ništa u igrama (bez nagrada osim okvira avatara).
+- Kao i rezultati, igra javlja uspjeh sa telefona: to je zaštita za porodicu, ne od varanja.
+  Baza ipak prima samo poznate ID-eve, s gornjom granicom vrijednosti i ograničenjem poziva (§9).
 
-Pragovi su provjereni na živoj bazi (samo čitanje, 2026-12-18): Eksplozija Blokova — medijan
-8 760, 90 % partija ispod 38 190, najviše 73 810; Soliter Klasični — 29 pobjeda, najbrža 70 s,
-medijan pobjede 164 s.
+## 3. Profil
+
+Nova stranica (samo za prijavljene): **`/profil`** (moj) i **`/profil/:ime`** (tuđi).
+`profil` nikad ne smije biti slug igre; ruta se navodi prije `/:slug`.
+
+Redom odozgo (mockup, telefon 1):
+
+1. **Zaglavlje:** ← nazad, „Profil“.
+2. **Glava:** avatar s okvirom (na mom profilu olovka za promjenu), ime, oznaka „Nivo 7“ i ime
+   nivoa, traka do sljedećeg nivoa („330 / 350 bodova do nivoa 8 · Domaćin“), tri pločice:
+   značke „17/27“, broj partija, „član od“ (`profiles.created_at`).
+3. **Dostignuća „17 / 27“:** grupe redom kao kartice na početnom ekranu, pa „Sve igre“ i
+   „Tajne“. Grupa ima kvadratić u boji igre i „3 / 4“. Mreža od 4 značke; ispod svake ime i:
+   traka do sljedećeg stepena, „Zlato ✓“, „✓“ (podvig), „jednom“ (zaključan podvig) ili
+   „tajna“. Nova značka ima oznaku „NOVO“ i pri prvom otvaranju profila se „zabode“ (§5).
+4. **Statistika:** sadašnji panel „Moja statistika“ iz Postavki, isti sadržaj.
+5. **Nalog** (samo moj profil): „Promijeni lozinku“, preseljeno iz Postavki.
+
+**Dodir na značku** otvara donji list (telefon 2): velika značka u trenutnom stepenu, ime, igra i
+opis. Ispod su tri reda (bronza, srebro, zlato), svaki s malom značkom tog stepena, uslovom,
+datumom ili napretkom i bodovima. Zaključani stepeni se vide, da igrač zna šta slijedi. Na dnu
+piše „Bronzu ima 7 od 11 igrača · srebro još niko“. Kod podviga je jedan red. Zaključana tajna
+pokazuje „???“ i „Tajna značka — otkriješ je kad je osvojiš“.
+
+**Tuđi profil** je isti ekran, bez olovke i bez dijela „Nalog“. Pokazuje njegov napredak.
+Skriveni nalog ili nepostojeće ime → „Igrač nije pronađen“ i dugme nazad.
+
+**Postavke** zadržavaju temu, zvuk, vibraciju, admina i dio „Aplikacija“ (verzija, novosti,
+instalacija). Paneli „Nalog“ i „Moja statistika“ se brišu odatle.
+
+**Početni ekran (`UserBar`):** lijevo avatar (44 px, s okvirom i tačkicom za novo), pored
+ime i „Nivo 7 · Stalni gost“. Dodir na avatar ili ime → `/profil`. Desno ostaju Postavke i Odjava.
+
+**Rang-liste:** svaki red dobija mali avatar (36 px) i vodi na profil tog igrača. Avatari se
+učitaju jednim upitom na `profiles` za ID-eve s liste (tabela je čitljiva svima prijavljenima), pa
+postojeći RPC-ovi rang-lista ostaju isti. Nivo se na rang-listi ne prikazuje (O9).
+
+## 4. Izgled značke (emajl)
+
+Kao stare sabiračke značkice: metalni rub, emajl u boji igre (`accent`), ikonica iz zajedničkog
+seta. **Stepen se vidi po obliku, ne samo po boji:**
+
+| Stanje | Izgled | Pokret |
+|---|---|---|
+| zaključano | neobojen lim: tamni štit, isprekidan rub, utisnuta ikonica | — |
+| bronza | goli štit, mat bronzani rub, jedna utisnuta zvjezdica | — |
+| srebro | štit + **krilca** sa strane + **plava traka** s dvije zvjezdice, sjajan rub | odsjaj pređe preko značke svakih 7 s |
+| zlato | štit + **lovorov vijenac** + **zvijezda** na vrhu + **crvena traka** s tri zvjezdice, žuti sjaj iza | zrake se polako okreću, odsjaj svake 3 s, iskre trepere |
+| podvig | **okrugla** značka, mesingani rub s perlicama (kao kovanica) | — |
+| tajna (otključana) | okrugla, **prelivajući rub** (duga), tamni emajl | boje ruba se polako okreću |
+
+- Crta se kao SVG u kodu (`src/launcher/znacka.ts`, čista funkcija kao `iconSvg`), bez slika.
+  Prvi oblik je u mockupu; boje metala i oblici se tamo dorađuju prije izrade.
+- Ikonice znački se dodaju u `src/lib/icons.ts` (mreža 24×24, linija 2.2): prasak, kalendar,
+  lanac, tabla, plamen, ljudi, karte, munja, pauk, mapa, zvijezda, štit, talas, igra, mjesec,
+  upitnik, olovka. Ikonice avatara: fildžan, džezva, sebilj, most, golub, tramvaj, lopta, mačka.
+- `prefers-reduced-motion`: nema okretanja, odsjaja, iskri ni „zabadanja“.
+- Na profilu se pomjeraju samo zlatne značke; više od toga bi smetalo i trošilo bateriju.
+
+## 5. Obavještenje i zvuk
+
+- **Poruka** (postojeći `Toast` u `Play.tsx`, nova vrsta „značka“ sa žutim rubom): mala značka,
+  „Nova značka: Šampion“, ispod „Slagalica · bronza“, desno „+10“. Stoji 3 s na vrhu, preko igre,
+  i ne prekida partiju. Više odjednom → jedna poruka „3 nove značke · +60“. Novi nivo → posebna
+  poruka poslije: „Novi nivo 8 · Domaćin“ (i „Otključan srebrni okvir“ kad ga nivo donosi).
+- **Zvonce:** zajednički `src/lib/zvonce.ts` (Web Audio, sintetizovan ton, bez fajlova), samo
+  kad je zvuk uključen; uz njega trzaj vibracije ako je uključena. Bronza i srebro kratko, zlato i
+  novi nivo jače i duže. Igre imaju svoje zvukove; zvonce je kratko da se ne preklapa.
+- **Tačkica** na avataru u zaglavlju dok igrač ne otvori svoj profil. Pamti se na telefonu:
+  `localStorage` `igrice.dostignuca.vidjeno.<userId>` = vrijeme najnovije viđene značke.
+- **„Zabadanje“:** pri otvaranju profila nove značke (novije od „viđeno“) dolete u svoje mjesto:
+  povećane, nagnute i svijetle, pa sjednu uz mali val oko sebe (dugme ▶ u mockupu).
+
+## 6. Spisak (30)
+
+ID = `<games.id>.<ime>` (`zajednicko.` i `tajno.` za ostale) i **nikad se ne mijenja** nakon
+objave; ime, opis i pragovi se smiju mijenjati (otključano ostaje). **Izvor:** *baza* = računa
+`dostignuca_provjeri()`; *igra* = igra javlja `ctx.onAchievement`. Pragovi su provjereni na živoj
+bazi (2026-12-19, samo čitanje): najaktivniji igrač ima 8 pobjeda u Slagalici, rekord 73 810 u
+Eksploziji, 21 pobjedu u Soliteru (najbrža 70 s), 49 nivoa i 116 zvjezdica u Block Escapeu,
+2 medalje i talas 40 u Čuvarima.
+
+**Bodovi:** bronza 10, srebro 25, zlato 50 (značka sa sva tri = 85); podvig i tajna 25.
 
 ### Eksplozija Blokova (`slozi`)
 
-| ID | Ime | Uslov | Izvor | Unazad |
-|---|---|---|---|---|
-| `slozi.cista-tabla` | Prvi prasak | prvo čišćenje cijele table | igra | djelimično¹ |
-| `slozi.kombo-5` | Lančana reakcija | kombo ×5 | igra | ne |
-| `slozi.10000` | Pet cifara | 10 000 bodova u jednoj partiji | baza | da |
-| `slozi.50000` | Majstor eksplozija | 50 000 bodova u jednoj partiji | baza | da |
-| `slozi.100-partija` | Stalni gost | 100 završenih partija | baza | da |
-
-¹ Čišćenje table mijenja izgled blokova (`slozi.skin` u localStorage nije 0), pa igra pri
-pokretanju može javiti dostignuće ako je izgled već promijenjen na tom telefonu.
+| ID | Ime | Uslov (bronza / srebro / zlato) | Izvor |
+|---|---|---|---|
+| `slozi.bodovi` | Majstor eksplozija | 10 000 / 30 000 / 60 000 bodova u partiji | baza |
+| `slozi.partije` | Još jedna partija | 10 / 50 / 200 partija | baza |
+| `slozi.kombo` | Lančana reakcija | kombo ×3 / ×5 / ×8 | igra |
+| `slozi.cista-tabla` | Prvi prasak | podvig: očišćena cijela tabla | igra |
 
 ### Slagalica (`sestoboj`, `sestoboj-grupa`)
 
-Pobjede su tačno one s rang-liste (`_sestoboj_pobjede()`, 0038): dvoboj ili grupa, bez predaja
-i bez skrivenih naloga.
+Pobjede su one s rang-liste (`_sestoboj_pobjede()`): dvoboj ili grupa, bez predaje, bez skrivenih.
 
-| ID | Ime | Uslov | Izvor | Unazad |
-|---|---|---|---|---|
-| `sestoboj.prva-pobjeda` | Prva pobjeda | prva pobjeda | baza | da |
-| `sestoboj.10-pobjeda` | Deset pobjeda | 10 pobjeda | baza | da |
-| `sestoboj.50-pobjeda` | Pedeset pobjeda | 50 pobjeda | baza | da |
-| `sestoboj.grupa` | Prvi u grupi | pobjeda u grupi od bar 3 igrača | baza | da |
-| `sestoboj.niz-3` | Tri zaredom | 3 pobjede zaredom² | baza | da |
-| `sestoboj.pet-protivnika` | Pet protivnika | pobjeda protiv 5 različitih igrača | baza | da |
-| `sestoboj.skocko-iz-prve` | Iz prve | Skocko pogođen u prvom pokušaju | igra | ne |
-| `sestoboj.12-slova` | Rječnik | riječ od svih 12 slova u Slagalici | igra | ne |
+| ID | Ime | Uslov | Izvor |
+|---|---|---|---|
+| `sestoboj.pobjede` | Šampion | 1 / 10 / 30 pobjeda | baza |
+| `sestoboj.niz` | U naletu | 3 / 5 / 10 pobjeda zaredom¹ | baza |
+| `sestoboj.protivnici` | Društven | pobjeda protiv 2 / 4 / 7 različitih igrača | baza |
+| `sestoboj.rijec` | Rječnik | riječ od 8 / 10 / 12 slova u Slagalici | igra |
+| `sestoboj.grupa` | Prvi u grupi | podvig: pobjeda u grupi od bar 3 igrača | baza |
+| `sestoboj.skocko` | Iz prve | podvig: Skocko pogođen u prvom pokušaju | igra |
+| `sestoboj.moj-broj` | Na dlaku | podvig: tačan broj u Mom broju | igra |
 
-² Niz = moje završene partije po vremenu kraja. Poraz ili neriješeno prekida niz (moja predaja i
+¹ Niz = moje završene partije po vremenu kraja; poraz ili neriješeno ga prekida (moja predaja i
 izlazak iz grupe su poraz). Partije koje se ne broje (protivnikova predaja, prekinuta grupa,
-skriveni nalog) niz ne prekidaju. Isto pravilo kao pobjede/porazi u statistici (0042).
+skriveni igrač) niz ne prekidaju. Isto pravilo kao pobjede/porazi u statistici (0042).
 
-### Soliter (`soliter`, `soliter-spider`)
+### Soliter (`soliter`, `soliter-tri`, `soliter-spider`, `soliter-spider-2`)
 
-Klasični: rezultat ≥ 1000 je uvijek pobjeda (`src/games/soliter/CODEBASE.md`), a `scores`
-čuva i trajanje (vidljivo vrijeme od prvog poteza). Spider: rezultat ne pokazuje koliko je etapa
-dobijeno, pa te javlja igra.
+| ID | Ime | Uslov | Izvor |
+|---|---|---|---|
+| `soliter.pobjede` | Pasijans | 1 / 10 / 50 pobjeda u Klasičnom ili Tri karte (rezultat ≥ 1000) | baza |
+| `soliter.munja` | Munja | pobjeda u Klasičnom ili Tri karte za manje od 5:00 / 3:00 / 1:30 | baza |
+| `soliter-spider.etape` | Pauk | 1 / 3 / 5 dobijenih etapa u jednoj seriji (Spider, bilo koja boja) | igra |
+| `soliter.bez-ponistavanja` | Bez kajanja | podvig: pobjeda u Klasičnom bez poništavanja | igra |
 
-| ID | Ime | Uslov | Izvor | Unazad |
-|---|---|---|---|---|
-| `soliter.prva-pobjeda` | Sve na mjestu | prva pobjeda u Klasičnom | baza | da |
-| `soliter.10-pobjeda` | Pasijans | 10 pobjeda u Klasičnom | baza | da |
-| `soliter.munja` | Munja | pobjeda u Klasičnom za manje od 2 minute | baza | da |
-| `soliter.bez-ponistavanja` | Bez kajanja | pobjeda u Klasičnom bez poništavanja poteza | igra | ne |
-| `soliter-spider.etapa` | Pauk | prva dobijena etapa u Spideru | igra | ne |
-| `soliter-spider.5-etapa` | Pet etapa | 5 dobijenih etapa u jednoj seriji | igra | ne |
+### Block Escape (`block-escape`) — stari napredak se priznaje
 
-### Block Escape (`block-escape`)
+| ID | Ime | Uslov | Izvor |
+|---|---|---|---|
+| `block-escape.nivoi` | Putnik | 20 / 60 / 100 riješenih nivoa | baza |
+| `block-escape.zvijezde` | Zvjezdano nebo | 30 / 150 / 300 zvjezdica | baza |
 
-Napredak je u bazi (`block_escape_progress`: nivo, zvjezdice, bodovi; 5 svjetova po 20 nivoa,
-`k1-01` … `k5-20`). Računa se samo napredak usklađen s nalogom.
+### Čuvari čaršije (`cuvari-carsije`) — stari napredak se priznaje
 
-| ID | Ime | Uslov | Izvor | Unazad |
-|---|---|---|---|---|
-| `block-escape.svijet-2` | Novi svijet | riješen prvi nivo drugog svijeta (`k2-01`) | baza | da |
-| `block-escape.zvijezde` | Zvjezdano nebo | 3 zvjezdice na svih 20 nivoa jednog svijeta | baza | da |
-| `block-escape.kraj` | Kraj puta | riješeno svih 100 nivoa | baza | da |
+| ID | Ime | Uslov | Izvor |
+|---|---|---|---|
+| `cuvari-carsije.medalje` | Čuvar | 1 / 4 / 9 medalja | baza |
+| `cuvari-carsije.talas` | Talas za talasom | preživljen 25. / 50. / 75. talas | baza |
+| `cuvari-carsije.tesko` | Zlatni čuvar | podvig: pobjeda na Teškom (bilo koja mapa) | baza |
 
-### Čuvari čaršije (`cuvari-carsije`)
+### Ludi spust (`ludi-spust`) — stari napredak se priznaje
 
-Napredak je u bazi (`cuvari_carsije_progress`: medalje Lako/Srednje/Teško i najveći talas po
-mapi; mape Baščaršija, Ferhadija, Obala). Teško ima 50 talasa, a Slobodna igra ide dalje.
+Napredak (nivoi, zvjezdice, sanke) je samo na telefonu, pa sve tri značke javlja igra: ukupne
+brojeve iz svog napretka pri pokretanju i poslije svakog završenog nivoa.
 
-| ID | Ime | Uslov | Izvor | Unazad |
-|---|---|---|---|---|
-| `cuvari-carsije.medalja` | Čuvar | prva medalja | baza | da |
-| `cuvari-carsije.zlato` | Zlatni čuvar | pobjeda na Teškom (bilo koja mapa) | baza | da |
-| `cuvari-carsije.sve-mape` | Cijela čaršija | medalja na sve 3 mape | baza | da |
-| `cuvari-carsije.talas-60` | Do kasno u noć | preživljen 60. talas (Slobodna igra) | baza | da |
+| ID | Ime | Uslov | Izvor |
+|---|---|---|---|
+| `ludi-spust.nivoi` | Sankaš | 10 / 30 / 50 završenih nivoa | igra |
+| `ludi-spust.zvjezdice` | Zvjezdana staza | 30 / 90 / 150 zvjezdica | igra |
+| `ludi-spust.garaza` | Puna garaža | podvig: svih 7 sanki u garaži | igra |
 
-### Zajednička
+### Sve igre
 
-| ID | Ime | Uslov | Izvor | Unazad |
-|---|---|---|---|---|
-| `zajednicko.svestrani` | Svestrani | bar jedan rezultat u svakoj igri³ | baza | da |
-| `zajednicko.sedmica` | Sedmica | igrao 7 dana zaredom (bilo koja igra, po sarajevskom vremenu) | baza | da |
+| ID | Ime | Uslov | Izvor |
+|---|---|---|---|
+| `zajednicko.dani` | Vjeran | 3 / 7 / 30 dana zaredom s bar jednom partijom (sarajevsko vrijeme) | baza |
+| `zajednicko.partije` | Zaigran | 50 / 250 / 1000 partija u svim igrama² | baza |
+| `zajednicko.svestrani` | Svestrani | podvig: bar jedna partija u svakoj igri s početnog ekrana | baza |
 
-³ „Svaka igra“ = igre s kartice na početnom ekranu (mod se ne traži posebno). Kad dođe nova igra,
-dostignuće ostaje onima koji su ga već dobili.
+² Bez rezultata koji nisu partije (igre sa `statsUnit`, npr. nivoi Block Escapea), kao „Ukupno
+partija“ u statistici.
 
-## 3. Kako se otkrivaju
+### Tajne (uslov se ne vidi dok se ne otključa)
 
-### Šta baza već zna
+| ID | Ime | Uslov | Izvor |
+|---|---|---|---|
+| `tajno.nocna-ptica` | Noćna ptica | partija završena između 1 i 5 ujutro | baza |
+| `tajno.docek` | Doček | partija na Novu godinu (31. 12. 23:00 – 1. 1. 1:00) | baza |
+| `tajno.za-dlaku` | Za dlaku | pobjeda u dvoboju Slagalice s jednim bodom razlike | baza |
+| `tajno.ne-predaje-se` | Ne predaje se | pobjeda u Slagalici odmah poslije 5 poraza zaredom | baza |
 
-| Igra | Podaci | Dovoljno za |
+## 7. Nivo i avatar
+
+**Nivo** n traži ukupno `5 · (n − 1) · (n + 2)` bodova:
+
+| Nivo | Bodova | Ime | Okvir avatara |
+|---|---|---|---|
+| 1 / 2 | 0 / 20 | Novajlija | — |
+| 3 / 4 | 50 / 90 | Komšija | — |
+| 5 / 6 / 7 | 140 / 200 / 270 | Stalni gost | bronzani |
+| 8 / 9 / 10 | 350 / 440 / 540 | Domaćin | srebrni |
+| 11 / 12 / 13 | 650 / 770 / 900 | Gazda | zlatni |
+| 14 … 18 | 1040 / 1190 / 1350 / 1520 / 1700 | Legenda mahale | zlatni sa sjajem |
+
+Sa 1 830 bodova (sve značke) danas se dolazi do nivoa 18. Nove igre donose nove značke, pa i
+više nivoa. Formula i imena su u `src/lib/dostignuca.ts` (Vitest), a baza vraća samo bodove.
+
+**Avatar:** ikonica (10, uključujući slovo imena) + boja (8: plava, ljubičasta, petrolej,
+zelena, bakar, crvena, oker, grafit) + okvir (bez, ili bilo koji otključan nivoom). Novi igrač ima
+slovo i boju izračunatu iz ID-a (uvijek ista, ništa se ne upisuje). Promjena: olovka na mom
+profilu → donji list s ikonicama, bojama i okvirima (telefon 3); zaključani okviri su sivi s
+„od nivoa 8“. Okvir „auto“ (podrazumijevano) = najbolji otključan.
+
+## 8. Kako se otkrivaju
+
+### Baza (20 znački)
+
+Sva pravila su u bazi: tabela `dostignuca_spisak` (ID, igra, pragovi, izvor, granica, tajna,
+smjer „više/manje je bolje“) i funkcija `_dostignuca_mjere(uid)` koja za igrača izračuna trenutnu
+vrijednost svake mjere iz postojećih tabela (`scores`, `duels`, `grupe`,
+`block_escape_progress`, `cuvari_carsije_progress`), uz filter „od početka“ gdje vrijedi (§2).
+`dostignuca_provjeri()` uporedi vrijednosti s pragovima, upiše nove stepene i vrati ih.
+
+Launcher je zove:
+
+- poslije svakog uspješno sačuvanog rezultata u `Play.tsx` (i poslije slanja rezultata iz reda),
+- pri otvaranju profila.
+
+Block Escape i Čuvari čuvaju napredak svojim RPC-om (`net/`), odvojeno od rezultata. Ako se
+pokaže da provjera stigne prije usklađivanja napretka, igra poslije uspješnog usklađivanja
+pozove `ctx.onProgressSaved()` (novo, neobavezno), a launcher tada ponovi provjeru.
+
+### Igra (10 znački)
+
+Igra javlja vrijednost u trenutku uspjeha: `ctx.onAchievement('slozi.kombo', 5)` (za podvig
+bez broja: `ctx.onAchievement('slozi.cista-tabla')`). Smije javljati više puta; launcher
+šalje samo veću vrijednost od već poslane, a baza pamti najveću (`dostignuca_mjere_igre`).
+Baza prima samo ID-eve s izvorom *igra*, s gornjom granicom (npr. kombo ≤ 30, riječ ≤ 12, etape
+≤ 8). Bez interneta vrijednosti čekaju na telefonu (§10).
+
+| Igra | Gdje u kodu (orijentaciono) |
+|---|---|
+| Eksplozija Blokova | `view/SloziApp.ts`: kombo i čišćenje cijele table |
+| Slagalica | `view/` dvoboja i grupe: složena riječ (broj pločica), Skocko pogođen u 1. redu, tačan broj u Mom broju; samo za igrača koji je to sam uradio |
+| Soliter | `view/klasicni.ts` (pobjeda bez poništavanja), `view/spider.ts` (dobijene etape u seriji) |
+| Ludi spust | `view/LudiSpustApp.ts`: završeni nivoi, zvjezdice i sanke iz `progress` (pri pokretanju i u `finish()`), granice 100 / 300 / 1 |
+
+## 9. Baza (migracije)
+
+Dvije migracije: **`0047_dostignuca.sql`** (korak 1) i `00NN_dostignuca_on.sql` (broj = sljedeći
+slobodan pri objavi).
+Prije pripreme provjeriti najnoviji `development` i da niko drugi ne radi migraciju; svaku
+primjenu na živu bazu (Anesove-igrice, `cwbesdsxajmkbqtwkiyn`) potvrđuje Anes.
+
+**`00NN_dostignuca.sql`** (idempotentna, u stilu 0038/0040), sistem ostaje isključen:
+
+- `profiles`: nove kolone `avatar text` (ID ikonice ili null = slovo), `avatar_boja text`
+  (jedna od 8 ili null), `okvir smallint` (null = auto, 0 = bez, 1–4). Provjere (check) na
+  dozvoljene vrijednosti. Upis samo preko RPC-a.
+- `dostignuca_postavke` (jedan red): `pocetak timestamptz` (null = isključeno) i `igre text[]`
+  (kartice početnog ekrana za „Svestrani“; nova igra dopiše svoj ID u svojoj migraciji).
+- `dostignuca_spisak`: pravila iz §6.
+- `dostignuca (user_id → profiles on delete cascade, id → spisak, stepen 1..3, achieved_at)`,
+  PK `(user_id, id, stepen)`. RLS uključen, bez politika: čita se i piše samo preko RPC-ova.
+- `dostignuca_mjere_igre (user_id, id, vrijednost, updated_at)`: najveće vrijednosti koje su
+  javile igre; `dostignuca_javljanja (user_id, at)`: pozivi `javi` za ograničenje (briše stare).
+- RPC-ovi (`security definer`, `set search_path = ''`, samo `authenticated`):
+  - `dostignuca_provjeri()` → jsonb `{novo: [{id, stepen, at}], bodovi}` (novi stepeni i
+    ukupni bodovi);
+  - `dostignuca_javi(p_mjere jsonb)` → upiše mjere igre (najviše 20 u pozivu, 20 poziva u
+    minuti, `pg_advisory_xact_lock` po igraču), pa uradi isto što i `dostignuca_provjeri()`;
+  - `profil(p_ime text, p_pobjede jsonb)` → jsonb za mene (`p_ime` null) ili neskrivenog
+    igrača: ime, avatar, član od, bodovi, značke s datumima, trenutne vrijednosti mjera (za
+    trake), statistika po igri (rekord, partije, zadnja partija, broj pobjeda za igre iz
+    `p_pobjede` = `statsWinScore`), pobjede/porazi/neriješeno u Slagalici, spisak s pragovima i
+    koliko igrača ima koji stepen (bez skrivenih). Skriven ili nepostojeći → null;
+  - `avatari(p_ids uuid[])` → avatar, boja, okvir (auto = najbolji otključan) i bodovi za
+    najviše 100 igrača (rang-liste, zaglavlje); za mene i vrijeme najnovije značke (tačkica).
+    Okvir „auto“ zavisi od bodova, pa avatari ne idu običnim upitom na `profiles`;
+  - `profil_uredi(p_avatar, p_boja, p_okvir)` → provjeri da je okvir otključan nivoom.
+- Isključeno (`pocetak` null): `provjeri` i `javi` ne rade ništa; `profil` i `profil_uredi`
+  rade (avatar se može testirati prije objave).
+
+**`00NN_dostignuca_on.sql`** (pri objavi, §12): `pocetak = now()`.
+
+PGlite test `scripts/sql-tests/dostignuca.mjs` (§13).
+
+## 10. Launcher (zajednički kod)
+
+- **`src/games/types.ts`:** `GameModule.achievements?: readonly GameAchievement[]` (ID, ime,
+  ikonica, opis s mjestom za broj i oblici riječi za 1 / 2–4 / 5+, npr. „{n} pobjeda“) i
+  `GameContext.onAchievement(id, value?)` + neobavezni `onProgressSaved()`. Pragove daje baza;
+  igra drži samo tekst. Zajedničke i tajne značke su u `src/lib/dostignuca.ts`.
+- **`src/lib/dostignuca.ts`:** pozivi RPC-ova (s `withTimeout`), nivo i ime nivoa iz bodova,
+  red na telefonu za vrijednosti iz igre (`igrice.dostignuca.red.<userId>`, najveća po ID-u,
+  šalje se uz `pendingSync`), „viđeno“ za tačkicu, prekidač `DOSTIGNUCA_UKLJUCENA` (§12).
+- **`src/launcher/znacka.ts`** (SVG značke, §4), **`Profil.tsx`** + ruta, `UserBar.tsx`,
+  `Settings.tsx` (paneli se sele), `Leaderboard.tsx` (avatar i link), `Play.tsx` (provjera,
+  `onAchievement`, poruka, zvonce), `Toast.tsx` (vrsta „značka“), `src/lib/zvonce.ts`, CSS.
+- Kad je prekidač isključen, aplikacija izgleda kao sada: nema avatara ni profila, Postavke
+  imaju nalog i statistiku, `onAchievement` ne radi ništa.
+
+## 11. Gosti i bez interneta
+
+- **Gost:** nema profila, avatara ni znački (kao statistika danas). `onAchievement` ne radi ništa.
+- **Bez interneta:** značke iz baze se ne gube, izračunaju se pri sljedećoj provjeri. Vrijednosti
+  iz igre čekaju u redu na telefonu i šalju se kad se vrati internet. Profil bez interneta →
+  „Profil se sad ne može učitati. Provjeri internet.“
+
+## 12. Koraci i objava
+
+Svaki korak je svoja grana i svoj worktree iz najnovijeg `development` (pravila u `CLAUDE.md`).
+
+1. **`igra/zajednicko-dostignuca`** (prvo, zajednički kod): plan i mockup (ovo), migracija 1 +
+   PGlite test, launcher iz §10 s prekidačem **isključenim**. Spaja se u `development` kao
+   jedan commit (minor). Migracija 1 se smije primijeniti odmah poslije (isključena je, ne smeta).
+2. **Igre, svaka na svojoj grani, poslije koraka 1, mogu paralelno:**
+   `igra/eksplozija-dostignuca`, `igra/sestoboj-dostignuca`, `igra/soliter-dostignuca`,
+   `igra/block-escape-dostignuca`, `igra/cuvari-carsije-dostignuca`, `igra/ludi-spust-dostignuca`.
+   Svaka: `achievements` u `index.ts`, pozivi `onAchievement` (§8), svoj `CODEBASE.md`. Block
+   Escape i Čuvari samo spisak (+ `onProgressSaved` ako treba).
+3. **Objava (O14, sve odjednom), samo kad Anes kaže:** provjera na `development` preview
+   adresi s prekidačem uključenim lokalno → commit koji uključi prekidač (+ CHANGELOG,
+   `novosti.ts`, glavni `CODEBASE.md`) → primjena `…_dostignuca_on.sql` → odmah push na `main`.
+   Od tog trenutka svi kreću od nule.
+4. **Čišćenje (sitni zadatak poslije objave):** ukloniti prekidač i stari izgled Postavki.
+
+## 13. Provjera
+
+- **PGlite** (`dostignuca.mjs`): svaki prag na granici (9 i 10 pobjeda; 2:59 i 3:00 u Munji;
+  `k1-20` i `k2-01`…); ništa prije `pocetak` (osim Block Escapea i Čuvara); isključeno → ništa;
+  dva stepena odjednom; ponovna provjera ne mijenja ništa; skriveni igrač ne daje pobjede ni
+  značke i ne vidi mu se profil; `javi` odbija nepoznat ID, ID s izvorom *baza*, prevelike
+  vrijednosti i previše poziva; `profil_uredi` odbija zaključan okvir; anon ne smije ništa.
+- **Vitest:** nivo iz bodova (granice), imena nivoa, tekst uslova (1 / 2–4 / 5+), red bez
+  interneta, spisak (jedinstveni ID-evi, ispravan format, svaki ID iz igre ima tekst), SVG značke
+  za svako stanje.
+- **U pregledniku** (dev server, 360 px, obje teme): moj i tuđi profil, skriveni igrač, detalj
+  značke, promjena avatara, poruka i zvonce poslije partije, zbirna poruka, novi nivo, tačkica i
+  „zabadanje“, bez interneta, `prefers-reduced-motion`.
+- **Poslije objave**, samo čitanjem: koliko je igrača dobilo koji stepen prve sedmice (da pragovi
+  nisu prelaki ni preteški).
+
+## 14. Potvrđeno prije izrade (2026-12-19)
+
+Anes je potvrdio sve stavke kako piše. Pragove treba ponovo provjeriti prvu sedmicu poslije
+objave (§13).
+
+| # | Šta | Odluka |
 |---|---|---|
-| Eksplozija Blokova | `scores` (bodovi, trajanje, vrijeme) | bodove i broj partija; ne zna kombo ni čišćenje table |
-| Slagalica | `duels`, `grupe` (igrači, bodovi, pobjednik, predaja, izlazak, kraj = `updated_at`), `_sestoboj_pobjede()` | pobjede, nizove, protivnike, veličinu grupe; ne zna pokušaje u Skocku ni složene riječi (u redu ostaje samo zadnja runda) |
-| Soliter | `scores` (Klasični: ≥ 1000 = pobjeda, trajanje) | pobjede i brzinu u Klasičnom; ne zna poništavanja ni etape u Spideru |
-| Block Escape | `block_escape_progress` | sve iz §2 |
-| Čuvari čaršije | `cuvari_carsije_progress` | sve iz §2 |
+| P1 | Spisak i imena (§6) | 27 znački kako piše; imena se mogu mijenjati i kasnije |
+| P2 | Pragovi (§6) | kako piše, kalibrisano na živoj bazi |
+| P3 | Bodovi i krivulja nivoa (§6, §7) | 10 / 25 / 50, podvig i tajna 25; nivo n = 5·(n−1)·(n+2) |
+| P4 | Peto ime nivoa | „Gazda“ (u pitanju je greškom pisalo „Gaša“) |
+| P5 | Tajna „Doček“ | ostaje i ako objava bude poslije Nove godine (čeka sljedeću) |
+| P6 | Ludi spust (dopuna) | 3 značke iz §6 (Sankaš, Zvjezdana staza, Puna garaža); imena i pragovi se mogu mijenjati do objave |
 
-### Baza (21 dostignuće)
+## 15. Nije u prvoj verziji
 
-RPC `dostignuca_provjeri()` za prijavljenog igrača provjeri sva pravila iz §2 sa izvorom *baza*,
-upiše ona koja nedostaju i vrati sva njegova dostignuća (s oznakom šta je novo u tom pozivu).
-Pravila su u jednoj SQL funkciji, kao `_sestoboj_pobjede()`. Launcher je zove:
+Titula ispod imena, vitrina s tri izabrane značke, nivo pored imena na rang-listama, rang-lista
+po nivou, otključavanje ikonica avatara značkama, nagrade u igrama (npr. izgled blokova),
+slike avatara s telefona, obavještenja van aplikacije.
 
-- pri otvaranju Postavki (panel „Dostignuća“) i
-- poslije svakog uspješno sačuvanog rezultata (`Play.tsx`, poslije `saveScore`) i poslije
-  usklađivanja napretka (Block Escape i Čuvari već šalju rezultat preko `onGameOver`).
+## 16. Rizici
 
-Prvi poziv poslije objave otključa sve što je igrač već zaslužio (unazad). Igrač tada vidi jednu
-zbirnu poruku („Otključano 7 dostignuća“), ne sedam.
-
-### Igra (7 dostignuća)
-
-Igra zna trenutak uspjeha i javlja ga jednim pozivom `ctx.onAchievement('slozi.kombo-5')`. Smije
-ga javiti više puta (npr. svaki kombo ×5); launcher pamti šta je već poslao i šalje samo novo,
-preko `dostignuca_upisi(ids)`. Baza prima samo ID-eve sa izvorom *igra* (spisak u funkciji).
-
-Mjesta u kodu (svako je mala izmjena u folderu te igre):
-
-- Eksplozija Blokova: `view/SloziApp.ts` — `res.perfectClear` i kombo (`state.combo`), plus
-  provjera `slozi.skin` pri pokretanju (¹).
-- Slagalica: Skocko (pogodak u prvom redu) i Slagalica (riječ od 12 slova) u `view/` dvoboja i
-  grupe; samo za igrača koji je to sam uradio.
-- Soliter: `klasicni.ts` (pobjeda bez poništavanja), `spider.ts` (dobijena etapa; 5 u seriji iz
-  `SpiderRun`).
-
-## 4. Gdje se vide
-
-- **Postavke → „Dostignuća“** (ispod „Moja statistika“, samo prijavljeni): „12 od 28“, pa
-  značke po igrama redom kao na početnom ekranu. Otključana značka: krug u boji kartice igre
-  (`accent`) s ikonicom igre i ime; dodir pokaže uslov i datum. Zaključana: siva, s uslovom
-  (bez tajnih dostignuća u prvoj verziji).
-- **Poruka pri otključavanju:** postojeći `Toast` u `Play.tsx`, npr. „Novo dostignuće: Lančana
-  reakcija“. Više odjednom → jedna zbirna poruka. Bez zvuka i animacije preko igre, da ne
-  smeta (igra može imati svoju animaciju kraja).
-- **Početni ekran:** ništa u prvoj verziji (vidi §11, D6).
-
-## 5. Čuvanje i migracija
-
-Jedna nova migracija (sljedeći slobodan broj u trenutku izrade), idempotentna, u stilu 0038/0040:
-
-```sql
-create table if not exists public.dostignuca (
-  user_id uuid not null references public.profiles (id) on delete cascade,
-  id text not null check (id ~ '^[a-z0-9-]{1,40}\.[a-z0-9-]{1,40}$'),
-  achieved_at timestamptz not null default now(),
-  primary key (user_id, id)
-);
-alter table public.dostignuca enable row level security;
--- Vidim samo svoja; upis samo preko RPC-ova ispod.
-create policy dostignuca_select_own on public.dostignuca
-  for select to authenticated using (user_id = (select auth.uid()));
-revoke all on public.dostignuca from anon, authenticated;
-grant select on public.dostignuca to authenticated;
-
--- Pravila iz §2 (izvor „baza“): jedan red po dostignuću s vremenom uspjeha.
-create or replace function public._dostignuca_baza(p_uid uuid)
-returns table (id text, achieved_at timestamptz) …  -- security definer, set search_path = ''
--- npr. 10. pobjeda: (select won_at from _sestoboj_pobjede() where user_id = p_uid
---                    order by won_at offset 9 limit 1)
-
--- Upiše nedostajuća i vrati sva moja (novo = upisano u ovom pozivu).
-create or replace function public.dostignuca_provjeri()
-returns table (id text, achieved_at timestamptz, novo boolean) …
-
--- Dostignuća koja javlja igra: samo ID-evi s liste _dostignuca_igra(), najviše 20 u pozivu,
--- serijalizovano po igraču (pg_advisory_xact_lock) i ograničeno kao scores (10 poziva u minuti).
-create or replace function public.dostignuca_upisi(p_ids text[])
-returns table (id text, achieved_at timestamptz, novo boolean) …
-
-revoke execute on function public._dostignuca_baza(uuid), public._dostignuca_igra()
-  from public, anon, authenticated;
-revoke execute on function public.dostignuca_provjeri(), public.dostignuca_upisi(text[])
-  from public, anon;
-grant execute on function public.dostignuca_provjeri(), public.dostignuca_upisi(text[])
-  to authenticated;
-```
-
-- Brisanje naloga briše i njegova dostignuća (`on delete cascade`). Dostignuća protivnika
-  ostaju (za razliku od pobjeda, koje nestanu s obrisanim dvobojem).
-- Spisak za prikaz (ime, opis, ikonica, izvor) je u kodu igre: novo neobavezno polje
-  `GameModule.achievements`, pa svaka igra drži svoja imena (kao `names.ts` u Slagalici). Zajednička
-  dva su u `src/lib/dostignuca.ts`. ID iz baze koji klijent ne zna (novija verzija) se ne
-  prikazuje.
-- **Redoslijed objave:** migracija prije klijenta. Stari klijenti je ne koriste, pa im ne smeta.
-  Klijent bez migracije (greška RPC-a) samo sakrije panel.
-
-### Ugovor (`src/games/types.ts`)
-
-```ts
-/** Dostignuće igre (prikaz u Postavkama). ID = `<games.id>.<ime>`, ne mijenja se. */
-export interface GameAchievement {
-  id: string;
-  name: string;
-  /** Uslov, npr. „Kombo ×5“. */
-  description: string;
-}
-// GameModule:
-  achievements?: readonly GameAchievement[];
-// GameContext:
-  /** Igra javlja dostignuće koje sama otkrije (§2, izvor „igra“); smije više puta. */
-  onAchievement(id: string): void;
-```
-
-## 6. Gosti i bez interneta
-
-- **Gost** (aplikacija bez Supabase, npr. `dev-guest`): baza ne postoji, pa nema dostignuća iz
-  baze ni panela u Postavkama (kao i statistika). `onAchievement` ne radi ništa. Ne prebacuje se
-  ništa na nalog — u produkciji je prijava obavezna.
-- **Prijavljen, bez interneta:** dostignuća iz igre čekaju u redu na telefonu
-  (`localStorage`, isti red kao rezultati bez interneta, TODO „rezultat se ne gubi bez
-  interneta“) i šalju se kasnije. Dostignuća iz baze se ne gube: izračunaju se pri sljedećem
-  `dostignuca_provjeri()`.
-
-## 7. Koraci
-
-1. **Baza:** migracija (§5) + PGlite test `scripts/sql-tests/dostignuca.mjs`. *Gotovo kad* svako
-   pravilo iz §2 prolazi na granici (9 i 10 pobjeda, 119 i 120 s, `k1-20` i `k2-01`…), unazad
-   s tačnim vremenom, skriveni nalog ne daje ništa, ponovno pokretanje ne mijenja ništa, anon
-   ne smije, klijent ne može upisati ID sa izvorom *baza*.
-2. **Launcher (zajednički kod, prvi):** `types.ts` (§5), `src/lib/dostignuca.ts` (spisak
-   zajedničkih, poziv RPC-ova, red bez interneta), `Play.tsx` (`onAchievement`, poziv poslije
-   čuvanja, poruka), `Settings.tsx` panel, CSS značke. Testovi: spajanje spiska iz registra,
-   jedinstveni ID-evi, ispravan format, zbirna poruka.
-3. **Igre (svaka svoja grana, poslije koraka 2):** `achievements` u `index.ts` i pozivi
-   `onAchievement` (§3). Za igre bez dostignuća iz igre (Block Escape, Čuvari) samo spisak.
-4. **Dokumentacija:** glavni `CODEBASE.md` (ugovor, Postavke, baza) i `CODEBASE.md` svake igre.
-5. **Objava, samo na zahtjev:** migracija → provjera na jednom nalogu → push na `main`.
-
-## 8. Provjera
-
-- PGlite (korak 1) i Vitest (korak 2).
-- Playwright s lažnim Supabaseom: panel (prazan, djelimičan, sve otključano), poruka poslije
-  partije, zbirna poruka pri prvom pozivu, baza bez migracije (panel se ne vidi), 320 px širine,
-  obje teme.
-- Poslije migracije, samo čitanjem: koliko bi igrača dobilo koje dostignuće unazad (da pragovi
-  nisu ni prelaki ni preteški).
-
-## 9. Nije u prvoj verziji
-
-Dostignuća drugih igrača i profil igrača, rang-lista po dostignućima, tajna dostignuća,
-traka napretka („7/10 pobjeda“), nagrade (npr. novi izgled blokova), stepeni (bronza/srebro/zlato)
-i obavještenja van aplikacije.
-
-## 10. Rizici
-
-- Dostignuća iz igre se mogu lažirati kao i rezultati (vidi §1). Ona iz baze su tačna koliko i
-  podaci iz kojih se računaju.
-- `dostignuca_provjeri()` čita više tabela; za porodičnu aplikaciju to su stotine redova, pa je
-  dovoljno zvati je poslije partije, ne stalno.
-- Promjena bodovanja igre (npr. Eksplozija ×5 u 0023) mijenja smisao pragova; dostignuća koja
-  su već dobijena ostaju.
-
-## 11. Odluke za potvrdu
-
-| # | Pitanje | Prijedlog |
-|---|---|---|
-| D1 | Spisak i imena | **28 dostignuća iz §2**; imena i pragovi se mogu mijenjati prije objave |
-| D2 | Ko računa | **baza** gdje ima podatke (21), **igra** samo gdje baza ne zna (7) |
-| D3 | Unazad | **da** za sva iz baze, s vremenom samog uspjeha |
-| D4 | Skriveni nalozi | partije sa skrivenim nalogom **ne daju** dostignuća iz pobjeda (kao rang-lista) |
-| D5 | Gdje se vide | **Postavke → „Dostignuća“** + kratka poruka pri otključavanju; zbirna poruka za više odjednom |
-| D6 | Početni ekran | **ništa** u prvoj verziji (kasnije npr. „12/28“ pored imena) |
-| D7 | Drugi igrači | **ne vide** tuđa dostignuća u prvoj verziji |
-| D8 | Gosti | **bez dostignuća** (nema baze); ništa se ne prebacuje na nalog |
-| D9 | Bez interneta | dostignuća iz igre **čekaju u redu** na telefonu; ona iz baze se izračunaju kasnije |
-| D10 | Spisak u kodu | imena u igri (`GameModule.achievements`), zajednička u `src/lib/dostignuca.ts` |
-| D11 | Tajna dostignuća | **nema** u prvoj verziji: zaključana značka pokazuje uslov |
-| D12 | Redoslijed rada | baza → launcher → igre (svaka svoja grana), objava tek kad su bar baza i launcher gotovi |
+- Svi kreću od nule, pa prvih dana gotovo niko nema srebro i zlato. To je namjerno (O12).
+- Vrijednosti koje javlja igra se mogu lažirati kao i rezultati (§2).
+- `dostignuca_provjeri()` čita više tabela; za porodičnu aplikaciju (12 igrača, stotine
+  partija) to je zanemarivo, ali se zove samo poslije partije i pri otvaranju profila.
+- Promjena bodovanja igre mijenja smisao pragova; otključani stepeni ostaju.
+- Okretanje i odsjaj na mnogo SVG-ova može trošiti bateriju: pomjeraju se samo zlatne značke.

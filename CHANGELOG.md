@@ -17,6 +17,17 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.49.0] – 2026-12-19
+
+- Zajedničko: pripremljene značke (dostignuća), nivo i profil igrača s avatarom — stranica
+  profila s emajl značkama po igrama (bronza, srebro, zlato, podvizi i tajne), detalj značke,
+  promjena avatara (ikonica, boja, okvir po nivou), avatar i nivo u zaglavlju i na
+  rang-listama, poruka o novoj znački i novom nivou u igri. Još su isključene (prekidač u
+  `src/lib/dostignuca.ts`); aplikacija izgleda kao prije.
+- Baza: migracija 0047 (značke, vrijednosti iz igara, avatar, profil). Dok početak nije
+  postavljen, značke se broje samo skrivenim nalozima, za probu.
+- Plan dostignuća dopunjen Ludim spustom (30 znački).
+
 ## [0.48.0] – 2026-12-19
 
 - Nova igra **Ludi spust** (`/ludi-spust`, u izradi): 3D sankanje. Pahuljko se praćkom izbaci na

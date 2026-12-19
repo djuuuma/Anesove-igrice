@@ -73,11 +73,22 @@ src/
     sound.ts                localStorage `igrice.sound` ('off' = muted; default on)
     vibration.ts            localStorage `igrice.vibration` ('off' = no vibration; default on)
     pwa.ts                  install prompt (`beforeinstallprompt` captured in main.tsx), `checkForUpdate()` via SW registration
+    rijeci.ts               `countWord(n, [one, few, many])` (Bosnian plural forms; re-exported by launcher/stats.ts)
+    dostignuca.ts           badges, pure (tested): switch `DOSTIGNUCA_UKLJUCENA` + `dostignucaUkljucena()`, points/levels/
+                            frames (same formulas as 0047), avatar icons/colours, text of shared and secret badges,
+                            `grupeZnacki(games)`, `stanjeZnacke`, `uslovTekst`, queue helpers for game-reported values
+    dostignucaApi.ts        badge RPCs (`provjeriZnacke`, `fetchProfil`, `urediAvatar`, `fetchAvatari`), „seen“ marker
+                            (`igrice.dostignuca.vidjeno.<uid>`), queue of game values (`zapamtiMjeru` / `posaljiMjere`,
+                            `igrice.dostignuca.red|poslano.<uid>`, never throws)
+    zvonce.ts               badge bell (Web Audio) + short vibration
   launcher/                 React screens + styles.css (CSS tokens on :root / :root[data-theme='dark']);
                             Icon.tsx = React wrapper for `iconSvg`; cardValue.ts = what a game card shows;
                             novosti.ts = short player-facing news („Šta je novo“ in Settings), hand-written,
                             NOT generated from CHANGELOG.md: add an entry on top with every version
-                            that changes something players notice (skip technical-only versions)
+                            that changes something players notice (skip technical-only versions);
+                            badges: Profil.tsx (profile, badge sheet, avatar editor), Avatar.tsx, znacka.ts (badge SVG,
+                            pure), ZnackaSlika.tsx (`Znacka`, `Sheet` portal, `usePokret`), porukeZnacki.ts (toasts),
+                            AccountPanel.tsx / StatsPanel.tsx (`StatsView` shared by Settings and profile)
   games/
     types.ts                GameModule / GameContext / GameResult contract
     registry.ts             `games` array + findGame(slug)
@@ -95,7 +106,8 @@ src/
 | Path | Screen | Auth |
 |------|--------|------|
 | `/prijava` | `Login.tsx` — hero (CSS dice + rainbow wordmark) above a bottom „sheet“ with tabs Prijava / Novi nalog, username+password (icons, show-password toggle), „Zaboravio si lozinku? Javi se Anesu.“ under Uđi | public |
-| `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + „Šta je novo“ (player news) + update check + install, author credits | public |
+| `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + „Šta je novo“ (player news) + update check + install, author credits. With badges on, account and stats move to the profile | public |
+| `/profil`, `/profil/:ime` | `Profil.tsx` — only with badges on (else → `/postavke`): avatar, level + XP bar, badge groups (registry order, „Sve igre“, „Tajne“), badge sheet (tiers, progress, rarity), stats (`StatsView` from RPC `profil`), own: avatar editor + `AccountPanel`. „profil“ must never be a game slug | RequireAuth |
 | `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, the same value as the game's leaderboard — personal best, or e.g. „8 pobjeda“ / „Nivo 26“ via `cardValue.ts`, „Igraj ▶“ or „Nastavi ▶“ (`hasSavedRun`); whole card is a link overlay, rang-lista link on top) | RequireAuth |
 | `/:slug` | `Play.tsx` — mounts the game | RequireAuth |
 | `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'`, or the game's own list (`CustomLeaderboard`); tabs for games that have modes; smaller tabs „Ova sedmica“ / „Sve vrijeme“ (`?period=sedmica`, `launcher/boardPeriod.ts`) for best-score and wins lists, not for custom ones | RequireAuth |
@@ -113,11 +125,23 @@ GameModule { slug, name, description, accent /*CSS bg, dark enough for white tex
              statsWinScore?: {[scoreId]: minScore} /*Settings shows win % (count of own scores ≥ min)*/,
              leaderboard? /*'best' (default) | 'wins' | CustomLeaderboard*/, modes?: {id, name}[],
              hasSavedRun?(playerId|null): boolean /*unfinished game to resume → „Nastavi ▶“ on Home*/,
+             achievements?: GameAchievement[] /*badge text: {id, name, icon, description, goal ({n} {w}), words?, format?}*/,
              mount(container, ctx: GameContext): () => void /*cleanup*/ }
 GameContext { bestScore: number|null /*for slug*/, bestScores: Record<scoreId, number>,
               playerId: string|null /*null = guest*/, soundOn: boolean, vibrationOn: boolean,
-              onModeChange(id|null), onGameOver(r: {score, durationMs, mode?}), onExit() }
+              onModeChange(id|null), onGameOver(r: {score, durationMs, mode?}), onExit(),
+              onAchievement(id, value? /*default 1*/) /*game-reported badge value; no-op while badges are off*/,
+              onProgressSaved() /*progress saved outside onGameOver (e.g. Block Escape) → badge check*/ }
 ```
+
+**Badges** (`docs/plan-dostignuca.md`, DB 0047): a game lists its badges' text in `achievements`
+(ids `<game>.<name>`, must exist in `dostignuca_spisak`; rules and thresholds live only in the DB).
+Badges the DB computes need nothing else; for `izvor = 'igra'` the game calls
+`ctx.onAchievement(id, value)` (best value; queued per player, sent together after 1.2 s). Play.tsx
+runs `provjeriZnacke()` after each saved score and after `onProgressSaved`, then shows badge toasts
+(+ level-up toast, bell, vibration). Everything is behind the switch `DOSTIGNUCA_UKLJUCENA` in
+`lib/dostignuca.ts` (false until release); one device can try it with localStorage
+`igrice.dostignuca.proba = '1'`.
 
 `hasSavedRun(playerId)` (optional): true when this player (null = guest) has an unfinished game the
 game would resume. Synchronous, fast, never throws (read localStorage in try/catch); Home calls it
@@ -197,10 +221,21 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   group; opponent's forfeit and early-ended groups (if I stayed) don't count; matches with a hidden
   account don't count. PGlite test: `scripts/sql-tests/statistika.mjs`. Soliter's win % needs no RPC
   (`fetchMyScoreCount`: own scores ≥ 1000, RLS).
+- **Badges** (`0047_dostignuca.sql`): `profiles` gets `avatar`, `avatar_boja`, `okvir` (0–4, null =
+  best unlocked). Tables (RLS on, no client access): `dostignuca_postavke(pocetak, igre)` (start
+  time; null = system off, then only hidden accounts are counted, for testing), `dostignuca_spisak`
+  (30 badges: thresholds, `izvor` baza|igra, `manje`, `granica`, `tajna`), `dostignuca(user_id, id,
+  stepen, achieved_at)`, `dostignuca_mjere_igre` (game-reported best values),
+  `dostignuca_javljanja` (rate limit). RPCs (authenticated): `dostignuca_provjeri()` → jsonb
+  `{novo, bodovi, ukljuceno}`, `dostignuca_javi(p_mjere jsonb)` (≤ 20 keys, 0..granica, 20 calls/min,
+  errors `invalid_mjere` / `rate_limited`), `profil(p_ime, p_pobjede)` (null for hidden/missing),
+  `profil_uredi(p_avatar, p_boja, p_okvir)` (`invalid_avatar`, `okvir_zakljucan`),
+  `avatari(p_ids)`. Points 10/25/50 (one-off 25); level n needs 5·(n−1)·(n+2). PGlite test:
+  `scripts/sql-tests/dostignuca.mjs`.
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
-  can hold a number, e.g. 0039 = Ludi spust). 0041–0046 are taken (weekly lists, stats, admin,
-  Slagalica revanš and group record, Soliter modes; the last two are described in the games'
-  CODEBASE.md), so the next free one is **0047**. Keep `scoreUtils.ts` limits in sync.
+  can hold a number, e.g. 0039 = Ludi spust). 0041–0047 are taken (weekly lists, stats, admin,
+  Slagalica revanš and group record, Soliter modes, badges; 0045–0046 are described in the games'
+  CODEBASE.md), so the next free one is **0048**. Keep `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
   password first).
 - **Admin** (`0043_admin.sql`): table `admini(user_id)` (RLS on, no client access; seeded with

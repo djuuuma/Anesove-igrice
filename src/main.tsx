@@ -9,6 +9,7 @@ import { Leaderboard } from './launcher/Leaderboard';
 import { Login } from './launcher/Login';
 import { PendingScores } from './launcher/PendingScores';
 import { Play } from './launcher/Play';
+import { Profil } from './launcher/Profil';
 import { RequireAuth } from './launcher/RequireAuth';
 import { Settings } from './launcher/Settings';
 import { initTheme } from './lib/theme';
@@ -30,6 +31,9 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/prijava" element={<Login />} />
           <Route path="/postavke" element={<Settings />} />
           <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
+          {/* „profil“ nikad ne smije biti slug igre (rute bez parametra imaju prednost). */}
+          <Route path="/profil" element={<RequireAuth><Profil /></RequireAuth>} />
+          <Route path="/profil/:ime" element={<RequireAuth><Profil /></RequireAuth>} />
           <Route path="/:slug" element={<RequireAuth><Play /></RequireAuth>} />
           <Route path="/:slug/rang-lista" element={<RequireAuth><Leaderboard /></RequireAuth>} />
         </Routes>

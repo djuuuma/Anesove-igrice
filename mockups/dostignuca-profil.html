@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Profil i dostignuća — prijedlog</title>
+<!--
+  MOCKUP (samo dizajn): profil igrača s dostignućima (emajl značke sa stepenima, nivo, avatar).
+  Plan: docs/plan-dostignuca.md. Ne koristi kod aplikacije.
+  Boje i dugmad: src/launcher/styles.css; boje igara: accent iz src/games/<igra>/index.ts.
+  Izabran stil A „Emajl značka“ (2026-12-19). Stepeni se razlikuju oblikom, ne samo bojom:
+    bronza = goli štit; srebro = štit + krilca + plava traka; zlato = štit + lovorov vijenac,
+    zvijezda, crvena traka, zrake, odsjaj i iskre (jedino zlato se stalno pomjera).
+-->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0a10; color: #f3e6ee; font-family: 'Baloo 2 Variable', 'Baloo 2', system-ui, sans-serif; line-height: 1.3; }
+  header.top { position: sticky; top: 0; z-index: 10; background: #0b0a10ee; backdrop-filter: blur(6px); padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; border-bottom: 1px solid #ffffff14; }
+  header.top h1 { font-size: 1.2rem; margin: 0; }
+  .switch { display: flex; gap: 4px; background: #ffffff12; border-radius: 999px; padding: 4px; }
+  .switch button, .replay { font: inherit; font-weight: 800; font-size: .9rem; color: inherit; background: none; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+  .switch button.on { background: #f3e6ee; color: #1c1822; }
+  .replay { background: #ffd66b; color: #1c1822; }
+  .note { font-size: .85rem; opacity: .7; max-width: 64ch; }
+  .row { display: flex; flex-wrap: wrap; gap: 24px; padding: 20px 16px 40px; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .col > h2, .show > h2 { font-size: .95rem; margin: 0 4px; opacity: .75; font-weight: 700; }
+
+  /* --- izlog: ista značka u svim stanjima --- */
+  .show { padding: 20px 16px 0; }
+  .vitrina { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: flex-end;
+             background: radial-gradient(circle at 50% 120%, #2a2431, #15121b 70%); border-radius: 28px; padding: 26px 28px 18px; }
+  .vitrina figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 140px; text-align: center; }
+  .vitrina svg.b { width: 128px; height: 128px; }
+  .vitrina figcaption b { display: block; font-size: 1rem; }
+  .vitrina figcaption { font-size: .78rem; font-weight: 600; opacity: .85; line-height: 1.2; }
+
+  /* --- telefon, tokeni kao u launcheru --- */
+  .phone { width: 360px; border-radius: 30px; overflow: hidden; position: relative;
+           --bg: #1c1822; --ink: #f3e6ee; --surface: #2a2431; --soft: #3a3143; --shadow: rgba(0,0,0,.35); --shadow-soft: rgba(0,0,0,.25);
+           --pink: #ff8fb1; --lemon: #ffd66b;
+           --bronza: #c98a4b; --srebro: #c3ced8; --zlato: #f2c14e;
+           background: var(--bg); color: var(--ink); box-shadow: 0 0 0 8px #000, 0 20px 50px #0008; }
+  body.light .phone { --bg: #fff6ec; --ink: #5a3d4a; --surface: #ffffff; --soft: #ffe9dc; --shadow: rgba(90,61,74,.15); --shadow-soft: rgba(90,61,74,.08);
+           --bronza: #a8692f; --srebro: #7f8c99; --zlato: #c8941a; --lemon: #e0a100; }
+  .scr { padding: 18px 14px 22px; min-height: 740px; }
+  .bar { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+  .bar .back { width: 40px; height: 40px; display: grid; place-items: center; font-size: 1.4rem; border-radius: 50%; }
+  .bar h1 { font-size: 1.5rem; margin: 0; font-weight: 800; flex: 1; }
+  svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+
+  .panel { background: var(--surface); border-radius: 24px; padding: 16px; box-shadow: 0 4px 0 var(--shadow-soft); margin-bottom: 14px; }
+  .panel h2 { margin: 0 0 10px; font-size: .95rem; text-transform: uppercase; letter-spacing: .06em; opacity: .7; display: flex; justify-content: space-between; align-items: baseline; }
+  .panel h2 small { text-transform: none; letter-spacing: 0; font-size: .9rem; opacity: 1; font-weight: 800; }
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 46px; border-radius: 999px; background: var(--soft); font-weight: 800; box-shadow: 0 4px 0 var(--shadow-soft); }
+
+  /* --- glava profila --- */
+  .head { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+  .ava { --sz: 78px; --c: #2f8f5b; width: var(--sz); height: var(--sz); border-radius: 50%; position: relative; display: grid; place-items: center; flex: none; }
+  .ava .in { position: absolute; inset: 0; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; font-size: calc(var(--sz) * .5); font-weight: 900; }
+  .ava.f1 .in, .ava.f2 .in, .ava.f3 .in, .ava.f4 .in { inset: calc(var(--sz) * .08); }
+  .ava.f1 { background: conic-gradient(from 210deg, #f0b880, #7a4518, #e3a56b, #5a2e12, #f0b880); }
+  .ava.f2 { background: conic-gradient(from 210deg, #ffffff, #7d8996, #eef2f5, #5d6874, #ffffff); }
+  .ava.f3 { background: conic-gradient(from 210deg, #fff6c8, #a87708, #ffe58a, #6b4300, #fff6c8); box-shadow: 0 0 14px #f2c14e88; }
+  .ava.f4 { background: conic-gradient(from 210deg, #fff6c8, #a87708, #ffe58a, #6b4300, #fff6c8); box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px #f2c14e, 0 0 22px #f2c14eaa; }
+  .ava .dot { position: absolute; right: 0; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 2px var(--surface); }
+  .ava .edit { position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%; background: var(--soft); color: var(--ink); display: grid; place-items: center; font-size: 14px; box-shadow: 0 0 0 3px var(--surface); }
+  .who b { font-size: 1.5rem; font-weight: 900; display: block; line-height: 1.1; }
+  .lvl { font-weight: 800; display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+  .lvl .n { background: var(--bronza); color: #1c1822; border-radius: 999px; padding: 0 9px; font-size: .85rem; }
+  .xp { height: 10px; border-radius: 999px; background: var(--soft); margin: 8px 0 3px; overflow: hidden; }
+  .xp i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--lemon), #ffb84d); }
+  .sub { font-size: .8rem; font-weight: 600; opacity: .7; }
+  .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 14px; }
+  .meta div { background: var(--soft); border-radius: 14px; padding: 6px 4px; text-align: center; font-size: .72rem; font-weight: 700; }
+  .meta b { display: block; font-size: 1.15rem; font-weight: 900; }
+
+  /* --- značke --- */
+  .grp { margin-top: 14px; }
+  .grp:first-of-type { margin-top: 4px; }
+  .grp-h { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: .92rem; margin-bottom: 6px; }
+  .grp-h i { width: 12px; height: 12px; border-radius: 4px; }
+  .grp-h span { margin-left: auto; font-size: .8rem; opacity: .65; font-weight: 700; }
+  .badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 4px; }
+  .bd { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; font-size: .7rem; font-weight: 700; line-height: 1.1; position: relative; }
+  .bd svg.b { width: 76px; height: 76px; overflow: visible; }
+  .bd .nm { min-height: 2.2em; display: flex; align-items: flex-start; }
+  .bd.lock .nm { opacity: .55; }
+  .bd .pr { width: 52px; height: 5px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+  .bd .pr i { display: block; height: 100%; background: var(--lemon); border-radius: inherit; }
+  .bd .tl { font-size: .62rem; opacity: .7; font-weight: 700; }
+  .bd .new { position: absolute; top: 0; right: 2px; z-index: 2; background: var(--pink); color: #fff; font-size: .58rem; font-weight: 900; border-radius: 999px; padding: 1px 6px; }
+
+  /* Otključavanje: značka se „zabode“ u profil (pri prvom otvaranju profila poslije nove značke) */
+  .pop { animation: pop .9s cubic-bezier(.2, 1.4, .4, 1) both; position: relative; }
+  .pop::after { content: ''; position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+                border: 3px solid #ffe58a; animation: burst .9s .35s ease-out both; pointer-events: none; }
+  @keyframes pop { 0% { transform: scale(2.4) rotate(-14deg); opacity: 0; filter: brightness(2.2); } 45% { transform: scale(.88) rotate(4deg); opacity: 1; } 70% { transform: scale(1.07) rotate(-1deg); filter: brightness(1.2); } 100% { transform: none; filter: none; } }
+  @keyframes burst { 0% { transform: scale(.4); opacity: 1; } 100% { transform: scale(4); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .pop, .pop::after { animation: none; } }
+
+  /* --- statistika i nalog (sele se iz Postavki) --- */
+  .st { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .st li { background: var(--soft); border-radius: 14px; padding: 7px 12px; display: grid; }
+  .st b { font-weight: 800; }
+  .st span { font-weight: 600; opacity: .8; font-size: .85rem; }
+
+  /* --- detalj značke (donji list) --- */
+  .dim { position: absolute; inset: 0; background: #000b; z-index: 5; }
+  .sheet { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 28px 28px 0 0; padding: 10px 18px 22px; }
+  .sheet .grab { width: 44px; height: 5px; border-radius: 9px; background: var(--soft); margin: 0 auto 6px; }
+  .sheet .big { display: grid; place-items: center; }
+  .sheet .big svg.b { width: 150px; height: 150px; }
+  .sheet h3 { margin: 2px 0 0; text-align: center; font-size: 1.6rem; font-weight: 900; line-height: 1.1; }
+  .sheet .g { text-align: center; font-weight: 700; opacity: .7; font-size: .9rem; }
+  .tiers { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+  .tiers li { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; background: var(--soft); border-radius: 14px; padding: 4px 12px 4px 4px; font-weight: 700; font-size: .9rem; }
+  .tiers li svg.b { width: 44px; height: 44px; }
+  .tiers li small { display: block; font-weight: 600; opacity: .7; font-size: .78rem; }
+  .tiers li .pts { font-weight: 900; }
+  .tiers li.off > div, .tiers li.off .pts { opacity: .6; }
+  .tiers .pr { height: 6px; border-radius: 9px; background: var(--surface); margin-top: 4px; overflow: hidden; }
+  .tiers .pr i { display: block; width: 80%; height: 100%; border-radius: 9px; background: var(--lemon); }
+  .rare { margin-top: 10px; text-align: center; font-weight: 700; font-size: .85rem; }
+  .rare b { color: var(--lemon); }
+
+  /* --- početni ekran, poruka, rang-lista, avatar --- */
+  .userbar { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 999px; padding: 6px; box-shadow: 0 4px 0 var(--shadow-soft); }
+  .userbar .nm { font-weight: 800; flex: 1; line-height: 1.05; }
+  .userbar .nm small { display: block; font-weight: 700; font-size: .72rem; opacity: .7; }
+  .userbar .btn { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; box-shadow: none; font-size: 1.15rem; }
+  .userbar .btn2 { height: 44px; padding: 0 14px; border-radius: 999px; background: var(--soft); display: grid; place-items: center; font-weight: 800; font-size: .9rem; }
+  .toast { margin: 12px 0 18px; display: flex; gap: 8px; align-items: center; background: var(--surface); border-radius: 20px; padding: 4px 14px 4px 4px; box-shadow: 0 6px 18px #0006; font-weight: 700; font-size: .9rem; line-height: 1.15; border: 2px solid var(--lemon); }
+  .toast svg.b { width: 56px; height: 56px; }
+  .toast small { display: block; opacity: .7; font-weight: 600; }
+  .toast .pts { margin-left: auto; font-weight: 900; color: var(--lemon); }
+  .lab { font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; opacity: .6; margin: 16px 4px 6px; }
+  .lb { display: grid; gap: 6px; }
+  .lb div { display: grid; grid-template-columns: 26px 36px 1fr auto; gap: 8px; align-items: center; background: var(--surface); border-radius: 16px; padding: 6px 12px 6px 8px; font-weight: 800; }
+  .lb div.me { outline: 2px solid var(--pink); }
+  .lb .r { text-align: center; opacity: .7; }
+  .lb .v { font-variant-numeric: tabular-nums; }
+  .lb .ava { --sz: 36px; }
+  .pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .pick .ava { --sz: 52px; margin: 0 auto; }
+  .pick .ava.sel { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--lemon); }
+  .swatches { display: flex; gap: 8px; justify-content: center; margin: 12px 0 4px; flex-wrap: wrap; }
+  .swatches i { width: 30px; height: 30px; border-radius: 50%; }
+  .swatches i.sel { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink); }
+  .frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; font-size: .68rem; font-weight: 700; }
+  .frames .ava { --sz: 50px; margin: 0 auto 4px; }
+  .frames div.off { opacity: .5; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Profil i dostignuća · emajl značke</h1>
+  <div class="switch" id="tema">
+    <button data-t="dark" class="on">Tamna</button>
+    <button data-t="light">Svijetla</button>
+  </div>
+  <button class="replay" id="pusti">▶ Animacija otključavanja</button>
+  <div class="note">Stepen se vidi po obliku, ne samo po boji: bronza je goli štit, srebro dobija krilca i plavu traku, zlato lovorov vijenac, zvijezdu, crvenu traku, zrake i odsjaj. Podaci su izmišljeni (igrač s ~150 partija).</div>
+</header>
+
+<section class="show">
+  <h2>Ista značka („Šampion“, Slagalica) u svim stanjima, pa podvig i tajna</h2>
+  <div class="vitrina" id="vitrina"></div>
+</section>
+
+<div class="row">
+  <!-- 1. Moj profil -->
+  <div class="col">
+    <h2>1 · Moj profil (dodir na avatar ili ime u zaglavlju)</h2>
+    <div class="phone"><div class="scr" id="profil">
+      <div class="bar"><span class="back">←</span><h1>Profil</h1></div>
+      <section class="panel">
+        <div class="head">
+          <div class="ava f1" style="--c:#2f8f5b"><div class="in" data-av="fildzan"></div><span class="edit" data-ic="olovka"></span></div>
+          <div class="who">
+            <b>Anes</b>
+            <div class="lvl"><span class="n">Nivo 7</span> Stalni gost</div>
+            <div class="xp"><i style="width:75%"></i></div>
+            <div class="sub">330 / 350 bodova do nivoa 8 · Domaćin</div>
+          </div>
+        </div>
+        <div class="meta">
+          <div><b>17/27</b>značaka</div>
+          <div><b>151</b>partija</div>
+          <div><b>28. 11.</b>član od</div>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Dostignuća <small>17 / 27</small></h2>
+        <div id="mojeZnacke"></div>
+      </section>
+      <section class="panel">
+        <h2>Statistika</h2>
+        <ul class="st">
+          <li><b>Eksplozija Blokova</b><span>rekord 73 810 · 47 partija · 18. 12.</span></li>
+          <li><b>Slagalica · dvoboj</b><span>8 pobjeda · 5 poraza · 1 neriješeno</span></li>
+          <li><b>Soliter · Klasični</b><span>3 pobjede od 9 partija (33 %) · najbrže 1:51</span></li>
+          <li><b>Block Escape</b><span>nivo 49 · 116 zvjezdica</span></li>
+        </ul>
+      </section>
+      <section class="panel">
+        <h2>Nalog</h2>
+        <div class="btn">Promijeni lozinku</div>
+        <div class="sub" style="margin-top:8px;text-align:center">Samo na mom profilu. Tuđi profil nema ovaj dio ni olovku.</div>
+      </section>
+    </div></div>
+  </div>
+
+  <!-- 2. Detalj značke -->
+  <div class="col">
+    <h2>2 · Dodir na značku</h2>
+    <div class="phone" style="height:800px"><div class="scr" id="detaljPozadina"></div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="big" id="velika"></div>
+        <h3>Šampion</h3>
+        <div class="g">Slagalica · pobjede u dvoboju i grupi</div>
+        <ul class="tiers" id="stepeni"></ul>
+        <div class="rare">Bronzu ima <b>7 od 11</b> igrača · srebro još niko</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Poruka, zaglavlje, rang-lista -->
+  <div class="col">
+    <h2>3 · Poruka, zaglavlje, rang-lista, avatar</h2>
+    <div class="phone"><div class="scr">
+      <div class="userbar">
+        <div class="ava f1" style="--sz:44px;--c:#2f8f5b"><div class="in" data-av="fildzan"></div><span class="dot"></span></div>
+        <div class="nm">Anes<small>Nivo 7 · Stalni gost</small></div>
+        <span class="btn" data-ic="postavke"></span>
+        <span class="btn2">Odjava</span>
+      </div>
+      <div class="toast" id="poruka"></div>
+      <div class="sub" style="margin:-8px 6px 0">Poruka stoji 3 s na vrhu, preko igre; ne prekida partiju. Tačkica na avataru ostaje dok se ne otvori profil, a tamo se nova značka „zabode“ (dugme ▶ gore).</div>
+
+      <div class="lab">Rang-lista · Slagalica</div>
+      <div class="lb">
+        <div><span class="r">1</span><span class="ava f2" style="--c:#8a2bd6"><span class="in" data-av="sebilj"></span></span><span>Amra</span><span class="v">14</span></div>
+        <div class="me"><span class="r">2</span><span class="ava f1" style="--c:#2f8f5b"><span class="in" data-av="fildzan"></span></span><span>Anes</span><span class="v">8</span></div>
+        <div><span class="r">3</span><span class="ava" style="--c:#a35b2b"><span class="in">K</span></span><span>Kemo</span><span class="v">4</span></div>
+      </div>
+      <div class="sub" style="margin:6px 6px 0">Dodir na red otvara profil tog igrača (isti ekran kao 1, bez olovke i naloga).</div>
+
+      <div class="lab">Promjena avatara (dodir na olovku)</div>
+      <section class="panel" style="padding:14px">
+        <div class="pick" id="avatari"></div>
+        <div class="swatches" id="boje"></div>
+        <div class="lab" style="margin-top:12px">Okvir (otključava nivo)</div>
+        <div class="frames">
+          <div><div class="ava" style="--c:#2f8f5b"><div class="in" data-av="fildzan"></div></div>bez okvira</div>
+          <div><div class="ava f1" style="--c:#2f8f5b"><div class="in" data-av="fildzan"></div></div>bronzani · 5</div>
+          <div class="off"><div class="ava f2" style="--c:#2f8f5b"><div class="in" data-av="fildzan"></div></div>srebrni · 8</div>
+          <div class="off"><div class="ava f3" style="--c:#2f8f5b"><div class="in" data-av="fildzan"></div></div>zlatni · 11</div>
+        </div>
+      </section>
+    </div></div>
+  </div>
+</div>
+
+<script>
+/* ---- ikonice: mreža 24×24, linija 2.2 (isto kao src/lib/icons.ts) ---- */
+const I = {
+  prasak: '<path d="m12 2.5 2.1 4.6 4.6-2.1-1.6 4.8 4.4 2.2-4.4 2.2 1.6 4.8-4.6-2.1L12 21.5l-2.1-4.6-4.6 2.1 1.6-4.8L2.5 12l4.4-2.2-1.6-4.8 4.6 2.1Z"/>',
+  kalendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  lanac: '<rect x="2.5" y="8.5" width="11" height="7" rx="3.5"/><rect x="10.5" y="8.5" width="11" height="7" rx="3.5"/>',
+  tabla: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8 12 3 3 5-6"/>',
+  trofej: '<path d="M7 3.5h10V10a5 5 0 0 1-10 0ZM12 15v5M8 20.5h8"/><path d="M7 5.5H3.5V7A3.5 3.5 0 0 0 7 10.5M17 5.5h3.5V7a3.5 3.5 0 0 1-3.5 3.5"/>',
+  plamen: '<path d="M12 21c-4 0-6.5-2.6-6.5-6 0-4 3.5-5.5 4-10 3 2 4.5 4 4.5 6.5 1-.8 1.6-2 1.8-3 1.7 1.6 2.7 3.8 2.7 6.5 0 3.4-2.5 6-6.5 6Z"/>',
+  ljudi: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><circle cx="17" cy="9" r="2.7"/><path d="M17 14.5c2.4 0 4.2 1.6 4.6 4"/>',
+  rijec: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 16.5 4-9.5 4 9.5M9.5 13.5h5"/>',
+  kruna: '<path d="M4 17 2.8 7.5 8 11.5 12 5l4 6.5 5.2-4L20 17Z"/><path d="M5 20.5h14"/>',
+  sifra: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M3 12h18"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="8" r="1.6"/><circle cx="12" cy="8" r="1.6"/><circle cx="16.5" cy="8" r="1.6"/><circle cx="7.5" cy="16" r="1.6"/></g>',
+  broj: '<path d="M7 3.5v7M3.5 7h7M14 7h6.5M4.5 14.5l5 5M9.5 14.5l-5 5M14 17h6.5"/><path d="M17.25 13.6v.01M17.25 20.4v.01"/>',
+  karte: '<rect x="3.5" y="5" width="10" height="14.5" rx="2.5" transform="rotate(-12 8.5 12)"/><rect x="10" y="4" width="10.5" height="15" rx="2.5"/>',
+  munja: '<path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6Z"/>',
+  pauk: '<circle cx="12" cy="13" r="3.5"/><path d="M12 9.5V3M8.7 11.5 3.5 8M15.3 11.5l5.2-3.5M8.7 14.5 3.5 18M15.3 14.5l5.2 3.5M9.5 16 7 21M14.5 16l2.5 5"/>',
+  ponisti: '<path d="M8 4.5 3.5 9 8 13.5"/><path d="M3.5 9H14a6 6 0 0 1 0 11h-4"/>',
+  mapa: '<path d="M3.5 6.5 9 4l6 2.5 5.5-2.5v13.5L15 20l-6-2.5-5.5 2.5Z"/><path d="M9 4v13.5M15 6.5V20"/>',
+  zvijezda: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/>',
+  stit: '<path d="M12 3 19.5 6v5.5c0 4.6-3 8-7.5 9.5-4.5-1.5-7.5-4.9-7.5-9.5V6Z"/>',
+  talas: '<path d="M2.5 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 4 2M2.5 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 4 2"/>',
+  rekord: '<circle cx="12" cy="9" r="5.5"/><path d="m8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7"/>',
+  igra: '<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r="1" fill="currentColor"/><circle cx="17.5" cy="13.5" r="1" fill="currentColor"/>',
+  sve: '<rect x="3" y="3" width="6" height="6" rx="1.8"/><rect x="15" y="3" width="6" height="6" rx="1.8"/><rect x="3" y="15" width="6" height="6" rx="1.8"/><rect x="15" y="15" width="6" height="6" rx="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>',
+  mjesec: '<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10Z"/>',
+  upitnik: '<path d="M9 8.5a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.2M12 17.5v.01"/>',
+  postavke: '<path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.7"/><circle cx="9" cy="17" r="2.7"/>',
+  olovka: '<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5Z"/><path d="m13.5 7 3 3"/>',
+  /* avatari */
+  fildzan: '<path d="M5 9h12v3.5a6 6 0 0 1-12 0Z"/><path d="M17 10.5h1.2a2.2 2.2 0 0 1 0 4.4H16.6M4 21h14M9 3.5c0 1.2 1 1.3 1 2.5M13 3.5c0 1.2 1 1.3 1 2.5"/>',
+  dzezva: '<path d="M7.5 10h8l1.2 8.5a2 2 0 0 1-2 2.3H8.3a2 2 0 0 1-2-2.3Z"/><path d="M6 10h11.5M16.2 13l3.3-1.5V7.5"/><path d="M9 7c0-1 1-1.2 1-2.2M12.5 7c0-1 1-1.2 1-2.2"/>',
+  sebilj: '<path d="M12 2.5v2.2M6.5 10a5.5 5.5 0 0 1 11 0Z"/><path d="M4.5 10h15M6.5 10v8M12 10v8M17.5 10v8M3.5 18h17v3h-17Z"/>',
+  golub: '<path d="M3.5 16c2.4-.6 3.8-4.3 7.5-5.4.9-3.2 3.6-4.8 6.2-3.7l2.8 1.2-2.4 1.2c.3 4.8-3.4 8.7-8.3 8.7Z"/><path d="M10 17.7 8.7 21M13.5 17.3l1 3.2"/>',
+  tramvaj: '<rect x="5" y="5" width="14" height="13" rx="3"/><path d="M5 11h14M9 2.5h6M12 2.5V5M8 21l1.5-3M16 21l-1.5-3"/>',
+  lopta: '<circle cx="12" cy="12" r="9"/><path d="m12 7.5 4 3-1.5 4.5h-5L8 10.5Z"/><path d="M12 7.5V3M16 10.5l4-1.5M14.5 15l2.5 3.5M9.5 15 7 18.5M8 10.5 4 9"/>',
+  macka: '<path d="M5 20v-9l-1-7 5 3.5h6L20 4l-1 7v9Z"/><path d="M9.5 12.5v.5M14.5 12.5v.5M11 15.5h2"/>',
+  most: '<path d="M2.5 19.5h19M4 19.5C4 12 7.5 7 12 7s8 5 8 12.5"/><path d="M12 7V4.5M8 19.5v-3M16 19.5v-3"/>',
+};
+const svgI = (n, extra = '') => `<svg class="i" viewBox="0 0 24 24" ${extra}>${I[n]}</svg>`;
+document.querySelectorAll('[data-ic]').forEach((e) => (e.innerHTML = svgI(e.dataset.ic)));
+document.querySelectorAll('[data-av]').forEach((e) => (e.innerHTML = svgI(e.dataset.av, 'style="width:62%;height:62%"')));
+
+/* ---- igre i značke (izmišljeno stanje jednog igrača) ---- */
+const G = {
+  slozi: { name: 'Eksplozija Blokova', c: ['#4a72f0', '#16287a'] },
+  sestoboj: { name: 'Slagalica', c: ['#b05af5', '#3d0f70'] },
+  soliter: { name: 'Soliter', c: ['#9b73f5', '#35207a'] },
+  be: { name: 'Block Escape', c: ['#3fb8d2', '#164f66'] },
+  cc: { name: 'Čuvari čaršije', c: ['#d07a3a', '#3a2216'] },
+  zaj: { name: 'Sve igre', c: ['#857a92', '#2a2430'] },
+  taj: { name: 'Tajne', c: ['#3e3160', '#120e1c'] },
+};
+// t: 0 zaključano, 1 bronza, 2 srebro, 3 zlato; s: poseban podvig (1 = otključan); p: napredak do sljedećeg
+const B = [
+  ['slozi', 'prasak', 'Majstor eksplozija', { t: 3 }],
+  ['slozi', 'kalendar', 'Još jedna partija', { t: 1, p: 0.94 }],
+  ['slozi', 'lanac', 'Lančana reakcija', { t: 0, p: 0 }],
+  ['slozi', 'tabla', 'Prvi prasak', { s: 1 }],
+  ['sestoboj', 'trofej', 'Šampion', { t: 1, p: 0.8, nov: 1 }],
+  ['sestoboj', 'plamen', 'U naletu', { t: 2, p: 0.3 }],
+  ['sestoboj', 'ljudi', 'Društven', { t: 1, p: 0.5 }],
+  ['sestoboj', 'rijec', 'Rječnik', { t: 0, p: 0 }],
+  ['sestoboj', 'kruna', 'Prvi u grupi', { s: 1 }],
+  ['sestoboj', 'sifra', 'Iz prve', { s: 0 }],
+  ['sestoboj', 'broj', 'Na dlaku', { s: 0 }],
+  ['soliter', 'karte', 'Pasijans', { t: 1, p: 0.3 }],
+  ['soliter', 'munja', 'Munja', { t: 2, p: 0.4 }],
+  ['soliter', 'pauk', 'Pauk', { t: 0, p: 0 }],
+  ['soliter', 'ponisti', 'Bez kajanja', { s: 0 }],
+  ['be', 'mapa', 'Putnik', { t: 1, p: 0.72 }],
+  ['be', 'zvijezda', 'Zvjezdano nebo', { t: 1, p: 0.72 }],
+  ['cc', 'stit', 'Čuvar', { t: 1, p: 0.5 }],
+  ['cc', 'talas', 'Talas za talasom', { t: 1, p: 0.6 }],
+  ['cc', 'rekord', 'Zlatni čuvar', { s: 0 }],
+  ['zaj', 'kalendar', 'Vjeran', { t: 1, p: 0.4 }],
+  ['zaj', 'igra', 'Zaigran', { t: 1, p: 0.5 }],
+  ['zaj', 'sve', 'Svestrani', { s: 1 }],
+  ['taj', 'mjesec', 'Noćna ptica', { s: 1, tajna: 1 }],
+  ['taj', 'upitnik', '???', { s: 0, tajna: 1 }],
+  ['taj', 'upitnik', '???', { s: 0, tajna: 1 }],
+  ['taj', 'upitnik', '???', { s: 0, tajna: 1 }],
+];
+
+/* Metal: više traka svjetla da izgleda kao pravi lim. [stopovi], boja ikone, tamni rub */
+const METAL = {
+  1: { s: ['#4a240e', '#9a5a2a', '#d99a62', '#8a4f22', '#5a2e12'], ico: '#f6dcc0', edge: '#3a1c0a' },
+  2: { s: ['#4d5762', '#c9d2da', '#ffffff', '#9aa6b2', '#5d6874'], ico: '#ffffff', edge: '#3a424c' },
+  3: { s: ['#6b4300', '#e0a91e', '#fff6c8', '#f5c542', '#8a5a00'], ico: '#ffe58a', edge: '#4a2e00' },
+  m: { s: ['#5a3a10', '#c08a3a', '#f3d9a0', '#b07a2a', '#6a4512'], ico: '#fff1d6', edge: '#3a2508' }, // mesing (podvig)
+};
+const SHIELD = 'M32 3 56 11v19c0 15-11 25-24 31C19 55 8 45 8 30V11Z';
+const sc = (k) => `transform="translate(32 32) scale(${k}) translate(-32 -32)"`;
+let uid = 0;
+
+function grad(id, stops, x2 = 1, y2 = 1) {
+  return `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map((c, k) => `<stop offset="${k / (stops.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+}
+/* Lovorov vijenac: listovi duž luka lijevo, pa ogledalo desno */
+function laurel(fill, edge) {
+  const leaf = 'M0 0Q3.4-2.8 8 0Q3.4 2.8 0 0Z';
+  let s = '';
+  for (let k = 0; k < 7; k++) {
+    const a = ((104 + k * 19) * Math.PI) / 180;
+    const x = 32 + 31 * Math.cos(a), y = 35 + 31 * Math.sin(a);
+    const tan = (a * 180) / Math.PI + 90;
+    s += `<path d="${leaf}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${tan - 32})" />`;
+    s += `<path d="${leaf}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${tan + 30})" />`;
+  }
+  const stem = `<path d="M24.5 65.5A31 31 0 0 1 9 12" fill="none" stroke="${fill}" stroke-width="1.6"/>`;
+  const one = `<g fill="${fill}" stroke="${edge}" stroke-width=".5">${stem}${s}</g>`;
+  return one + `<g transform="translate(64 0) scale(-1 1)">${one}</g>`;
+}
+const WINGS = (fill, edge) => {
+  const w = `<g fill="${fill}" stroke="${edge}" stroke-width=".7">
+    <path d="M10 15C1 12-6 15-9 20c6 .5 12 1 19 3Z"/><path d="M10 23C1 21-5 25-7.5 30c6 0 11 0 17.5 1Z"/><path d="M10.5 31C3 31-2 35-4 39.5c5-.5 10-1.5 15.5-3Z"/></g>`;
+  return w + `<g transform="translate(64 0) scale(-1 1)">${w}</g>`;
+};
+const star = (cx, cy, r) => {
+  let p = '';
+  for (let k = 0; k < 10; k++) {
+    const a = (Math.PI / 5) * k - Math.PI / 2, rr = k % 2 ? r * 0.45 : r;
+    p += `${k ? 'L' : 'M'}${(cx + rr * Math.cos(a)).toFixed(2)} ${(cy + rr * Math.sin(a)).toFixed(2)}`;
+  }
+  return p + 'Z';
+};
+const sparkle = (x, y, d) => `<path d="M0-5 1.1-1.1 5 0 1.1 1.1 0 5-1.1 1.1-5 0-1.1-1.1Z" fill="#fff8d0" transform="translate(${x} ${y})" opacity="0">
+  <animate attributeName="opacity" values="0;1;0;0" keyTimes="0;.15;.35;1" dur="2.6s" begin="${d}s" repeatCount="indefinite"/></path>`;
+
+/**
+ * Emajl značka. st.t (stepen 0–3) za stepenaste, st.s (0/1) za podvige, st.tajna za tajne.
+ * Okvir je širi od štita (viewBox -12…76) jer zlato ima vijenac i zrake.
+ */
+function badge(g, icon, st) {
+  const id = 'z' + uid++;
+  const tiered = st.s === undefined;
+  const on = tiered ? st.t > 0 : st.s === 1;
+  const c = G[g].c;
+  const shape = (f, extra = '') => (tiered ? `<path d="${SHIELD}" fill="${f}" ${extra}/>` : `<circle cx="32" cy="32" r="28" fill="${f}" ${extra}/>`);
+  const vb = 'viewBox="-12 -14 88 88"';
+  const iconAt = (col, y = tiered ? 17 : 20, k = 1) =>
+    `<g transform="translate(${32 - 12 * k} ${y}) scale(${k})" style="color:${col}"><svg viewBox="0 0 24 24" width="24" height="24" class="i" style="width:24px;height:24px">${I[icon]}</svg></g>`;
+
+  if (!on) {
+    // Zaključano: neobojeni lim, isprekidan rub, utisnuta ikonica
+    return `<svg class="b" ${vb}>${shape('#2c2634', 'stroke="#5d5468" stroke-width="1.6" stroke-dasharray="3 3"')}
+      ${shape('none', `${sc(0.84)} stroke="#3d3547" stroke-width="1.2"`)}${iconAt('#6d6478', tiered ? 19 : 20)}</svg>`;
+  }
+
+  const m = tiered ? METAL[st.t] : st.tajna ? null : METAL.m;
+  const defs = [
+    m ? grad(id + 'm', m.s) : `<linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ad9"/><stop offset=".25" stop-color="#7ae0ff"/><stop offset=".5" stop-color="#b5ff8a"/><stop offset=".75" stop-color="#ffd36b"/><stop offset="1" stop-color="#c58aff"/><animateTransform attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5" dur="6s" repeatCount="indefinite"/></linearGradient>`,
+    m ? grad(id + 'r', [...m.s].reverse()) : grad(id + 'r', ['#2a1f45', '#6a52a8', '#2a1f45']),
+    `<radialGradient id="${id}e" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></radialGradient>`,
+    `<clipPath id="${id}c">${shape('#000', sc(0.84))}</clipPath>`,
+    `<clipPath id="${id}o">${shape('#000')}</clipPath>`,
+    `<linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`,
+    `<radialGradient id="${id}h"><stop offset="0" stop-color="#ffd84a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd84a" stop-opacity="0"/></radialGradient>`,
+  ].join('');
+  const gold = tiered && st.t === 3;
+  const silver = tiered && st.t === 2;
+  const edge = m ? m.edge : '#1a1230';
+  let back = '', front = '';
+
+  if (gold) {
+    // zrake + sjaj iza, vijenac, zvijezda na vrhu
+    let rays = '';
+    for (let k = 0; k < 16; k++) rays += `<path d="M32 34 L${32 + 44 * Math.cos(((k * 22.5 - 3) * Math.PI) / 180)} ${34 + 44 * Math.sin(((k * 22.5 - 3) * Math.PI) / 180)} L${32 + 44 * Math.cos(((k * 22.5 + 3) * Math.PI) / 180)} ${34 + 44 * Math.sin(((k * 22.5 + 3) * Math.PI) / 180)}Z"/>`;
+    back += `<circle cx="32" cy="34" r="42" fill="url(#${id}h)"/>
+      <g fill="#ffe27a" opacity=".22">${rays}<animateTransform attributeName="transform" type="rotate" from="0 32 34" to="360 32 34" dur="30s" repeatCount="indefinite"/></g>
+      ${laurel(`url(#${id}m)`, edge)}`;
+    front += `<path d="${star(32, 0, 7.5)}" fill="url(#${id}m)" stroke="${edge}" stroke-width=".8"/>`;
+  }
+  if (silver) back += WINGS(`url(#${id}m)`, edge);
+
+  // traka s zvjezdicama: srebro plava, zlato crvena; bronza samo jedna utisnuta zvjezdica
+  if (gold || silver) {
+    const rib = gold ? ['#d8283a', '#7a0d18'] : ['#2f6fd6', '#16336e'];
+    front += `<defs>${grad(id + 't', rib, 0, 1)}</defs>
+      <path d="M4 45H60L56 50 60 55H4L8 50Z" fill="url(#${id}t)" stroke="url(#${id}m)" stroke-width="1.4"/>
+      <g fill="url(#${id}m)">${[...Array(st.t)].map((_, k) => `<path d="${star(32 + (k - (st.t - 1) / 2) * 8, 50, 3.2)}"/>`).join('')}</g>`;
+  } else if (tiered) {
+    front += `<path d="${star(32, 48.5, 3.2)}" fill="url(#${id}m)" stroke="${edge}" stroke-width=".4"/>`;
+  }
+  // podvig: perlice po rubu (kao kovanica)
+  if (!tiered) {
+    let beads = '';
+    for (let k = 0; k < 28; k++) beads += `<circle cx="${(32 + 25.6 * Math.cos((k * Math.PI) / 14)).toFixed(2)}" cy="${(32 + 25.6 * Math.sin((k * Math.PI) / 14)).toFixed(2)}" r=".9"/>`;
+    front += `<g fill="${st.tajna ? '#d9c8ff' : '#fff3d0'}" opacity=".75">${beads}</g>`;
+  }
+  // odsjaj koji prelazi preko značke: zlato često, srebro rijetko, bronza nikad
+  const glint = gold || silver || st.tajna
+    ? `<g clip-path="url(#${id}o)"><g><rect x="-30" y="-10" width="16" height="90" fill="url(#${id}g)" transform="skewX(-20)"/>
+        <animateTransform attributeName="transform" type="translate" values="0 0;120 0;120 0" keyTimes="0;${gold ? '.4' : '.18'};1" dur="${gold ? '3.2' : '7'}s" begin="${(uid % 5) * 0.4}s" repeatCount="indefinite"/></g></g>`
+    : '';
+  const sparks = gold ? sparkle(-4, 10, 0) + sparkle(67, 22, 0.9) + sparkle(60, 60, 1.7) + sparkle(2, 56, 2.2) : '';
+  const icoCol = m ? m.ico : '#f0e6ff';
+
+  return `<svg class="b" ${vb}><defs>${defs}</defs>${back}
+    ${shape('#0007', 'transform="translate(0 3)"')}
+    ${shape(`url(#${id}m)`)}
+    ${shape(`url(#${id}r)`, sc(0.92))}
+    ${shape(`url(#${id}e)`, sc(0.84))}
+    ${shape('none', `${sc(0.84)} stroke="#0006" stroke-width="1.6"`)}
+    <ellipse cx="22" cy="14" rx="20" ry="10" fill="#fff" opacity="${st.t === 1 ? 0.08 : 0.2}" clip-path="url(#${id}c)" transform="rotate(-18 22 14)"/>
+    <g style="filter:drop-shadow(0 1.2px 0 ${edge})">${iconAt(icoCol)}</g>
+    ${front}${glint}${sparks}</svg>`;
+}
+
+function render() {
+  uid = 0;
+  // izlog
+  const V = [
+    [{ t: 0, p: 0.4 }, 'Zaključano', 'neobojen lim'],
+    [{ t: 1 }, 'Bronza', 'goli štit, mat'],
+    [{ t: 2 }, 'Srebro', 'krilca, plava traka, odsjaj'],
+    [{ t: 3 }, 'Zlato', 'vijenac, zvijezda, zrake, iskre'],
+  ];
+  document.getElementById('vitrina').innerHTML =
+    V.map(([st, n, d], k) => `<figure${k === 2 ? ' id="demo"' : ''}><div class="zw">${badge('sestoboj', 'trofej', st)}</div><figcaption><b>${n}</b>${d}</figcaption></figure>`).join('') +
+    `<figure>${badge('slozi', 'tabla', { s: 1 })}<figcaption><b>Podvig</b>okrugla, mesing, perlice</figcaption></figure>` +
+    `<figure>${badge('taj', 'mjesec', { s: 1, tajna: 1 })}<figcaption><b>Tajna</b>prelivajući rub</figcaption></figure>`;
+
+  // moje značke po igrama
+  let html = '';
+  for (const g of Object.keys(G)) {
+    const list = B.filter((b) => b[0] === g);
+    const got = list.filter(([, , , st]) => (st.s === undefined ? st.t > 0 : st.s === 1)).length;
+    html += `<div class="grp"><div class="grp-h"><i style="background:linear-gradient(135deg,${G[g].c[0]},${G[g].c[1]})"></i>${G[g].name}<span>${got} / ${list.length}</span></div><div class="badges">`;
+    for (const [gg, icon, name, st] of list) {
+      const tiered = st.s === undefined;
+      const on = tiered ? st.t > 0 : st.s === 1;
+      const under = tiered
+        ? st.t === 3 ? '<span class="tl">Zlato ✓</span>' : `<span class="pr"><i style="width:${(st.p || 0) * 100}%"></i></span>`
+        : on ? '<span class="tl">✓</span>' : st.tajna ? '<span class="tl">tajna</span>' : '<span class="tl">jednom</span>';
+      html += `<div class="bd${on ? '' : ' lock'}">${st.nov ? '<span class="new">NOVO</span>' : ''}<div${st.nov ? ' class="novaZ"' : ''}>${badge(gg, icon, st)}</div><span class="nm">${name}</span>${under}</div>`;
+    }
+    html += '</div></div>';
+  }
+  document.getElementById('mojeZnacke').innerHTML = html;
+  document.getElementById('detaljPozadina').innerHTML = document.getElementById('profil').innerHTML;
+  document.getElementById('velika').innerHTML = badge('sestoboj', 'trofej', { t: 1 });
+  document.getElementById('stepeni').innerHTML = [
+    [1, 'Bronza · 1 pobjeda', 'Otključano 3. 12. 2026.', '+10', ''],
+    [2, 'Srebro · 10 pobjeda', '8 / 10<div class="pr"><i></i></div>', '+25', ''],
+    [3, 'Zlato · 30 pobjeda', 'Još 22 pobjede', '+50', ' class="off"'],
+  ].map(([t, n, s, p, cls]) => `<li${cls}>${badge('sestoboj', 'trofej', { t })}<div>${n}<small>${s}</small></div><span class="pts">${p}</span></li>`).join('');
+  document.getElementById('poruka').innerHTML = `${badge('sestoboj', 'trofej', { t: 1 })}<div>Nova značka: Šampion<small>Slagalica · bronza</small></div><span class="pts">+10</span>`;
+}
+
+// avatari i boje
+const AV = ['fildzan', 'dzezva', 'sebilj', 'most', 'golub', 'tramvaj', 'lopta', 'macka', 'zvijezda', null];
+document.getElementById('avatari').innerHTML = AV.map((a, k) =>
+  `<div class="ava${k === 0 ? ' sel' : ''}" style="--c:#2f8f5b"><div class="in">${a ? svgI(a, 'style="width:62%;height:62%"') : 'A'}</div></div>`).join('');
+const BOJE = ['#2549c4', '#8a2bd6', '#2b94ac', '#2f8f5b', '#a35b2b', '#c0392b', '#d49a1f', '#4a5260'];
+document.getElementById('boje').innerHTML = BOJE.map((b) => `<i style="background:${b}"${b === '#2f8f5b' ? ' class="sel"' : ''}></i>`).join('');
+
+document.querySelectorAll('#tema button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#tema button').forEach((x) => x.classList.toggle('on', x === b));
+  document.body.classList.toggle('light', b.dataset.t === 'light');
+}));
+document.getElementById('pusti').addEventListener('click', () => {
+  for (const el of [document.querySelector('#demo .zw'), ...document.querySelectorAll('#profil .novaZ')]) {
+    if (!el) continue;
+    el.classList.remove('pop');
+    void el.getBoundingClientRect();
+    el.classList.add('pop');
+  }
+});
+if (new URLSearchParams(location.search).get('tema') === 'light') document.querySelector('#tema button[data-t="light"]').click();
+render();
+</script>
+</body>
+</html>

@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { findGame } from '../games/registry';
 import { useAuth } from '../auth/useAuth';
+import { dostignucaUkljucena } from '../lib/dostignuca';
+import { fetchAvatari, type AvatarPodaci } from '../lib/dostignucaApi';
 import { leaderboardModes, resolveScoreId } from '../lib/gameModes';
 import { fetchLeaderboard, fetchWinsLeaderboard, type LeaderboardRow } from '../lib/scores';
+import { Avatar } from './Avatar';
 import { boardParams, hasPeriodTabs, PERIODS, readPeriod } from './boardPeriod';
 import { Icon } from './Icon';
 
@@ -22,6 +25,9 @@ export function Leaderboard() {
   const { user, status } = useAuth();
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
   const [error, setError] = useState(false);
+  // Sa značkama: avatar u redu i dodir na red otvara profil igrača (plan §3).
+  const profil = status === 'signedIn' && dostignucaUkljucena();
+  const [avatari, setAvatari] = useState<Record<string, AvatarPodaci>>({});
 
   const load = useCallback(() => {
     if (!scoreId || status !== 'signedIn') return () => {};
@@ -47,6 +53,18 @@ export function Leaderboard() {
   }, [scoreId, byWins, custom, status, period]);
 
   useEffect(() => load(), [load]);
+
+  useEffect(() => {
+    if (!profil || !rows?.length) return;
+    let active = true;
+    fetchAvatari(rows.map((r) => r.userId)).then(
+      (a) => active && setAvatari((prev) => ({ ...prev, ...a })),
+      () => {},
+    );
+    return () => {
+      active = false;
+    };
+  }, [profil, rows]);
 
   if (!game) {
     return (
@@ -123,13 +141,37 @@ export function Leaderboard() {
         </div>
       ) : (
         <ol className="board-list">
-          {rows.map((r) => (
-            <li key={r.userId} className={r.userId === user?.id ? 'board-row me' : 'board-row'}>
-              <span className={r.rank <= 3 ? `board-rank board-medal board-medal-${r.rank}` : 'board-rank'}>{r.rank}</span>
-              <span className="board-name">{r.username}</span>
-              <span className="board-score">{custom ? custom.format(r.value) : r.value.toLocaleString('bs-BA')}</span>
-            </li>
-          ))}
+          {rows.map((r) => {
+            const cls = r.userId === user?.id ? 'board-row me' : 'board-row';
+            const cells = (
+              <>
+                <span className={r.rank <= 3 ? `board-rank board-medal board-medal-${r.rank}` : 'board-rank'}>{r.rank}</span>
+                {profil && (
+                  <Avatar
+                    userId={r.userId}
+                    ime={r.username}
+                    avatar={avatari[r.userId]?.avatar}
+                    boja={avatari[r.userId]?.boja}
+                    okvir={avatari[r.userId]?.okvir ?? 0}
+                    size={36}
+                  />
+                )}
+                <span className="board-name">{r.username}</span>
+                <span className="board-score">{custom ? custom.format(r.value) : r.value.toLocaleString('bs-BA')}</span>
+              </>
+            );
+            return (
+              <li key={r.userId} className={profil ? 'board-li' : cls}>
+                {profil ? (
+                  <Link to={`/profil/${encodeURIComponent(r.username)}`} className={`${cls} board-row-ava`}>
+                    {cells}
+                  </Link>
+                ) : (
+                  cells
+                )}
+              </li>
+            );
+          })}
         </ol>
       )}
 

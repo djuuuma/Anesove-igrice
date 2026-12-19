@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { findGame } from '../games/registry';
+import { findGame, games } from '../games/registry';
 import type { GameContext, GameResult } from '../games/types';
 import { useAuth } from '../auth/useAuth';
+import { dostignucaUkljucena, grupeZnacki } from '../lib/dostignuca';
+import { posaljiMjere, provjeriZnacke, zapamtiMjeru, type Provjera } from '../lib/dostignucaApi';
 import { leaderboardPath, resolveScoreId, scoreIds } from '../lib/gameModes';
 import { isRateLimited, isRetryable, mightBeSaved, queueScore } from '../lib/pendingScores';
 import { sendPending, sendPendingLater } from '../lib/pendingSync';
@@ -10,10 +12,25 @@ import { fetchPersonalBest, fetchPersonalBests, saveScore } from '../lib/scores'
 import { getSoundOn } from '../lib/sound';
 import { getVibrationOn } from '../lib/vibration';
 import { isNewRecord, scoreQueuedMessage, scoreSaveErrorMessage } from '../lib/scoreUtils';
+import { trzaj, zvonce } from '../lib/zvonce';
 import { Icon } from './Icon';
 import { Toast, type ToastMessage } from './Toast';
+import { porukeZaZnacke, type NovaPoruka } from './porukeZnacki';
 
 const TOAST_MS = 2600;
+/** Poruka o znački stoji duže (plan §5). */
+const ZNACKA_MS = 3000;
+/** Vrijednosti iz igre se skupe pa šalju zajedno (npr. kombo pa čista tabla u istom potezu). */
+const JAVI_MS = 1200;
+let toastSeq = 0;
+
+function reducedMotion(): boolean {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
 
 /** Ključ po slug-u: prelazak na drugu igru = potpuno novo stanje. */
 export function Play() {
@@ -36,15 +53,76 @@ function PlayGame({ slug }: { slug: string }) {
 
   const [bestLoaded, setBestLoaded] = useState(false);
   const [mode, setMode] = useState<string | null>(null);
-  const [toast, setToast] = useState<ToastMessage | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Red poruka: prikazuje se prva. Obična poruka zamijeni prethodnu običnu (kao prije), a
+  // poruke o značkama čekaju svoj red.
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toast = toasts[0] ?? null;
 
-  const showToast = useCallback((text: string, kind: ToastMessage['kind']) => {
-    clearTimeout(toastTimer.current);
-    setToast({ id: Date.now(), text, kind });
-    toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
+  const pushToasts = useCallback((msgs: NovaPoruka[], replace: boolean) => {
+    if (msgs.length === 0) return;
+    setToasts((q) => {
+      const add = msgs.map((m) => ({ ...m, id: ++toastSeq }));
+      if (replace && q[0] && q[0].kind !== 'znacka') return [...add, ...q.slice(1)];
+      return [...q, ...add];
+    });
   }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  const showToast = useCallback(
+    (text: string, kind: ToastMessage['kind']) => pushToasts([{ text, kind }], true),
+    [pushToasts],
+  );
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToasts((q) => q.slice(1)), toast.kind === 'znacka' ? ZNACKA_MS : TOAST_MS);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  // --- Značke (plan §5, §8): provjera poslije partije i vrijednosti koje javlja igra ---------
+  const timers = useRef<{ provjeri?: ReturnType<typeof setTimeout>; javi?: ReturnType<typeof setTimeout> }>({});
+  useEffect(() => {
+    const t = timers.current;
+    return () => {
+      clearTimeout(t.provjeri);
+      clearTimeout(t.javi);
+    };
+  }, []);
+
+  const obavijesti = useCallback(
+    (r: Provjera | null) => {
+      if (!r) return;
+      const { poruke, jako } = porukeZaZnacke(r, grupeZnacki(games), !reducedMotion());
+      if (poruke.length === 0) return;
+      pushToasts(poruke, false);
+      if (getSoundOn()) zvonce(jako);
+      if (getVibrationOn()) trzaj(jako);
+    },
+    [pushToasts],
+  );
+
+  /** Provjeri značke malo kasnije (više poziva zaredom → jedna provjera). */
+  const provjeriKasnije = useCallback(() => {
+    if (!dostignucaUkljucena() || !userIdRef.current) return;
+    clearTimeout(timers.current.provjeri);
+    timers.current.provjeri = setTimeout(() => {
+      provjeriZnacke().then(obavijesti, (err: unknown) => console.warn('Provjera znački nije uspjela:', err));
+    }, 800);
+  }, [obavijesti]);
+
+  const handleAchievement = useCallback(
+    (id: string, value?: number) => {
+      const uid = userIdRef.current;
+      if (!uid || !dostignucaUkljucena()) return;
+      if (!zapamtiMjeru(uid, id, value ?? 1)) return;
+      clearTimeout(timers.current.javi);
+      timers.current.javi = setTimeout(() => {
+        void posaljiMjere(uid).then(obavijesti);
+      }, JAVI_MS);
+    },
+    [obavijesti],
+  );
+  const achievementRef = useRef(handleAchievement);
+  achievementRef.current = handleAchievement;
+  const provjeriRef = useRef(provjeriKasnije);
+  provjeriRef.current = provjeriKasnije;
 
   // 1) Učitaj lične rekorde prije pokretanja igre (gost / greška → null).
   useEffect(() => {
@@ -95,6 +173,8 @@ function PlayGame({ slug }: { slug: string }) {
           // Uspješno čuvanje je tiho — igra sama prikazuje rezultat i rekord.
           // Veza radi, pa pošalji i rezultate koji su čekali na telefonu.
           void sendPending(uid);
+          // Nove značke iz ove partije (ili iz poslanih sa čekanja).
+          provjeriKasnije();
           fetchPersonalBest(uid, id).then(
             (b) => {
               if (b !== null && userIdRef.current === uid) {
@@ -123,7 +203,7 @@ function PlayGame({ slug }: { slug: string }) {
         },
       );
     },
-    [game, showToast],
+    [game, showToast, provjeriKasnije],
   );
   const gameOverRef = useRef(handleGameOver);
   gameOverRef.current = handleGameOver;
@@ -140,6 +220,8 @@ function PlayGame({ slug }: { slug: string }) {
       onModeChange: (m) => setMode(m === null ? null : resolveScoreId(game, m)),
       onGameOver: (r) => gameOverRef.current(r),
       onExit: () => navigate('/'),
+      onAchievement: (id, value) => achievementRef.current(id, value),
+      onProgressSaved: () => provjeriRef.current(),
     };
     return game.mount(ref.current, ctx);
   }, [game, bestLoaded, navigate]);

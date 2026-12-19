@@ -1,3 +1,4 @@
+import type { IconName } from '../lib/icons';
 import type { LeaderboardRow } from '../lib/scores';
 
 /** Rang-lista koju igra sama učitava (npr. iz svoje tabele napretka). */
@@ -30,6 +31,28 @@ export interface GameMode {
   name: string;
 }
 
+/**
+ * Značka (dostignuće) igre, za profil igrača (plan: docs/plan-dostignuca.md). Pragove, izvor i
+ * bodove drži baza (`dostignuca_spisak`, 0047); igra daje samo tekst i ikonicu.
+ */
+export interface GameAchievement {
+  /** `<games.id>.<ime>`, npr. 'slozi.kombo'; nikad se ne mijenja nakon objave. */
+  id: string;
+  name: string;
+  icon: IconName;
+  /** Šta se broji, ispod imena u detalju značke, npr. „pobjede u dvoboju i grupi“. */
+  description: string;
+  /**
+   * Uslov jednog stepena: `{n}` = prag, `{w}` = riječ iz `words` za taj broj, npr.
+   * „{n} {w}“ → „10 pobjeda“. Podvig (jedna značka) obično nema broja: „Skocko iz prve“.
+   */
+  goal: string;
+  /** Oblici riječi za 1 / 2–4 / 5+, npr. ['pobjeda', 'pobjede', 'pobjeda']. */
+  words?: readonly [one: string, few: string, many: string];
+  /** Kako se prikazuje broj (prag i napredak); podrazumijevano „10 000“. Npr. vrijeme „3:00“. */
+  format?: (n: number) => string;
+}
+
 /** Ono što launcher daje igri kad je pokrene. */
 export interface GameContext {
   /** Najbolji rezultat trenutnog korisnika (null ako još nema). */
@@ -48,6 +71,14 @@ export interface GameContext {
   onGameOver(result: GameResult): void;
   /** Igra traži povratak na početni ekran launchera. */
   onExit(): void;
+  /**
+   * Igra javlja vrijednost za svoju značku s izvorom „igra“ (npr. ('slozi.kombo', 5), za podvig
+   * bez broja samo ID). Smije javljati više puta i bilo kad; launcher šalje samo veću vrijednost
+   * od već poslane (gost i isključen sistem: ništa).
+   */
+  onAchievement(id: string, value?: number): void;
+  /** Igra je sačuvala napredak na nalogu (npr. Block Escape): launcher ponovo provjeri značke. */
+  onProgressSaved(): void;
 }
 
 /** Svaka igra u launcheru implementira ovaj interfejs. */
@@ -85,6 +116,8 @@ export interface GameModule {
    * (localStorage čitati u try/catch).
    */
   hasSavedRun?(playerId: string | null): boolean;
+  /** Značke igre redom kako se prikazuju na profilu (tekst; pravila su u bazi). */
+  achievements?: readonly GameAchievement[];
   /** Pokreni igru u zadatom elementu; vraća funkciju za gašenje. */
   mount(container: HTMLElement, ctx: GameContext): () => void;
 }

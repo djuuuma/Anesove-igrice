@@ -437,3 +437,183 @@ body { background: var(--bg); overscroll-behavior: none; }
 .admin-tag-hidden { background: var(--lemon); }
 .panel .admin-item .btn:not(.btn-accent) { background: var(--surface); }
 .admin-item .btn-small { min-height: 40px; padding: 0 12px; font-size: 0.88rem; }
+
+/* --- Profil, avatar i značke (plan: docs/plan-dostignuca.md, mockups/dostignuca-profil.html) --- */
+:root { --bronza: #a8692f; --srebro: #7f8c99; --zlato: #c8941a; }
+:root[data-theme='dark'] { --bronza: #c98a4b; --srebro: #c3ced8; --zlato: #f2c14e; }
+
+.avatar {
+  --sz: 44px; --c: #2f8f5b;
+  position: relative; flex: none; display: inline-grid; place-items: center;
+  width: var(--sz); height: var(--sz); border-radius: 50%;
+}
+.avatar-in {
+  position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center;
+  background: var(--c); color: #fff; font-weight: 900; font-size: calc(var(--sz) * 0.5); line-height: 1;
+}
+.avatar-in .ui-icon { display: grid; place-items: center; font-size: calc(var(--sz) * 0.6); }
+.avatar[class*='okvir-'] .avatar-in { inset: calc(var(--sz) * 0.08); font-size: calc(var(--sz) * 0.42); }
+.avatar[class*='okvir-'] .avatar-in .ui-icon { font-size: calc(var(--sz) * 0.5); }
+.avatar.okvir-1 { background: conic-gradient(from 210deg, #f0b880, #7a4518, #e3a56b, #5a2e12, #f0b880); }
+.avatar.okvir-2 { background: conic-gradient(from 210deg, #ffffff, #7d8996, #eef2f5, #5d6874, #ffffff); }
+.avatar.okvir-3 {
+  background: conic-gradient(from 210deg, #fff6c8, #a87708, #ffe58a, #6b4300, #fff6c8);
+  box-shadow: 0 0 12px #f2c14e88;
+}
+.avatar.okvir-4 {
+  background: conic-gradient(from 210deg, #fff6c8, #a87708, #ffe58a, #6b4300, #fff6c8);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px #f2c14e, 0 0 20px #f2c14eaa;
+}
+.avatar-tackica {
+  position: absolute; right: 0; top: 0; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--pink); box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* Zaglavlje početnog ekrana sa avatarom i nivoom */
+.userbar-profil { padding-left: 6px; }
+.userbar-ja {
+  display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;
+  color: inherit; text-decoration: none; border-radius: 999px;
+}
+.userbar-ime {
+  min-width: 0; font-weight: 800; line-height: 1.1;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.userbar-ime small { display: block; font-size: 0.75rem; font-weight: 700; opacity: 0.7; }
+
+/* Profil */
+.profil { display: flex; flex-direction: column; gap: 14px; }
+.panel h2 small { float: right; text-transform: none; letter-spacing: 0; font-weight: 800; opacity: 1; }
+.profil-head { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+.profil-ava-btn {
+  position: relative; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 50%;
+}
+.profil-olovka {
+  position: absolute; right: -2px; bottom: -2px; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 15px;
+  background: var(--soft); color: var(--ink); box-shadow: 0 0 0 3px var(--surface);
+}
+.profil-who { min-width: 0; }
+.profil-ime { display: block; font-size: 1.5rem; font-weight: 900; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; }
+.profil-nivo { display: flex; gap: 6px; align-items: center; margin-top: 2px; font-weight: 800; }
+.nivo-pill { border-radius: 999px; padding: 0 9px; font-size: 0.85rem; background: var(--soft); }
+.nivo-okvir-1 { background: var(--bronza); color: #1c1822; }
+.nivo-okvir-2 { background: var(--srebro); color: #1c1822; }
+.nivo-okvir-3, .nivo-okvir-4 { background: var(--zlato); color: #1c1822; }
+.xp { height: 10px; border-radius: 999px; background: var(--soft); margin: 8px 0 3px; overflow: hidden; }
+.xp i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--lemon), #ffb84d); }
+.profil-sub { font-size: 0.8rem; font-weight: 600; opacity: 0.7; }
+.profil-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.profil-meta div {
+  background: var(--soft); border-radius: 14px; padding: 6px 4px; text-align: center;
+  font-size: 0.75rem; font-weight: 700;
+}
+.profil-meta b { display: block; font-size: 1.15rem; font-weight: 900; }
+
+/* Značke na profilu */
+.zn-grupa-h { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 0.95rem; margin-bottom: 6px; }
+.zn-grupa-h i { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+.zn-grupa-h span { margin-left: auto; font-size: 0.82rem; opacity: 0.65; font-weight: 700; }
+.zn-mreza { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 4px; }
+.zn {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 2px 0 4px; border: 0; border-radius: 14px; background: none; color: inherit;
+  font: inherit; font-size: 0.72rem; font-weight: 700; line-height: 1.1; text-align: center; cursor: pointer;
+}
+.zn:active { background: var(--soft); }
+.znacka-slika { display: grid; place-items: center; }
+.znacka-slika .znacka { display: block; overflow: visible; }
+.zn .znacka { width: 72px; height: 72px; }
+.zn-ime { min-height: 2.2em; display: flex; align-items: flex-start; justify-content: center; }
+.zn-lock .zn-ime { opacity: 0.55; }
+.zn-pr { width: 52px; height: 5px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.zn-pr i { display: block; height: 100%; border-radius: inherit; background: var(--lemon); }
+.zn-tl { font-size: 0.66rem; opacity: 0.7; font-weight: 700; }
+.zn-novo {
+  position: absolute; top: 0; right: 2px; z-index: 2; padding: 1px 6px; border-radius: 999px;
+  background: var(--pink); color: #fff; font-size: 0.6rem; font-weight: 900;
+}
+/* Nova značka se „zabode“ u profil (pri prvom otvaranju poslije otključavanja) */
+.zn-pop { position: relative; animation: zn-pop 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.zn-pop::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px;
+  border-radius: 50%; border: 3px solid #ffe58a; pointer-events: none; animation: zn-burst 0.9s 0.35s ease-out both;
+}
+@keyframes zn-pop {
+  0% { transform: scale(2.4) rotate(-14deg); opacity: 0; filter: brightness(2.2); }
+  45% { transform: scale(0.88) rotate(4deg); opacity: 1; }
+  70% { transform: scale(1.07) rotate(-1deg); filter: brightness(1.2); }
+  100% { transform: none; filter: none; }
+}
+@keyframes zn-burst { 0% { transform: scale(0.4); opacity: 1; } 100% { transform: scale(4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .zn-pop, .zn-pop::after { animation: none; } }
+
+/* Donji list (detalj značke, avatar) */
+.sheet-host { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; justify-content: flex-end; }
+.sheet-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); animation: sheet-dim-in 0.2s ease-out; }
+.sheet {
+  position: relative; width: 100%; max-width: 520px; margin: 0 auto; max-height: 92vh; overflow-y: auto;
+  padding: 8px 18px max(20px, env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0;
+  background: var(--surface); color: var(--ink); outline: none;
+  animation: sheet-in 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes sheet-in { from { transform: translateY(40%); opacity: 0; } }
+@keyframes sheet-dim-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet, .sheet-dim { animation: none; } }
+.sheet-grab {
+  display: block; width: 64px; height: 22px; margin: 0 auto 4px; padding: 0; border: 0; cursor: pointer;
+  background: linear-gradient(var(--soft), var(--soft)) center / 44px 5px no-repeat; border-radius: 9px;
+}
+.sheet-big { display: grid; place-items: center; }
+.sheet-big .znacka { width: 150px; height: 150px; }
+.sheet-title { margin: 2px 0 0; text-align: center; font-size: 1.6rem; font-weight: 900; line-height: 1.1; }
+.sheet-sub { text-align: center; font-weight: 700; opacity: 0.7; font-size: 0.9rem; }
+.sheet-note { text-align: center; font-weight: 700; margin: 14px 0 0; }
+.sheet-rare { margin: 12px 0 0; text-align: center; font-weight: 700; font-size: 0.88rem; }
+.tiers { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+.tiers li {
+  display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center;
+  padding: 4px 12px 4px 4px; border-radius: 14px; background: var(--soft); font-weight: 700; font-size: 0.92rem;
+}
+.tiers li .znacka { width: 44px; height: 44px; }
+.tiers li small { display: block; font-weight: 600; opacity: 0.75; font-size: 0.8rem; }
+.tiers li.off > div, .tiers li.off .pts { opacity: 0.65; }
+.tiers .pts { font-weight: 900; }
+.tier-pr { display: block; height: 6px; margin-top: 4px; border-radius: 9px; background: var(--surface); overflow: hidden; }
+.tier-pr i { display: block; height: 100%; border-radius: inherit; background: var(--lemon); }
+
+/* Promjena avatara */
+.ava-pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+.ava-pick button, .ava-okviri button {
+  display: grid; justify-items: center; gap: 4px; padding: 4px 0; border: 0; border-radius: 16px;
+  background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.ava-pick button.sel .avatar { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--lemon); }
+.ava-boje { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 14px 0 4px; }
+.ava-boje button { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; }
+.ava-boje button.sel { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink); }
+.ava-lab { margin: 14px 4px 6px; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; }
+.ava-okviri { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+.ava-okviri button { font-size: 0.78rem; font-weight: 700; line-height: 1.15; }
+.ava-okviri button small { display: block; font-size: 0.7rem; opacity: 0.8; }
+.ava-okviri button.sel { background: var(--soft); }
+.ava-okviri button.off { opacity: 0.5; cursor: default; }
+.sheet .error { margin-bottom: 10px; }
+.sheet .btn:not(.btn-accent) { background: var(--soft); box-shadow: 0 4px 0 var(--shadow-soft); }
+
+/* Rang-lista sa avatarima (red je link na profil) */
+.board-li { list-style: none; }
+.board-row-ava { grid-template-columns: 44px 36px 1fr auto; color: inherit; text-decoration: none; }
+.board-row-ava:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--shadow-soft); }
+
+/* Poruka o novoj znački u igri */
+.toast-znacka {
+  display: flex; align-items: center; gap: 8px; max-width: min(92vw, 380px);
+  padding: 4px 16px 4px 4px; border-radius: 20px; border: 2px solid var(--lemon);
+  background: var(--surface); color: var(--ink); font-weight: 800; font-size: 0.92rem; line-height: 1.15;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.toast-slika .znacka { width: 52px; height: 52px; display: block; overflow: visible; }
+.toast-tekst { min-width: 0; }
+.toast-tekst small { display: block; font-weight: 600; opacity: 0.7; }
+.toast-pts { margin-left: auto; padding-left: 6px; font-weight: 900; color: var(--zlato); }

@@ -1,7 +1,6 @@
-import { Fragment, useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
-import { games } from '../games/registry';
 import {
   canPromptInstall,
   checkForUpdate,
@@ -11,30 +10,15 @@ import {
   subscribeInstall,
   type UpdateCheck,
 } from '../lib/pwa';
-import {
-  fetchMyDuelRecord,
-  fetchMyScoreCount,
-  fetchMyStats,
-  type DuelRecord,
-  type GameStats,
-} from '../lib/scores';
 import { getSoundOn, setSoundOn } from '../lib/sound';
 import { getThemePref, setThemePref, type ThemePref } from '../lib/theme';
 import { canVibrate, getVibrationOn, setVibrationOn } from '../lib/vibration';
+import { dostignucaUkljucena } from '../lib/dostignuca';
+import { AccountPanel } from './AccountPanel';
 import { AdminPanel } from './AdminPanel';
-import { Icon } from './Icon';
 import { NOVOSTI } from './novosti';
-import {
-  countWord,
-  gameOfScore,
-  orderStats,
-  recordLabel,
-  statsName,
-  statsUnit,
-  totalGames,
-  winPercent,
-  winScoreFor,
-} from './stats';
+import { formatDate } from './stats';
+import { StatsPanel } from './StatsPanel';
 
 const THEMES: { value: ThemePref; label: string }[] = [
   { value: 'dark', label: 'Tamna' },
@@ -46,6 +30,8 @@ const AUTHOR_URL = 'https://anesdjumisic.online';
 
 export function Settings() {
   const { status } = useAuth();
+  // Kad su značke uključene, nalog i statistika su na profilu (plan §3).
+  const profil = dostignucaUkljucena();
   const [theme, setThemeState] = useState<ThemePref>(getThemePref);
   const [soundOn, setSoundState] = useState(getSoundOn);
   const [vibrationOn, setVibrationState] = useState(getVibrationOn);
@@ -81,7 +67,7 @@ export function Settings() {
         <h1>Postavke</h1>
       </div>
 
-      {status === 'signedIn' && <AccountPanel />}
+      {status === 'signedIn' && !profil && <AccountPanel />}
 
       <section className="panel">
         <h2>Izgled</h2>
@@ -119,7 +105,7 @@ export function Settings() {
         {!canVibrate() && <small className="hint">Ovaj uređaj ne podržava vibraciju.</small>}
       </section>
 
-      {status === 'signedIn' && <StatsPanel />}
+      {status === 'signedIn' && !profil && <StatsPanel />}
 
       {/* Samo za admine (provjera u bazi); ostalima se ništa ne prikazuje. */}
       {status === 'signedIn' && <AdminPanel />}
@@ -180,233 +166,6 @@ function Choice<T extends string | boolean>({
       {tabs}
     </div>
   );
-}
-
-/* --- Nalog -------------------------------------------------------------- */
-
-function AccountPanel() {
-  const { profile, changePassword } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [oldPw, setOldPw] = useState('');
-  const [newPw, setNewPw] = useState('');
-  const [newPw2, setNewPw2] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
-
-  const reset = () => {
-    setOldPw('');
-    setNewPw('');
-    setNewPw2('');
-    setError(null);
-  };
-
-  const onSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (busy) return;
-    if (newPw !== newPw2) {
-      setError('Nove lozinke se ne poklapaju.');
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    const err = await changePassword(oldPw, newPw);
-    setBusy(false);
-    if (err) {
-      setError(err);
-      return;
-    }
-    reset();
-    setOpen(false);
-    setDone(true);
-  };
-
-  return (
-    <section className="panel">
-      <h2>Nalog</h2>
-      <div className="panel-row">
-        <span>Korisničko ime</span>
-        <span className="panel-value">{profile?.username ?? '…'}</span>
-      </div>
-
-      {done && !open && (
-        <p className="success" role="status">
-          Lozinka je promijenjena ✓
-        </p>
-      )}
-
-      {!open ? (
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            setDone(false);
-            setOpen(true);
-          }}
-        >
-          Promijeni lozinku
-        </button>
-      ) : (
-        <form className="form" onSubmit={onSubmit} noValidate>
-          <label className="field">
-            <span>Trenutna lozinka</span>
-            <input
-              type="password"
-              value={oldPw}
-              onChange={(e) => setOldPw(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </label>
-          <label className="field">
-            <span>Nova lozinka</span>
-            <input
-              type="password"
-              value={newPw}
-              onChange={(e) => setNewPw(e.target.value)}
-              autoComplete="new-password"
-              required
-            />
-            <small className="hint">Bar 6 znakova</small>
-          </label>
-          <label className="field">
-            <span>Ponovi novu lozinku</span>
-            <input
-              type="password"
-              value={newPw2}
-              onChange={(e) => setNewPw2(e.target.value)}
-              autoComplete="new-password"
-              required
-            />
-          </label>
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="form-actions">
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                reset();
-                setOpen(false);
-              }}
-            >
-              Odustani
-            </button>
-            <button type="submit" className="btn btn-accent" disabled={busy}>
-              {busy ? 'Samo malo…' : 'Sačuvaj'}
-            </button>
-          </div>
-        </form>
-      )}
-    </section>
-  );
-}
-
-/* --- Statistika --------------------------------------------------------- */
-
-function StatsPanel() {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
-  const [stats, setStats] = useState<GameStats[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  // Dodatno, ako se uspije učitati: broj pobjeda po ID-u rezultata (igre sa `statsWinScore`) i
-  // pobjede/porazi/neriješeno po igri (rang-lista po pobjedama, migracija 0042).
-  const [wins, setWins] = useState<Record<string, number>>({});
-  const [records, setRecords] = useState<Record<string, DuelRecord>>({});
-
-  useEffect(() => {
-    if (!userId) return;
-    let active = true;
-    fetchMyStats(userId).then(
-      (s) => {
-        if (!active) return;
-        setStats(s);
-        for (const row of s) {
-          const min = winScoreFor(games, row.gameId);
-          if (min === undefined) continue;
-          fetchMyScoreCount(userId, row.gameId, min).then(
-            (n) => active && setWins((w) => ({ ...w, [row.gameId]: n })),
-            () => {},
-          );
-        }
-        const played = new Set(s.map((row) => gameOfScore(games, row.gameId)?.slug));
-        for (const game of games) {
-          if (game.leaderboard !== 'wins' || !played.has(game.slug)) continue;
-          fetchMyDuelRecord().then(
-            (r) => active && r && setRecords((rec) => ({ ...rec, [game.slug]: r })),
-            () => {},
-          );
-        }
-      },
-      () => {
-        if (active) setFailed(true);
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [userId]);
-
-  const total = stats ? totalGames(stats, games) : 0;
-
-  return (
-    <section className="panel">
-      <h2>Moja statistika</h2>
-      {failed ? (
-        <p className="muted stats-note">Statistika se sad ne može učitati. Provjeri internet.</p>
-      ) : stats === null ? (
-        <p className="muted stats-note">Učitavam…</p>
-      ) : stats.length === 0 ? (
-        <p className="muted stats-note">Još nisi odigrao nijednu partiju.</p>
-      ) : (
-        <>
-          <div className="panel-row">
-            <span>Ukupno partija</span>
-            <span className="panel-value">{total}</span>
-          </div>
-          <ul className="stats-list">
-            {orderStats(stats, games).map((s, i, all) => {
-              const game = gameOfScore(games, s.gameId);
-              // Pobjede/porazi/neriješeno jednom po igri: u njenom redu, a kad igra ima modove,
-              // u posebnom redu ispred prvog moda.
-              const firstOfGame = !!game && gameOfScore(games, all[i - 1]?.gameId ?? '') !== game;
-              const record = firstOfGame && game ? records[game.slug] : undefined;
-              const ownRow = !!record && !!game?.modes?.length;
-              const pct = s.gameId in wins ? winPercent(wins[s.gameId], s.gamesPlayed) : null;
-              return (
-                <Fragment key={s.gameId}>
-                  {ownRow && game && record && (
-                    <li className="stats-item">
-                      <span className="stats-name">{game.name}</span>
-                      <span className="stats-detail">{recordLabel(record)}</span>
-                    </li>
-                  )}
-                  <li className="stats-item">
-                    <span className="stats-name">{statsName(games, s.gameId)}</span>
-                    <span className="stats-detail">
-                      <Icon name="trofej" /> {s.bestScore.toLocaleString('bs')} · {s.gamesPlayed}{' '}
-                      {countWord(s.gamesPlayed, statsUnit(game))}
-                      {pct !== null && ` · ${pct} % pobjeda`} · {formatDate(s.lastPlayedAt)}
-                    </span>
-                    {record && !ownRow && <span className="stats-detail">{recordLabel(record)}</span>}
-                  </li>
-                </Fragment>
-              );
-            })}
-          </ul>
-        </>
-      )}
-    </section>
-  );
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}.`;
 }
 
 /* --- Aplikacija --------------------------------------------------------- */

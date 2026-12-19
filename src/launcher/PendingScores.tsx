@@ -1,10 +1,14 @@
 import { useEffect } from 'react';
 import { useAuth } from '../auth/useAuth';
+import { dostignucaUkljucena } from '../lib/dostignuca';
+import { posaljiMjere, provjeriZnacke } from '../lib/dostignucaApi';
 import { sendPending } from '../lib/pendingSync';
 
 /**
  * Šalje rezultate koji čekaju na telefonu: kad se igrač prijavi (i pri pokretanju), kad se
  * vrati internet i kad se aplikacija vrati u prvi plan. Ništa ne prikazuje.
+ * Sa značkama šalje i vrijednosti iz igara koje čekaju, a poslije poslanih rezultata provjeri
+ * značke (nove se vide na profilu i tačkicom u zaglavlju).
  */
 export function PendingScores() {
   const { status, user } = useAuth();
@@ -12,7 +16,14 @@ export function PendingScores() {
 
   useEffect(() => {
     if (!userId) return;
-    const send = () => void sendPending(userId);
+    const send = () => {
+      void sendPending(userId).then((report) => {
+        if (dostignucaUkljucena() && report && report.sent > 0) {
+          provjeriZnacke().catch(() => {});
+        }
+      });
+      if (dostignucaUkljucena()) void posaljiMjere(userId);
+    };
     const onVisible = () => {
       if (document.visibilityState === 'visible') send();
     };

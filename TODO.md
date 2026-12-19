@@ -20,10 +20,14 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Veliki zadaci
 
-- [ ] **Zajedničko:** dostignuća (bedževi) kroz sve igre, npr. „Prvo perfektno čišćenje“,
-  „10 pobjeda u Slagalici“, „Drugi svijet u Block Escapeu“.
-  - Plan je gotov: [`docs/plan-dostignuca.md`](docs/plan-dostignuca.md) (28 dostignuća, gdje se
-    vide, kako se čuvaju). Čeka odluke D1–D12 u tabeli „Odluke za potvrdu“, pa izrada.
+- [ ] **Zajedničko:** profil igrača i dostignuća (značke) kroz sve igre, npr. „Prvi prasak“,
+  „10 pobjeda u Slagalici“, „Talas za talasom“
+  - Plan: [`docs/plan-dostignuca.md`](docs/plan-dostignuca.md) (profil, avatar, nivo, 30 emajl
+    znački sa stepenima, i Ludi spust). Odobren 2026-12-19 (odluke §1, spisak i pragovi §14).
+    Korak 1 iz §12 (migracija 0047 + launcher, prekidač isključen) je spojen u 0.49.0;
+    sljedeći je korak 2 (značke u igrama, grane `igra/<igra>-dostignuca`), pa objava.
+    Izgled: [`mockups/dostignuca-profil.html`](mockups/dostignuca-profil.html).
+  - Poslije zajedničkog dijela svaka igra ima svoju granu (§12); objava je jedna, za sve igre.
 
 - [ ] **Zajedničko:** dnevni izazov — ista podjela za sve u Soliteru (Klasični i Spider) i
   Eksploziji Blokova, s dnevnom rang-listom.
