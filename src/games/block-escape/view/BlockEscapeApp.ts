@@ -122,6 +122,8 @@ export class BlockEscapeApp {
       const total = totalPoints(this.progress, this.ids);
       if (!this.reported && total > (this.ctx.bestScore ?? 0)) this.ctx.onGameOver({ score: total, durationMs: 0 });
       this.reported = true;
+      // napredak je sad na nalogu: launcher provjeri značke (nivoi, zvjezdice)
+      this.ctx.onProgressSaved();
     } catch (e) {
       console.warn('Block Escape: napredak nije usklađen s nalogom', e);
     } finally {

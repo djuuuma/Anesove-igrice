@@ -55,7 +55,9 @@ Home card („Nivo 26“).
   - `BlockEscapeApp.ts`: map ↔ level, localStorage `block-escape.progress.<id|gost>` and
     `block-escape.run.<id|gost>`, account sync (`net/progress.ts`, one request at a time, merge with
     current state, retry on `online`), `onGameOver({score: total})` after **every** solved level, and
-    once per mount after a successful sync if the merged total beats `ctx.bestScore`.
+    once per mount after a successful sync if the merged total beats `ctx.bestScore`. After every
+    successful sync it calls `ctx.onProgressSaved()` so the launcher checks badges (the DB counts
+    `block-escape.nivoi` / `.zvijezde` from `block_escape_progress`; text in `index.ts` `achievements`).
   - `GameView.ts`: one level (HUD, SVG board, drag, timer = visible time from the first drag,
     undo/restart, pause hides the board, end card). „Savjet“ (tools row: Poništi · Savjet · vani ·
     Ispočetka; stacked icon+label ≤ 520 px): first press `import()`s `logic/savjet.ts` +

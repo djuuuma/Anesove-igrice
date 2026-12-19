@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.49.4] – 2026-12-19
+
+- Block Escape: spisak znački (Putnik, Zvjezdano nebo); poslije sačuvanog napretka launcher
+  ponovo provjeri značke. Značke su još isključene.
+
 ## [0.49.3] – 2026-12-19
 
 - Slagalica: spisak znački (Šampion, U naletu, Društven, Rječnik, Prvi u grupi, Iz prve, Na
