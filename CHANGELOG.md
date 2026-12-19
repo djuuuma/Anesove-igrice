@@ -17,6 +17,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.50.0] – 2026-12-19
+
+- Zajedničko: **značke su uključene za sve.** Dodir na svoje ime gore lijevo otvara profil sa
+  30 znački iz svih igara (bronza, srebro, zlato, podvizi i tajne), nivoom i avatarom; viši nivo
+  otključava okvir avatara. Nalog i statistika su sad na profilu.
+- Baza: migracija `0048_dostignuca_on.sql` postavlja početak brojanja — svi kreću od nule
+  (napredak Block Escapea, Čuvara čaršije i Ludog spusta se broji cijeli).
+
 ## [0.49.6] – 2026-12-19
 
 - Ludi spust: spisak znački (Sankaš, Zvjezdana staza, Puna garaža); igra javlja završene

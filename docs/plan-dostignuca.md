@@ -1,10 +1,10 @@
 # Plan: profil igrača i dostignuća (značke)
 
-**Status (2026-12-19):** plan je odobren (odluke u §1, spisak, pragovi i bodovi u §14) i dopunjen
-značkama za Ludi spust (§6, P6). Korak 1 iz §12 je u izradi na grani `igra/zajednicko-dostignuca`
-(migracija 0047 + launcher s isključenim prekidačem); ništa nije primijenjeno na bazu.
-Izgled: [`mockups/dostignuca-profil.html`](../mockups/dostignuca-profil.html).
-TODO: „Zajedničko: profil igrača i dostignuća (značke)“, grana `igra/zajednicko-dostignuca`.
+**Status (2026-12-19):** objavljeno u 0.50.0. Plan je odobren (odluke u §1, spisak, pragovi i
+bodovi u §14) i dopunjen značkama za Ludi spust (§6, P6). Koraci 1–3 iz §12 su urađeni (0.49.0,
+0.49.1–0.49.6, objava 0.50.0 s migracijom `0048_dostignuca_on.sql`); ostalo je čišćenje (korak 4)
+i provjera pragova prve sedmice (§13). Izgled:
+[`mockups/dostignuca-profil.html`](../mockups/dostignuca-profil.html).
 
 Svaki igrač dobija **profil**: avatar, nivo, značke i statistiku. Profil se otvara dodirom na
 svoje ime u zaglavlju, a tuđi dodirom na ime na rang-listi. **Značka** je emajl značka za jedan

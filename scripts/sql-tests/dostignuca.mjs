@@ -4,6 +4,7 @@
 // početka osim napretka Block Escapea i Čuvara, isključen sistem, proba za skrivene naloge),
 // mjere koje javlja igra (dostignuca_javi: provjere, najveća vrijednost, ograničenje), bodovi i
 // okvir avatara, profil (moj, tuđi, skriveni), avatari i prava (anon i direktan pristup tabelama).
+// Na kraju i objava (00NN_dostignuca_on.sql): upiše početak samo jednom.
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -322,6 +323,17 @@ await db.exec(readFileSync(join(migDir, MIG), 'utf8'));
 ok((await db.query('select count(*)::int n from public.dostignuca')).rows[0].n === prije, 'značke ostaju');
 ok((await db.query('select avatar from public.profiles where id = $1', [id.D])).rows[0].avatar === 'fildzan', 'avatar ostaje');
 ok((await db.query('select pocetak from public.dostignuca_postavke')).rows[0].pocetak !== null, 'početak ostaje');
+
+console.log('objava (0048)');
+await db.exec('update public.dostignuca_postavke set pocetak = null');
+const ON = readdirSync(migDir).find((f) => /^\d{4}_dostignuca_on\.sql$/.test(f));
+await db.exec(readFileSync(join(migDir, ON), 'utf8'));
+const poc1 = (await db.query('select pocetak from public.dostignuca_postavke')).rows[0].pocetak;
+ok(poc1 !== null && Math.abs(Date.now() - new Date(poc1).getTime()) < 60_000, `${ON}: početak = sada`);
+ok((await call(id.A, 'select public.dostignuca_provjeri() as r')).rows?.[0]?.r?.ukljuceno === true, 'poslije objave: uključeno za sve');
+await db.query('update public.dostignuca_postavke set pocetak = $1', [POCETAK]);
+await db.exec(readFileSync(join(migDir, ON), 'utf8'));
+ok(new Date((await db.query('select pocetak from public.dostignuca_postavke')).rows[0].pocetak).toISOString() === new Date(POCETAK).toISOString(), 'ponovno pokretanje ne mijenja početak');
 
 console.log('prava');
 for (const fn of ['dostignuca_provjeri()', `dostignuca_javi('{}')`, 'profil()', 'avatari(null)', 'profil_uredi(null, null, null)']) {

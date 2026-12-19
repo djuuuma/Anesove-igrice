@@ -13,6 +13,15 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.50.0',
+    date: '2026-12-19',
+    items: [
+      'Značke! Dodirni svoje ime gore lijevo: profil sa 30 znački iz svih igara (bronza, srebro, zlato i nekoliko tajnih).',
+      'Značke skupljaju bodove za nivo, a viši nivo otključava okvir za avatar. Avatar biraš na profilu.',
+      'Značke se broje od danas, pa svi kreću od nule.',
+    ],
+  },
+  {
     version: '0.48.0',
     date: '2026-12-19',
     items: [

@@ -139,9 +139,9 @@ GameContext { bestScore: number|null /*for slug*/, bestScores: Record<scoreId, n
 Badges the DB computes need nothing else; for `izvor = 'igra'` the game calls
 `ctx.onAchievement(id, value)` (best value; queued per player, sent together after 1.2 s). Play.tsx
 runs `provjeriZnacke()` after each saved score and after `onProgressSaved`, then shows badge toasts
-(+ level-up toast, bell, vibration). Everything is behind the switch `DOSTIGNUCA_UKLJUCENA` in
-`lib/dostignuca.ts` (false until release); one device can try it with localStorage
-`igrice.dostignuca.proba = '1'`.
+(+ level-up toast, bell, vibration). Released in 0.50.0: the switch `DOSTIGNUCA_UKLJUCENA` in
+`lib/dostignuca.ts` is true and `0048_dostignuca_on.sql` set the start time. The switch and the old
+Settings layout (account + stats) are still in the code until the cleanup task in TODO.
 
 `hasSavedRun(playerId)` (optional): true when this player (null = guest) has an unfinished game the
 game would resume. Synchronous, fast, never throws (read localStorage in try/catch); Home calls it
@@ -231,11 +231,11 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   errors `invalid_mjere` / `rate_limited`), `profil(p_ime, p_pobjede)` (null for hidden/missing),
   `profil_uredi(p_avatar, p_boja, p_okvir)` (`invalid_avatar`, `okvir_zakljucan`),
   `avatari(p_ids)`. Points 10/25/50 (one-off 25); level n needs 5·(n−1)·(n+2). PGlite test:
-  `scripts/sql-tests/dostignuca.mjs`.
+  `scripts/sql-tests/dostignuca.mjs`. `0048_dostignuca_on.sql` = release (`pocetak = now()`, once).
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
-  can hold a number, e.g. 0039 = Ludi spust). 0041–0047 are taken (weekly lists, stats, admin,
-  Slagalica revanš and group record, Soliter modes, badges; 0045–0046 are described in the games'
-  CODEBASE.md), so the next free one is **0048**. Keep `scoreUtils.ts` limits in sync.
+  can hold a number, e.g. 0039 = Ludi spust). 0041–0048 are taken (weekly lists, stats, admin,
+  Slagalica revanš and group record, Soliter modes, badges, badges on; 0045–0046 are described in
+  the games' CODEBASE.md), so the next free one is **0049**. Keep `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
   password first).
 - **Admin** (`0043_admin.sql`): table `admini(user_id)` (RLS on, no client access; seeded with

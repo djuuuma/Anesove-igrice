@@ -9,11 +9,12 @@ import type { GameAchievement, GameModule } from '../games/types';
 import { countWord, type WordForms } from './rijeci';
 
 /**
- * Prekidač za objavu (plan §12): dok je false, aplikacija izgleda kao prije (nema profila ni
- * avatara, Postavke imaju nalog i statistiku, `onAchievement` ne radi ništa). Za probu se može
- * uključiti na jednom uređaju: localStorage `igrice.dostignuca.proba` = '1'.
+ * Prekidač za objavu (plan §12), uključen u 0.50.0 (baza: 0048_dostignuca_on.sql). Kad je false,
+ * aplikacija izgleda kao prije značaka (nema profila ni avatara, Postavke imaju nalog i
+ * statistiku, `onAchievement` ne radi ništa); tada se značke mogu probati na jednom uređaju:
+ * localStorage `igrice.dostignuca.proba` = '1'. Uklanja se u čišćenju poslije objave (TODO).
  */
-export const DOSTIGNUCA_UKLJUCENA = false;
+export const DOSTIGNUCA_UKLJUCENA = true;
 export const PROBA_KLJUC = 'igrice.dostignuca.proba';
 
 export function dostignucaUkljucena(): boolean {
