@@ -43,6 +43,13 @@
   }
 }
 .nebo { position: absolute; top: 0; height: 176px; }
+/* iOS 26+ zamuti vrh instalirane aplikacije (i zaglavlje ispod sata), osim kad na vrhu nađe fiksan
+   element pune širine, viši od 10px i s punom bojom: tada tom bojom oboji prostor oko sata.
+   `background-clip: text` = boja je zadana, ali se na ekranu ne vidi. */
+.scena-vrh {
+  position: fixed; z-index: 1; left: 0; right: 0; top: 0; height: 12px; pointer-events: none;
+  background-color: var(--n1); -webkit-background-clip: text; background-clip: text;
+}
 
 /* ---- Zaglavlje ----------------------------------------------------------- */
 .pocetna { padding-top: max(14px, calc(env(safe-area-inset-top) + 4px)); }

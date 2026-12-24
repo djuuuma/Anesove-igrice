@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.55.1] – 2026-12-24
+
+- Popravljeno: na iPhoneu (iOS 26 i noviji) ime, avatar i dugme Postavke na vrhu početne više ne bi
+  trebali biti zamućeni; prostor oko sata je sada u boji neba.
+
 ## [0.55.0] – 2026-12-24
 
 - Nova početna: Sarajevo u pozadini (tamna tema noć, svijetla jutro) sa žičarom koja polako vozi;

@@ -131,7 +131,9 @@ path + query + hash (`launcher/returnPath.ts`), and Login returns there after si
 - **Data:** `usePocetna.ts` shows the remembered record (`lib/pocetna.ts`) at once, then fresh data (it waits for the
   entrance animation to end). Nothing known yet → empty space, never „Nivo 1“. `Broj.tsx` counts up when a best grew.
 - **Backdrop:** `Scena.tsx` + `scenaSlika.ts` / `scenaZicara.css`, both **generated** by `node scripts/scena-pocetna.mjs`
-  (edit the script, not the output). Only the cable cars move (`transform`).
+  (edit the script, not the output). Only the cable cars move (`transform`). `.scena-vrh` is an invisible fixed strip that
+  stops iOS 26+ from blurring the header of the installed app; it needs full width, > 10px height and an opaque
+  `background-color`, and no `apple-mobile-web-app-status-bar-style` in `index.html`.
 - **Shelf:** `Polica.tsx`; tile art is an SVG string per game in `scene/<game>.ts` (`scenaIgre(game)`, logo as
   fallback for a game without one) with a short „gag“ in `pocetna.css`. One visible tile plays its gag every 4.5 s while
   nobody touches the screen. Tile label: `plocica.ts` (`oznakaPlocice`: last played mode's best, else the highest;

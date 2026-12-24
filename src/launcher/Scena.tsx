@@ -11,6 +11,7 @@ const HTML = { __html: SCENA };
 export const Scena = memo(function Scena() {
   return (
     <div className="scena" aria-hidden="true">
+      <div className="scena-vrh" />
       <div className="scena-in" dangerouslySetInnerHTML={HTML} />
     </div>
   );
