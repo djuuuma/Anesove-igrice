@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth';
 import { findGame } from '../games/registry';
 import type { GameModule } from '../games/types';
+import { mirno } from './pokret';
 import { povuciRekorde } from './rekordi';
 import { otvoriUlaz, ukloniUlaz, ulazSeOtvara, zatvoriUlaz } from './ulaz';
 
@@ -22,6 +23,8 @@ export function UlazProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const uid = user?.id ?? null;
   const zadnja = useRef(pathname);
+  /** Aplikacija je otvorena pravo na igri (link ili osvježena stranica): uvod ide bez pločice. */
+  const pocela = useRef(false);
   /** Telefon je sam nacrtao povratak (npr. prevlačenje s ivice), pa ga ne crtamo i mi. */
   const nacrtao = useRef(false);
 
@@ -32,6 +35,13 @@ export function UlazProvider({ children }: { children: ReactNode }) {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+
+  useLayoutEffect(() => {
+    const igra = igraNa(zadnja.current);
+    if (pocela.current || !igra) return;
+    pocela.current = true;
+    if (!mirno()) otvoriUlaz(igra, () => navigate('/'), () => {}, true);
+  }, [navigate]);
 
   // Prije crtanja: početni ekran je već u DOM-u, pa se zna gdje je pločica.
   useLayoutEffect(() => {

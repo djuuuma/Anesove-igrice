@@ -138,10 +138,16 @@ path + query + hash (`launcher/returnPath.ts`), and Login returns there after si
   fallback for a game without one) with a short „gag“ in `pocetna.css`. One visible tile plays its gag every 4.5 s while
   nobody touches the screen. Tile label: `plocica.ts` (`oznakaPlocice`: last played mode's best, else the highest;
   rank value; „Još nisi igrao“) or „Nastavi ▶“ (`hasSavedRun`). Scenes are launcher code and import nothing from games.
-- **Entrance:** `ulaz.ts` (plain DOM overlay in `<body>`, WAAPI) + `UlazProvider.tsx` (`useUlaz()` click handler): the tile
-  grows over the screen, the route changes underneath once it is covered, and `Play` removes the overlay when the game has
-  drawn itself (`kadSeUcita`: the container has content and no longer says only „Učitavam…“). Back plays it in
-  reverse, also midway. `rekordi.ts` prefetches personal bests on click.
+- **Entrance:** `ulaz.ts` (plain DOM overlay in `<body>`, WAAPI) + `UlazProvider.tsx` (`useUlaz()` click handler) is the
+  **only** animation when entering a game; games must not have their own intro. The tile grows over the screen, the route
+  changes underneath once it is covered (250 ms), title letters arrive, and at ≥ 960 ms *and* once the game has drawn
+  itself (`kadSeUcita` → `skloniUlaz`: the container has content and no longer says only „Učitavam…“) the hero does its
+  gag with sparks and the picture leaves (~2 s in total). A tap skips it, Back plays it in reverse, also midway. A game
+  opened by URL or reloaded gets the same without the tile. `krajUlaza()` resolves when nothing is on top any more (toasts
+  wait for it). `rekordi.ts` prefetches personal bests on click.
+  - `uvod/<igra>.ts` = one `Uvod` per game (`tip.ts`: letter style and keyframes, `nebo`/`prvi` SVG layers, sparks,
+    sounds, timing, `izlaz`), registered in `uvod/index.ts` (a game without one gets plain tiles + iris). `uvod/izlazi.ts`
+    = the six ways the picture leaves, `iskre.ts` = canvas sparks, `zvuk.ts` = Web Audio, `uvod.css` = looks.
 - **Celebration:** `useSlavlje.ts` (steps `slavi-traka` → `slavi` → `stiglo` → `slavi-kraj` on `<main>`), sky in
   `nebo.ts` (canvas: fireworks at night, pigeons by day). Once, when the remembered challenge was unfulfilled and the
   fresh one is fulfilled.

@@ -69,8 +69,7 @@ launcher's „Nastavi“, never throws); `hasSavedRunIn(read, playerId)` for tes
 ## View (`view/`)
 
 - `SoliterApp.ts` shows `modeMenu.ts` or one table inside its own `.sol-host` (position: relative), and calls `ctx.onModeChange`.
-  On mount it plays `intro.ts` „Lepeza asova“ (~2.4 s overlay `.sol-intro`: four aces fall, fan out, flip,
-  fly away) over the menu; tap skips, off with reduced motion. Changing modes saves
+  Changing modes saves
   the game and never submits. Mode ids, names, `drawFor` and `suitsFor` are in `modes.ts`; the menu
   is a two-column grid (easier mode left, harder right). `KlasicniTable` serves both Klasični modes,
   `SpiderTable` both Spider modes. Root class is `sol sol-<mode id>`: Spider CSS lists both ids.
@@ -100,7 +99,7 @@ launcher's „Nastavi“, never throws); `hasSavedRunIn(read, playerId)` for tes
   retried, but later totals from the same series include those points.
 - **Daily challenge** (`dnevni` in `index.ts` = `DNEVNI_MODOVI`: Klasični and Spider 1 suit;
   docs/plan-dnevni-izazov.md). With `ctx.dnevni` for one of them, `SoliterApp` opens that table
-  directly (no intro, no menu, last mode untouched). `GameTable.izazov` switches the table: deal
+  directly (no menu, last mode untouched). `GameTable.izazov` switches the table: deal
   from `izazov.seed`, `runKey` = `<mode>.dnevni.<id|gost>` holding `logic/dnevni.ts` records
   (`{dan, run}` while playing, `{dan, score, durationMs}` when done; another day doesn't count),
   read and written only through `readRun` / `writeRun` (`fitsChallenge` rejects a save with

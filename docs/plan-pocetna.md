@@ -53,7 +53,7 @@ radnju (do 1,1 s):
 | Igra | Scena | Radnja |
 |---|---|---|
 | Block Blast | tabla, žuti prasak, složene kocke | komad padne, donji red bljesne i nestane |
-| Slagalica | mozak i pločice L-A-S | mozak poskoči, slova se okrenu |
+| Slagalica | mozak i pločice A-B-C | mozak poskoči, slova se okrenu |
 | Soliter | zelena čoha, lepeza karata s ćilim-poleđinom | lepeza se skupi i raširi |
 | Block Escape | brda, tabla s vratima, balon | vrata zasvijetle, balon se digne |
 | Čuvari čaršije | Sebilj pred zalazak, krovovi | golubovi odlete i vrate se |
@@ -61,14 +61,30 @@ radnju (do 1,1 s):
 
 - **Živa polica:** dok niko ne dira ekran, svake 4,5 s jedna vidljiva pločica odigra svoju radnju.
   Poslije dodira pauza od 4 s; ne radi ni dok je kartica u pozadini.
-- **Klik:** pločica potone 5 px, pa se scena raširi preko cijelog ekrana (440 ms), junak dođe u
-  sredinu i odigra radnju. Naslov se pojavi kad junak stigne. Nazad je isto unazad i brže (oko
-  330 ms), i kad se pritisne na pola puta. Isto radi i dugme na kartici izazova.
-- **U aplikaciji:** igra se učitava ispod te slike, a slika se skloni čim je igra spremna. Ulaz nikad
-  ne produžava čekanje; ako igra nije spremna, slika je ekran za učitavanje.
+- **Klik:** pločica potone 5 px, pa se scena raširi preko cijelog ekrana (440 ms) i junak dođe u
+  sredinu. Slijedi **uvod**, jedina animacija pri ulasku (igre više nemaju svoj): iza junaka se
+  pojave nebo i zrake, odozdo se digne bliska slika, a slova naslova stignu jedno za drugim. Kad je
+  igra spremna, junak odigra radnju uz udar, iskre i zvuk, pa se slika skloni i otkrije igru. Sve
+  zajedno traje oko 2 s.
+
+| Igra | Slova | Kako se otkrije igra |
+|---|---|---|
+| Block Blast | blokovi padnu i odskoče | ekran se raspadne u blokove |
+| Slagalica | pločice se okrenu | krug se zatvori oko mozga |
+| Soliter | podijeljene karte | cijela slika postane karta i odleti |
+| Block Escape | drvene kocke doklize | balon odnese nebo, za njim oblaci |
+| Čuvari čaršije | bakarne pločice se utisnu | otvori se rezbarena kapija |
+| Ludi spust | slova pod snijegom dokližu | val snijega odnese sliku |
+
+- **Dodir** bilo gdje preskače uvod. **Nazad** je isto unazad i brže (oko 330 ms), i kad se pritisne
+  na pola puta. Isto radi i dugme na kartici izazova.
+- **U aplikaciji:** igra se učitava ispod uvoda. Ako do vrhunca (oko 1 s) nije spremna, slika je ekran
+  za učitavanje, a poslije 1,2 s se pojave „Učitavam…“ i dugme Nazad. Igra otvorena linkom ili
+  osvježena ima isti uvod, bez širenja s pločice; povratak s rang-liste ga nema.
 - Scene su u `launcher/scene/<igra>.ts`; to je dio launchera i ne uvozi kod igre. Pločice su manje
   na ekranu užem od 350 px, a veće na visokom telefonu i od 900 px.
-- Smanjene animacije: bez radnji i širenja, samo kratko pretapanje.
+- Uvodi su u `launcher/uvod/<igra>.ts`, a izlazi u `launcher/uvod/izlazi.ts`.
+- Smanjene animacije: bez radnji, širenja i uvoda, samo kratko pretapanje.
 
 ## 4. Kartica dnevnog izazova
 

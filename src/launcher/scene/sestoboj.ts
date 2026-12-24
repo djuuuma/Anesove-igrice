@@ -6,11 +6,11 @@ const MOZAK = `<path d="M47 26C40 22 31 25 30 31 23 32 19 40 22 46 17 51 19 60 2
 const slovo = (x: number, y: number, u: number, c: string, i: number) =>
   `<g transform="rotate(${u} ${x + 13} ${y + 13})"><g class="r-sl-slovo" style="--i:${i}"><rect x="${x}" y="${y + 3.5}" width="27" height="27" rx="6" fill="#b78a52"/><rect x="${x}" y="${y}" width="27" height="27" rx="6" fill="#fff1d6"/><path d="M${x + 5} ${y + 1.6}h17" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><text x="${x + 13.5}" y="${y + 20.6}" font-size="21" font-weight="900" text-anchor="middle" fill="#5b1f9a">${c}</text></g></g>`;
 
-/** Slagalica: mozak i pločice L-A-S. Radnja: mozak poskoči, slova se okrenu. */
+/** Slagalica: mozak i pločice A-B-C. Radnja: mozak poskoči, slova se okrenu. */
 export const sestoboj: ScenaIgre = {
   a: '#a03cf0',
   b: '#43127a',
   rub: '#320c5e',
   pozadina: `<circle cx="126" cy="36" r="62" fill="#ff8fb1" opacity=".16"/><circle cx="126" cy="36" r="42" fill="#ffd23f" opacity=".16"/><g fill="#fff" opacity=".12" font-weight="900" font-size="24"><text x="-90" y="50">Ž</text><text x="-50" y="98">7</text><text x="-14" y="62">Š</text><text x="22" y="72">+</text><text x="52" y="60">?</text><text x="4" y="104">12</text><text x="70" y="26">Đ</text></g>`,
-  junak: `<g class="r-sl-isk">${zrake(66, 38, 34, 50, 12, '#ffd66b', 3)}</g><g transform="translate(66 38) scale(1.180) translate(-48 -49)"><g class="r-sl-mozak">${MOZAK}</g></g>${slovo(19, 72, -10, 'L', 0)}${slovo(46, 88, 5, 'A', 1)}${slovo(74, 77, 11, 'S', 2)}`,
+  junak: `<g class="r-sl-isk">${zrake(66, 38, 34, 50, 12, '#ffd66b', 3)}</g><g transform="translate(66 38) scale(1.180) translate(-48 -49)"><g class="r-sl-mozak">${MOZAK}</g></g>${slovo(19, 72, -10, 'A', 0)}${slovo(46, 88, 5, 'B', 1)}${slovo(74, 77, 11, 'C', 2)}`,
 };

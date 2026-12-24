@@ -19,6 +19,7 @@ import { initInstallPrompt } from './lib/pwa';
 import '@fontsource-variable/baloo-2';
 import './launcher/styles.css';
 import './launcher/pocetna.css';
+import './launcher/uvod/uvod.css';
 
 initTheme();
 initInstallPrompt();

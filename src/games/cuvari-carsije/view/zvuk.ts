@@ -1,6 +1,6 @@
 /**
  * Zvukovi (plan §11): kratki sintetizovani zvukovi (Web Audio), bez audio fajlova. Pištaljka
- * kad krene talas i kad Komandir viče „Svi stoj!“, sirena za bossa, harmonika za pobjedu i uvod,
+ * kad krene talas i kad Komandir viče „Svi stoj!“, sirena za bossa, harmonika za pobjedu,
  * zvono tramvaja kad talas prođe, „puf“ kad protivnik nestane, zveckanje fildžana kad neko prođe.
  * Isključeno ako je zvuk ugašen u postavkama (`ctx.soundOn`).
  */
@@ -175,13 +175,6 @@ export class CcZvuk {
     const n: [number, number][] = [[440, 260], [415, 260], [392, 260], [330, 700]];
     let k = 0;
     for (const [f, ms] of n) { this.harmonika(f, ms, k, 0.03); k += ms; }
-  }
-  /** Uvod: harmonika zasvira, a na kraju pištaljka. */
-  uvod(): void {
-    const n: [number, number][] = [[294, 150], [330, 150], [349, 150], [440, 300], [392, 150], [440, 420]];
-    let k = 250;
-    for (const [f, ms] of n) { this.harmonika(f, ms, k, 0.03); k += ms; }
-    this.pistaljka(260, 1700, 0.022);
   }
 
   destroy(): void {

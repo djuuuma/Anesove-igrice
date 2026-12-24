@@ -43,9 +43,6 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
   - HUD: Rekord, score, combo, "↻ Nova igra" button (confirm; current score is recorded as finished).
   - Pointer drag from tray to board with target preview & to-be-cleared highlight; pops,
     particles, float texts, screen shake, vibration (`navigator.vibrate`), reduced-motion aware.
-  - Intro „Veliki prasak“ on mount (`startIntro`, ~2.1 s): DOM `.slozi-fx` layer (logo img,
-    ring, sparks via WAAPI) + canvas cells popping radially from the centre in `drawBoard`;
-    HUD via `.slozi-intro` CSS class; tray uses `trayAnimT0`. Tap skips; off with reduced motion.
   - Block skins (`SKINS` + `drawBlock` in draw.ts; each skin = `draw` fn + optional `tint`; mono skins
     map every color to one, e.g. zlato/led/drvo; `skinColor` for confetti; append new skins only — the
     index is stored); current
@@ -68,7 +65,7 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
   „Izazov · date“; „Nova igra“ becomes „Kraj“ (`endChallenge`: blocks fall, then the card). The
   result goes out as `onGameOver({…, dnevni: dan})`, never into the local or DB best. The end card
   has no „Igraj ponovo“; reopening a played challenge shows `showPlayed` (locked board + score).
-  A float „Svi kreću od istih komada“ appears once after the intro of a fresh attempt.
+  A float „Svi kreću od istih komada“ appears once at the start of a fresh attempt.
 - `view/RecordParty.ts` — canvas fireworks + confetti rain behind the card; winds down and stops its
   loop after ~20 s, a tap wakes it. Destroyed in `clearOverTimers`.
 - `view/draw.ts` — `CANDY` colors, `canvasTheme()` (reads theme), `drawCandy`, `roundRect`, `shade`.

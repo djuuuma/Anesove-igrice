@@ -22,11 +22,9 @@ import { pripremiTeksture } from './kit';
 import { Partija } from './partija';
 import { Prirucnik } from './prirucnik';
 import { IKONE, NAZIV_TEZINE, OPIS_PRAVILA } from './tekst';
-import { pustiUvod } from './uvod';
 import { CcZvuk } from './zvuk';
 
 /** Mjesta mapa na stilizovanoj karti (viewBox 320 × 150): Baščaršija istok, Ferhadija, obala. */
-const manjePokreta = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 const NA_KARTI: Record<string, [number, number]> = { bascarsija: [258, 56], ferhadija: [178, 62], obala: [118, 104] };
 
@@ -51,7 +49,6 @@ export class CuvariApp {
   private javljeno: number;
   private pocetakPartije = 0;
   private readonly zvuk: CcZvuk;
-  private staniUvod: (() => void) | null = null;
 
   constructor(container: HTMLElement, private readonly ctx: GameContext) {
     this.root = document.createElement('div');
@@ -65,7 +62,6 @@ export class CuvariApp {
     this.mapa = [...MAPE].reverse().find((m) => mapaOtkljucana(this.napredak, m.id)) ?? MAPE[0];
     pripremiTeksture();
     this.meni();
-    if (!manjePokreta()) this.staniUvod = pustiUvod(this.root, this.zvuk);
     window.addEventListener('online', this.naMrezi);
     void this.uskladi();
   }
@@ -239,7 +235,6 @@ export class CuvariApp {
     // rekord iz prekinute partije se javi pri sljedećem otvaranju (napredak je na uređaju)
     this.ugasena = true;
     window.removeEventListener('online', this.naMrezi);
-    this.staniUvod?.();
     this.zvuk.destroy();
     this.prirucnik?.destroy();
     this.partija?.destroy();

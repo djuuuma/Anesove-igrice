@@ -56,7 +56,6 @@ import { duelZnacke, rundaKljuc } from '../logic/znacke';
 import { KVIZ_FAST, KVIZ_WRONG } from '../logic/kviz';
 import { HOST_PLAY_MS, OPPONENT_PLAY_MS } from '../logic/skocko';
 import { GRUPA_MODE } from '../logic/modovi';
-import { playIntro } from './intro';
 import { KrajPart } from './krajView';
 import { KvizPart } from './kvizView';
 import { SkockoPart } from './skockoView';
@@ -202,7 +201,6 @@ export class SestobojApp {
   /** Kraj partije (bodovi po igrama, animacija pobjede): view/krajView.ts. */
   private readonly kraj: KrajPart;
   /** Gasi uvod „Slaganje“ ako još traje (view/intro.ts). */
-  private stopIntro: () => void = () => {};
   /** Grupna igra (2–6 igrača): svoj ekran (view/grupaView.ts), ovdje samo prosljeđujemo događaje. */
   private grupaApi: GrupaBackend | null = null;
   private readonly grupa: GrupaApp;
@@ -223,7 +221,6 @@ export class SestobojApp {
     this.host.append(this.root, this.fx);
     this.spin = new SpinTicker(this.root, () => this.serverNow());
     container.appendChild(this.host);
-    if (!reducedMotion()) this.stopIntro = playIntro(this.host, ctx.soundOn);
     this.root.addEventListener('click', this.onClick);
     this.root.addEventListener('input', this.onInput);
     this.root.addEventListener('keydown', this.onKeyDown);
@@ -468,7 +465,6 @@ export class SestobojApp {
 
   destroy() {
     this.destroyed = true;
-    this.stopIntro();
     clearInterval(this.tickTimer);
     clearInterval(this.pollTimer);
     this.spin.stop();

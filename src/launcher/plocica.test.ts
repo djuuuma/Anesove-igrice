@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CustomLeaderboard } from '../games/types';
 import { oznakaPlocice, pozdrav } from './plocica';
 import { scenaIgre } from './scene';
+import { uvodIgre } from './uvod';
 
 vi.mock('../lib/scores', () => ({ fetchMyWins: vi.fn() }));
 
@@ -56,5 +57,26 @@ describe('scena igre', () => {
     expect(s).toMatchObject({ a: '#112233', b: '#445566' });
     expect(s.junak).toContain('href="/l.svg?a=1&amp;b=&quot;2&quot;"');
     expect(scenaIgre({ slug: 'nova', accent: 'red', logo: '' }).a).toMatch(/^#/);
+  });
+});
+
+describe('uvod igre', () => {
+  const slova = 'SLAGALICA';
+  it.each(['slozi', 'sestoboj', 'soliter', 'block-escape', 'cuvari-carsije', 'ludi-spust'])('%s ima svoje slike i svako slovo stane na mjesto', (slug) => {
+    const u = uvodIgre(slug);
+    expect(u.nebo).not.toBe('');
+    expect(u.prvi).not.toBe('');
+    expect(u.kraj).toBeGreaterThanOrEqual(u.udar);
+    [...slova].forEach((_, i) => {
+      const zadnji = u.slovo(i, slova.length, 0).at(-1)!;
+      expect(zadnji.opacity ?? 1).toBe(1);
+      // Najviše mala lepeza (karte u Soliteru), nikad van reda.
+      const pomak = [...String(zadnji.transform).matchAll(/translate[XY]?\(([^)]*)\)/g)].flatMap((m) => m[1].split(','));
+      expect(pomak.every((x) => Math.abs(parseFloat(x)) <= 12 && !/v[wh]|%/.test(x))).toBe(true);
+    });
+  });
+
+  it('nova igra bez svog uvoda dobije ime na pločicama', () => {
+    expect(uvodIgre('nova')).toMatchObject({ nebo: '', prvi: '', izlaz: 'krug' });
   });
 });

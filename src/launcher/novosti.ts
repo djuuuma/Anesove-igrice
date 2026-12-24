@@ -13,6 +13,11 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.56.0',
+    date: '2026-12-24',
+    items: ['Novi ulazak u igre: svaka igra ima svoju animaciju, a dodir je preskače.'],
+  },
+  {
     version: '0.55.1',
     date: '2026-12-24',
     items: ['Na iPhoneu ime i profil na vrhu početne više nisu zamućeni.'],

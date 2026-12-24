@@ -19,7 +19,7 @@ import { mirno } from './pokret';
 import { porukeZaZnacke, type NovaPoruka } from './porukeZnacki';
 import { rekordiZaIgru } from './rekordi';
 import { Toast, type ToastMessage } from './Toast';
-import { kadSeUcita, skloniUlaz, ukloniUlaz } from './ulaz';
+import { kadSeUcita, krajUlaza, skloniUlaz, ukloniUlaz } from './ulaz';
 
 const TOAST_MS = 2600;
 /** Poruka o znački stoji duže (plan §5). */
@@ -75,7 +75,12 @@ function PlayGame({ slug }: { slug: string }) {
   // Otvoreno s kartice dnevnog izazova: podsjeti na cilj (igra se obična partija).
   const cilj = (useLocation().state as { izazov?: string } | null)?.izazov;
   useEffect(() => {
-    if (cilj && bestLoaded) showToast(cilj, 'info');
+    if (!cilj || !bestLoaded) return;
+    let active = true;
+    void krajUlaza().then(() => active && showToast(cilj, 'info')); // uvod igre je iznad poruka
+    return () => {
+      active = false;
+    };
   }, [cilj, bestLoaded, showToast]);
 
   // --- Značke (plan §5, §8): provjera poslije partije i vrijednosti koje javlja igra ---------
@@ -273,7 +278,7 @@ function PlayGame({ slug }: { slug: string }) {
           </Link>
         )}
       </header>
-      {/* Natpis samo ako učitavanje rekorda potraje — inače odmah kreće uvod igre. */}
+      {/* Natpis samo ako učitavanje rekorda potraje — inače je iznad igre uvod. */}
       {!bestLoaded && <p className="muted center play-loading">Učitavam…</p>}
       {/* Ovaj element pripada igri — React u njega ništa ne renderuje. */}
       <div ref={ref} className="play-area" />

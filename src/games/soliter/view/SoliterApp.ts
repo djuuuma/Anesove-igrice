@@ -1,22 +1,18 @@
 import type { GameContext } from '../../types';
-import { reducedMotion } from './GameTable';
-import { playIntro } from './intro';
 import { KlasicniTable } from './klasicni';
 import { showModeMenu } from './modeMenu';
 import { DNEVNI_MODOVI, isKlasicni, type ModeId } from './modes';
-import { SoliterSound } from './sounds';
 import { SpiderTable } from './spider';
 import { lastModeKey, writeItem } from './storage';
 
 /**
  * Prikazuje izbor moda ili jednu partiju. Svaki mod čuva svoju nedovršenu partiju. Dnevni izazov
- * (`ctx.dnevni`) odmah otvara sto tog moda, bez uvoda i izbora moda.
+ * (`ctx.dnevni`) odmah otvara sto tog moda, bez izbora moda.
  */
 export class SoliterApp {
   private close: () => void = () => {};
-  /** Okvir svih ekrana igre; uvod leži preko njega. */
+  /** Okvir svih ekrana igre. */
   private host: HTMLDivElement;
-  private stopIntro: () => void = () => {};
 
   constructor(
     container: HTMLElement,
@@ -26,24 +22,12 @@ export class SoliterApp {
     this.host.className = 'sol-host';
     container.appendChild(this.host);
     const izazov = DNEVNI_MODOVI.find((m) => m === ctx.dnevni?.igra);
-    if (izazov) {
-      this.open(izazov);
-      return;
-    }
-    this.showMenu();
-    if (!reducedMotion()) {
-      const sound = new SoliterSound(ctx.soundOn);
-      const stop = playIntro(this.host, sound);
-      this.stopIntro = () => {
-        stop();
-        sound.destroy();
-      };
-    }
+    if (izazov) this.open(izazov);
+    else this.showMenu();
   }
 
   destroy() {
     this.closeScreen();
-    this.stopIntro();
     this.host.remove();
   }
 

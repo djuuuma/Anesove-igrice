@@ -94,13 +94,9 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     exit, or a sync that brought more), so waves don't each write a score row. After every
     successful sync: `ctx.onProgressSaved()` (launcher checks badges; the DB counts
     `cuvari-carsije.medalje` / `.talas` / `.tesko` from `cuvari_carsije_progress`; text in
-    `index.ts` `achievements`). Plays the intro
-    unless `prefers-reduced-motion`; owns the `CcZvuk` (unlocked on first pointerdown).
-  - `uvod.ts`: `pustiUvod(root, zvuk)` — ~2.4 s „Sumrak na čaršiji“ overlay (skyline with
-    Sebilj, domes and minaret rises, windows light up, title on copper tiles; Web Animations);
-    tap skips; returns a stop function.
+    `index.ts` `achievements`). It owns the `CcZvuk` (unlocked on first pointerdown).
   - `zvuk.ts`: `CcZvuk` — Web Audio synth, no files; off when `ctx.soundOn` is false. Whistle
-    (wave start, Komandir's stun), siren (boss appears), accordion (win, loss, intro), tram bell
+    (wave start, Komandir's stun), siren (boss appears), accordion (win, loss), tram bell
     (wave survived), „puf“ (enemy gone; throttled), fildžan clink (leak), wood knock (place),
     coins, upgrade, „no“, ability sounds per `KodSposobnosti`.
   - `cuvanje.ts`: localStorage per player (`cuvari-carsije.napredak.<id|gost>`,

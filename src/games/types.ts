@@ -140,8 +140,8 @@ export interface GameModule {
   dnevni?: readonly string[];
   /**
    * Pokreni igru u zadatom elementu; vraća funkciju za gašenje. Igra koja kod učitava tek ovdje
-   * dotle pokazuje samo tekst „Učitavam…“: launcher iznad nje drži sliku ulaza dok taj tekst ne
-   * nestane.
+   * dotle pokazuje samo tekst „Učitavam…“: launcher iznad nje drži uvod dok taj tekst ne nestane.
+   * Uvod pri ulasku pravi launcher (`launcher/uvod/`), pa ga igra nema.
    */
   mount(container: HTMLElement, ctx: GameContext): () => void;
 }

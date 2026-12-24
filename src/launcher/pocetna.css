@@ -229,23 +229,6 @@
   @keyframes r-ls-snijeg { from { transform: translateX(-10px) scale(.4); opacity: 1; } to { transform: translate(8px,-7px) scale(1.3); opacity: 0; } }
 }
 
-/* ---- Ulaz u igru: pločica se raširi preko ekrana (launcher/ulaz.ts) ------ */
-.ulaz { position: fixed; inset: 0; z-index: 60; color: #fff; overflow: hidden; }
-.ulaz-prolazan { pointer-events: none; }
-.ulaz-bg { position: absolute; inset: 0; background: linear-gradient(150deg, var(--a), var(--b)); will-change: clip-path; }
-.ulaz-bg svg { position: absolute; overflow: visible; transform-origin: 0 0; will-change: transform; }
-.ulaz .junak { right: auto; bottom: auto; transform-origin: 0 0; will-change: transform; }
-.ulaz-t { position: absolute; left: 0; right: 0; top: 58%; padding: 0 20px; text-align: center; }
-.ulaz-t b { display: block; font-size: 2.2rem; font-weight: 900; line-height: 1; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.28); }
-.ulaz-t span { display: block; margin-top: 8px; font-weight: 700; opacity: 0.85; animation: ulaz-kasni 0.3s 1s both; }
-.ulaz-nazad {
-  position: absolute; left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top));
-  border: 0; background: rgba(0, 0, 0, 0.22); font: inherit; font-size: 1.5rem; font-weight: 800; cursor: pointer;
-  animation: ulaz-kasni 0.3s 1s both;
-}
-/* „Učitavam…“ i dugme Nazad tek ako učitavanje potraje. */
-@keyframes ulaz-kasni { from { opacity: 0; } }
-
 /* ---- Slavlje, jednom kad se izazov ispuni (launcher/useSlavlje.ts) ------- */
 .xp-leti {
   position: fixed; z-index: 15; left: 0; top: 0; padding: 0 9px; border-radius: 99px; pointer-events: none;

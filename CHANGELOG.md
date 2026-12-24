@@ -17,6 +17,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.56.0] – 2026-12-24
+
+- Ulazak u igru ima samo jednu animaciju umjesto dvije: stari uvodi su izbačeni iz igara.
+- Nova je bogatija i svoja za svaku igru: slova naslova, iskre i zvuk, pa se igra otkrije iza blokova,
+  karte koja odleti, balona, kapije čaršije, vala snijega ili kruga oko mozga. Dodir je preskače.
+- Isti uvod ima i igra otvorena linkom; poruka o cilju dnevnog izazova sačeka njegov kraj.
+- Na pločici Slagalice piše ABC umjesto LAS.
+
 ## [0.55.1] – 2026-12-24
 
 - Popravljeno: na iPhoneu (iOS 26 i noviji) ime, avatar i dugme Postavke na vrhu početne više ne bi

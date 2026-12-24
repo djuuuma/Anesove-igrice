@@ -195,13 +195,3 @@
 .cc-karta h3 { font-size: 1.5rem; color: #f3c58c; }
 .cc-dugmad { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .cc-dugmad button { min-height: 48px; border-radius: 12px; font-weight: 700; background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px var(--cc-bakar); }
-
-/* ---------- uvod „Sumrak na čaršiji“ (view/uvod.ts) ---------- */
-.cc-ulaz { position: absolute; inset: 0; z-index: 40; overflow: hidden; cursor: pointer; touch-action: none; }
-.cc-ulaz-nebo { position: absolute; inset: 0; background: linear-gradient(180deg, #1c2140 0%, #4a2c3c 45%, #b0603a 80%, #e09a58 100%); }
-.cc-ulaz-grad { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 42%; display: block; }
-.cc-ulaz-sjena { fill: var(--cc-orah3); }
-.cc-ulaz-prozori { fill: #ffcf7a; filter: drop-shadow(0 0 3px rgba(255, 190, 100, 0.9)); }
-.cc-ulaz-naslov { position: absolute; left: 0; right: 0; top: 24%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.cc-ulaz-naslov div { display: flex; gap: 5px; }
-.cc-ulaz-naslov i { width: min(11vw, 50px); height: min(12.5vw, 56px); display: grid; place-items: center; border-radius: 10px; font-style: normal; font-weight: 800; font-size: min(7.5vw, 2rem); color: #2b1407; background: linear-gradient(#e8ad6c, #a35b2b); box-shadow: inset 0 -4px 0 rgba(60, 25, 5, 0.35), inset 0 2px 0 rgba(255, 230, 190, 0.5), 0 5px 10px rgba(0, 0, 0, 0.35); }

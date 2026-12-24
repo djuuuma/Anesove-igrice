@@ -1,0 +1,103 @@
+/* Uvod igre (launcher/ulaz.ts, uvod/): jedina animacija pri ulasku. Sve slike miče WAAPI, i to samo
+   `transform` i `opacity`; ovdje je izgled. */
+.ulaz { position: fixed; inset: 0; z-index: 60; color: #fff; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ulaz-prolazan { pointer-events: none; }
+.ulaz-zastor { position: absolute; inset: 0; will-change: transform; }
+.ulaz-bg { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(150deg, var(--a), var(--b)); will-change: clip-path; }
+.ulaz-scena { position: absolute; overflow: visible; transform-origin: 0 0; will-change: transform; }
+.ulaz .junak { right: auto; bottom: auto; transform-origin: 0 0; will-change: transform; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.28)); }
+.ulaz-t { position: absolute; left: 0; right: 0; top: 57%; text-align: center; }
+.ulaz-t span { display: block; margin-top: 12px; font-weight: 700; opacity: 0.85; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); animation: ulaz-kasni 0.3s 1.2s both; }
+.ulaz-nazad {
+  position: absolute; left: max(8px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top));
+  border: 0; background: rgba(0, 0, 0, 0.3); font: inherit; font-size: 1.5rem; font-weight: 800; cursor: pointer;
+  animation: ulaz-kasni 0.3s 1.2s both;
+}
+/* „Učitavam…“ i dugme Nazad samo ako igra kasni. */
+.ulaz-spremna .ulaz-t span, .ulaz-spremna .ulaz-nazad { display: none; }
+@keyframes ulaz-kasni { from { opacity: 0; } }
+
+.uvod-nebo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; will-change: transform, opacity; }
+.uvod-prvi { position: absolute; left: 0; right: 0; bottom: 0; height: clamp(110px, 25vh, 230px); will-change: transform; }
+.uvod-prvi svg { display: block; width: 100%; height: 100%; }
+.uvod-zrake {
+  position: absolute; width: min(150vw, 900px); aspect-ratio: 1; border-radius: 50%; opacity: 0; will-change: transform, opacity;
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.17) 0 9deg, transparent 9deg 24deg);
+  -webkit-mask: radial-gradient(closest-side, #000 15%, transparent); mask: radial-gradient(closest-side, #000 15%, transparent);
+}
+.uvod-prsten { position: absolute; width: 400px; height: 400px; border-radius: 50%; border: 16px solid rgba(255, 255, 255, 0.85); opacity: 0; pointer-events: none; }
+.uvod-iskre { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---- Naslov od slova ----------------------------------------------------- */
+.uvod-naslov { --v: min(48px, calc((100vw - 36px) / var(--n) - 5px)); display: grid; justify-items: center; gap: 7px; font-size: calc(var(--v) * 0.72); font-weight: 900; line-height: 1; }
+.uvod-naslov div { display: flex; gap: 5px; }
+.uvod-naslov s { width: calc(var(--v) * 0.4); }
+.uvod-naslov i { position: relative; width: var(--v); height: var(--v); display: grid; place-items: center; font-style: normal; will-change: transform; }
+.uvod-naslov b { font-weight: 900; transform: translateY(0.05em); }
+
+.uvod-blok i, .uvod-zid i {
+  background-color: var(--c);
+  background-image: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%);
+  border: solid; border-width: calc(var(--v, 60px) * 0.13); border-radius: 5px;
+  border-color: rgba(255, 255, 255, 0.5) rgba(0, 0, 0, 0.16) rgba(0, 0, 0, 0.34) rgba(255, 255, 255, 0.22);
+  background-clip: border-box; background-origin: border-box;
+}
+.uvod-blok i { box-shadow: 0 5px 10px rgba(0, 0, 0, 0.35); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+
+.uvod-plocica i { border-radius: 24%; background: linear-gradient(#fffaf0, #ffe9c2); color: #5b1f9a; box-shadow: inset 0 2px 0 #fff, 0 calc(var(--v) * 0.13) 0 #b78a52, 0 calc(var(--v) * 0.24) 9px rgba(0, 0, 0, 0.35); }
+.uvod-plocica i:nth-child(3n + 2) { background: linear-gradient(#ffe08a, #ffc02e); color: #5a2f00; box-shadow: inset 0 2px 0 #fff3cf, 0 calc(var(--v) * 0.13) 0 #a86a10, 0 calc(var(--v) * 0.24) 9px rgba(0, 0, 0, 0.35); }
+
+.uvod-karta { --v: min(46px, calc((100vw - 44px) / var(--n) - 4px)); }
+.uvod-karta div { gap: 4px; }
+.uvod-karta i { height: calc(var(--v) * 1.42); border-radius: 15%; background: #fffaf2; color: var(--c); border: 1px solid #d9cdb8; box-shadow: 0 5px 10px rgba(0, 0, 0, 0.4); }
+.uvod-karta b { transform: translateY(-0.14em); font-size: 1.08em; }
+.uvod-karta svg { position: absolute; bottom: 9%; width: 34%; }
+
+.uvod-drvo i { border-radius: 24%; background: var(--c); box-shadow: inset 0 calc(var(--v) * -0.13) 0 rgba(0, 0, 0, 0.24), inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 5px 9px rgba(0, 0, 0, 0.3); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.28); }
+.uvod-drvo b { transform: translateY(-0.03em); }
+
+.uvod-bakar i {
+  height: calc(var(--v) * 1.14); border-radius: 18%; color: #2b1407; text-shadow: 0 1px 0 rgba(255, 226, 180, 0.7);
+  background: linear-gradient(155deg, #ffd9a0, #d98d4c 45%, #97501f); border: 2px solid #6f3714;
+  box-shadow: inset 0 0 0 2px rgba(255, 226, 180, 0.45), 0 5px 10px rgba(0, 0, 0, 0.45);
+}
+/* Zakovice u uglovima bakarne pločice */
+.uvod-bakar i::after {
+  content: ''; position: absolute; inset: 3px; opacity: 0.75;
+  background: radial-gradient(circle at 3px 3px, #5a2a0e 1.3px, transparent 1.8px), radial-gradient(circle at calc(100% - 3px) 3px, #5a2a0e 1.3px, transparent 1.8px), radial-gradient(circle at 3px calc(100% - 3px), #5a2a0e 1.3px, transparent 1.8px), radial-gradient(circle at calc(100% - 3px) calc(100% - 3px), #5a2a0e 1.3px, transparent 1.8px);
+}
+.uvod-prozor { animation: uvod-prozor 0.18s calc(0.5s + var(--i) * 40ms) both; }
+@keyframes uvod-prozor { from { opacity: 0; } }
+
+.uvod-snijeg i { border-radius: 20%; background: linear-gradient(#bfe6fb, #4b93cf); box-shadow: inset 0 calc(var(--v) * -0.1) 0 rgba(15, 50, 95, 0.35), 0 5px 9px rgba(8, 30, 60, 0.35); text-shadow: 0 2px 0 rgba(15, 50, 95, 0.55); }
+/* Kapa snijega na svakom slovu */
+.uvod-snijeg i::before {
+  content: ''; position: absolute; left: -4%; right: -4%; top: -14%; height: 34%;
+  background: radial-gradient(circle at 18% 45%, #fff 30%, transparent 31%), radial-gradient(circle at 50% 55%, #fff 34%, transparent 35%), radial-gradient(circle at 82% 45%, #fff 30%, transparent 31%), linear-gradient(#fff, #fff) 50% 38% / 84% 48% no-repeat;
+}
+
+/* ---- Izlazi (uvod/izlazi.ts) --------------------------------------------- */
+.uvod-zid { position: absolute; inset: 0; }
+.uvod-zid i { position: absolute; border-width: 6px; will-change: transform; }
+.uvod-bljesak { position: absolute; inset: 0; background: #fff; pointer-events: none; }
+.uvod-karta-lice { overflow: hidden; border-radius: 30px; }
+.uvod-okvir { position: absolute; inset: 0; border: 12px solid #fffaf2; border-radius: 30px; box-shadow: inset 0 0 0 2px #d9cdb8; }
+.uvod-ledja { position: absolute; inset: 0; border: 12px solid #fffaf2; border-radius: 30px; overflow: hidden; background: #8e2430; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45); will-change: transform; }
+.uvod-oblaci { position: absolute; left: 0; right: 0; top: calc(100% - 52px); height: 180px; }
+.uvod-oblaci svg { width: 100%; height: 100%; }
+.uvod-krilo { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; will-change: transform; }
+.uvod-krilo-l { left: 0; }
+.uvod-krilo-d { right: 0; }
+.uvod-krilo-slika { position: absolute; top: 0; bottom: 0; }
+.uvod-krilo-d .uvod-krilo-slika { right: 0; }
+.uvod-krilo * { animation: none !important; }
+/* Rezbareni okvir kapije */
+.uvod-krilo::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 22px;
+  background: radial-gradient(circle at 50% 50%, #e9bd4a 2.4px, transparent 3px) 0 0 / 22px 34px, repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.26) 0 3px, transparent 3px 12px), repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.26) 0 3px, transparent 3px 12px), linear-gradient(90deg, #7c4b2a, #b3743f 45%, #6b3f20);
+  box-shadow: 0 0 16px rgba(0, 0, 0, 0.55);
+}
+.uvod-krilo-l::after { right: 0; }
+.uvod-krilo-d::after { left: 0; }
+.uvod-val { position: absolute; top: -30px; bottom: -30px; right: calc(100% - 60px); width: 240px; }
+.uvod-val svg { width: 100%; height: 100%; overflow: visible; }
