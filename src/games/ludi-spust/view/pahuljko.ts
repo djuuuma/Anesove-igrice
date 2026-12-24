@@ -5,11 +5,39 @@ import type { RideState } from '../logic/ride';
 import type { TrackPoint } from '../logic/track';
 import type { SledId } from '../logic/sleds';
 import { FLAME, SLED_COLOR, SLED_Y, disposeSled, makeSledModel } from './sanjkala';
-import { K, Materials, UGALJ, mesh } from './util3d';
+import { Batch, K, Materials, UGALJ, mesh } from './util3d';
 
 /** Nagib rampe: na njoj se Pahuljko nagne unazad. */
 const RAMP_PITCH = Math.atan(RAMP_H / RAMP_LEN);
 
+/**
+ * Spoji obične mreže ispod `root` (u njegovom prostoru) u jednu s bojama po tačkama: Pahuljko je
+ * sastavljen od pedesetak dijelova, a svaki bi bio poseban poziv za crtanje, i još jedan za sjenu.
+ * Ostaju: grupe koje se pomjeraju (`dubina` = false gleda samo direktnu djecu), imenovani dijelovi
+ * (npr. plamen), i sve što nije obična ravno sjenčena boja.
+ */
+function spoji(root: THREE.Object3D, mats: Materials, dubina: boolean, ostavi: readonly THREE.Mesh[] = []): void {
+  const b = new Batch(), m4 = new THREE.Matrix4(), uzete: THREE.Mesh[] = [];
+  const idi = (o: THREE.Object3D, baza: THREE.Matrix4 | null): void => {
+    for (const d of o.children) {
+      if (d.name || !d.visible) continue;
+      d.updateMatrix();
+      const m = baza ? new THREE.Matrix4().multiplyMatrices(baza, d.matrix) : d.matrix.clone();
+      if (dubina) idi(d, m);
+      const me = d as THREE.Mesh, mat = me.material as THREE.MeshLambertMaterial;
+      if (!me.isMesh || (me as THREE.InstancedMesh).isInstancedMesh || !(mat instanceof THREE.MeshLambertMaterial) || !mat.flatShading || mat.map || mat.vertexColors || mat.transparent
+        || mat.side !== THREE.FrontSide || mat.emissive.getHex() || d.children.length || ostavi.includes(me)) continue;
+      const g = me.geometry.index ? me.geometry.toNonIndexed() : me.geometry;
+      b.add(g, mat.color, m4.copy(m));
+      if (g !== me.geometry) g.dispose();
+      uzete.push(me);
+    }
+  };
+  idi(root, null);
+  if (uzete.length < 2) return;
+  for (const m of uzete) m.removeFromParent();
+  root.add(mesh(b.geometry(), mats.lam('#ffffff', { vertexColors: true })));
+}
 
 /**
  * Pahuljko: bijeli zec u bordo kapi s ćilim-trakom, šal koji se vijori, uši koje mašu.
@@ -20,6 +48,8 @@ export class Pahuljko {
   readonly group = new THREE.Group();
   /** Gdje je Pahuljko sad u svijetu (za kameru, sunce i čestice). */
   readonly pos = new THREE.Vector3();
+  /** Ono što se privremeno zakači na sanke (rakete, leteći ćilim): naginje se zajedno s njima. */
+  readonly dodaci = new THREE.Group();
   /** Visina tijela iznad sanki (zavisi od sanjkala). */
   bodyY = SLED_Y.najlon;
 
@@ -48,7 +78,7 @@ export class Pahuljko {
     const bijela = L('#fbfaf7'), bordo = L(K.bordo), krem = L(K.krem);
 
     this.group.add(this.lean);
-    this.lean.add(this.sledSlot, this.body);
+    this.lean.add(this.sledSlot, this.body, this.dodaci);
     scene.add(this.group);
     const body = this.body;
     body.add(mesh(BALL2, bijela, 0, 0.5, 0, 0.86, 0.8, 0.8));
@@ -111,6 +141,8 @@ export class Pahuljko {
         if ((o as THREE.Mesh).material === bordo) this.colored.push(o as THREE.Mesh);
       });
     }
+    // dijelovi koji se zajedno pomjeraju postanu jedna mreža (obojeni ostanu posebno, zbog boje sanjkala)
+    for (const o of [body, head, hat, ...this.ears, ...this.tails, g]) spoji(o, mats, false, this.colored);
     this.setSled('najlon');
   }
 
@@ -122,6 +154,13 @@ export class Pahuljko {
       this.sledSlot.remove(c);
     }
     const g = makeSledModel(type, this.mats);
+    const dijelovi: THREE.BufferGeometry[] = [];
+    g.traverse((o) => { if ((o as THREE.Mesh).geometry) dijelovi.push((o as THREE.Mesh).geometry); });
+    spoji(g, this.mats, true);
+    // geometrije spojenih dijelova više niko ne koristi
+    const ostale = new Set<THREE.BufferGeometry>();
+    g.traverse((o) => { if ((o as THREE.Mesh).geometry) ostale.add((o as THREE.Mesh).geometry); });
+    for (const d of dijelovi) if (!ostale.has(d)) d.dispose();
     this.sledSlot.add(g);
     this.flames = [];
     g.traverse((o) => {
@@ -177,10 +216,17 @@ export class Pahuljko {
     for (const e of this.ears) {
       const sd = e.userData.side as number;
       e.rotation.z = -sd * (0.22 + Math.sin(t * 3 + sd) * 0.04) - this.leanK * 0.25;
-      e.rotation.x = c.air ? -0.15 + Math.sin(t * 18) * 0.25 : 0.15 + sp * 0.65 + Math.sin(t * 11 + sd) * 0.06 * sp;
+      e.rotation.x = c.air ? -0.15 + Math.sin(t * 18) * 0.25 : 0.15 + sp * 0.78 + Math.sin(t * (11 + sp * 12) + sd) * 0.07 * sp;
     }
-    for (const tl of this.tails) tl.rotation.x = -(0.25 + sp * 1.1) + Math.sin(t * 15 + (tl.userData.side as number) * 2) * 0.16 * sp;
-    this.head.rotation.x = c.phase === 'start' ? Math.sin(t * 2.4) * 0.04 : -0.08 * sp;
+    // šal se pri velikoj brzini istegne i vijori, a Pahuljko se pogne naprijed
+    for (const tl of this.tails) {
+      const sd = tl.userData.side as number;
+      tl.rotation.x = -(0.25 + sp * 1.2) + Math.sin(t * (12 + sp * 14) + sd * 2) * 0.2 * sp;
+      tl.rotation.z = sd * 0.1 + Math.sin(t * (9 + sp * 9) + sd) * 0.14 * sp - this.leanK * 0.3;
+      tl.scale.y = 1 + sp * 0.45;
+    }
+    this.body.rotation.x = c.phase === 'voznja' ? -0.13 * sp : 0;
+    this.head.rotation.x = c.phase === 'start' ? Math.sin(t * 2.4) * 0.04 : 0.04 * sp;
     this.hat.position.y = 0.06;
     this.hat.rotation.z = 0;
     if (c.phase === 'cilj' && c.endT > 0.6) {

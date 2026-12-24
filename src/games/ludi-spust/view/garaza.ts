@@ -1,6 +1,6 @@
 import type { Progress } from '../logic/progress';
 import { SLEDS, sledById, sledState, type SledId } from '../logic/sleds';
-import { KES } from './hud';
+import { kmIkona } from './ikone';
 
 const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const STATS = ['Brzina', 'Upravljanje', 'Otpornost'];
@@ -22,7 +22,7 @@ export class GarageScreen {
     d.className = 'ls-ekran ls-garaza';
     d.hidden = true;
     d.innerHTML = `<div class="ls-zag"><button class="ls-nazad" aria-label="Nazad na mapu">${BACK}</button><b>Garaža</b>
-      <span class="ls-val">${KES(false)}<span class="ls-k"></span></span></div>
+      <span class="ls-val">${kmIkona(false)}<span class="ls-k"></span></span></div>
       <div class="ls-cilim"></div><div class="ls-izlog"></div>
       <div class="ls-opis"><h3></h3><p></p><div class="ls-stat"></div></div>
       <div class="ls-mreza"></div><div class="ls-akcija"><button></button></div>`;
@@ -84,12 +84,12 @@ export class GarageScreen {
       b.setAttribute('aria-pressed', String(id === this.viewing));
       b.classList.toggle('ls-tvoje', st === 'izabrano' || st === 'tvoje');
       b.classList.toggle('ls-zak', st === 'moze' || st === 'malo');
-      b.querySelector('small')!.innerHTML = st === 'izabrano' ? 'Izabrano' : st === 'tvoje' ? 'Tvoje' : `${KES(false)}${sledById(id).price}`;
+      b.querySelector('small')!.innerHTML = st === 'izabrano' ? 'Izabrano' : st === 'tvoje' ? 'Tvoje' : `${kmIkona(false)}${sledById(id).price}`;
     }
     const st = sledState(p, s.id);
     this.btn.disabled = st === 'izabrano' || st === 'malo';
     this.btn.textContent = st === 'izabrano' ? 'Izabrano ✓' : st === 'tvoje' ? 'Izaberi'
-      : st === 'moze' ? `Uzmi za ${s.price}` : `Treba još ${s.price - p.kest} kestenova`;
+      : st === 'moze' ? `Uzmi za ${s.price} KM` : `Treba još ${s.price - p.kest} KM`;
   }
 
   destroy(): void {

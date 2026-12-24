@@ -13,6 +13,15 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.57.0',
+    date: '2026-12-24',
+    items: [
+      'Ludi spust: novi nivoi s velikim strminama, pravim kovanicama od 1 i 2 KM i autima kao što su Golf 2 i Fićo.',
+      'Ludi spust: magnet, štit, raketa, dvostruke marke i leteći ćilim na stazi.',
+      'Ludi spust: krovovi više ne trepere, a brzina se mnogo bolje osjeti.',
+    ],
+  },
+  {
     version: '0.56.0',
     date: '2026-12-24',
     items: ['Novi ulazak u igre: svaka igra ima svoju animaciju, a dodir je preskače.'],

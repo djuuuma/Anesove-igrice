@@ -20,6 +20,8 @@ export type Stars = 1 | 2 | 3;
 export interface RideResult {
   kest: number;
   gold: number;
+  /** Marke preko običnih (2 KM po zlatnoj i `duplo`): idu samo u garažu, ne u bodove. */
+  bonus: number;
   /** Vrijeme od izbacivanja do cilja (s). */
   time: number;
   perfect: boolean;

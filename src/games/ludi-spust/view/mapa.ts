@@ -1,6 +1,6 @@
 import { LEVELS, WORLD_NAMES } from '../levels';
 import { isOpen, totalStars, type Progress } from '../logic/progress';
-import { KES } from './hud';
+import { kmIkona } from './ikone';
 import { rng } from './util3d';
 
 /** Pet svjetova po deset nivoa (plan §4); mjesta bez nivoa (ako ih ikad bude) su zaključani krugovi. */
@@ -94,7 +94,7 @@ export class MapScreen {
     const d = document.createElement('div');
     d.className = 'ls-ekran ls-mapa';
     d.hidden = true;
-    d.innerHTML = `<div class="ls-zag"><b>Mapa</b><span class="ls-val ls-zv"></span><span class="ls-val">${KES(false)}<span class="ls-k"></span></span>
+    d.innerHTML = `<div class="ls-zag"><b>Mapa</b><span class="ls-val ls-zv"></span><span class="ls-val">${kmIkona(false)}<span class="ls-k"></span></span>
       <button class="ls-zag-btn" aria-label="Garaža">${SANKE}<span>Garaža</span></button></div>
       <div class="ls-cilim"></div><div class="ls-karta"></div><div class="ls-toast" role="status"></div>`;
     parent.appendChild(d);

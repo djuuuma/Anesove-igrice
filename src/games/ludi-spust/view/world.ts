@@ -1,116 +1,137 @@
 import * as THREE from 'three';
-import { DS, S_MIN, XMAX } from '../logic/constants';
+import { S_MIN } from '../logic/constants';
 import type { Level } from '../logic/level';
-import { clamp, lerp, smooth } from '../logic/math';
-import { pipeWeight, surfaceHeight } from '../logic/surface';
-import { trackAt, type Track, type TrackPoint } from '../logic/track';
-import { AUTA, bala, golf, jelka, kamen, kiosk, kombi, rampa, sanduk, snjesko } from './models';
-import { RIVER, buildEnvironment } from './okolina';
+import { clamp } from '../logic/math';
+import { trackAt } from '../logic/track';
+import { krov } from './krovovi';
+import { bala, jelka, kamen, kiosk, rampa, sanduk, snjesko } from './models';
+import { buildEnvironment } from './okolina';
 import { THEMES } from './svjetovi';
-import { bannerTex, cilimTex } from './textures';
-import { BIJELO, Batch, K, T, hash2, noise2, placer, rng, type Shapes } from './util3d';
+import { makeSitnice } from './sitnice';
+import { CH, STREET_EASE, STREET_H, STREET_HALF, buildTerrain, makeGround, onRoad, wpos, type Ground } from './teren';
+import { atlasTex, atlasUV } from './textures';
+import { BIJELO, Batch, K, T, hash2, placer, plohe, rng, type Shapes } from './util3d';
+import { bojaVozila, vozilo } from './vozila';
 import { KROVOVI, makeZgrade, type Chunk } from './zgrade';
 
 /**
- * Svijet oko staze: nebo, teren (s koritima, poprečnim ulicama i rijekom), okolina svijeta
- * (`okolina.ts`), planine, prepreke, rampe, praćka i transparenti. Sve nepokretno je spojeno u mreže
- * po 120 m staze. Kestenovi, ubrzivači i pokretne prepreke su u `items.ts`.
+ * Svijet oko staze: nebo, teren (`teren.ts`), okolina svijeta (`okolina.ts`), planine, prepreke,
+ * rampe, praćka i transparenti. Sve nepokretno je spojeno u mreže po 120 m staze (`dioStaze`), a sve
+ * slike (natpisi, ćilimi, transparenti) u jednu mrežu. Kovanice, ubrzivači i pokretne prepreke su u
+ * `items.ts`.
  */
 
 export const SUN_DIR = new THREE.Vector3(-0.55, 0.78, 0.32).normalize();
-const CH = 120;
+interface ChunkMeshes { s0: number; meshes: THREE.Mesh[] }
 
-/** Položaj u svijetu za `s` (uz stazu), `u` (bočno) i `h` (visina iznad središnje linije). */
-export function wpos(track: Track, s: number, u: number, h: number, v = new THREE.Vector3()): THREE.Vector3 {
-  const f = trackAt(track, s, _fw);
-  return v.set(f.x + f.rightX * u, f.y + h, f.z + f.rightZ * u);
-}
-const _fw: Partial<TrackPoint> = {};
+/** Mreža dijela staze (CH m) je složena od komada po ovoliko metara; crtaju se samo komadi u vidnom polju. */
+const KOMAD = 20;
+/** Do kuda (s) se crta okolina; dalje je sve u magli. Postavlja `cull`. */
+const vidljivoDo = { s: Infinity };
+interface Komad { b: Batch; s0: number; sjena: boolean }
 
-/** Poprečna ulica na raskrsnici (gdje prolazi auto ili tramvaj): pola širine, prelaz i visina (m). */
-const STREET_HALF = 5;
-const STREET_EASE = 3;
-const STREET_H = 0.12;
-
-/** Pokretne prepreke koje voze po ulici (skijaš prelazi stazu po snijegu). */
-const onRoad = (level: Level) => level.movers.filter((m) => m.type !== 'skijas');
-
-/** Koliko je `s` na poprečnoj ulici (0–1). */
-export function streetWeight(level: Level, s: number): number {
-  let k = 0;
-  for (const m of onRoad(level)) k = Math.max(k, smooth((STREET_HALF + STREET_EASE - Math.abs(s - m.s)) / STREET_EASE));
-  return k;
-}
-
-/** Koliko je bočni pomak `u` u koritu rijeke (0–1; samo u svijetu starog mosta). */
-export function riverWeight(level: Level, u: number): number {
-  if (level.world !== 3 || u > RIVER.to + 5) return 0;
-  const e = RIVER.to + 5 - u;
-  if (u >= RIVER.to) return smooth(e / 5);
-  if (u >= RIVER.from) return 1;
-  return 1 - smooth((RIVER.from - u) / 6);
-}
-
-export type Ground = (u: number, s: number) => number;
+const _pm = new THREE.Matrix4();
+const _fr = new THREE.Frustum();
 
 /**
- * Visina terena na bočnom pomaku `u` (iznad središnje linije): led s nasipima ili korito
- * (isto kao fizika), pa brda koja se penju (sa šumom). Poprečne ulice su ravne, rijeka je niže.
+ * Jedna mreža od komada: prije crtanja se odredi neprekidan niz komada koje vidi kamera, a u
+ * prolazu za sjene niz koji pada u sjenu sunca (samo komadi sa `sjena`). Tako jedan poziv crta samo
+ * ono što treba, bez dodatnih mreža.
  */
-export function makeGround(level: Level): Ground {
-  const road = onRoad(level).length > 0;
-  return (u, s) => {
-    const a = Math.abs(u);
-    let h: number;
-    if (a <= 9.5) h = surfaceHeight(level.pipes, s, u);
-    else {
-      const side = u < 0 ? 40 : 0;
-      const e = a - 9.5;
-      h = 0.72 + e * 0.11 + Math.pow(Math.max(0, a - 24), 1.35) * 0.07;
-      h += (noise2(s * 0.035, a * 0.06 + side) - 0.5) * clamp((e - 6) / 14, 0, 1) * 7;
-      h += (noise2(s * 0.15, a * 0.25 + side + 9) - 0.5) * clamp(e / 4, 0, 1) * 0.5;
-      const rw = riverWeight(level, u);
-      if (rw > 0) h = lerp(h, RIVER.bed, rw);
+function dioStaze(komadi: readonly Komad[], mat: THREE.Material): THREE.Mesh {
+  const puni = komadi.filter((k) => k.b.p.length > 0);
+  const geo = Batch.spoji(puni.map((k) => k.b)), m = new THREE.Mesh(geo, mat);
+  const poz = geo.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3(), kutija = new THREE.Box3();
+  let start = 0;
+  const niz = puni.map((k) => {
+    const o = { start, kraj: start + k.b.p.length / 3, s0: k.s0, sjena: k.sjena, kugla: new THREE.Sphere() };
+    kutija.makeEmpty();
+    for (let i = start; i < o.kraj; i++) kutija.expandByPoint(v.fromBufferAttribute(poz, i));
+    kutija.getBoundingSphere(o.kugla);
+    start = o.kraj;
+    return o;
+  });
+  const postavi = (cam: THREE.Camera, sjena: boolean) => {
+    _fr.setFromProjectionMatrix(_pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    let a = -1, b = 0;
+    for (const k of niz) {
+      if (sjena ? !k.sjena : k.s0 > vidljivoDo.s) continue;
+      if (!_fr.intersectsSphere(k.kugla)) continue;
+      if (a < 0) a = k.start;
+      b = k.kraj;
     }
-    if (road && a > XMAX + 0.1) {
-      const k = streetWeight(level, s);
-      if (k > 0) h = lerp(h, STREET_H, k * smooth((a - XMAX - 0.1) / 1.2));
-    }
-    return h;
+    geo.setDrawRange(Math.max(0, a), a < 0 ? 0 : b - a);
   };
+  m.onBeforeRender = (_r, _s, cam) => postavi(cam, false);
+  m.onBeforeShadow = (_r, _o, _c, cam) => postavi(cam, true);
+  m.onAfterRender = m.onAfterShadow = () => geo.setDrawRange(0, Infinity);
+  return m;
 }
 
-interface ChunkMeshes { s0: number; meshes: THREE.Mesh[] }
+/** Sve slike iz `atlasTex` u jednoj mreži; `dodaj` = jedinična ploha okrenuta prema −x. */
+class Slike {
+  /** Slike koje malo svijetle (table, transparenti) i, posebno, grafiti: oni moraju biti iste boje kao beton. */
+  private vrste = [{ p: [] as number[], uv: [] as number[] }, { p: [] as number[], uv: [] as number[] }];
+
+  dodaj = (ime: string, m: THREE.Matrix4): void => {
+    const e = m.elements, [u0, v0, u1, v1] = atlasUV(ime), { p, uv } = this.vrste[/^g\d/.test(ime) ? 1 : 0];
+    for (const [y, z, u, v] of [[-0.5, -0.5, u0, v0], [-0.5, 0.5, u1, v0], [0.5, 0.5, u1, v1], [-0.5, -0.5, u0, v0], [0.5, 0.5, u1, v1], [0.5, -0.5, u0, v1]]) {
+      p.push(-0.5 * e[0] + e[4] * y + e[8] * z + e[12], -0.5 * e[1] + e[5] * y + e[9] * z + e[13], -0.5 * e[2] + e[6] * y + e[10] * z + e[14]);
+      uv.push(u, v);
+    }
+  };
+
+  mreze(): THREE.Mesh[] {
+    const map = atlasTex();
+    return this.vrste.flatMap(({ p, uv }, i) => {
+      if (!p.length) return [];
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial(i ? { map } : { map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.3 }));
+      m.receiveShadow = true;
+      return [m];
+    });
+  }
+}
+
+/** Materijali svijeta (jedan po vrsti, za cijeli nivo): obične plohe, ono što svijetli i sjajni lak vozila. */
+export interface WorldMaterials {
+  matLit: THREE.Material;
+  matGlow: THREE.Material;
+  matAuto: THREE.Material;
+}
 
 export interface World {
   ground: Ground;
   /** Dva stupa praćke (vrhovi, gdje se veže uže). */
   posts: [THREE.Vector3, THREE.Vector3];
   sky: THREE.Object3D;
+  /** Mjesta (`s`) gdje nešto iz okoline prelazi preko staze. */
+  preko: readonly number[];
   /** Prikaži samo dijelove svijeta blizu `s` (dalje ionako sakriva magla). */
   cull(s: number): void;
 }
 
-export function buildWorld(scene: THREE.Object3D, level: Level, GEO: Shapes, matLit: THREE.Material, matGlow: THREE.Material): World {
+export function buildWorld(scene: THREE.Object3D, level: Level, GEO: Shapes, { matLit, matGlow, matAuto }: WorldMaterials): World {
   const TR = level.track;
   const theme = THEMES[level.world];
   const ground = makeGround(level);
   const roads = onRoad(level);
   const onStreet = (s: number, pad = 0) => roads.some((m) => Math.abs(s - m.s) < STREET_HALF + STREET_EASE + pad);
   const at = (s: number) => trackAt(TR, s);
-  const chunks: Chunk[] = [];
-  const chunk = (s: number): Chunk => {
-    const i = clamp(Math.floor((s - S_MIN) / CH), 0, 99);
-    return (chunks[i] ??= { lit: new Batch(), glow: new Batch() });
+  // komadi po KOMAD metara: `blizu` bacaju sjenu, `dalje` (brda daleko od staze) ne
+  const blizu: Chunk[] = [], dalje: Chunk[] = [];
+  const chunk = (s: number, daleko = false): Chunk => {
+    const i = clamp(Math.floor((s - S_MIN) / KOMAD), 0, 999);
+    const b = (blizu[i] ??= { lit: new Batch(), glow: new Batch(), auta: new Batch(true) });
+    return daleko ? (dalje[i] ??= { lit: new Batch(), glow: b.glow, auta: b.auta }) : b;
   };
+  const slike = new Slike();
   const baseAt = (s: number, u: number, h: number, flip = false, tilt = false, sc = 1): THREE.Matrix4 => {
     const f = at(s);
     return T(f.x + f.rightX * u, f.y + h, f.z + f.rightZ * u, -f.heading + (flip ? Math.PI : 0), sc, sc, sc, tilt ? -Math.atan(f.grade) : 0);
-  };
-  const maxGround = (u: number, s: number, w: number, d: number): number => {
-    let m = -1e9;
-    for (const du of [0, d / 2, d]) for (const ds of [-w / 2, 0, w / 2]) m = Math.max(m, ground(u + Math.sign(u) * du, s + ds));
-    return m;
   };
   const meshesByChunk: THREE.Mesh[][] = [];
   const addToChunk = (i: number, m: THREE.Mesh) => (meshesByChunk[i] ??= []).push(m);
@@ -157,100 +178,24 @@ export function buildWorld(scene: THREE.Object3D, level: Level, GEO: Shapes, mat
     scene.add(sky);
   }
 
-  // ---------- teren: led, nasipi, brda (i rijeka) u mrežama po dijelovima staze ----------
-  {
-    const U1 = [0, 0.95, 1.0, 1.5, 1.55, 2.9, 2.95, 3.45, 3.5, 3.9, 4.4, 4.9, 5.3, 5.65, 6.1, 6.7, 7.3, 8.2, 9.5, 11.5, 14, 17, 21, 26, 32, 39, 47, 56, 66, 78];
-    const UL = level.world === 3 ? [16, 18, 22, 27, 32, 36, 38, 40] : [];
-    const U = [...new Set([...U1.slice(1).map((u) => -u), ...UL.map((u) => -u), ...U1])].sort((a, b) => a - b);
-    const M = U.length, N = TR.n;
-    const ICE = new THREE.Color('#b0d2e4'), RUT = new THREE.Color('#cfe4ee'), EDGE = new THREE.Color('#93b9d1');
-    const BIN = new THREE.Color('#dde9ef'), BERM = new THREE.Color('#fbfaf7'), SNOW = new THREE.Color(K.snijeg);
-    const HILL = new THREE.Color(theme.hill[0]), HILL2 = new THREE.Color(theme.hill[1]);
-    const STREET = new THREE.Color('#d9d3c8'), LIP = new THREE.Color('#7fa6c0'), RIVER_ICE = new THREE.Color('#c3dce8');
-    const STONE = new THREE.Color('#d7d1c6');
-    const pos = new Float32Array(N * M * 3), col = new Float32Array(N * M * 3), c = new THREE.Color();
-    for (let i = 0; i < N; i++) {
-      const s = S_MIN + i * DS, rx = Math.cos(TR.heading[i]), rz = Math.sin(TR.heading[i]);
-      const pw = pipeWeight(level.pipes, s), sw = streetWeight(level, s);
-      for (let j = 0; j < M; j++) {
-        const u = U[j], a = Math.abs(u), k = (i * M + j) * 3;
-        pos[k] = TR.x[i] + rx * u;
-        pos[k + 1] = TR.y[i] + ground(u, s);
-        pos[k + 2] = TR.z[i] + rz * u;
-        if (a < 3.9) c.copy((a >= 0.97 && a <= 1.52) || (a >= 2.92 && a <= 3.47) ? RUT : ICE);
-        else if (pw > 0.5 && a < 5.9) c.copy(ICE);
-        else if (pw > 0.5 && a < 6.4) c.copy(LIP);
-        else if (a < 4.1) c.copy(EDGE);
-        else if (a < 4.6) c.copy(BIN);
-        else if (a < 8) c.copy(BERM);
-        else if (level.world === 2 && a < 10.5) c.copy(STONE).lerp(SNOW, noise2(s * 0.3, a) * 0.6);
-        else if (a < 18) c.copy(SNOW);
-        else c.copy(HILL2).lerp(HILL, noise2(s * 0.05, a * 0.09 + (u < 0 ? 30 : 0)));
-        const rw = riverWeight(level, u);
-        if (rw > 0.7) c.copy(RIVER_ICE).lerp(BIJELO_C, noise2(s * 0.08, u * 0.3) * 0.35);
-        if (a > 4.4 && sw > 0.5) c.copy(STREET);
-        col[k] = c.r;
-        col[k + 1] = c.g;
-        col[k + 2] = c.b;
-      }
-    }
-    const full = new THREE.BufferGeometry();
-    full.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const fidx: number[] = [];
-    for (let i = 0; i < N - 1; i++) {
-      for (let j = 0; j < M - 1; j++) {
-        const a = i * M + j, b = a + 1, cc = a + M, d = cc + 1;
-        fidx.push(a, b, cc, b, d, cc);
-      }
-    }
-    full.setIndex(fidx);
-    full.computeVertexNormals();
-    const nor = full.attributes.normal.array as Float32Array;
-    full.dispose();
-    // po dijelovima od CH metara (redovi se preklapaju za jedan, da nema pukotina)
-    const R = CH / DS;
-    for (let i0 = 0, ci = 0; i0 < N - 1; i0 += R, ci++) {
-      const i1 = Math.min(N - 1, i0 + R), rows = i1 - i0 + 1;
-      const sl = (arr: Float32Array) => arr.slice(i0 * M * 3, (i1 + 1) * M * 3);
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(sl(pos), 3));
-      g.setAttribute('color', new THREE.BufferAttribute(sl(col), 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(sl(nor), 3));
-      const idx: number[] = [];
-      for (let i = 0; i < rows - 1; i++) {
-        for (let j = 0; j < M - 1; j++) {
-          const a = i * M + j, b = a + 1, cc = a + M, d = cc + 1;
-          idx.push(a, b, cc, b, d, cc);
-        }
-      }
-      g.setIndex(idx);
-      g.computeBoundingSphere();
-      const m = new THREE.Mesh(g, matLit);
-      m.receiveShadow = true;
-      // teren ne baca sjenu: nasipi su niski, a u prolazu za sjene bi to bilo mnogo trouglova više
-      m.castShadow = false;
-      scene.add(m);
-      addToChunk(ci, m);
-    }
-  }
+  // ---------- teren: led, nasipi, brda (i rijeka) ----------
+  buildTerrain(scene, level, ground, matLit, addToChunk);
 
   // ---------- okolina svijeta ----------
-  const rugs: { s: number; side: number }[] = [];
-  const Z = makeZgrade(GEO, theme.windows);
+  const preko: number[] = [];
   buildEnvironment({
-    level, TR, ground, GEO, Z, chunk, baseAt, maxGround, onStreet, rugs,
+    preko, level, TR, ground, GEO, chunk, baseAt, onStreet, natpis: slike.dodaj,
+    Z: makeZgrade(GEO, theme.windows, slike.dodaj), M: makeSitnice(GEO, slike.dodaj),
     wpos: (s, u, h, v) => wpos(TR, s, u, h, v),
   });
 
-  // šine na ulici kojom prolazi tramvaj
+  // šine na ulici kojom prolazi tramvaj (ulica se spušta sa stazom, pa svaka šina ima svoju visinu)
   for (const m of roads) {
     if (m.type !== 'tramvaj') continue;
-    const B = chunk(m.s);
-    for (const dz of [-0.72, 0.72]) {
-      for (const side of [-1, 1]) {
-        const put = placer(B.lit, baseAt(m.s, side * 26, STREET_H + 0.02));
-        put(GEO.box, '#5b6068', 0, 0, dz, 42, 0.05, 0.1);
-      }
+    const y0 = at(m.s).y;
+    for (const dz of [-0.72, 0.72]) for (const side of [-1, 1]) {
+      const put = placer(chunk(m.s).lit, baseAt(m.s, side * 26, STREET_H + at(m.s - dz).y - y0 + 0.04));
+      put(GEO.blok, '#5b6068', 0, 0, dz, 42, 0.12, 0.1);
     }
   }
 
@@ -302,8 +247,6 @@ export function buildWorld(scene: THREE.Object3D, level: Level, GEO: Shapes, mat
       const put = placer(chunk(o.s).lit, baseAt(o.s, o.x, ground(o.x, o.s), false, true));
       switch (o.type) {
         case 'snjesko': snjesko(put, GEO); break;
-        case 'golf': golf(put, GEO, AUTA[(r() * AUTA.length) | 0]); break;
-        case 'kombi': kombi(put, GEO); break;
         case 'sanduk': sanduk(put, GEO, 0, (r() - 0.5) * 0.3); break;
         case 'sanduk2':
           sanduk(put, GEO, 0, (r() - 0.5) * 0.2);
@@ -313,6 +256,8 @@ export function buildWorld(scene: THREE.Object3D, level: Level, GEO: Shapes, mat
         case 'kamen': kamen(put, GEO); break;
         case 'jelka': jelka(put, GEO); break;
         case 'bala': bala(put, GEO); break;
+        default:
+          vozilo(placer(chunk(o.s).auta, baseAt(o.s, o.x, ground(o.x, o.s), false, true)), GEO, o.type, bojaVozila(o.type, r()));
       }
     }
     for (const rp of level.ramps) rampa(placer(chunk(rp.s).lit, baseAt(rp.s, rp.x, ground(rp.x, rp.s), false, true)), GEO);
@@ -322,74 +267,62 @@ export function buildWorld(scene: THREE.Object3D, level: Level, GEO: Shapes, mat
   const posts = [-1.75, 1.75].map((u) => wpos(TR, level.start + 0.35, u, 1.18)) as [THREE.Vector3, THREE.Vector3];
   for (const u of [-1.75, 1.75]) {
     const put = placer(chunk(level.start).lit, baseAt(level.start + 0.35, u, 0));
-    put(GEO.cyl, '#6a4630', 0, 0.6, 0, 0.28, 1.2, 0.28);
-    put(GEO.cyl, K.bordo, 0, 1.0, 0, 0.32, 0.14, 0.32);
-    put(GEO.cyl, K.oker, 0, 1.12, 0, 0.32, 0.08, 0.32);
-    put(GEO.ball0, BIJELO, 0, 1.24, 0, 0.3, 0.12, 0.3);
+    put(GEO.stub8, '#6a4630', 0, 0.5, 0, 0.28, 1.4, 0.28);
+    put(GEO.cyl, K.bordo, 0, 1.0, 0, 0.36, 0.14, 0.36);
+    put(GEO.cyl, K.oker, 0, 1.13, 0, 0.36, 0.08, 0.36);
+    put(GEO.kapa, BIJELO, 0, 1.18, 0, 0.36, 0.14, 0.36);
   }
 
   // ---------- transparenti: start i cilj ----------
-  const luk = (s: number, text: string) => {
-    const lit = placer(chunk(s).lit, baseAt(s, 0, 0));
+  const luk = (s: number, slika: string) => {
+    const base = baseAt(s, 0, 0), lit = placer(chunk(s).lit, base);
     for (const sd of [-1, 1]) {
-      const u = sd * 5.8;
-      lit(GEO.box, '#6a4630', u, ground(u, s) + 2.7, 0, 0.45, 5.4, 0.45);
+      const u = sd * 5.8, dno = ground(u, s) - 0.8;
+      lit(GEO.zid, '#6a4630', u, (dno + 6.7) / 2, 0, 0.45, 6.7 - dno, 0.45);
     }
-    lit(GEO.box, '#6a4630', 0, 5.95, 0, 12.4, 0.4, 0.5);
-    lit(GEO.roof, KROVOVI[0], 0, 6.12, 0, 13.4, 1.2, 1.5);
-    lit(GEO.roof, BIJELO, 0, 6.24, 0, 12.8, 1.08, 1.1);
-    const mat = new THREE.MeshBasicMaterial({ map: bannerTex(text) });
-    const geo = new THREE.PlaneGeometry(8, 1.75);
-    const f = at(s);
-    for (const flip of [0, Math.PI]) {
-      const m = new THREE.Mesh(geo, mat);
-      wpos(TR, s, 0, 4.95, m.position);
-      m.rotation.set(0, -f.heading + flip, 0, 'YXZ');
-      m.translateZ(0.03);
-      scene.add(m);
-    }
+    lit(GEO.box, '#6a4630', 0, 6.9, 0, 12.4, 0.4, 0.5);
+    krov(plohe(chunk(s).lit, base), rng(3), { oblik: 'dvovodni', os: 'x', x: 0, y: 7.08, z: 0, D: 13.4, W: 1.8, H: 0.8, boja: KROVOVI[0], snijeg: 0.72, deb: 0.12, n: 5, zabat: { boja: '#6a4630', kraj: 0.4, strana: 0.3 } });
+    // natpis visi ispod grede, s obje strane
+    for (const sz of [1, -1]) slike.dodaj(slika, T(0, 5.8, 0, (sz * Math.PI) / 2, 0.12, 1.75, 8).premultiply(base));
+    for (const sd of [-1, 1]) lit(GEO.box, '#6a4630', sd * 4.05, 5.8, 0, 0.1, 1.85, 0.16);
   };
-  luk(level.start + 20, 'LUDI SPUST');
-  luk(level.finish, 'CILJ');
-
-  // ---------- ćilimi prebačeni preko ograde ----------
-  {
-    const mats = [new THREE.MeshLambertMaterial({ map: cilimTex(0) }), new THREE.MeshLambertMaterial({ map: cilimTex(1) })];
-    const geo = new THREE.PlaneGeometry(1.35, 2.0);
-    rugs.forEach((g, i) => {
-      const f = at(g.s);
-      const nx = g.side > 0 ? -f.rightX : f.rightX, nz = g.side > 0 ? -f.rightZ : f.rightZ;
-      const m = new THREE.Mesh(geo, mats[i % 2]);
-      wpos(TR, g.s, g.side * 8.78, ground(g.side * 8.9, g.s) + 0.32, m.position);
-      m.rotation.set(0, Math.atan2(nx, nz), 0);
-      m.receiveShadow = true;
-      scene.add(m);
-    });
-  }
+  luk(level.start + 20, 'start');
+  luk(level.finish, 'cilj');
 
   // ---------- gotove mreže po dijelovima staze ----------
-  chunks.forEach((B, i) => {
-    if (!B) return;
-    if (B.lit.p.length) {
-      const m = new THREE.Mesh(B.lit.geometry(), matLit);
-      m.castShadow = m.receiveShadow = true;
+  scene.add(...slike.mreze());
+  const N = CH / KOMAD;
+  for (let i = 0; i * N < Math.max(blizu.length, dalje.length); i++) {
+    const po = (niz: Chunk[], vrsta: 'lit' | 'glow' | 'auta', sjena: boolean): Komad[] => {
+      const r: Komad[] = [];
+      for (let k = i * N; k < (i + 1) * N; k++) if (niz[k]) r.push({ b: niz[k][vrsta], s0: S_MIN + k * KOMAD, sjena });
+      return r;
+    };
+    // `blizu` ide obrnutim redom: tako je niz „od Pahuljka do kraja dijela“ neprekidan preko obje grupe
+    const vrste: [Komad[], THREE.Material, boolean][] = [
+      [[...po(dalje, 'lit', false), ...po(blizu, 'lit', true).reverse()], matLit, true],
+      [po(blizu, 'auta', true), matAuto, true],
+      [po(blizu, 'glow', false), matGlow, false],
+    ];
+    for (const [komadi, mat, sjena] of vrste) {
+      if (!komadi.some((k) => k.b.p.length)) continue;
+      const m = dioStaze(komadi, mat);
+      m.castShadow = m.receiveShadow = sjena;
       scene.add(m);
       addToChunk(i, m);
     }
-    if (B.glow.p.length) {
-      const m = new THREE.Mesh(B.glow.geometry(), matGlow);
-      scene.add(m);
-      addToChunk(i, m);
-    }
-  });
+  }
   const groups: ChunkMeshes[] = [];
   meshesByChunk.forEach((meshes, i) => meshes && groups.push({ s0: S_MIN + i * CH, meshes }));
+  const domet = Math.min(420, theme.fogFar + 60);
 
   return {
     ground,
     posts,
     sky,
+    preko,
     cull(s) {
+      vidljivoDo.s = s + domet;
       for (const g of groups) {
         const vis = g.s0 + CH > s - 140 && g.s0 < s + 420;
         for (const m of g.meshes) m.visible = vis;
@@ -397,5 +330,3 @@ export function buildWorld(scene: THREE.Object3D, level: Level, GEO: Shapes, mat
     },
   };
 }
-
-const BIJELO_C = new THREE.Color(BIJELO);

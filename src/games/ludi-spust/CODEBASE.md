@@ -2,20 +2,25 @@
 
 Single-player 3D sledding game with levels: Pahuljko (a white rabbit) is launched by a slingshot
 down an icy chute through Bosnian towns, steers around obstacles and reaches the finish. Plan,
-rules and build steps: `docs/plan-ludi-spust.md` (Bosnian). Look: `mockups/ludi-spust-3d.html`
+rules and build steps: `docs/plan-ludi-spust.md` (Bosnian). First look: `mockups/ludi-spust-3d.html`
 (three.js test level; its physics is the source of `logic/`).
 
-**Status:** plan steps 2–7 of 9 done: logic, 3D view, all track elements (ramps, boosts,
-chestnuts + 3 golden, half-pipe „korito“, cars, trams and skiers crossing), points, stars,
+**Status:** plan steps 2–8 of 9 done: logic, 3D view, all track elements (ramps, boosts, coins
+1 KM + 3 golden 2 KM, 5 power-ups, steep drops, half-pipe „korito“, vehicles, trams and skiers
+crossing), points, stars,
 end panel, progress and leaderboard score, world map, garage with 7 sleds, **50 levels in five
-worlds** with their own sky, light and surroundings. Left: step 8 (look and animation polish, test
-on a real phone) and step 9 (sound, vibration, effects). In `registry.ts` (card „Ludi spust“,
+worlds** with their own sky, light and surroundings. Left: a test on a real phone and step 9 (sound,
+vibration). In `registry.ts` (card „Ludi spust“,
 route `/ludi-spust`).
 
 **Score and DB:** the leaderboard is the normal `'best'` list. The game's score is the **sum of the
 best points of every level** in `LEVEL_IDS` (computed on the phone); it calls `onGameOver` after
 **every** finished level with the new sum, and once on mount if the local sum is above
 `ctx.bestScore` (e.g. played offline). DB: `0039_ludi_spust.sql` (only the row in `games`).
+
+**Coins:** the player collects convertible marks (1 KM, golden = 2 KM). In code they keep the old
+names from when they were chestnuts (`chestnuts`, `kest`, `KES_*`, event `kesten`), because `kest`
+is a **saved field**: do not rename it.
 
 **Badges** (`achievements` in `index.ts`, docs/plan-dostignuca.md): progress lives only on the
 phone, so `LudiSpustApp.reportBadges()` sends `badgeValues(progress, LEVEL_IDS, SLEDS.length)`
@@ -43,9 +48,12 @@ on mount, after every finished level and after taking a sled in the garage (limi
     chestnuts, golden (≤ 3), pipes `{from, to}`, movers, `fast`/`slow` times; default from length
     via `FAST_VREF`/`SLOW_VREF`) → `parseLevel` validates (`LevelError`,
     Bosnian message) and builds the track; every list is sorted by `s`. Obstacle sizes in
-    `OBSTACLE_SIZE` (`snjesko sanduk sanduk2 golf kombi` everywhere, plus `kiosk` čaršija, `kamen`
-    stari most, `jelka` planina, `bala` bob-staza), mover sizes in `MOVER_SIZE` (`auto`, `tramvaj`
-    on a cross street, `skijas` over the snow; lie across the track); the view draws models of the same size. Chestnuts and golden ones are one
+    `OBSTACLE_SIZE` (`snjesko sanduk sanduk2` everywhere, `kiosk` čaršija, `kamen` stari most, `jelka`
+    planina, `bala` bob-staza, and `VehicleType`: golf, fico, jugo, stojadin, mercedes, niva, karavan,
+    kombi, traktor, autobus), mover sizes in `MOVER_SIZE` (`auto tramvaj autobus traktor ralica` on a
+    cross street, `skijas` over the snow; lie across the track); the view draws models of the same size.
+    `powers` (`POWER_TYPES`: magnet, stit, raketa, duplo, cilim). `crests` (found by `parseLevel`) =
+    brinks where the grade rises fast. Grades up to 0.9. Chestnuts and golden ones are one
     list (`chestnuts`, `golden` flag; `top` = height above the centreline incl. pipe wall). Rules:
     ramps must fit the corridor and not be in a pipe, movers not in a pipe, pipes not overlapping.
   - `ride.ts`: `RideState` (mutable; **copy with `cloneRide`**, it holds `got: Uint8Array` of taken
@@ -56,7 +64,13 @@ on mount, after every finished level and after taking a sled in the garage (limi
     pipe energy (climbing costs `PIPE_UP` of the height, descending gives it all back), then
     ramps (mount only in the first half; jump off the end with vh = RAMP_VH + RAMP_VH2·v/VREF; off
     the side = fall), boosts (+30 %, 2 s, once each), chestnuts (box around the rider, by height
-    too), obstacles, movers, finish. `clock` runs on after a crash/finish (movers keep moving),
+    too), obstacles, movers, finish. **Steep drops:** from grade `STRM_OD` to `STRM_DO` the speed cap
+    grows by `STRM_VMAX` and there is extra pull `STRM_ACC` (never above `VTOP` 44); on flatter ice the
+    surplus decays (`OVERSPEED_DECAY`). At a `crest` a fast rider leaves the ice for up to ~0.6 s
+    (`CREST_*`, `skok`/`doskok` events too). **Power-ups** (`magnet duplo raketa cilim` = seconds left,
+    `stit` = charges, `gotPow`): magnet pulls coins within `MAGNET_*`; duplo and golden coins add to
+    `bonus` (extra KM for the garage only, never points); stit survives one hit; cilim flies at
+    `CILIM_H` over obstacles and lands only where it is clear (`CILIM_LAND*`). `clock` runs on after a crash/finish (movers keep moving),
     `time` (for score) does not. Events (`RideEvent`): `start uze skok doskok kesten ubrzanje pad
     cilj odbijanje`. `steerBy(c, level, dx)` = finger drag as a fraction of screen width.
     `newRide(level, sled)`: the sled's multipliers scale `DRAG`, the speed cap, lateral speed,
@@ -71,8 +85,8 @@ on mount, after every finished level and after taking a sled in the garage (limi
   - `score.ts`: `POINTS` and `scoreRide(level, ride)` (plan §6): 1000 finish + 10/chestnut +
     200/golden + time bonus (500 up to `fast`, 0 at `slow`) + 100 perfect start; ★ finish, ★★ two
     golden or fast, ★★★ all golden and fast. Changing it changes saved results.
-  - `progress.ts`: `Progress` (best `{stars, points}` per level id, chestnut wallet `kest` (+ regular
-    chestnuts of every finished ride), `sled`/`owned` for the garage). `parseProgress` sanitizes
+  - `progress.ts`: `Progress` (best `{stars, points}` per level id, wallet `kest` in KM (+ coins and
+    `bonus` of every finished ride), `sled`/`owned` for the garage). `parseProgress` sanitizes
     saved JSON; `addResult` (immutable; stars and points kept separately at their max),
     `totalPoints`/`totalStars` over current level ids only, `isOpen` (next level opens when the
     previous one is finished), `nextLevel`.
@@ -93,20 +107,26 @@ on mount, after every finished level and after taking a sled in the garage (limi
   and `WORLD_NAMES` (also the map's band labels).
 - `levels/svijet<N>.ts`: plain level data **generated by `scripts/ludi-spust-nivoi.mjs`** (run by
   hand: `node scripts/ludi-spust-nivoi.mjs [world…]`; rewrites the whole file of each world it
-  builds). The tool builds each level from patterns (row with a gap, slalom, parked cars, ramp over
-  obstacles, boost, pipe, narrow track, crossing), difficulty rising 1 → 50, seed per level in a
-  comment; a level is kept only if the checks and the autopilot pass (najlon: no crash, all 3 golden,
+  builds). The tool builds each level from a plan of patterns (steep drop, vehicles, ramp over
+  a car, flying carpet, coin field, rocket, crossing, bumps, choice of ways, slalom, pipe, narrow …),
+  difficulty rising 1 → 50, seed and pattern list per level in a comment; every level has a steep
+  section and 1–3 power-ups; `--proba` = quick build without autopilot, writes nothing; a level is kept only if the checks and the autopilot pass (najlon: no crash, all 3 golden,
   35–70 s; weak start; every other sled), otherwise the next seed is tried. After writing levels it
   records the routes too. Hand edits are allowed; the tests below guard them, and after a hand edit
   (or a physics change in `logic/`) re-record the routes: `node scripts/ludi-spust-nivoi.mjs --rute`
-  (fails and writes nothing if the autopilot can't get ★★★ on some level).
+  (fails and writes nothing if the autopilot can't get ★★★ on some level). `planina-07` has
+  40 coins added by hand (comment in the file) so old best scores stay reachable: rebuilding world 4
+  drops them.
 - `levels/rute.ts`: `RUTE[id]` = the autopilot's route for every level (generated, ~19 kB, tests
   only; the game never imports it).
 - `levels/kit.ts`: helpers for writing levels: `line` (chestnuts in a row), `arc` (chestnuts on the
   jump path after a ramp), `zig` (chestnuts zig-zagging up both pipe walls).
 - `levels/provjere.ts`: plan §4 checks shared by tests and the tool: `narrowestPassage` (≥
   `PASSAGE_MIN` = 1.5 riders; rows up to `JUMP_ROW` m after a ramp are jumped), `badLandings`
-  (nothing in the ramp's line 20–45 m after it), `LEVEL_TIME` 35–70 s.
+  (nothing in the ramp's line 20–45 m after it), `lostAfterCrest` (`BRINK_FREE` = 45 m clear after a
+  brink), `blindSpots` (every obstacle seen ≥ `SEE_MIN` = 1.8 s ahead by the low fast camera: `CAM_BACK`
+  and `CAM_UP` must match `IZA_BRZO`/`VISINA_BRZO` in `view/camera.ts`), `archHits` (jumps and carpet
+  don't hit the start/finish arch), `blockedPowers`, `steepest`, `LEVEL_TIME` 35–70 s.
 - `levels/provjeriSvijet.ts` + `svijet<N>.test.ts` (one file per world): for each level the checks
   above, then its route replayed with najlon finishes without a crash, takes all 3 golden, inside
   `LEVEL_TIME` and with ★★★ (a failure says to re-record routes). All 50 take ~1 s. Do not put the
@@ -133,25 +153,36 @@ on mount, after every finished level and after taking a sled in the garage (limi
     (`igrice.ludi-spust.kvalitet` in localStorage): 2 = shadows + DPR ≤ 2, 1 = no shadows, 0 = also
     DPR 1; drops one level after two 3-s windows below 45 fps. In dev, `window.__ludiSpust` is the
     app (for browser checks; `paused` stops physics, `visuals(dt)` + `renderer.render` draw a frame).
+  - **Flicker rule:** never put one surface a few cm above another (roof + snow, wall + sign): on a
+    phone they fight for depth. Cut the lower one away or move them clearly apart; `krovovi.ts`,
+    `karoserija.ts` and `led.ts` are built that way.
+  - `teren.ts`: ground shared by the world and items: `makeGround(level)`, `buildTerrain`, streets,
+    river, `wpos`, `CH` = 120 m (its `_matLit` param is unused). `led.ts`: `materijalTerena` = one shader material for
+    ice, banks and hills (glossy blue ice with scratches, cracks and snow drifts).
+  - `uz-stazu.ts`: `UzStazu` = what makes speed visible: poles, chevrons in bends, pennants and wooden
+    gates over the track, warning signs and the „STRMINA!“ gate before a big drop. Skips places where
+    `okolina.ts` already crosses the track (`World.preko`). Everything overhead is ≥ 6.9 m high.
   - `world.ts`: `buildWorld` = sky from the world's theme (gradient sphere; at night stars and a
     moon), terrain mesh (`makeGround(level)` = surface + noisy hills, flat cross street at each
     `auto`/`tramvaj` (skiers cross over the snow), rails where a tram runs, river bed left of the
     track in world 3 (`riverWeight`); pipe walls coloured as ice; hill colours from the theme), the
     world's surroundings (`okolina.ts`), mountains with haze, obstacles (incl. the world ones) and
-    ramps, slingshot posts, start/finish arches. Static
-    parts are merged per 120 m (`Batch`); `cull(s)` shows only [s−140, s+420]. The terrain does not
+    ramps, slingshot posts, start/finish arches (beam at 6.9 m). Static
+    parts are merged per 120 m (`Batch`, `dioStaze`: one mesh per part and material); `cull(s)` shows only [s−140, s+420]. The terrain does not
     cast shadows. `wpos(track, s, u, h)` = world point.
   - `svjetovi.ts`: `THEMES[world]` (plan §4): sky colours, fog colour and distance, hemisphere and
     sun light, hill colours, horizon haze, share of lit windows, `night`. Morning (mahala), noon
     (čaršija), sunset (stari most), evening (planina), night (bob-staza).
-  - `okolina.ts`: `buildEnvironment(ctx)` picks the world: mahala (houses with doksat, fences and
-    gates, mosque, snowmen, lamps), čaršija (shops, domes, tower, fountain, pigeons), stari most
-    (stone houses, river under ice with three bridges, minaret over the river), planina (dense
-    firs, cabins, two cable cars over the track), bob-staza (concrete walls with graffiti, lanterns,
-    forest). Nothing is built on cross streets (`onStreet`). Shared helpers: `fence`, `hills`, `lamps`.
-  - `zgrade.ts`: `makeZgrade(GEO, win)` = building and decoration models (kuća, kapija, četinar,
-    voćka, lampa, munara, džamija, dućan, kubeta, kula, česma, golubovi, kamena kuća, most,
-    vikendica, stub žičare), drawn into a chunk's `lit`/`glow` batches; `win` = share of lit windows.
+  - `okolina.ts`: `buildEnvironment(ctx)` picks the world: mahala (houses with doksat, fences,
+    mosque, string lights, covered passage over the track), čaršija (shops with signs, domes, tower,
+    fountain), stari most (stone houses, river under ice with bridges), planina (firs, cabins, two
+    cable cars over the track), bob-staza (concrete walls with graffiti, portals, lanterns, forest).
+    Nothing is built on cross streets (`onStreet`). `mjesto()` puts a building upright on a slope with
+    a deeper foundation. Whatever crosses the track writes its `s` into `ctx.preko`.
+  - `zgrade.ts` (`makeZgrade`: buildings, trees, lamps, bridges, cable-car posts), `krovovi.ts`
+    (`krov`: gable/hip roofs, tiles and snow as separate non-overlapping faces), `sitnice.ts`
+    (`makeSitnice`: wood piles, wells, laundry, benches, kiosks, string lights …). Signs are one
+    canvas atlas (`atlasTex`/`atlasUV` in `textures.ts`), so all of them are one draw call per part.
   - `mapa.ts`: `MapScreen` (DOM + SVG, from the 2D mockup): one path through 5 world bands
     (`WORLD_NAMES`) with 50 slots (one per level; a slot without a level would be locked, „stiže
     uskoro“), stars under finished levels,
@@ -159,7 +190,7 @@ on mount, after every finished level and after taking a sled in the garage (limi
     header ★ n/max, wallet, Garaža. Max width 560 px on wide screens.
   - `garaza.ts`: `GarageScreen` (DOM): header, transparent `izlog` (the app draws the 3D
     showcase into its rect), text and stat bars, 7 cards (thumbnails, price/„Tvoje“/„Izabrano“),
-    action button „Uzmi za X“ / „Izaberi“ / „Izabrano ✓“ / „Treba još N kestenova“.
+    action button „Uzmi za X“ / „Izaberi“ / „Izabrano ✓“ / „Treba još N …“.
   - `izlog.ts`: `Showcase` = own scene (wooden wall, ćilim) with a second Pahuljko turning on the
     viewed sled, rendered with scissor into the izlog rect; `thumbnails(renderer)` renders every
     sled once into a render target → PNG data URLs.
@@ -167,19 +198,23 @@ on mount, after every finished level and after taking a sled in the garage (limi
     (Pahuljko's hat and scarf follow the sled), rocket flames (`FLAME`), `disposeSled`.
   - `storage.ts`: progress in localStorage `igrice.ludi-spust.v1.<playerId|gost>` (per player, so
     two accounts on one device never send each other's sum), try/catch.
-  - `items.ts`: what changes during a ride: chestnuts (two `InstancedMesh`, taken ones hidden,
-    glow sprites on golden), boosts (one mesh, scrolling arrow texture), movers (car, tram or
-    skier, moved by `moverX`).
-  - `models.ts`: obstacle (incl. kiosk, kamen, jelka, bala), mover (golf, tramvaj, skijas), ramp
-    and chestnut models (same sizes as the logic).
+  - `items.ts`: what changes during a ride: coins (`InstancedMesh` near and a simple far version, taken
+    ones fly to Pahuljko with the magnet, glow on golden), boosts (scrolling arrows), movers (moved by
+    `moverX`, headlights in worlds 3–5, beacon on the snow plough).
+  - `kovanice.ts`: `kovanica(GEO, dvije)` = 1 KM / 2 KM drawn like the real coins (both faces, edge,
+    bimetal 2 KM), canvas textures; `ikone.ts`: the same as small icons for the HUD, map and garage.
+  - `vozila.ts` + `karoserija.ts`: 12 vehicles modelled after real ones (Golf 2, Fićo, Jugo, Stojadin,
+    Mercedes, Niva, karavan, T3 kombi, traktor, autobus, tramvaj, ralica) at the sizes of the logic, no
+    brand names or badges; `Lim` builds a body from a side profile. `models.ts`: other obstacles, ramp.
+  - `pojacanja.ts`: `Pojacanja` = the five pickups on the track and their effects on Pahuljko (magnet
+    rings, shield bubble, rocket flames, ćilim). The magnet flight of coins is in `items.ts`, not here.
   - `pahuljko.ts` (model, `setSled(id)` swaps the sled and recolours hat/scarf, rocket flames while
     the rocket burns, snowball after a crash, squash/lean/ears/hat
-    animation, leans back on a ramp), `camera.ts` (chase camera, rises with the pipe wall, intro,
-    finish orbit, shake, FOV by speed and boost), `particles.ts` (dust, sparks, confetti,
-    snowfall), `hud.ts` (DOM HUD: chestnut counter with 3 golden slots, restart, progress, power,
+    animation, leans back on a ramp), `camera.ts` (chase camera: lower, closer and wider with
+    speed, rises with the pipe wall, intro, finish orbit, shake; calm with `prefers-reduced-motion`),
+    `particles.ts` (dust, sparks, confetti, snow streaks), `hud.ts` (DOM HUD: coin counter with 3
+    golden slots, km/h, power-up icons with a ring for the time left, restart, progress, power,
     toasts, panels with stars/table/notes/buttons; map button; `setGoldenSlots(n)` per level), `textures.ts` (canvas banners, ćilim, boost
     arrows, glow), `util3d.ts` (shapes, `Batch`, colours, rng, noise).
-  - Cost on the test level (375×812, shadows on): ~125 draw calls, ~250k triangles; without
-    shadows ~78 calls, ~185k. The 50 levels are about the same (seen in a desktop browser, shadows
-    on: 115–130 calls, 195–250k triangles). Pahuljko is 45 separate meshes (~90 of the calls with shadows):
-    merging his static parts is the main saving left (plan target ≤ 80 calls, ≤ 150k triangles).
+  - Cost (390×844, shadows on, whole ride of 12 levels): ~60 draw calls (max 72), 90–145k triangles
+    (max 192k). With the CPU slowed 4× a desktop browser still holds 60 fps; a real phone is untested.

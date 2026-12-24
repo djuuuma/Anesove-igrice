@@ -4,7 +4,7 @@ import { FIRST_SLED, SLEDS } from './sleds';
 import type { LevelScore } from './score';
 
 const score = (total: number, stars: 1 | 2 | 3, kest = 10): LevelScore =>
-  ({ kest, gold: 0, time: 20, perfect: false, timeBonus: 0, total, stars, fast: false });
+  ({ kest, gold: 0, bonus: 0, time: 20, perfect: false, timeBonus: 0, total, stars, fast: false });
 const IDS = ['a-01', 'a-02', 'a-03'];
 
 describe('upis rezultata', () => {

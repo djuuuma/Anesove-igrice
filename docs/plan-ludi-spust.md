@@ -2,7 +2,7 @@
 
 Igra sankanja s nivoima za jednog igrača. Igrač se praćkom izbaci na zaleđenu stazu,
 spušta se kroz grad i planinu, izbjegava prepreke, skače preko rampi i stiže do cilja. Za
-pečene kestene otključava nova „sanjkala“: od najlon kese do sanki na raketni pogon.
+kovanice (KM) otključava nova „sanjkala“: od najlon kese do sanki na raketni pogon.
 
 **Status (2026-12-19):** **Igra je u pravom 3D-u** (three.js); izgled je pokazao
 igrivi probni nivo `mockups/ludi-spust-3d.html`. Prvi mockup `mockups/ludi-spust.html` (canvas)
@@ -23,7 +23,7 @@ korita (half-pipe), pojačanja i otključavanje sanki. Ne pravimo kopiju te igre
 | plavo podne nebo, realistični neboderi, njihove modele | **low-poly 3D napravljen u kodu, u bojama bosanske zime**: bijeli snijeg, plavi led, sivi kamen, smeđe drvo, bakar i bordo. Okviri, dugmad i zastavica cilja imaju motive ćilima. **Nebo se mijenja po svijetu** (jutro, zalazak, noć) |
 | američki grad, vozovi, hidranti, pustinja s kaktusima | naši krajevi: mahala, čaršija, stari most, planina, stara bob-staza (§4) |
 | diskove i gume kao sanke | **domaća sanjkala**: najlon kesa, tepsija, lavor, drvene sanke, guma od traktora… (§5) |
-| ulaznice s pahuljom kao valutu, reklame, kupovine | **pečeni kestenovi** (zimska poslastica s ulice) koji se skupljaju na stazi; nema reklama ni kupovine |
+| ulaznice s pahuljom kao valutu, reklame, kupovine | **kovanice od 1 i 2 KM** koje se skupljaju na stazi (do decembra 2026. pečeni kestenovi); nema reklama ni kupovine |
 | njihove nivoe i raspored prepreka | svi nivoi su naši, ručno složeni od dijelova staze (§4) |
 
 Naziv „Ludi spust“ treba provjeriti prije eventualne objave izvan porodice. Slug se poslije
@@ -39,7 +39,7 @@ prvih rezultata ne mijenja.
    Igrač vuče prstom lijevo–desno bilo gdje po ekranu; Pahuljko prati prst s malim kašnjenjem
    (osjećaj klizanja po ledu). Nema traka: kretanje je slobodno po širini staze.
 3. **Traka napretka** desno, od 0 % do zastavice. Ne vidi se tajmer, ali se vrijeme mjeri za bodove.
-4. **Kraj.** Na cilju: ★ do ★★★ (§6), kestenovi, dugme „Dalje“. Udarac u prepreku = pad
+4. **Kraj.** Na cilju: ★ do ★★★ (§6), kovanice, dugme „Dalje“. Udarac u prepreku = pad
    (Pahuljko se zakotrlja u grudvu), nivo kreće ispočetka. Dugme za ponovni start je uvijek gore desno.
 
 Nivo traje **35–70 s**. Nivo se ne može izgubiti zbog sporosti: kad brzina padne skoro na nulu
@@ -56,8 +56,11 @@ Nivo traje **35–70 s**. Nivo se ne može izgubiti zbog sporosti: kad brzina pa
 | **Rampa** | skok; u zraku nema upravljanja, osim blagog. Preskače prepreke iza rampe |
 | **Korito (half-pipe)** | staza se savija u polucijev; vožnja uz zid ubrzava pri silasku. Preko ivice se ne može |
 | **Ubrzivač** (strelice na ledu) | +30 % brzine na 2 s |
-| **Kesten** | +1 kesten; nizovi kestenova pokazuju dobru putanju |
-| **Zlatni kesten** | 3 po nivou, sakriveni (iza rampi, visoko u koritu); utiču na ★ |
+| **Kovanica 1 KM** | +1 KM u garažu; nizovi kovanica pokazuju dobru putanju |
+| **Kovanica 2 KM** (zlatna) | 3 po nivou, sakrivene (iza rampi, visoko u koritu); utiču na ★ |
+| **Velika strmina** | nagib od 0,35 do 0,9: ubrzanje i do 44 m/s, na rubu kratak let; pred njom stoji znak i natpis |
+| **Vozilo** | 10 vrsta po pravim modelima stoji na stazi; auto, tramvaj, autobus, traktor i ralica prelaze raskrsnicu |
+| **Pojačanje** (1–3 po nivou) | magnet 8 s, štit do prvog udarca, raketa 3 s, dvostruke marke 10 s, leteći ćilim 4 s |
 
 ## 4. Svjetovi i nivoi
 
@@ -66,7 +69,7 @@ jedan novi element.
 
 | Svijet | Okolina | Nebo | Novo |
 |---|---|---|---|
-| 1 Mahala (1–10) | strme uličice, kuće s krovovima pod snijegom, parkirani kombiji, ćevabdžinica | jutro, ružičasto-narandžasto | upravljanje, prepreke, kestenovi |
+| 1 Mahala (1–10) | strme uličice, kuće s krovovima pod snijegom, parkirani kombiji, ćevabdžinica | jutro, ružičasto-narandžasto | upravljanje, prepreke, kovanice |
 | 2 Čaršija (11–20) | kamene ulice, kiosci, česma, golubovi | podne, mint-plavo | rampe, pokretne prepreke |
 | 3 Stari most (21–30) | rijeka pod ledom, kameni lukovi, skok s mosta | zalazak, ljubičasto | dugi skokovi, ubrzivači |
 | 4 Planina (31–40) | četinari, vikendice, žičara, skijaši | večer, plavo-zlatno | korito, uske staze |
@@ -79,7 +82,7 @@ iza svake rampe ima mjesta za doskok, nivo traje u zadanim granicama pri srednjo
 
 ## 5. Sanjkala
 
-Kestenovi se troše samo na sanjkala. Svako se razlikuje i izgledom i osobinama (ne mnogo, da
+Marke se troše samo na sanjkala. Svako se razlikuje i izgledom i osobinama (ne mnogo, da
 nivo ostane rješiv s prvim):
 
 | Sanjkalo | Cijena | Osobina |
@@ -96,16 +99,17 @@ Kapa i šal Pahuljka mijenjaju boju po sanjkalu. Nema nadogradnji po nivoima ni 
 
 ## 6. Bodovi, zvjezdice i rang-lista
 
-- **Bodovi nivoa** = 1000 za cilj + 10 po kestenu + 200 po zlatnom kestenu + bonus za vrijeme
+- **Bodovi nivoa** = 1000 za cilj + 10 po kovanici od 1 KM + 200 po kovanici od 2 KM + bonus za vrijeme
   (do 500, linearno između „sporog“ i „brzog“ vremena nivoa) + 100 za savršen start.
-- **★** cilj · **★★** cilj i 2 zlatna kestena ili brzo vrijeme · **★★★** sva 3 zlatna i brzo vrijeme.
+- **★** cilj · **★★** cilj i dvije kovanice od 2 KM ili brzo vrijeme · **★★★** sve 3 i brzo vrijeme.
+- „Dvostruke marke“ i vrijednost kovanice od 2 KM donose više maraka u garažu, ali ne i bodova.
 - **Rang-lista:** zbir najboljih bodova svih nivoa. Poslije svakog završenog nivoa igra
   pozove `onGameOver` s novim zbirom, pa radi postojeća lista `'best'` bez novog RPC-a.
   Migracija treba samo red u `games`. (Rezultat računa telefon, kao i u drugim igrama.)
 
 ## 7. Napredak
 
-Otključani nivoi, ★ po nivou, najbolji bodovi, kestenovi i sanjkala čuvaju se u
+Otključani nivoi, ★ po nivou, najbolji bodovi, marke i sanjkala čuvaju se u
 `localStorage` (`igrice.ludi-spust.v1.<igrač ili gost>`, uz try/catch), radi i bez interneta i kao gost.
 Napredak na nalogu (kao `block_escape_progress`) je prijedlog za drugu verziju (§11).
 
@@ -113,7 +117,7 @@ Napredak na nalogu (kao `block_escape_progress`) je prijedlog za drugu verziju (
 
 1. **Mapa svjetova**: jedna staza od mahale gore do bob-staze, nivoi kao krugovi uz nju, trenutni nivo sa zastavicom, ★ ispod.
 2. **Garaža**: sanjkala na policama, cijena, osobina jednom rečenicom, dugme „Uzmi“.
-3. **Nivo**: igra preko cijelog ekrana; gore lijevo kestenovi, gore desno postavke i ponovni start,
+3. **Nivo**: igra preko cijelog ekrana; gore lijevo kovanice, gore desno postavke i ponovni start,
    desno traka napretka.
 4. **Kraj nivoa**: ★, bodovi po stavkama, „Ponovo“ / „Dalje“.
 
@@ -142,7 +146,7 @@ Sav tekst je na bosanskom; ikone iz `lib/icons.ts`.
   `requestAnimationFrame`; ista vožnja daje isti rezultat bez obzira na telefon.
 - **Kamera:** prati iza Pahuljka, spusti se na start, na cilju ga obiđe; pri brzini se vidni ugao
   malo raširi, pri doskoku se lagano drmne.
-- **Zvuk** preko Web Audio (šuštanje leda raste s brzinom, skok, kesten, pad); poštuje
+- **Zvuk** preko Web Audio (šuštanje leda raste s brzinom, skok, kovanica, pad); poštuje
   `soundOn`. **Vibracija** pri padu i doskoku; poštuje `vibrationOn`.
 - **Efekti:** pahulje, snježna prašina, iskre i konfete kao čestice; trag iza sanjkala.
   Na slabijim telefonima manje čestica (mjeri se FPS prvih sekundi).
@@ -162,7 +166,7 @@ smatra gotovom dok ova dorada nije urađena i probana na telefonu:
 - **Staza:** led s pukotinama i odsjajem, trag sanki iza Pahuljka, snježna prašina pri skretanju.
 - **Nebo i svjetlo:** oblaci u slojevima, dim iz dimnjaka, prozori koji navečer trepere, sjene
   prepreka prema suncu.
-- **Kestenovi:** pri uzimanju odlete do brojača; zlatni imaju sjaj.
+- **Kovanice:** uz magnet dolete do Pahuljka; zlatne imaju sjaj.
 - **Sučelje:** okviri s motivom ćilima dobiju rese; paneli ulaze animirano; zvjezdice se pale
   jedna po jedna, a bodovi se odbrojavaju; prijelazi mapa → nivo → kraj.
 - **Mapa i garaža:** oblaci koji putuju, žičara koja vozi, Pahuljko koji ide do sljedećeg nivoa;
@@ -197,7 +201,7 @@ smatra gotovom dok ova dorada nije urađena i probana na telefonu:
 | Okolina | mahala → čaršija → stari most → planina → bob-staza |
 | Broj nivoa | **50** u pet svjetova |
 | Pad | nivo ispočetka (bez života i čekanja) |
-| Valuta | pečeni kestenovi, samo za sanjkala |
+| Valuta | kovanice 1 i 2 KM (KM), samo za sanjkala |
 | Rang-lista | zbir najboljih bodova po nivou |
 | Napredak | na uređaju u prvoj verziji; na nalogu kasnije |
 

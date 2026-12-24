@@ -8,8 +8,8 @@ const raw = (p: Partial<RawLevel> = {}): RawLevel => ({
   golden: [{ s: 100, x: 0 }, { s: 150, x: 0 }, { s: 200, x: 0 }], fast: 20, slow: 30, ...p,
 });
 const level = parseLevel(raw());
-const ride = (o: Partial<{ kest: number; gold: number; time: number; perfect: boolean }> = {}) =>
-  ({ kest: 0, gold: 0, time: 40, perfect: false, ...o });
+const ride = (o: Partial<{ kest: number; gold: number; bonus: number; time: number; perfect: boolean }> = {}) =>
+  ({ kest: 0, gold: 0, bonus: 0, time: 40, perfect: false, ...o });
 
 describe('vremena nivoa', () => {
   it('bez zadanih vremena računaju se iz dužine', () => {

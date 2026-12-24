@@ -22,6 +22,29 @@ export const DRAG = 0.004;
 export const VMIN = 11;
 /** Najveća brzina bez ubrzivača. */
 export const VMAX = 33;
+/**
+ * Velika strmina: na nagibu od STRM_OD do STRM_DO najveća brzina raste do VMAX + STRM_VMAX, a
+ * Pahuljko dodatno ubrzava do STRM_ACC (m/s²), da se pad osjeti odmah. S ubrzivačem na strmini
+ * najviše VTOP. Na ravnijem se višak postepeno izgubi (OVERSPEED_DECAY).
+ */
+export const STRM_OD = 0.35;
+export const STRM_DO = 0.65;
+export const STRM_VMAX = 9;
+export const STRM_ACC = 4;
+export const VTOP = 44;
+/**
+ * Greben (ravnije, pa naglo strmije): gdje strmina raste brže od CREST_K po metru, Pahuljko se u
+ * brzini odlijepi od leda. Mjera je k · v² (k = rast strmine po metru): ispod CREST_ACC ne skače,
+ * iznad toga skoči brzinom uvis CREST_VH · k · v² (najviše CREST_VH_MAX, oko 0,6 s u zraku).
+ */
+export const CREST_K = 0.01;
+export const CREST_ACC = 8;
+export const CREST_VH = 0.5;
+export const CREST_VH_MAX = 7.5;
+/** Mjesto skoka: na ovom dijelu dužine grebena. */
+export const CREST_AT = 0.4;
+/** Najveći nagib komada staze (0,9 ≈ 42°). */
+export const MAX_GRADE = 0.9;
 /** Najveća brzina dok traje ubrzivač. */
 export const VBOOST = 38;
 /** Brzina pri izbacivanju praćkom punom snagom (bez bonusa za savršen start). */
@@ -75,7 +98,7 @@ export const BOOST_GAIN = 1.3;
 /** …i dok traje, Pahuljko ubrzava bar ovoliko (m/s²). */
 export const BOOST_ACC = 4;
 /** Kad ubrzivač prestane, višak brzine iznad VMAX nestaje ovom brzinom (m/s²). */
-export const OVERSPEED_DECAY = 5;
+export const OVERSPEED_DECAY = 4;
 
 /** Kesten: zadana visina sredine kestena iznad leda (m). */
 export const KES_Y = 0.75;
@@ -85,7 +108,29 @@ export const RIDER_MID = 0.6;
 export const KES_HIT_S = 1.1;
 export const KES_HIT_X = 0.9;
 export const KES_HIT_H = 1.0;
-/** Zlatnih kestenova po nivou. */
+/** Pojačanje se uzme kad mu je Pahuljko bliže od ovoga: uz stazu, bočno i po visini (m). */
+export const POW_HIT_S = 1.2;
+export const POW_HIT_X = 1.1;
+export const POW_HIT_H = 1.6;
+/** Koliko sekundi traje magnet, dvostruke marke, raketa i leteći ćilim (štit traje do prvog udarca). */
+export const MAGNET_TIME = 8;
+export const DUPLO_TIME = 10;
+export const RAKETA_TIME = 3;
+export const CILIM_TIME = 4;
+/** Magnet privlači kovanice bliže od ovoga: naprijed, bočno i po visini (m). */
+export const MAGNET_S = 8;
+export const MAGNET_X = 12;
+export const MAGNET_H = 6;
+/** Leteći ćilim nosi Pahuljka na ovoj visini (iznad svih prepreka) i diže ga ovom brzinom (1/s). */
+export const CILIM_H = 3.8;
+export const CILIM_RISE = 5;
+/** Dok se ćilim diže, Pahuljko ovoliko sekundi ne može udariti. */
+export const CILIM_IMMUNE = 0.8;
+/** Ćilim se ne spušta na prepreku: nosi dalje dok pred Pahuljkom nije slobodno za ovoliko sekundi vožnje. */
+export const CILIM_LAND = 1.2;
+/** …i dok mu u toj putanji nema prepreke bliže od ovoga bočno (m, preko širine sudara). */
+export const CILIM_LAND_SIDE = 0.4;
+/** Zlatnih kovanica (2 KM) po nivou. */
 export const GOLDEN_PER_LEVEL = 3;
 
 /** Korito (polucijev): koliko metara traje prelaz iz obične staze u korito i nazad. */

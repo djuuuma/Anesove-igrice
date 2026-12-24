@@ -3,7 +3,7 @@ import type { Progress } from './progress';
 export type SledId = 'najlon' | 'tepsija' | 'lavor' | 'drvene' | 'guma' | 'bob' | 'raketa';
 
 /**
- * Sanjkalo (plan §5): cijena u kestenovima, opis za garažu i osobine u vožnji. Razlike su male,
+ * Sanjkalo (plan §5): cijena u markama, opis za garažu i osobine u vožnji. Razlike su male,
  * da svaki nivo ostane rješiv s prvim sanjkalom. Mijenjanje brojeva mijenja vožnju svih nivoa.
  */
 export interface Sled {
@@ -50,7 +50,7 @@ export function sledById(id: string): Sled {
 
 export type SledState = 'izabrano' | 'tvoje' | 'moze' | 'malo';
 
-/** Šta garaža nudi za sanjkalo: izabrano je, imaš ga, možeš ga uzeti ili nemaš dovoljno kestenova. */
+/** Šta garaža nudi za sanjkalo: izabrano je, imaš ga, možeš ga uzeti ili nemaš dovoljno maraka. */
 export function sledState(p: Progress, id: SledId): SledState {
   if (p.sled === id) return 'izabrano';
   if (p.owned.includes(id)) return 'tvoje';
@@ -59,7 +59,7 @@ export function sledState(p: Progress, id: SledId): SledState {
 
 /**
  * Uzmi (kupi ako ga nemaš) i izaberi sanjkalo; vraća novi napredak ili null ako nema dovoljno
- * kestenova. Stari napredak se ne mijenja.
+ * maraka. Stari napredak se ne mijenja.
  */
 export function takeSled(p: Progress, id: SledId): Progress | null {
   if (p.owned.includes(id)) return { ...p, sled: id };

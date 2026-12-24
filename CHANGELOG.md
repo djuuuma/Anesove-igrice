@@ -17,6 +17,22 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.57.0] – 2026-12-24
+
+- Ludi spust, popravljeno: krovovi, snijeg na njima, krošnje i sjene više ne trepere.
+- Umjesto kestena skupljaju se kovanice od 1 KM i 2 KM koje izgledaju kao prave; ranije skupljeni
+  kesteni ostaju u garaži kao marke. Bodovanje je isto.
+- Vozila su rađena po pravim modelima: Golf 2, Fićo, Jugo, Stojadin, Mercedes, Niva, karavan, kombi,
+  traktor, autobus, tramvaj i ralica. Ljepši su i snješko, sanduci, kamen, jelka, skijaš i rampa.
+- Velike strmine u svakom nivou: ubrzanje preko 150 km/h, kratak let preko ruba i natpis „STRMINA!“.
+- Jači osjećaj brzine: niža i šira kamera, sjajan led s tragovima, motke, kapije i zastavice uz stazu,
+  snijeg koji se razvlači i brzina u km/h na ekranu. Uz „manje kretanja“ u uređaju kamera je mirna.
+- Pet pojačanja: magnet, štit, raketa, dvostruke marke i leteći ćilim, s ikonama koliko još traju.
+- Svih 50 nivoa je složeno iznova (skokovi preko auta, raskrsnice, grbe, više puteva); ID-jevi,
+  zvjezdice i najbolji bodovi ostaju. Nove provjere: vidljivost prepreka, siguran doskok, lukovi.
+- Življa okolina u svih pet svjetova: raznovrsnije kuće, dućani s natpisima, sijalice, prelazi i sitnice.
+- Tehnički: oko upola manje poziva crtanja po sličici; novi fajlovi su opisani u CODEBASE.md igre.
+
 ## [0.56.0] – 2026-12-24
 
 - Ulazak u igru ima samo jednu animaciju umjesto dvije: stari uvodi su izbačeni iz igara.

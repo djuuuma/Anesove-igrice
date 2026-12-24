@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIXED_DT, VMAX, VMIN, XMAX } from './constants';
+import { FIXED_DT, STRM_VMAX, VMAX, VMIN, VTOP, XMAX } from './constants';
 import { parseLevel, type RawLevel } from './level';
 import { newRide, steerBy, step, type RideEvent, type RideState } from './ride';
 import { release, setPull } from './slingshot';
@@ -33,13 +33,79 @@ describe('vožnja', () => {
   });
 
   it('niz strminu ubrzava do najveće brzine i ne preko nje', () => {
-    const l = make([[400, 0, 0.4]]);
+    const l = make([[400, 0, 0.35]]);
     const c = go(l);
     run(c, l, 0.5);
     const v1 = c.v;
-    run(c, l, 4);
+    run(c, l, 7);
     expect(c.v).toBeGreaterThan(v1);
     expect(c.v).toBe(VMAX);
+  });
+
+  it('na velikoj strmini je najveća brzina veća, a na ravnijem se višak izgubi', () => {
+    const l = make([[200, 0, 0.7], [400, 0, 0.2]], [], 500);
+    const c = go(l);
+    while (c.s < 140) step(c, l, FIXED_DT);
+    expect(c.v).toBeGreaterThan(VMAX + 5);
+    expect(c.v).toBeLessThanOrEqual(VMAX + STRM_VMAX);
+    while (c.s < 460) step(c, l, FIXED_DT);
+    expect(c.v).toBeLessThanOrEqual(VMAX);
+  });
+
+  it('velika strmina brzo ubrza: na 60 m za više od 10 m/s', () => {
+    const l = make([[100, 0, 0.18], [20, 0, 0.08], [100, 0, 0.7], [400, 0, 0.17]], [], 500);
+    const c = go(l);
+    while (c.s < 90) step(c, l, FIXED_DT);
+    const v0 = c.v;
+    while (c.s < 155) step(c, l, FIXED_DT);
+    expect(c.v).toBeGreaterThan(v0 + 10);
+  });
+
+  it('ubrzivač na velikoj strmini ne uspori onoga ko je već brži, i ne preko VTOP', () => {
+    const l = parseLevel({
+      id: 't', name: 'T', pieces: [[300, 0, 0.75], [400, 0, 0.2]], start: 0, finish: 500, obstacles: [], boosts: [{ s: 150, x: 0 }],
+    });
+    const c = go(l);
+    while (c.s < 149) step(c, l, FIXED_DT);
+    const v0 = c.v;
+    expect(v0).toBeGreaterThan(38); // brži od VBOOST
+    let top = 0;
+    while (c.s < 220) {
+      step(c, l, FIXED_DT);
+      top = Math.max(top, c.v);
+      expect(c.v).toBeGreaterThanOrEqual(v0 - 1e-9);
+    }
+    expect(c.lastBoost).toBe(0);
+    expect(top).toBeLessThanOrEqual(VTOP);
+  });
+
+  it('na rubu velike strmine se kratko odlijepi od leda, a na blagom prelazu ne', () => {
+    const hop = (grade: number) => {
+      const l = make([[130, 0, 0.15], [100, 0, grade], [400, 0, 0.15]], [], 500);
+      const c = go(l), ev: RideEvent[] = [];
+      let air = 0, h = 0;
+      while (c.s < 180) {
+        step(c, l, FIXED_DT, (e) => ev.push(e));
+        if (c.air) air += FIXED_DT;
+        h = Math.max(h, c.h);
+      }
+      return { crests: l.crests.length, ev: ev.map((e) => e.type), air, h };
+    };
+    const big = hop(0.7);
+    expect(big.crests).toBe(1);
+    expect(big.ev).toEqual(['skok', 'doskok']);
+    expect(big.air).toBeGreaterThan(0.2);
+    expect(big.air).toBeLessThan(0.7);
+    expect(big.h).toBeLessThan(1.5);
+    expect(hop(0.3)).toMatchObject({ crests: 0, ev: [], air: 0 });
+  });
+
+  it('spor Pahuljko (slab start) preko ruba ne poleti', () => {
+    const l = make([[60, 0, 0.05], [100, 0, 0.7], [400, 0, 0.15]], [], 400);
+    const c = go(l, 0.12), ev = run(c, l, 3, 0);
+    expect(l.crests).toHaveLength(1);
+    expect(c.s).toBeGreaterThan(l.crests[0].s);
+    expect(ev.some((e) => e.type === 'skok')).toBe(false);
   });
 
   it('na ravnom usporava, ali ne ispod najmanje brzine', () => {

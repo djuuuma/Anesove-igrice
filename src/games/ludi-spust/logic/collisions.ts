@@ -7,7 +7,7 @@ export const RIDER_HD = 0.35;
 /** Prepreke dalje od ovoga iza Pahuljka više se ne provjeravaju. */
 const BEHIND = 6;
 /** Najduža prepreka: dalje od ovoga ispred Pahuljka ne može ga dodirnuti nijedna. */
-const MAX_HD = Math.max(...Object.values(OBSTACLE_SIZE).map((o) => o.hd));
+export const MAX_HD = Math.max(...Object.values(OBSTACLE_SIZE).map((o) => o.hd));
 
 /**
  * Prva prepreka u koju je Pahuljko udario, ili `null`. Preko prepreke se može preskočiti

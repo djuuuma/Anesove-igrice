@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { GameContext } from '../../types';
 import { LEVEL_IDS, LEVELS } from '../levels';
-import { FIXED_DT, PULL_BACK, STEER_KEYS, VMAX } from '../logic/constants';
-import { parseLevel, type Level } from '../logic/level';
+import { FIXED_DT, PULL_BACK, STEER_KEYS } from '../logic/constants';
+import { parseLevel, type Level, type PowerType } from '../logic/level';
 import { clamp, damp } from '../logic/math';
 import { addResult, badgeValues, isOpen, nextLevel, totalPoints, type LevelBest, type Progress } from '../logic/progress';
 import { newRide, step, steerBy, type RideEvent, type RideState } from '../logic/ride';
@@ -19,15 +19,31 @@ import { Showcase, type Rect } from './izlog';
 import { MapScreen, currentLevel } from './mapa';
 import { Pahuljko } from './pahuljko';
 import { Particles, Snowfall } from './particles';
+import { Pojacanja } from './pojacanja';
 import { loadProgress, saveProgress } from './storage';
 import { THEMES } from './svjetovi';
+import { wpos } from './teren';
 import { FOG, K, Materials, disposeTree, makeShapes } from './util3d';
-import { SUN_DIR, buildWorld, wpos, type World } from './world';
+import { UzStazu } from './uz-stazu';
+import { SUN_DIR, buildWorld, type World } from './world';
 
 /** Kvalitet prikaza: 2 = sjene i puna oštrina, 1 = bez sjena, 0 = bez sjena i oštrina 1. */
 const QUALITY_KEY = 'igrice.ludi-spust.kvalitet';
 /** Ispod ovoliko sličica u sekundi igra sama spusti kvalitet (provjera poslije 3 s vožnje). */
 const FPS_LOW = 45;
+/**
+ * Sjene: širina pokrivenog kvadrata (m) i veličina mape sjena. Kvadrat je pomjeren SJENA_NAPRIJED m
+ * ispred Pahuljka (iza kamere sjene ne trebaju).
+ */
+const SJENA_M = 64;
+const SJENA_PX = 2048;
+const SJENA_NAPRIJED = 17;
+/** Na ovoliko metara prije velike strmine se javi poruka i pojača vjetar. */
+const STRMINA_NAJAVA = 24;
+/** Poruka kad se uzme pojačanje. */
+const POJ_PORUKA: Record<PowerType, string> = {
+  magnet: 'Magnet!', stit: 'Štit!', raketa: 'Raketa!', duplo: 'Dvostruke marke!', cilim: 'Leteći ćilim!',
+};
 /** Koliko visine ekrana je puna snaga praćke. */
 const PULL_SCREEN = 0.21;
 
@@ -48,6 +64,8 @@ export class LudiSpustApp {
   /** Svijet i stvari nivoa (u `levelGroup`); nema ih dok se prvi nivo ne otvori s mape. */
   private world: World | null = null;
   private items: Items | null = null;
+  private uzStazu: UzStazu | null = null;
+  private pojacanja: Pojacanja | null = null;
   private levelGroup = new THREE.Group();
   private levelIndex: number;
   private screen: 'mapa' | 'garaza' | 'nivo' = 'mapa';
@@ -79,9 +97,17 @@ export class LudiSpustApp {
   private fpsTime = 0;
   private fpsLow = 0;
   private f: TrackPoint = {} as TrackPoint;
+  private f2: TrackPoint = {} as TrackPoint;
   private v1 = new THREE.Vector3();
   private v2 = new THREE.Vector3();
   private v3 = new THREE.Vector3();
+  private brzinaV = new THREE.Vector3();
+  /** Velika strmina čiji je prelom već najavljen, i koliko još traje jači vjetar na prelomu (0–1). */
+  private strmina = -1;
+  private nalet = 0;
+  /** Posljednji udarac je potrošio štit (a ne gumu), za tačnu poruku. */
+  private stitPukao = false;
+  private mirno = window.matchMedia('(prefers-reduced-motion: reduce)');
   /** Samo za probu u razvoju: zaustavi fiziku (prikaz i dalje crta). */
   paused = false;
 
@@ -109,8 +135,8 @@ export class LudiSpustApp {
     this.hemi = new THREE.HemisphereLight('#dfe8f1', '#e9dccb', 1.6);
     scene.add(this.hemi);
     const sun = new THREE.DirectionalLight('#fff0dc', 2.3);
-    sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 160 });
+    sun.shadow.mapSize.set(SJENA_PX, SJENA_PX);
+    Object.assign(sun.shadow.camera, { left: -SJENA_M / 2, right: SJENA_M / 2, top: SJENA_M / 2, bottom: -SJENA_M / 2, near: 1, far: 180 });
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.04;
     scene.add(sun, sun.target);
@@ -120,15 +146,17 @@ export class LudiSpustApp {
     scene.add(this.levelGroup);
     this.pah = new Pahuljko(scene, mats);
     this.pah.setSled(this.progress.sled);
-    this.cam = new ChaseCamera(this.level.track, this.level.start);
+    this.cam = new ChaseCamera(this.level);
     const bandMat = mats.lam(K.bordo);
     const bandGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
     this.bands = [new THREE.Mesh(bandGeo, bandMat), new THREE.Mesh(bandGeo, bandMat)];
     scene.add(...this.bands);
-    this.prah = new Particles(scene, 500, '#ffffff');
+    this.prah = new Particles(scene, 620, '#ffffff', false, 0.62, 1.9);
     this.iskre = new Particles(scene, 260, K.oker, true);
     this.konfete = new Particles(scene, 200, K.bordo);
-    this.snow = new Snowfall(scene, 1400);
+    this.snow = new Snowfall(scene, 850, 90);
+    this.cam.mirno = this.mirno.matches;
+    this.mirno.addEventListener('change', this.onMirno);
 
     this.brzina = document.createElement('div');
     this.brzina.className = 'ls-brzina';
@@ -173,6 +201,7 @@ export class LudiSpustApp {
     r.removeEventListener('pointercancel', this.onUp);
     window.removeEventListener('keydown', this.onKey);
     window.removeEventListener('keyup', this.onKey);
+    this.mirno.removeEventListener('change', this.onMirno);
     this.hud.destroy();
     this.mapa.destroy();
     this.garaza.destroy();
@@ -182,6 +211,10 @@ export class LudiSpustApp {
     this.renderer.domElement.remove();
     this.brzina.remove();
   }
+
+  private onMirno = (): void => {
+    this.cam.mirno = this.mirno.matches;
+  };
 
   // ---------- ekrani: mapa, garaža, nivo ----------
 
@@ -241,11 +274,15 @@ export class LudiSpustApp {
     // materijali i oblici su posebni za svaki nivo, pa ih `disposeTree` smije osloboditi
     const matLit = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
     const matGlow = new THREE.MeshBasicMaterial({ vertexColors: true });
+    const matAuto = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: '#8a94a0' });
+    const mats = { matLit, matGlow, matAuto };
     const shapes = makeShapes();
-    this.world = buildWorld(this.levelGroup, this.level, shapes, matLit, matGlow);
-    this.items = new Items(this.levelGroup, this.level, shapes, matLit, this.world.ground);
+    this.world = buildWorld(this.levelGroup, this.level, shapes, mats);
+    this.items = new Items(this.levelGroup, this.level, shapes, mats, this.world.ground);
+    this.pojacanja = new Pojacanja(this.levelGroup, this.level, shapes, this.pah, this.iskre);
+    this.uzStazu = new UzStazu(this.levelGroup, this.level, shapes, matLit, matGlow, this.world);
     for (const g of Object.values(shapes)) g.dispose();
-    this.cam.setTrack(this.level.track, this.level.start);
+    this.cam.setLevel(this.level);
     this.hud.setGoldenSlots(this.level.goldenCount);
   }
 
@@ -285,6 +322,10 @@ export class LudiSpustApp {
     this.band.v.set(0, 0, 0);
     this.band.free = false;
     this.bank = 0;
+    this.strmina = -1;
+    this.nalet = 0;
+    this.stitPukao = false;
+    this.pojacanja?.reset();
     this.cam.reset(quick);
     this.root.classList.add('ls-pocetak');
     this.hud.power(0);
@@ -299,7 +340,7 @@ export class LudiSpustApp {
         this.root.classList.remove('ls-pocetak');
         if (e.perfect) {
           this.hud.toast('Savršen start!');
-          this.iskre.burst(this.v1.copy(p).setY(p.y + 0.8), 26, 6, 5, 0.8, 0.25, 6);
+          this.iskre.burst(this.v1.copy(p).setY(p.y + 0.8), 26, 6, 5, 0.8, 0.16, 6);
         }
         break;
       case 'uze':
@@ -311,22 +352,34 @@ export class LudiSpustApp {
       case 'kesten': {
         const q = this.items!.chestnutPos(e.index);
         if (e.golden) {
-          this.iskre.burst(q, 30, 6, 3, 0.5, 0.3, 4);
-          this.hud.toast(`Zlatni kesten! ${this.ride.gold}/${this.level.goldenCount}`);
+          this.iskre.burst(q, 34, 6, 3, 0.5, 0.17, 4);
+          this.hud.toast(`2 KM! ${this.ride.gold}/${this.level.goldenCount}`);
           this.vibrate(30);
-        } else this.iskre.burst(q, 8, 3, 3, 0.5, 0.18, 4);
+        } else this.iskre.burst(q, 8, 3, 3, 0.5, 0.12, 4);
         break;
       }
       case 'ubrzanje':
         this.hud.toast('Ubrzanje!');
-        this.iskre.burst(this.v1.copy(p).setY(p.y + 0.3), 16, 4, 2, 0.5, 0.22, 5);
+        this.cam.punch(1);
+        this.iskre.burst(this.v1.copy(p).setY(p.y + 0.3), 18, 4, 2, 0.5, 0.14, 5);
         break;
       case 'odbijanje':
-        this.hud.toast('Guma te odbila!');
+        this.hud.toast(this.stitPukao ? 'Štit te spasio!' : 'Guma te odbila!');
+        this.stitPukao = false;
         this.pah.kick(-3);
         this.cam.shake(0.3);
         this.iskre.burst(this.v1.copy(p).setY(p.y + 0.6), 20, 5, 3, 0.6, 0.25, 5);
         this.vibrate(40);
+        break;
+      case 'pojacanje':
+        this.hud.toast(POJ_PORUKA[e.power]);
+        this.pojacanja!.uzeto(e.index);
+        this.cam.punch(e.power === 'raketa' ? 1.2 : 0.35);
+        this.pah.kick(e.power === 'cilim' ? 6 : 3);
+        this.vibrate(35);
+        break;
+      case 'pojacanje-kraj':
+        if (e.power === 'stit') this.stitPukao = true;
         break;
       case 'doskok':
         this.pah.kick(-4 * clamp(e.impact / 10, 0.3, 1.2));
@@ -407,6 +460,8 @@ export class LudiSpustApp {
     const L = this.level;
     this.hud.progress(clamp((c.s - L.start) / (L.finish - L.start), 0, 1));
     this.hud.chestnuts(c.kest, c.gold);
+    this.hud.brzina(c.phase === 'pad' ? 0 : c.v);
+    this.hud.pojacanja(c);
     if (c.phase === 'start') this.hud.power(c.pull);
     if (c.phase === 'pad' && c.tumble > 1.3 && !this.hud.hasPanel) {
       this.hud.showPanel('Pao si!', {
@@ -427,7 +482,7 @@ export class LudiSpustApp {
     else if (before) notes.push({ text: `Rekord nivoa: ${before.points}` });
     if (s.stars < 3) {
       const need = [
-        s.gold < L.goldenCount ? `sva ${L.goldenCount} zlatna kestena` : '',
+        s.gold < L.goldenCount ? `sve ${L.goldenCount} kovanice od 2 KM` : '',
         !s.fast ? `vrijeme do ${formatTime(L.fast)}` : '',
       ].filter(Boolean).join(' i ');
       notes.push({ text: `Za tri zvjezdice: ${need}.` });
@@ -441,12 +496,14 @@ export class LudiSpustApp {
       stars: s.stars,
       rows: [
         ['Cilj', String(POINTS.cilj)],
-        [`Kestenovi ${s.kest} × ${POINTS.kesten}`, String(s.kest * POINTS.kesten)],
-        [`Zlatni kestenovi ${s.gold} × ${POINTS.zlatni}`, String(s.gold * POINTS.zlatni)],
+        [`Kovanice 1 KM: ${s.kest} × ${POINTS.kesten}`, String(s.kest * POINTS.kesten)],
+        [`Kovanice 2 KM: ${s.gold} × ${POINTS.zlatni}`, String(s.gold * POINTS.zlatni)],
         [`Vrijeme ${formatTime(s.time)}`, `+${s.timeBonus}`],
         ['Savršen start', s.perfect ? `+${POINTS.savrsenStart}` : '—'],
       ],
       total: ['Ukupno', String(s.total)],
+      // marke za sanjkala nisu bodovi: 2 KM vrijedi dvije, a dvostruke marke dodaju još toliko
+      garaza: { iznos: s.kest + s.bonus, dodatno: s.bonus > 2 * s.gold ? `+${s.bonus - 2 * s.gold} od dvostrukih maraka` : '' },
       notes,
       buttons,
     });
@@ -483,21 +540,7 @@ export class LudiSpustApp {
     stretch(this.bands[0], p0, bp);
     stretch(this.bands[1], bp, p1);
 
-    // snježna prašina ispod sanki
-    if (c.phase === 'voznja' && !c.air) {
-      const sp = clamp(c.v / VMAX, 0, 1.2);
-      const carve = Math.abs(c.xv) / 10 + (c.wall ? 1.2 : 0) + (c.boost > 0 ? 0.6 : 0);
-      const n = Math.min(4, Math.floor((carve * 30 + sp * 6) * dt + Math.random()));
-      const fx = Math.sin(f.heading), fz = -Math.cos(f.heading);
-      for (let k = 0; k < n; k++) {
-        const sd = Math.random() < 0.5 ? -1 : 1;
-        this.prah.emit(
-          pos.x - fx * 0.6 + f.rightX * sd * 0.45, pos.y + 0.05, pos.z - fz * 0.6 + f.rightZ * sd * 0.45,
-          fx * c.v * 0.55 + f.rightX * sd * (1 + Math.random() * 2), 1.2 + Math.random() * 2.2,
-          fz * c.v * 0.55 + f.rightZ * sd * (1 + Math.random() * 2), 0.45 + Math.random() * 0.3, 0.22 + Math.random() * 0.25, 7,
-        );
-      }
-    }
+    this.snijegIzaSanki(dt, f);
     this.prah.update(dt);
     this.iskre.update(dt);
     this.konfete.update(dt);
@@ -505,15 +548,69 @@ export class LudiSpustApp {
     this.items!.update(dt, t, c, sv);
     this.cam.update(dt, c, sv, f, pos, c.pull * 1.4, lift);
     const cam = this.cam.camera;
+    this.pojacanja!.update(dt, t, c, sv, f, cam);
     const scale = this.cam.pixelScale(this.renderer.domElement.height);
-    for (const m of [this.prah.mat, this.iskre.mat, this.konfete.mat, this.snow.mat]) m.uniforms.scale.value = scale;
-    this.snow.update(dt, t, cam.position);
-    this.brzina.style.opacity = c.phase === 'voznja' ? String(clamp((c.v - 24) / 14, 0, 0.6)) : '0';
+    for (const m of [this.prah.mat, this.iskre.mat, this.konfete.mat]) m.uniforms.scale.value = scale;
+
+    // vjetar: crte snijega se razvuku s brzinom, a na prelomu velike strmine naglo ojača
+    const vozi = c.phase === 'voznja';
+    if (vozi) {
+      const i = this.uzStazu!.strminaBlizu(c.s, STRMINA_NAJAVA);
+      if (i > this.strmina) {
+        this.strmina = i;
+        this.nalet = 1;
+        this.hud.toast('Drž se!');
+        this.cam.punch(0.9);
+        this.vibrate(35);
+      }
+    }
+    this.nalet = Math.max(0, this.nalet - dt * 0.45);
+    const vjetar = vozi ? clamp((c.v - 23) / 15 + this.nalet * 0.4 + (c.boost > 0 ? 0.2 : 0), 0, 1) : 0;
+    this.brzinaV.set(Math.sin(f.heading), -f.grade, -Math.cos(f.heading)).multiplyScalar(Math.max(0, c.v));
+    this.snow.update(t, cam, this.brzinaV, vjetar, this.mirno.matches);
+    this.brzina.style.opacity = (vjetar * 0.55).toFixed(2);
 
     world.cull(sv);
-    this.sun.target.position.copy(pos);
-    this.sun.position.copy(pos).addScaledVector(SUN_DIR, 70);
+    this.uzStazu!.update(sv);
+    this.sunce(pos, f);
     world.sky.position.copy(cam.position);
+  }
+
+  /**
+   * Sunce prati Pahuljka, ali se pomjera samo za cijele piksele mape sjena: inače bi ivice sjena
+   * na krovovima i snijegu treperile u svakoj sličici.
+   */
+  private sunce(pos: THREE.Vector3, f: TrackPoint): void {
+    const px = SJENA_M / SJENA_PX;
+    const c = this.v1.set(pos.x + Math.sin(f.heading) * SJENA_NAPRIJED, pos.y - f.grade * SJENA_NAPRIJED, pos.z - Math.cos(f.heading) * SJENA_NAPRIJED);
+    const a = c.dot(SUN_X), b = c.dot(SUN_Y);
+    c.addScaledVector(SUN_X, Math.round(a / px) * px - a).addScaledVector(SUN_Y, Math.round(b / px) * px - b);
+    this.sun.target.position.copy(c);
+    this.sun.position.copy(c).addScaledVector(SUN_DIR, 85);
+  }
+
+  /** Snijeg koji sanke bacaju iza sebe: prah uz obje ivice, a u skretanju mlaz na vanjsku stranu. */
+  private snijegIzaSanki(dt: number, f: TrackPoint): void {
+    const c = this.ride, pos = this.pah.pos;
+    if (c.phase !== 'voznja' || c.air || c.cilim > 0) return;
+    const brz = clamp((c.v - 10) / 24, 0, 1.2);
+    // skretanje i krivina: sanke režu led bočno i bacaju snijeg na drugu stranu
+    const rez = clamp(-c.xv / 7 - f.curvature * c.v * 1.6, -1.3, 1.3) + (c.wall ? Math.sign(c.x) * 0.8 : 0);
+    const n = Math.min(7, Math.floor((26 + brz * 70 + Math.abs(rez) * 170 + (c.boost > 0 ? 60 : 0)) * dt + Math.random()));
+    const fx = Math.sin(f.heading), fz = -Math.cos(f.heading);
+    // snijeg leti još malo naprijed, pa mu treba nagib leda tamo (inače u podnožju strmine propadne u led)
+    const pad = trackAt(this.level.track, c.s + 6, this.f2).grade;
+    for (let k = 0; k < n; k++) {
+      const bok = Math.random() < Math.abs(rez) * 0.8;
+      const sd = bok ? Math.sign(rez) : Math.random() < 0.5 ? -1 : 1;
+      const van = bok ? 2 + Math.random() * 4.5 * Math.abs(rez) : 0.4 + Math.random() * 1.4;
+      const uz = c.v * (0.45 + Math.random() * 0.25), ds = -0.7 + Math.random() * 0.7, du = sd * (0.4 + Math.random() * 0.15);
+      this.prah.emit(
+        pos.x + fx * ds + f.rightX * du, pos.y + 0.06, pos.z + fz * ds + f.rightZ * du,
+        fx * uz + f.rightX * sd * van, -pad * uz + (bok ? 1.6 + Math.random() * 3 : 0.7 + Math.random() * 1.8),
+        fz * uz + f.rightZ * sd * van, 0.35 + Math.random() * 0.3, 0.09 + Math.random() * (bok ? 0.24 : 0.16), 4,
+      );
+    }
   }
 
   private resize(): void {
@@ -604,6 +701,9 @@ export class LudiSpustApp {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+/** Ose mape sjena (iste kao kod kamere sunca: gleda niz SUN_DIR, gore je +y). */
+const SUN_X = new THREE.Vector3().crossVectors(UP, SUN_DIR).normalize();
+const SUN_Y = new THREE.Vector3().crossVectors(SUN_DIR, SUN_X);
 const D = new THREE.Vector3();
 
 /** Valjak razvučen od tačke `a` do tačke `b` (uže praćke). */

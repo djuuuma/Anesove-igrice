@@ -14,7 +14,7 @@ export interface LevelBest {
 export interface Progress {
   /** Najbolje po ID-u nivoa (samo završeni nivoi). */
   levels: Record<string, LevelBest>;
-  /** Kestenovi za potrošiti na sanjkala (svaki završen nivo doda obične kestenove te vožnje). */
+  /** Marke za potrošiti na sanjkala (svaki završen nivo doda sve marke te vožnje); ime polja je ostalo od kestenova. */
   kest: number;
   /** Izabrano sanjkalo i kupljena sanjkala (garaža). */
   sled: SledId;
@@ -70,7 +70,7 @@ export function addResult(p: Progress, levelId: string, s: LevelScore): AddResul
     ? { stars: Math.max(before.stars, s.stars) as Stars, points: Math.max(before.points, s.total) }
     : { stars: s.stars, points: s.total };
   return {
-    progress: { ...p, levels: { ...p.levels, [levelId]: best }, kest: Math.min(p.kest + s.kest, MAX_KEST) },
+    progress: { ...p, levels: { ...p.levels, [levelId]: best }, kest: Math.min(p.kest + s.kest + s.bonus, MAX_KEST) },
     newBest: !before || s.total > before.points,
     before,
   };

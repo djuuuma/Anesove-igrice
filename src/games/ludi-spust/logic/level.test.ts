@@ -36,7 +36,7 @@ describe('parseLevel', () => {
     expect(error({ pieces: [] })).toMatch(/nijedan komad/);
     expect(error({ pieces: [[401, 0, 0.1]] })).toMatch(/djeljiva/);
     expect(error({ pieces: [[400, 120, 0.1]] })).toMatch(/skretanje/);
-    expect(error({ pieces: [[400, 0, 0.5]] })).toMatch(/strmina/);
+    expect(error({ pieces: [[400, 0, 0.95]] })).toMatch(/strmina/);
   });
 
   it('odbija loš start i cilj', () => {
@@ -78,6 +78,22 @@ describe('parseLevel', () => {
     expect(error({ movers: [{ type: 'auto', s: 120, from: -30, to: 30, period: 0 }] })).toMatch(/period/);
     expect(error({ movers: [{ type: 'auto', s: 120, from: -30, to: 30, period: 6 }], pipes: [{ from: 110, to: 140 }] }))
       .toMatch(/ne smije biti u koritu/);
+  });
+
+  it('ulica ne smije biti na velikoj strmini, korito također', () => {
+    const steep: RawLevel['pieces'] = [[130, 0, 0.1], [80, 0, 0.6], [300, 0, 0.1]];
+    const movers: RawLevel['movers'] = [{ type: 'traktor', s: 140, from: -30, to: 30, period: 8 }];
+    expect(error({ pieces: steep, movers })).toMatch(/ulica ne smije biti na strmini/);
+    expect(() => parseLevel(base({ pieces: steep, movers: [{ ...movers[0], s: 60 }] }))).not.toThrow();
+    expect(error({ pieces: steep, pipes: [{ from: 130, to: 170 }] })).toMatch(/korito 1: ne smije biti na velikoj strmini/);
+  });
+
+  it('nađe rubove velikih strmina (grebene), blage prelaze ne', () => {
+    const l = parseLevel(base({ pieces: [[130, 0, 0.1], [80, 0, 0.6], [60, 0, 0.1], [40, 0, 0.3], [200, 0, 0.1]] }));
+    expect(l.crests).toHaveLength(1);
+    expect(l.crests[0].s).toBeGreaterThan(85);
+    expect(l.crests[0].s).toBeLessThan(105);
+    expect(l.crests[0].k).toBeGreaterThan(0.01);
   });
 
   it('u koritu kesten i prepreka smiju biti i uz zid (šire od obične staze)', () => {

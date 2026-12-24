@@ -1,6 +1,6 @@
 import {
-  BOOST_LEN, DS, FAST_VREF, GOLDEN_PER_LEVEL, KES_Y, PIPE_EASE, RAMP_HW, RAMP_LEN, RUNOUT, S_MIN, SLOW_VREF, VREF,
-  XMAX,
+  BOOST_LEN, CREST_AT, CREST_K, DS, FAST_VREF, GOLDEN_PER_LEVEL, KES_Y, MAX_GRADE, PIPE_EASE, RAMP_HW, RAMP_LEN, RUNOUT, S_MIN,
+  SLOW_VREF, STRM_OD, VREF, XMAX,
 } from './constants';
 import { surfaceHeight, xLimit, type Pipe } from './surface';
 import { buildTrack, type Piece, type Track } from './track';
@@ -8,8 +8,14 @@ import { buildTrack, type Piece, type Track } from './track';
 /**
  * Vrste prepreka. Pri udarcu u bilo koju Pahuljko pada i nivo kreće ispočetka. Prvih pet ima svaki
  * svijet; `kiosk` je iz čaršije, `kamen` sa starog mosta, `jelka` s planine, `bala` (sijena) s bob-staze.
+ * Parkirana vozila (`VehicleType`) crta `view/vozila.ts`.
  */
-export type ObstacleType = 'snjesko' | 'sanduk' | 'sanduk2' | 'golf' | 'kombi' | 'kiosk' | 'kamen' | 'jelka' | 'bala';
+export type ObstacleType =
+  | 'snjesko' | 'sanduk' | 'sanduk2' | 'kiosk' | 'kamen' | 'jelka' | 'bala' | VehicleType;
+
+/** Vozila koja stoje na stazi: Golf 2, Fićo, Jugo, Stojadin, Mercedes, Niva, karavan, kombi, traktor i autobus. */
+export type VehicleType =
+  | 'golf' | 'fico' | 'jugo' | 'stojadin' | 'mercedes' | 'niva' | 'karavan' | 'kombi' | 'traktor' | 'autobus';
 
 /** Veličina prepreke za sudar: pola širine, pola dužine i visina (m). Prikaz crta modele iste veličine. */
 export const OBSTACLE_SIZE: Readonly<Record<ObstacleType, { hw: number; hd: number; h: number }>> = {
@@ -22,17 +28,39 @@ export const OBSTACLE_SIZE: Readonly<Record<ObstacleType, { hw: number; hd: numb
   kamen: { hw: 0.75, hd: 0.7, h: 1.15 },
   jelka: { hw: 0.75, hd: 0.75, h: 3.2 },
   bala: { hw: 1.0, hd: 0.6, h: 1.0 },
+  fico: { hw: 0.72, hd: 1.65, h: 1.4 },
+  jugo: { hw: 0.8, hd: 1.75, h: 1.4 },
+  stojadin: { hw: 0.82, hd: 1.92, h: 1.4 },
+  mercedes: { hw: 0.92, hd: 2.36, h: 1.45 },
+  niva: { hw: 0.86, hd: 1.86, h: 1.65 },
+  karavan: { hw: 0.88, hd: 2.25, h: 1.5 },
+  traktor: { hw: 0.9, hd: 1.6, h: 2.2 },
+  autobus: { hw: 1.25, hd: 5.0, h: 3.0 },
 };
 
-/** Pokretne prepreke prelaze stazu poprijeko: `auto` i `tramvaj` na raskrsnici, `skijas` na planini. */
-export type MoverType = 'auto' | 'tramvaj' | 'skijas';
+/**
+ * Pokretne prepreke prelaze stazu poprijeko: `auto` (bilo koji model auta), `tramvaj`, `autobus`,
+ * `traktor` i `ralica` (čistač snijega) na raskrsnici, `skijas` na planini.
+ */
+export type MoverType = 'auto' | 'tramvaj' | 'autobus' | 'traktor' | 'ralica' | 'skijas';
 
 /** Veličina pokretne prepreke za sudar (auto stoji poprijeko, pa mu je dužina bočno). */
 export const MOVER_SIZE: Readonly<Record<MoverType, { hw: number; hd: number; h: number }>> = {
   auto: { hw: 2.0, hd: 0.9, h: 1.45 },
   tramvaj: { hw: 3.4, hd: 1.25, h: 3.0 },
+  autobus: { hw: 5.0, hd: 1.25, h: 3.0 },
+  traktor: { hw: 1.6, hd: 0.9, h: 2.2 },
+  ralica: { hw: 3.0, hd: 1.3, h: 2.9 },
   skijas: { hw: 0.9, hd: 0.45, h: 1.8 },
 };
+
+/**
+ * Pojačanja na stazi: `magnet` privlači kovanice, `stit` preživi jedan udarac, `raketa` je jak
+ * ubrzivač, `duplo` udvostručuje marke za garažu (ne i bodove nivoa), `cilim` (leteći ćilim) nosi
+ * Pahuljka iznad prepreka.
+ */
+export const POWER_TYPES = ['magnet', 'stit', 'raketa', 'duplo', 'cilim'] as const;
+export type PowerType = (typeof POWER_TYPES)[number];
 
 /** Svijet (1 mahala, 2 čaršija, 3 stari most, 4 planina, 5 bob-staza): određuje izgled okoline. */
 export type WorldId = 1 | 2 | 3 | 4 | 5;
@@ -54,9 +82,11 @@ export interface RawLevel {
   ramps?: { s: number; x: number }[];
   /** Ubrzivači (strelice na ledu): `s` početka, `x` sredine. */
   boosts?: { s: number; x: number }[];
-  /** Kestenovi; `y` = visina sredine kestena iznad leda (zadano KES_Y). */
+  /** Pojačanja; `y` = visina iznad leda (zadano KES_Y). */
+  powers?: { type: PowerType; s: number; x: number; y?: number }[];
+  /** Kovanice od 1 KM; `y` = visina sredine kovanice iznad leda (zadano KES_Y). */
   chestnuts?: { s: number; x: number; y?: number }[];
-  /** Zlatni kestenovi (najviše GOLDEN_PER_LEVEL). */
+  /** Kovanice od 2 KM, „zlatne“ (najviše GOLDEN_PER_LEVEL). */
   golden?: { s: number; x: number; y?: number }[];
   /** Korita (polucijev) od `from` do `to`. */
   pipes?: Pipe[];
@@ -109,6 +139,21 @@ export interface Boost {
   x: number;
 }
 
+export interface Power {
+  type: PowerType;
+  s: number;
+  x: number;
+  /** Visina iznad središnje linije staze (led ispod + `y`). */
+  top: number;
+}
+
+/** Greben: ravnije pa naglo strmije; na `s` se brz Pahuljko odlijepi od leda. `k` = rast strmine po metru. */
+export interface Crest {
+  s: number;
+  k: number;
+}
+
+/** Kovanica (u kodu i sačuvanom napretku je ostalo staro ime „kesten“). */
 export interface Chestnut {
   s: number;
   x: number;
@@ -131,6 +176,9 @@ export interface Level {
   obstacles: readonly Obstacle[];
   ramps: readonly Ramp[];
   boosts: readonly Boost[];
+  powers: readonly Power[];
+  /** Grebeni (izračunati iz strmine staze): prije velikih strmina se kratko poleti. */
+  crests: readonly Crest[];
   /** Obični i zlatni kestenovi zajedno (indeks u ovoj listi je indeks u `RideState.got`). */
   chestnuts: readonly Chestnut[];
   /** Broj običnih i broj zlatnih kestenova. */
@@ -157,9 +205,39 @@ const RAMP_BEFORE_FINISH = 30;
 const PIPE_MIN = 10;
 /** Pokretna prepreka ne smije biti preblizu startu (dok se kamera spušta). */
 const MOVER_AFTER_START = 30;
+/** Ulica (pokretna prepreka) treba skoro ravnu stazu: ovoliko metara prije i poslije, najviše ovolika strmina. */
+export const ROAD_FLAT = 12;
+export const ROAD_GRADE = 0.25;
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const byS = <T extends { s: number; x: number }>(a: T, b: T): number => a.s - b.s || a.x - b.x;
+
+/** Najveća strmina staze između `a` i `b`. */
+function maxGrade(t: Track, a: number, b: number): number {
+  let g = 0;
+  for (let i = 0; i < t.n; i++) {
+    const s = S_MIN + i * DS;
+    if (s >= a && s <= b) g = Math.max(g, t.grade[i]);
+  }
+  return g;
+}
+
+/** Dijelovi strmine bliži od ovoliko tačaka su jedan greben. */
+const CREST_JOIN = 6;
+
+/** Grebeni staze: dijelovi na kojima strmina raste brže od CREST_K po metru (van korita). */
+function findCrests(t: Track, pipes: readonly Pipe[]): Crest[] {
+  const parts: [from: number, to: number][] = [];
+  for (let i = 0; i < t.n - 1; i++) {
+    if ((t.grade[i + 1] - t.grade[i]) / DS < CREST_K) continue;
+    const last = parts[parts.length - 1];
+    if (last && i - last[1] <= CREST_JOIN) last[1] = i + 1;
+    else parts.push([i, i + 1]);
+  }
+  return parts
+    .map(([i, j]) => ({ s: S_MIN + (i + (j - i) * CREST_AT) * DS, k: (t.grade[j] - t.grade[i]) / ((j - i) * DS) }))
+    .filter(({ s }) => !pipes.some((p) => s > p.from - PIPE_EASE && s < p.to + PIPE_EASE));
+}
 
 /** Provjeri nivo i izračunaj stazu. Greška je `LevelError` s porukom na bosanskom. */
 export function parseLevel(raw: RawLevel): Level {
@@ -173,7 +251,7 @@ export function parseLevel(raw: RawLevel): Level {
   raw.pieces.forEach(([len, deg, gr], i) => {
     if (!finite(len) || len <= 0 || len % DS !== 0) fail(`komad ${i + 1}: dužina mora biti pozitivna i djeljiva s ${DS}`);
     if (!finite(deg) || Math.abs(deg) > 90) fail(`komad ${i + 1}: skretanje mora biti između −90° i 90°`);
-    if (!finite(gr) || gr < 0 || gr > 0.4) fail(`komad ${i + 1}: strmina mora biti između 0 i 0,4`);
+    if (!finite(gr) || gr < 0 || gr > MAX_GRADE) fail(`komad ${i + 1}: strmina mora biti između 0 i 0,9`);
   });
   const track = buildTrack(raw.pieces);
   if (!finite(raw.start) || raw.start < START_MIN) fail(`start mora biti na s ≥ ${START_MIN}`);
@@ -192,6 +270,9 @@ export function parseLevel(raw: RawLevel): Level {
   pipes.sort((a, b) => a.from - b.from);
   for (let i = 1; i < pipes.length; i++) {
     if (pipes[i].from - PIPE_EASE < pipes[i - 1].to + PIPE_EASE) fail(`korita ${i} i ${i + 1} se preklapaju`);
+  }
+  for (const [i, p] of pipes.entries()) {
+    if (maxGrade(track, p.from - PIPE_EASE, p.to + PIPE_EASE) > STRM_OD) fail(`korito ${i + 1}: ne smije biti na velikoj strmini`);
   }
   const inPipe = (s0: number, s1: number) => pipes.some((p) => s1 > p.from - PIPE_EASE && s0 < p.to + PIPE_EASE);
 
@@ -225,6 +306,19 @@ export function parseLevel(raw: RawLevel): Level {
   });
   boosts.sort(byS);
 
+  const powers = (raw.powers ?? []).map((p, i): Power => {
+    const name = `pojačanje ${i + 1} (${p.type})`;
+    if (!POWER_TYPES.includes(p.type)) fail(`pojačanje ${i + 1}: nepoznata vrsta „${p.type}“`);
+    if (!finite(p.s) || p.s < raw.start + OBSTACLE_AFTER_START || p.s > raw.finish) {
+      fail(`${name}: s mora biti između ${raw.start + OBSTACLE_AFTER_START} i cilja`);
+    }
+    if (!finite(p.x) || Math.abs(p.x) > xLimit(pipes, p.s) + 1e-9) fail(`${name}: x mora biti unutar korita`);
+    const y = p.y ?? KES_Y;
+    if (!finite(y) || y < 0.3 || y > 6) fail(`${name}: visina mora biti između 0,3 i 6 m`);
+    return { type: p.type, s: p.s, x: p.x, top: surfaceHeight(pipes, p.s, p.x) + y };
+  });
+  powers.sort(byS);
+
   const golden = raw.golden ?? [];
   if (golden.length > GOLDEN_PER_LEVEL) fail(`najviše ${GOLDEN_PER_LEVEL} zlatna kestena`);
   const chestnut = (k: { s: number; x: number; y?: number }, isGolden: boolean, i: number): Chestnut => {
@@ -253,6 +347,7 @@ export function parseLevel(raw: RawLevel): Level {
     const offset = m.offset ?? 0;
     if (!finite(offset)) fail(`${name}: offset mora biti broj`);
     if (inPipe(m.s - size.hd, m.s + size.hd)) fail(`${name}: ne smije biti u koritu`);
+    if (maxGrade(track, m.s - ROAD_FLAT, m.s + ROAD_FLAT) > ROAD_GRADE + 1e-9) fail(`${name}: ulica ne smije biti na strmini (najviše ${ROAD_GRADE})`);
     return { type: m.type, s: m.s, x: m.from, from: m.from, to: m.to, period: m.period, offset, ...size };
   });
   movers.sort((a, b) => a.s - b.s);
@@ -264,7 +359,7 @@ export function parseLevel(raw: RawLevel): Level {
 
   return {
     id: raw.id, name: raw.name, world, pieces: raw.pieces, start: raw.start, finish: raw.finish, track,
-    obstacles, ramps, boosts, chestnuts, chestnutCount: chestnuts.length - golden.length, goldenCount: golden.length,
+    obstacles, ramps, boosts, powers, crests: findCrests(track, pipes), chestnuts, chestnutCount: chestnuts.length - golden.length, goldenCount: golden.length,
     pipes, movers, fast, slow,
   };
 }
