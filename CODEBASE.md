@@ -85,15 +85,18 @@ src/
                             (`igrice.dostignuca.vidjeno.<uid>`), queue of game values (`zapamtiMjeru` / `posaljiMjere`,
                             `igrice.dostignuca.red|poslano.<uid>`, never throws)
     zvonce.ts               badge bell (Web Audio) + short vibration
+    pocetna.ts              what Home remembers per player (`igrice.pocetna.<uid>`: avatar/XP, bests, rank values, last
+                            mode per game); shown at once, refreshed from the DB; cleared on sign-out
   launcher/                 React screens + styles.css (CSS tokens on :root / :root[data-theme='dark']);
-                            Icon.tsx = React wrapper for `iconSvg`; cardValue.ts = what a game card shows;
+                            Icon.tsx = React wrapper for `iconSvg`; cardValue.ts = rank value of a game (wins / own board);
                             novosti.ts = short player-facing news („Šta je novo“ in Settings), hand-written,
                             NOT generated from CHANGELOG.md: add an entry on top with every version
                             that changes something players notice (skip technical-only versions);
                             badges: Profil.tsx (profile, badge sheet, avatar editor), Avatar.tsx, znacka.ts (badge SVG,
                             pure), ZnackaSlika.tsx (`Znacka`, `Sheet` portal, `usePokret`), porukeZnacki.ts (toasts),
                             AccountPanel.tsx / StatsPanel.tsx (`StatsView` shared by Settings and profile);
-                            daily challenge: DnevnaKartica.tsx (Home card), Dnevni.tsx (`/dnevni`), useDanas.ts
+                            daily challenge: DnevnaKartica.tsx (Home card), Dnevni.tsx (`/dnevni`), useDanas.ts;
+                            Home (pocetna.css, `docs/plan-pocetna.md`): see „Home screen“ below
   games/
     types.ts                GameModule / GameContext / GameResult contract
     registry.ts             `games` array + findGame(slug)
@@ -113,7 +116,7 @@ src/
 | `/prijava` | `Login.tsx` — hero (CSS dice + rainbow wordmark) above a bottom „sheet“ with tabs Prijava / Novi nalog, username+password (icons, show-password toggle), „Zaboravio si lozinku? Javi se Anesu.“ under Uđi | public |
 | `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + „Šta je novo“ (player news) + update check + install, author credits. With badges on, account and stats move to the profile | public |
 | `/profil`, `/profil/:ime` | `Profil.tsx` — only with badges on (else → `/postavke`): avatar, level + XP bar, badge groups (registry order, „Sve igre“, „Tajne“), badge sheet (tiers, progress, rarity), stats (`StatsView` from RPC `profil`), own: avatar editor + `AccountPanel`. „profil“ must never be a game slug | RequireAuth |
-| `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, the same value as the game's leaderboard — personal best, or e.g. „8 pobjeda“ / „Nivo 26“ via `cardValue.ts`, „Igraj ▶“ or „Nastavi ▶“ (`hasSavedRun`); whole card is a link overlay, rang-lista link on top); above the cards `DnevnaKartica` (signed in only): today's goal, game, XP, progress, „Igraj ▶“ / „Probaj opet ▶“ / „ispunjeno!“, „Ispunili: 3“ | RequireAuth |
+| `/` | `Home.tsx` — Sarajevo backdrop, header (greeting, level, XP bar → profile; Settings), `DnevnaKartica` (signed in only; goal, progress, week as a kilim), shelf of all games. See „Home screen“ | RequireAuth |
 | `/dnevni` | `Dnevni.tsx` — daily challenge (`docs/plan-dnevni-cilj.md`): goal, countdown and who reached it, tabs Danas / Juče (`?dan=juce`). „dnevni“ must never be a game slug | RequireAuth |
 | `/:slug` | `Play.tsx` — mounts the game; opened from the challenge card (`state.izazov`) it first toasts the goal | RequireAuth |
 | `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'`, or the game's own list (`CustomLeaderboard`); tabs for games that have modes; smaller tabs „Ova sedmica“ / „Sve vrijeme“ (`?period=sedmica`, `launcher/boardPeriod.ts`) for best-score and wins lists, not for custom ones | RequireAuth |
@@ -122,6 +125,25 @@ src/
 path + query + hash (`launcher/returnPath.ts`), and Login returns there after sign-in (e.g.
 `/sestoboj?kod=ABCD`; only in-app paths, else `/`); `unconfigured`
 (no Supabase env) lets the user in as **guest** (nothing saved).
+
+## Home screen (`Home.tsx`, `pocetna.css`)
+
+- **Data:** `usePocetna.ts` shows the remembered record (`lib/pocetna.ts`) at once, then fresh data (it waits for the
+  entrance animation to end). Nothing known yet → empty space, never „Nivo 1“. `Broj.tsx` counts up when a best grew.
+- **Backdrop:** `Scena.tsx` + `scenaSlika.ts` / `scenaZicara.css`, both **generated** by `node scripts/scena-pocetna.mjs`
+  (edit the script, not the output). Only the cable cars move (`transform`).
+- **Shelf:** `Polica.tsx`; tile art is an SVG string per game in `scene/<game>.ts` (`scenaIgre(game)`, logo as
+  fallback for a game without one) with a short „gag“ in `pocetna.css`. One visible tile plays its gag every 4.5 s while
+  nobody touches the screen. Tile label: `plocica.ts` (`oznakaPlocice`: last played mode's best, else the highest;
+  rank value; „Još nisi igrao“) or „Nastavi ▶“ (`hasSavedRun`). Scenes are launcher code and import nothing from games.
+- **Entrance:** `ulaz.ts` (plain DOM overlay in `<body>`, WAAPI) + `UlazProvider.tsx` (`useUlaz()` click handler): the tile
+  grows over the screen, the route changes underneath once it is covered, and `Play` removes the overlay when the game has
+  drawn itself (`kadSeUcita`: the container has content and no longer says only „Učitavam…“). Back plays it in
+  reverse, also midway. `rekordi.ts` prefetches personal bests on click.
+- **Celebration:** `useSlavlje.ts` (steps `slavi-traka` → `slavi` → `stiglo` → `slavi-kraj` on `<main>`), sky in
+  `nebo.ts` (canvas: fireworks at night, pigeons by day). Once, when the remembered challenge was unfulfilled and the
+  fresh one is fulfilled.
+- `pokret.ts` `mirno()` = reduced motion: no gags, growth or celebration, only a short fade.
 
 ## Game plug-in contract (`src/games/types.ts`)
 
@@ -161,7 +183,7 @@ Settings layout (account + stats) are still in the code until the cleanup task i
 `hasSavedRun(playerId)` (optional): true when this player (null = guest) has an unfinished game the
 game would resume. Synchronous, fast, never throws (read localStorage in try/catch); Home calls it
 once per visit through `launcher/savedRun.ts` (which also swallows errors) and then shows
-„Nastavi ▶“ (lemon pill) instead of „Igraj ▶“ on the card, for signed-in players and guests.
+„Nastavi ▶“ (lemon pill) and a small trophy instead of the best on the tile, for signed-in players and guests.
 
 `leaderboard: 'wins'` makes the leaderboard call RPC `get_duel_wins_leaderboard(p_limit)` (rows: rank,
 user_id, username, wins, achieved_at) instead of `get_leaderboard`. Used by Slagalica (`sestoboj`, migration 0025).
@@ -171,7 +193,7 @@ show points; the Home card shows my wins (`fetchMyWins` → RPC `get_my_duel_win
 `leaderboard: CustomLeaderboard` (`{ note, load(limit), loadMine(), format(value) }`, in `games/types.ts`) lets a game
 load its own already-ranked `LeaderboardRow[]` (usually from its own RPC) and choose how `value` is shown;
 `note` is the caption above the list. `load` gets no mode (no mode tabs, see Modes). `loadMine()` gives the
-signed-in player's own value (null = none yet) for the Home card (`launcher/cardValue.ts`).
+signed-in player's own value (null = none yet) for the Home tile (`launcher/cardValue.ts`).
 
 `Play.tsx` flow: load personal bests → `game.mount()` once per slug (refs avoid remounts) →
 on `onGameOver` saves score in background (guest: skip); success is silent, failure shows a
@@ -194,7 +216,7 @@ the **first one must equal `slug`**. A result without `mode` is saved under `slu
 never saved. `onModeChange` only sets which leaderboard the trophy opens. Helpers: `lib/gameModes.ts`.
 A per-mode leaderboard exists only for `leaderboard: 'best'` (`modesHaveOwnBoard`). With `'wins'` or a
 `CustomLeaderboard` there is one list for all modes: no mode tabs and no `?mod=` (`leaderboardModes`,
-`leaderboardPath`), and the Home card shows the rank value (`showsModeBests` in `cardValue.ts`) instead
+`leaderboardPath`), and the Home tile shows the rank value (`rankValueLoader` in `cardValue.ts`) instead
 of a best per mode; personal bests and Settings stats stay per mode (e.g. „Slagalica – Grupa“).
 
 **Adding a game:** folder `src/games/<name>/` with `index.ts` exporting a `GameModule` and its own

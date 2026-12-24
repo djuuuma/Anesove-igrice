@@ -20,9 +20,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Veliki zadaci
 
-- [ ] **Zajedničko:** nova početna: Sarajevo sa žičarom u pozadini, sve igre na jednom ekranu i
-  sedmica dnevnog izazova kao ćilim ([`docs/plan-pocetna.md`](docs/plan-pocetna.md), skica
-  `mockups/pocetna.html`). Počinje tek kad se spoji dnevni izazov s ciljem.
 
 ## Sitni zadaci
 

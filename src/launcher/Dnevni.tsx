@@ -2,18 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { games } from '../games/registry';
 import { useAuth } from '../auth/useAuth';
-import { doNovogIzazova, juce, kratkiDatum, napredakIzazova, satTekst, tekstDoNovog, type Izazov } from '../lib/dnevni';
+import { juce, kratkiDatum, napredakIzazova, satTekst, type Izazov } from '../lib/dnevni';
 import { fetchIzazov } from '../lib/dnevniApi';
 import { dostignucaUkljucena } from '../lib/dostignuca';
 import { fetchAvatari, type AvatarPodaci } from '../lib/dostignucaApi';
 import { gameForScore, scoreName } from '../lib/gameModes';
 import { Avatar } from './Avatar';
 import { podsjetnik } from './DnevnaKartica';
+import { DoNovog } from './DoNovog';
 import { Icon } from './Icon';
 import { useDanas } from './useDanas';
-
-/** Odbrojavanje se osvježi svakih pola minute. */
-const TIK_MS = 30_000;
 
 /**
  * Stranica `/dnevni`: cilj dana i ko ga je ispunio, za danas i juče (`?dan=juce`). Plan:
@@ -30,13 +28,6 @@ export function Dnevni() {
   const [error, setError] = useState(false);
   const profil = signedIn && dostignucaUkljucena();
   const [avatari, setAvatari] = useState<Record<string, AvatarPodaci>>({});
-  const [, setTik] = useState(0);
-
-  useEffect(() => {
-    if (jucer) return;
-    const t = setInterval(() => setTik((n) => n + 1), TIK_MS);
-    return () => clearInterval(t);
-  }, [jucer]);
 
   const load = useCallback(() => {
     if (!signedIn) return () => {};
@@ -117,7 +108,11 @@ export function Dnevni() {
             </div>
             <span className="izazov-xp">+{izazov.xp} XP</span>
           </section>
-          {!jucer && <p className="muted center board-note">{tekstDoNovog(doNovogIzazova())}</p>}
+          {!jucer && (
+            <p className="muted center board-note">
+              <DoNovog />
+            </p>
+          )}
 
           {izazov.igraci.length === 0 ? (
             <div className="notice">

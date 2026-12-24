@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CustomLeaderboard } from '../games/types';
 import { fetchMyWins } from '../lib/scores';
-import { rankValueLoader, showsModeBests, winsLabel } from './cardValue';
+import { rankValueLoader, winsLabel } from './cardValue';
 
 // Bez mreže: broj pobjeda zadaje test.
 vi.mock('../lib/scores', () => ({ fetchMyWins: vi.fn() }));
@@ -51,26 +51,5 @@ describe('rankValueLoader', () => {
     const load = rankValueLoader({ leaderboard: board });
     expect(await load?.()).toBe('Nivo 26');
     expect(await load?.()).toBeNull(); // još nema napretka
-  });
-});
-
-describe('showsModeBests', () => {
-  const modes = [
-    { id: 'igra', name: 'Prvi' },
-    { id: 'igra-drugi', name: 'Drugi' },
-  ];
-  const board: CustomLeaderboard = { note: '', load: async () => [], loadMine: async () => null, format: String };
-
-  it('rekord po modu samo za modove s rang-listom po najboljem rezultatu', () => {
-    expect(showsModeBests({ modes })).toBe(true);
-    expect(showsModeBests({ modes, leaderboard: 'best' })).toBe(true);
-    expect(showsModeBests({})).toBe(false);
-    expect(showsModeBests({ modes: [] })).toBe(false);
-  });
-
-  it('pobjede ili vlastita lista: vrijednost rang-liste i kad ima modove', () => {
-    expect(showsModeBests({ modes, leaderboard: 'wins' })).toBe(false);
-    expect(showsModeBests({ modes, leaderboard: board })).toBe(false);
-    expect(rankValueLoader({ leaderboard: 'wins' })).not.toBeNull();
   });
 });

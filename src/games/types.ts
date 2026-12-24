@@ -138,6 +138,10 @@ export interface GameModule {
   achievements?: readonly GameAchievement[];
   /** Stari dnevni izazov (vidi `DnevniIzazov`); launcher ga više ne čita. */
   dnevni?: readonly string[];
-  /** Pokreni igru u zadatom elementu; vraća funkciju za gašenje. */
+  /**
+   * Pokreni igru u zadatom elementu; vraća funkciju za gašenje. Igra koja kod učitava tek ovdje
+   * dotle pokazuje samo tekst „Učitavam…“: launcher iznad nje drži sliku ulaza dok taj tekst ne
+   * nestane.
+   */
   mount(container: HTMLElement, ctx: GameContext): () => void;
 }

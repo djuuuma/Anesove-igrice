@@ -8,14 +8,18 @@ import { posaljiMjere, provjeriZnacke, zapamtiMjeru, type Provjera } from '../li
 import { leaderboardPath, resolveScoreId, scoreIds } from '../lib/gameModes';
 import { isRateLimited, isRetryable, mightBeSaved, queueScore } from '../lib/pendingScores';
 import { sendPending, sendPendingLater } from '../lib/pendingSync';
-import { fetchPersonalBest, fetchPersonalBests, saveScore } from '../lib/scores';
+import { zapamtiPocetnu } from '../lib/pocetna';
+import { fetchPersonalBest, saveScore } from '../lib/scores';
 import { getSoundOn } from '../lib/sound';
 import { getVibrationOn } from '../lib/vibration';
 import { isNewRecord, scoreQueuedMessage, scoreSaveErrorMessage } from '../lib/scoreUtils';
 import { trzaj, zvonce } from '../lib/zvonce';
 import { Icon } from './Icon';
-import { Toast, type ToastMessage } from './Toast';
+import { mirno } from './pokret';
 import { porukeZaZnacke, type NovaPoruka } from './porukeZnacki';
+import { rekordiZaIgru } from './rekordi';
+import { Toast, type ToastMessage } from './Toast';
+import { kadSeUcita, skloniUlaz, ukloniUlaz } from './ulaz';
 
 const TOAST_MS = 2600;
 /** Poruka o znački stoji duže (plan §5). */
@@ -23,14 +27,6 @@ const ZNACKA_MS = 3000;
 /** Vrijednosti iz igre se skupe pa šalju zajedno (npr. kombo pa čista tabla u istom potezu). */
 const JAVI_MS = 1200;
 let toastSeq = 0;
-
-function reducedMotion(): boolean {
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-}
 
 /** Ključ po slug-u: druga igra = potpuno novo stanje. */
 export function Play() {
@@ -95,7 +91,7 @@ function PlayGame({ slug }: { slug: string }) {
   const obavijesti = useCallback(
     (r: Provjera | null) => {
       if (!r) return;
-      const { poruke, jako } = porukeZaZnacke(r, grupeZnacki(games), !reducedMotion());
+      const { poruke, jako } = porukeZaZnacke(r, grupeZnacki(games), !mirno());
       if (poruke.length === 0) return;
       pushToasts(poruke, false);
       if (getSoundOn()) zvonce(jako);
@@ -139,7 +135,7 @@ function PlayGame({ slug }: { slug: string }) {
       return;
     }
     let active = true;
-    fetchPersonalBests(userId)
+    rekordiZaIgru(userId)
       .then(
         (all) => {
           if (!active) return;
@@ -223,13 +219,30 @@ function PlayGame({ slug }: { slug: string }) {
       playerId: userIdRef.current,
       soundOn: getSoundOn(),
       vibrationOn: getVibrationOn(),
-      onModeChange: (m) => setMode(m === null ? null : resolveScoreId(game, m)),
+      onModeChange: (m) => {
+        const id = m === null ? null : resolveScoreId(game, m);
+        setMode(id);
+        // Pločica na početnom ekranu pokazuje rekord zadnjeg igranog moda.
+        if (id && userIdRef.current) zapamtiPocetnu(userIdRef.current, { modovi: { [game.slug]: id } });
+      },
       onGameOver: (r) => gameOverRef.current(r),
       onExit: () => navigate('/'),
       onAchievement: (id, value) => achievementRef.current(id, value),
       onProgressSaved: () => provjeriRef.current(),
     };
-    return game.mount(ref.current, ctx);
+    let ugasi: () => void;
+    try {
+      ugasi = game.mount(ref.current, ctx);
+    } catch (err) {
+      ukloniUlaz(); // da slika ne ostane preko greške
+      throw err;
+    }
+    // Slika ulaza stoji iznad igre dok igra ne bude spremna.
+    const prestani = kadSeUcita(ref.current, skloniUlaz);
+    return () => {
+      prestani();
+      ugasi();
+    };
   }, [game, bestLoaded, navigate]);
 
   if (!game) {

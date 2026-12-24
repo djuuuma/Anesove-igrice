@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/useAuth';
 
-/** Nalog: korisničko ime i promjena lozinke (Postavke, a sa značkama profil). */
+/** Nalog: korisničko ime, promjena lozinke i odjava (Postavke, a sa značkama profil). */
 export function AccountPanel({ showName = true }: { showName?: boolean }) {
-  const { profile, changePassword } = useAuth();
+  const { profile, changePassword, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const [oldPw, setOldPw] = useState('');
   const [newPw, setNewPw] = useState('');
@@ -56,16 +56,21 @@ export function AccountPanel({ showName = true }: { showName?: boolean }) {
       )}
 
       {!open ? (
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            setDone(false);
-            setOpen(true);
-          }}
-        >
-          Promijeni lozinku
-        </button>
+        <div className="nalog-dugmad">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setDone(false);
+              setOpen(true);
+            }}
+          >
+            Promijeni lozinku
+          </button>
+          <button type="button" className="btn" onClick={() => void signOut()}>
+            Odjava
+          </button>
+        </div>
       ) : (
         <form className="form" onSubmit={onSubmit} noValidate>
           <label className="field">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { zaboraviPocetnu } from '../lib/pocetna';
 import { authEmailDomain, supabase } from '../lib/supabase';
 import { normalizeUsername, usernameToEmail, validatePassword, validateUsername } from '../lib/username';
 import { AuthContext, type AuthState, type Profile } from './context';
@@ -112,8 +113,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Ako nema mreže, bar lokalno odjavi.
       await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
     }
+    if (userId) zaboraviPocetnu(userId);
     setSession(null);
-  }, []);
+  }, [userId]);
 
   const username = profile?.username ?? null;
   const changePassword = useCallback(

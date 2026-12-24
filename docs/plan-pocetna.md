@@ -3,11 +3,8 @@
 Početni ekran dobija Sarajevo u pozadini, sve igre na jednom ekranu i dnevni izazov sa sedmicom u
 obliku ćilima. Skica: [`mockups/pocetna.html`](../mockups/pocetna.html) (otvara se dvoklikom; dugmad
 na dnu mijenjaju temu, stanje izazova i cilj i puštaju slavlje; klik na pločicu otvara probni ulaz u
-igru). Raspored, pozadinu i ćilim odobrio vlasnik 2026-12-24; pločice sa scenama, ulaz i slavlje
-(§3a, §4) čekaju njegovu potvrdu.
-
-**Uslov:** prvo se spaja `igra/zajednicko-dnevni-cilj` (mijenja `Home.tsx` i `styles.css`, a `0050`
-daje podatke za ćilim). Ovaj zadatak zatim ide na svoju granu `igra/zajednicko-pocetna`.
+igru). Plan odobrio vlasnik 2026-12-24. Urađeno u verziji 0.55.0; kratka mapa koda
+je u [`CODEBASE.md`](../CODEBASE.md) → „Home screen“.
 
 ## 1. Zašto
 
@@ -19,7 +16,7 @@ daje podatke za ćilim). Ovaj zadatak zatim ide na svoju granu `igra/zajednicko-
 
 1. **Zaglavlje:** avatar, pozdrav s imenom („Dobro jutro / Dobar dan / Dobro veče“, granice u 5, 10 i
    18 h), nivo i XP traka; desno Postavke. Pozdrav više nema svoj red, pa se vidi pozadina.
-   „Odjava“ ostaje samo na profilu (`AccountPanel` je već tamo).
+   „Odjava“ je samo na profilu, uz „Promijeni lozinku“ (`AccountPanel`).
 2. **Pozadina** se vidi oko 100 px između zaglavlja i kartice izazova (kartica počinje na 168 px).
 3. **Kartica dnevnog izazova** (§4).
 4. **Polica igara:** 2 kolone, od 900 px 3 kolone. Pločica je mala scena igre (§3a) s imenom i
@@ -44,8 +41,8 @@ prozorima, svijetla jutro.
 - Kabine su zasebni slojevi između dva mirna SVG-a i miče im se samo `transform`, pa se slika ne
   crta ponovo. Ništa drugo se u pozadini ne miče.
 - Smanjene animacije (`prefers-reduced-motion`): kabine stoje raspoređene po užetu.
-- U aplikaciji: `launcher/Scena.tsx`, a skripta umjesto skice upisuje `launcher/scena.ts`
-  (oko 27 KB, 9 KB sabijeno). Mjehurići i njihov CSS se brišu.
+- U aplikaciji: `launcher/Scena.tsx`; skripta upisuje `launcher/scenaSlika.ts` i `scenaZicara.css`
+  (oko 27 KB, 9 KB sabijeno), a skica ostaje kakva je odobrena. Mjehurići i njihov CSS se brišu.
 - Iznad 1600 px ivice slike se stapaju s pozadinom.
 
 ## 3a. Pločice i ulaz u igru
@@ -69,7 +66,7 @@ radnju (do 1,1 s):
   330 ms), i kad se pritisne na pola puta. Isto radi i dugme na kartici izazova.
 - **U aplikaciji:** igra se učitava ispod te slike, a slika se skloni čim je igra spremna. Ulaz nikad
   ne produžava čekanje; ako igra nije spremna, slika je ekran za učitavanje.
-- Scene idu u `launcher/scene/<igra>.tsx`; to je dio launchera i ne uvozi kod igre. Pločice su manje
+- Scene su u `launcher/scene/<igra>.ts`; to je dio launchera i ne uvozi kod igre. Pločice su manje
   na ekranu užem od 350 px, a veće na visokom telefonu i od 900 px.
 - Smanjene animacije: bez radnji i širenja, samo kratko pretapanje.
 

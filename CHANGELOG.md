@@ -17,6 +17,17 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.55.0] – 2026-12-24
+
+- Nova početna: Sarajevo u pozadini (tamna tema noć, svijetla jutro) sa žičarom koja polako vozi;
+  mjehurići su uklonjeni.
+- Sve igre stanu na jedan ekran: svaka pločica je mala scena igre s rekordom ili „Nastavi ▶“.
+- Klik na igru: scena se raširi preko ekrana dok se igra učitava; Nazad je isto unazad.
+- Kartica dnevnog izazova ima sedmicu kao ćilim; kad se izazov ispuni, pečat, „+10 XP“ i vatromet
+  ili golubovi.
+- Zaglavlje: pozdrav, nivo i XP traka. „Odjava“ je sada na profilu, uz „Promijeni lozinku“.
+- Nivo, rekordi i avatar se pamte na telefonu, pa se vide odmah i bez interneta.
+
 ## [0.54.0] – 2026-12-24
 
 - Dnevni izazov je sada jedna igra s konkretnim ciljem, isti za sve: 10 ciljeva ukrug (Block Blast,

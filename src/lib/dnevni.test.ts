@@ -3,12 +3,14 @@ import {
   danas,
   dnevniSeed,
   doNovogIzazova,
+  ispunjenoTekst,
   juce,
   kratkiDatum,
   napredakIzazova,
   parseIzazov,
   pomakniDan,
   satTekst,
+  sedmicaIzazova,
   tekstDoNovog,
 } from './dnevni';
 
@@ -79,10 +81,15 @@ describe('cilj dana', () => {
   const red = {
     dan: '2026-12-25', igra: 'slozi', tekst: 'Ostvari 10.000 bodova', mjera: 'bodovi', cilj: 10_000, xp: 10,
     vrijednost: 7400, ispunjen: false, igraci: [{ id: 'u1', ime: 'ana', at: '2026-12-25T17:42:10Z' }],
+    sedmica: ['2026-12-21'], od: '2026-12-24',
   };
   it('čita odgovor baze', () => {
     expect(parseIzazov(red)).toEqual(red);
     expect(parseIzazov({ ...red, vrijednost: null, igraci: null })).toMatchObject({ vrijednost: null, igraci: [] });
+  });
+  it('zapis bez sedmice (starija verzija) i neispravni dani', () => {
+    expect(parseIzazov({ ...red, sedmica: undefined, od: undefined })).toMatchObject({ sedmica: [], od: null });
+    expect(parseIzazov({ ...red, sedmica: ['2026-12-21', 5, 'x'], od: 'x' })).toMatchObject({ sedmica: ['2026-12-21'], od: null });
   });
   it('odbija neispravno i dan bez cilja', () => {
     expect(parseIzazov(null)).toBeNull();
@@ -111,9 +118,38 @@ describe('cilj dana', () => {
     expect(napredakIzazova({ mjera: 'vrijeme', cilj, vrijednost: cilj, ispunjen: false }).udio).toBeLessThan(1);
     expect(napredakIzazova({ mjera: 'vrijeme', cilj, vrijednost: 239_999, ispunjen: true })).toEqual({ udio: 1, tekst: 'Najbrže 3:59' });
   });
+  it('naslov ispunjenog', () => {
+    expect(ispunjenoTekst({ mjera: 'bodovi', vrijednost: 12_480 })).toBe('Ispunjeno: 12.480');
+    expect(ispunjenoTekst({ mjera: 'vrijeme', vrijednost: 221_900 })).toBe('Ispunjeno: 3:41');
+    expect(ispunjenoTekst({ mjera: 'partije', vrijednost: 3 })).toBe('Ispunjeno!');
+    expect(ispunjenoTekst({ mjera: 'bodovi', vrijednost: null })).toBe('Ispunjeno!');
+  });
   it('sat po sarajevskom vremenu', () => {
     expect(satTekst('2026-12-25T17:42:10Z')).toBe('18:42');
     expect(satTekst('2026-12-24T23:05:00Z')).toBe('00:05');
     expect(satTekst('?')).toBe('');
   });
+});
+
+describe('sedmica za ćilim', () => {
+  const stanja = (dan: string, sedmica: string[], od: string | null) => sedmicaIzazova(dan, sedmica, od).map((d) => d.stanje);
+
+  it('ide od ponedjeljka do nedjelje, i preko granice godine', () => {
+    expect(sedmicaIzazova('2027-01-01', [], null).map((d) => d.dan)).toEqual([
+      '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03',
+    ]);
+    expect(sedmicaIzazova('2026-12-21', [], null)[0].dan).toBe('2026-12-21');
+    expect(sedmicaIzazova('2026-12-27', [], null)[6].dan).toBe('2026-12-27');
+  });
+  it('ispunjen, propušten, danas i dani koji tek dolaze', () => {
+    expect(stanja('2026-12-24', ['2026-12-21', '2026-12-23'], '2026-12-01')).toEqual([
+      'ispunjen', 'propusten', 'ispunjen', 'danas', 'prazan', 'prazan', 'prazan',
+    ]);
+    expect(stanja('2026-12-24', ['2026-12-24'], '2026-12-01')[3]).toBe('ispunjen');
+  });
+  it('dan prije početka nije propušten; bez početka ništa nije propušteno', () => {
+    expect(stanja('2026-12-25', [], '2026-12-24').slice(0, 5)).toEqual(['prazan', 'prazan', 'prazan', 'propusten', 'danas']);
+    expect(stanja('2026-12-25', [], null).slice(0, 5)).toEqual(['prazan', 'prazan', 'prazan', 'prazan', 'danas']);
+  });
+  it('neispravan dan', () => expect(sedmicaIzazova('x', [], null)).toEqual([]));
 });

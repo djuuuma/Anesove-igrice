@@ -1,0 +1,3 @@
+/* Putanja žičare. Pravi ga scripts/scena-pocetna.mjs; ne mijenjati ručno. */
+.scena .kabine i{animation-duration:120s}
+@keyframes scena-zicara{0%{transform:translate(505px,141px)}6.7%{transform:translate(547px,138.7px)}13.3%{transform:translate(589px,134.7px)}20%{transform:translate(631px,129.2px)}26.7%{transform:translate(673px,122.1px)}33.3%{transform:translate(715px,113.3px)}40%{transform:translate(757px,111px)}46.7%{transform:translate(799px,107.1px)}53.3%{transform:translate(841px,101.5px)}60%{transform:translate(883px,94.4px)}66.7%{transform:translate(925px,85.7px)}73.3%{transform:translate(967px,83.3px)}80%{transform:translate(1009px,79.4px)}86.7%{transform:translate(1051px,73.9px)}93.3%{transform:translate(1093px,66.7px)}100%{transform:translate(1135px,58px)}}

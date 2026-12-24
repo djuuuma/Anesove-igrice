@@ -1,10 +1,8 @@
-// Crta pozadinu nove početne (Trebević, mahala, čaršija i žičara) i upisuje je u skicu
-// mockups/pocetna.html, između oznaka SCENA i ZICARA. Plan: docs/plan-pocetna.md §3.
+// Crta pozadinu početnog ekrana (Trebević, mahala, čaršija i žičara) i upisuje je u
+// src/launcher/scenaSlika.ts (slika) i src/launcher/scenaZicara.css (putanja žičare). Plan: docs/plan-pocetna.md §3.
 // Pokretanje iz korijena repoa: node scripts/scena-pocetna.mjs
-// Isti seed = ista slika. Boje su CSS varijable u skici (noć i jutro), ovdje su samo oblici.
-import { readFileSync, writeFileSync } from 'node:fs';
-
-const SKICA = 'mockups/pocetna.html';
+// Isti seed = ista slika. Boje su CSS varijable u src/launcher/pocetna.css (noć i jutro), ovdje su samo oblici.
+import { writeFileSync } from 'node:fs';
 
 // ---------- pomoćno ----------
 let seed = 20261224;
@@ -136,7 +134,7 @@ const n = RASPONA * KORAKA;
 const tacke = Array.from({ length: n + 1 }, (_, i) => linija(i / n));
 const uze = (dy) => 'M' + tacke.map(([x, y]) => `${f(x)} ${f(y + dy)}`).join('L');
 const TRAJE = 120; // sekundi od jedne stanice do druge
-const keyframes = `.kabine i{animation-duration:${TRAJE}s}\n@keyframes zicara{${tacke.map(([x, y], i) => `${f((100 * i) / n)}%{transform:translate(${f(x)}px,${f(y)}px)}`).join('')}}`;
+const keyframes = `.scena .kabine i{animation-duration:${TRAJE}s}\n@keyframes scena-zicara{${tacke.map(([x, y], i) => `${f((100 * i) / n)}%{transform:translate(${f(x)}px,${f(y)}px)}`).join('')}}`;
 let stubovi = '';
 for (let i = 1; i < RASPONA; i++) {
   const [x, y] = linija(i / RASPONA), dno = trebevic(x) + 6;
@@ -148,30 +146,25 @@ const kabine = (broj, klasa) => Array.from({ length: broj }, (_, i) => `<i class
 
 const cist = (s) => s.replace(/(\.\d*?[1-9])0+(?=\D)/g, '$1').replace(/\n/g, '');
 const svg = (s) => cist(`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${s}</svg>`);
-const scena = `<div class="scena" aria-hidden="true"><div class="scena-in">${svg(`
-<defs><radialGradient id="sjaj"><stop offset="0" stop-color="var(--sjaj)" stop-opacity=".55"/><stop offset="1" stop-color="var(--sjaj)" stop-opacity="0"/></radialGradient></defs>
-<g class="noc"><g stroke="#fff" stroke-linecap="round"><path d="${zv2}" stroke-width="1.100" opacity=".45"/><path d="${zv1}" stroke-width="1.800" opacity=".85"/></g><circle cx="703" cy="76" r="34" fill="url(#sjaj)"/><circle cx="703" cy="76" r="9.500" fill="#fdeec4"/><path d="M699 72a1.900 1.900 0 1 0 .1 0zM705.500 77a1.400 1.400 0 1 0 .1 0z" fill="#d9c692"/></g>
-<g class="dan"><circle cx="703" cy="76" r="46" fill="url(#sjaj)"/><circle cx="703" cy="76" r="11" fill="#ffcf66"/><path d="M556 40a7 7 0 0 1 7-7 11 11 0 0 1 21-3 8 8 0 0 1 12 10zM1300 34a6 6 0 0 1 6-6 10 10 0 0 1 19-2 7 7 0 0 1 10 8zM250 40a6 6 0 0 1 6-6 10 10 0 0 1 19-2 7 7 0 0 1 10 8z" fill="#fff" opacity=".8"/></g>
+const scena = `${svg(`
+<defs><radialGradient id="scena-sjaj"><stop offset="0" stop-color="var(--sjaj)" stop-opacity=".55"/><stop offset="1" stop-color="var(--sjaj)" stop-opacity="0"/></radialGradient></defs>
+<g class="noc"><g stroke="#fff" stroke-linecap="round"><path d="${zv2}" stroke-width="1.100" opacity=".45"/><path d="${zv1}" stroke-width="1.800" opacity=".85"/></g><circle cx="703" cy="76" r="34" fill="url(#scena-sjaj)"/><circle cx="703" cy="76" r="9.500" fill="#fdeec4"/><path d="M699 72a1.900 1.900 0 1 0 .1 0zM705.500 77a1.400 1.400 0 1 0 .1 0z" fill="#d9c692"/></g>
+<g class="dan"><circle cx="703" cy="76" r="46" fill="url(#scena-sjaj)"/><circle cx="703" cy="76" r="11" fill="#ffcf66"/><path d="M556 40a7 7 0 0 1 7-7 11 11 0 0 1 21-3 8 8 0 0 1 12 10zM1300 34a6 6 0 0 1 6-6 10 10 0 0 1 19-2 7 7 0 0 1 10 8zM250 40a6 6 0 0 1 6-6 10 10 0 0 1 19-2 7 7 0 0 1 10 8z" fill="#fff" opacity=".8"/></g>
 <path d="${greben(daleke, 20, 3)}" fill="var(--p1)"/>
 <path d="${borovi}" fill="var(--p2)"/><path d="${greben(trebevic, 14, 1.2)}" fill="var(--p2)"/>${toranj}
 <path class="noc" d="${svjetla}" stroke="var(--proz)" stroke-width="1.500" stroke-linecap="round" opacity=".6"/>
 <path d="${greben(mahala, 16, 0.8)}" fill="var(--p3)"/>
 <path d="${mz}" fill="var(--z2)"/><path d="${mk}" fill="var(--k1)"/><path d="${mk2}" fill="var(--k2)"/><path d="${mp}" stroke="var(--proz)" stroke-width="2" stroke-linecap="round"/>
 ${stubovi}<path d="${uze(0)}${uze(5)}" stroke="var(--uze)" stroke-width=".9" fill="none"/>`)}<div class="kabine">${kabine(3, 'gore')}${kabine(2, 'dole')}</div>${svg(`
-<defs><linearGradient id="magla" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--magla)" stop-opacity="0"/><stop offset=".7" stop-color="var(--magla)" stop-opacity=".55"/><stop offset="1" stop-color="var(--magla)" stop-opacity=".2"/></linearGradient></defs>
+<defs><linearGradient id="scena-magla" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--magla)" stop-opacity="0"/><stop offset=".7" stop-color="var(--magla)" stop-opacity=".55"/><stop offset="1" stop-color="var(--magla)" stop-opacity=".2"/></linearGradient></defs>
 ${stanica([A[0], A[1] + 6], 1)}${stanica([B[0], B[1] + 4], 0.8)}
-<rect y="118" width="${W}" height="60" fill="url(#magla)"/>
+<rect y="118" width="${W}" height="60" fill="url(#scena-magla)"/>
 ${katedrala}${sahat}${dzamija}${vijecnica}
 <path d="${dim}" fill="var(--kam2)"/><path d="${z1}" fill="var(--z1)"/><path d="${z2}" fill="var(--z2)"/><path d="${k1}" fill="var(--k1)"/><path d="${k2}" fill="var(--k2)"/><path d="${prT}" fill="#000" opacity=".28"/><path d="${pr}" fill="var(--proz)"/>
-${sebilj}<rect y="${TLO}" width="${W}" height="${H - TLO}" fill="var(--tlo)"/>`)}</div></div>`;
+${sebilj}<rect y="${TLO}" width="${W}" height="${H - TLO}" fill="var(--tlo)"/>`)}`;
 
-let html = readFileSync(SKICA, 'utf8');
-const umetni = (ime, sadrzaj) => {
-  const re = new RegExp(`(${ime} početak[^\\n]*\\n)[\\s\\S]*?((?:/\\*|<!--) ${ime} kraj)`);
-  if (!re.test(html)) throw new Error(`${SKICA}: nema oznake ${ime}`);
-  html = html.replace(re, (_, a, b) => `${a}${sadrzaj}\n${b}`);
-};
-umetni('SCENA', scena);
-umetni('ZICARA', cist(keyframes).replace('s}@', 's}\n@'));
-writeFileSync(SKICA, html);
-console.log(`scena ${(scena.length / 1024).toFixed(1)} KB, skica ${(html.length / 1024).toFixed(0)} KB`);
+const ZAGLAVLJE = 'Pravi ga scripts/scena-pocetna.mjs; ne mijenjati ručno.';
+if (/[`\\]|\$\{/.test(scena)) throw new Error('Slika ne smije imati znakove JS šablona');
+writeFileSync('src/launcher/scenaSlika.ts', `/** Pozadina početnog ekrana (SVG). ${ZAGLAVLJE} */\nexport const SCENA =\n  '${scena.replace(/'/g, "\\'")}';\n`);
+writeFileSync('src/launcher/scenaZicara.css', `/* Putanja žičare. ${ZAGLAVLJE} */\n${cist(keyframes).replace('s}@', 's}\n@')}\n`);
+console.log(`scena ${(scena.length / 1024).toFixed(1)} KB`);

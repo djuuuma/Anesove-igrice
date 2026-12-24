@@ -13,6 +13,15 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.55.0',
+    date: '2026-12-24',
+    items: [
+      'Nova početna: Sarajevo sa žičarom i sve igre na jednom ekranu.',
+      'Dnevni izazov ima sedmicu kao ćilim i slavlje kad ga ispuniš.',
+      '„Odjava“ je sada na tvom profilu.',
+    ],
+  },
+  {
     version: '0.54.0',
     date: '2026-12-24',
     items: [

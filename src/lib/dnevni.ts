@@ -89,6 +89,10 @@ export interface Izazov extends IspunjenIzazov {
   ispunjen: boolean;
   /** Ko ga je ispunio, redom (bez skrivenih naloga). */
   igraci: { id: string; ime: string; at: string }[];
+  /** Moji ispunjeni dani u sedmici tog dana (za ćilim). */
+  sedmica: string[];
+  /** Prvi dan kad je igrač mogao igrati izazov; null = nepoznato (stari zapis s telefona). */
+  od: string | null;
 }
 
 const MJERE = ['bodovi', 'partije', 'vrijeme'];
@@ -111,11 +115,36 @@ export function parseIzazov(data: unknown): Izazov | null {
     vrijednost: typeof d.vrijednost === 'number' ? d.vrijednost : null,
     ispunjen: d.ispunjen === true,
     igraci: igraci.map((i) => ({ id: String(i.id), ime: String(i.ime), at: String(i.at) })),
+    sedmica: Array.isArray(d.sedmica) ? d.sedmica.filter((x): x is string => typeof x === 'string' && DAN.test(x)) : [],
+    od: typeof d.od === 'string' && DAN.test(d.od) ? d.od : null,
   };
 }
 
+export type StanjeDana = 'ispunjen' | 'propusten' | 'danas' | 'prazan';
+
+/**
+ * Sedam dana sedmice u kojoj je `dan`, od ponedjeljka (ćilim na kartici). `prazan` = tek dolazi,
+ * ili je prije `od`, kad igrač još nije mogao igrati izazov, pa ga nije ni propustio.
+ */
+export function sedmicaIzazova(dan: string, sedmica: readonly string[], od: string | null): { dan: string; stanje: StanjeDana }[] {
+  const m = DAN.exec(dan);
+  if (!m) return [];
+  const uSedmici = (new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = pomakniDan(dan, i - uSedmici);
+    const stanje: StanjeDana = sedmica.includes(d)
+      ? 'ispunjen'
+      : d === dan
+        ? 'danas'
+        : d > dan || od === null || d < od
+          ? 'prazan'
+          : 'propusten';
+    return { dan: d, stanje };
+  });
+}
+
 /** „10.000“, isto kao u tekstu cilja (bez lokala: neki preglednici nemaju bs-BA pa pišu zarez). */
-const broj = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+export const broj = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 
 function trajanje(ms: number): string {
   // Naniže, da „3:59,9“ ne piše kao 4:00.
@@ -132,6 +161,12 @@ export function napredakIzazova(i: Pick<Izazov, 'mjera' | 'cilj' | 'vrijednost' 
   }
   const udio = i.ispunjen ? 1 : Math.min((v ?? 0) / i.cilj, 1);
   return { udio, tekst: `${broj(v ?? 0)} / ${broj(i.cilj)}` };
+}
+
+/** Naslov ispunjenog izazova: „Ispunjeno: 12.480“, „Ispunjeno: 3:41“ ili samo „Ispunjeno!“. */
+export function ispunjenoTekst(i: Pick<Izazov, 'mjera' | 'vrijednost'>): string {
+  if (i.vrijednost === null || i.mjera === 'partije') return 'Ispunjeno!';
+  return `Ispunjeno: ${i.mjera === 'vrijeme' ? trajanje(i.vrijednost) : broj(i.vrijednost)}`;
 }
 
 /** Sat i minut (sarajevsko vrijeme) kad je izazov ispunjen, npr. „18:42“. */
