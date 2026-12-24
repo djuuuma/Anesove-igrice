@@ -1,5 +1,9 @@
 # Plan: dnevni izazov (zajedničko)
 
+> **Zamijenjeno 2026-12-24:** izazov je sada jedna igra s konkretnim ciljem i XP nagradom, vidi
+> [`plan-dnevni-cilj.md`](plan-dnevni-cilj.md). Ovaj plan opisuje stari kod koji je još u Soliteru i
+> Block Blastu (do čišćenja iz `TODO.md`).
+
 Svaki dan svi igrači dobiju isti izazov: istu podjelu u Soliteru (Klasični i Spider) i isti
 početak u Eksploziji Blokova. Rezultati idu na dnevnu rang-listu, odvojenu od običnih rekorda.
 

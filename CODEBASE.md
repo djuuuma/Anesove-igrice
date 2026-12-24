@@ -59,13 +59,11 @@ src/
     username.ts             validation + usernameToEmail (username → `<lower>@anesove-igrice.local`)
     scores.ts               fetchPersonalBests / fetchPersonalBest / fetchMyStats / fetchLeaderboard (rpc) /
                             fetchWinsLeaderboard (rpc) / fetchMyWins (rpc) / saveScore (error carries HTTP
-                            `status`) / scoreAlreadySaved; daily challenge (0049): saveDailyResult → true/false
-                            (already there), fetchDailyLeaderboard, fetchMyDaily(days); 6 s timeout
-    dnevni.ts               daily challenge, pure (tested): DNEVNE_IGRE (= check in 0049), danas() (Europe/Sarajevo
-                            day), dnevniSeed(dan, igra) (FNV-1a of `dnevni:v1:<dan>:<igra>` — never change, bump v2),
-                            doNovogIzazova/tekstDoNovog, trajanje, unsent queue `dnevni.neposlano.<userId>`
-                            (first result per game+day, only today/yesterday kept)
-    dnevniSync.ts           posaljiNeposlaneDnevne(userId): sends that queue (PendingScores, Home bar, Play)
+                            `status`) / scoreAlreadySaved; 6 s timeout
+    dnevni.ts               daily challenge, pure (tested): danas() (Europe/Sarajevo day), doNovogIzazova/tekstDoNovog,
+                            parseIzazov, napredakIzazova (bar + text), satTekst; dnevniSeed = old challenge, only
+                            the two games' tests still use it
+    dnevniApi.ts            fetchIzazov(dan?) (rpc `dnevni_izazov`), last known one on the phone (`igrice.dnevni.<uid>`)
     scoreUtils.ts           sanitizeResult (limits must match SQL checks), isNewRecord, save/queued msgs
     pendingScores.ts        offline queue of unsent results (pure, tested): localStorage `igrice.neposlano.<userId>`,
                             max 50 (oldest dropped), isRetryable(err), sendPendingScores(userId, deps)
@@ -95,8 +93,7 @@ src/
                             badges: Profil.tsx (profile, badge sheet, avatar editor), Avatar.tsx, znacka.ts (badge SVG,
                             pure), ZnackaSlika.tsx (`Znacka`, `Sheet` portal, `usePokret`), porukeZnacki.ts (toasts),
                             AccountPanel.tsx / StatsPanel.tsx (`StatsView` shared by Settings and profile);
-                            daily challenge: DnevnaTraka.tsx (Home bar), Dnevni.tsx (`/dnevni`), dnevneIgre.ts
-                            (which games have it, `izazovZaIgru`, `useDanas`)
+                            daily challenge: DnevnaKartica.tsx (Home card), Dnevni.tsx (`/dnevni`), useDanas.ts
   games/
     types.ts                GameModule / GameContext / GameResult contract
     registry.ts             `games` array + findGame(slug)
@@ -116,9 +113,9 @@ src/
 | `/prijava` | `Login.tsx` — hero (CSS dice + rainbow wordmark) above a bottom „sheet“ with tabs Prijava / Novi nalog, username+password (icons, show-password toggle), „Zaboravio si lozinku? Javi se Anesu.“ under Uđi | public |
 | `/postavke` | `Settings.tsx` — account (username, change password; signed in only), theme incl. auto, sound, vibration, stats from `personal_bests` (signed in only), version + „Šta je novo“ (player news) + update check + install, author credits. With badges on, account and stats move to the profile | public |
 | `/profil`, `/profil/:ime` | `Profil.tsx` — only with badges on (else → `/postavke`): avatar, level + XP bar, badge groups (registry order, „Sve igre“, „Tajne“), badge sheet (tiers, progress, rarity), stats (`StatsView` from RPC `profil`), own: avatar editor + `AccountPanel`. „profil“ must never be a game slug | RequireAuth |
-| `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, the same value as the game's leaderboard — personal best, or e.g. „8 pobjeda“ / „Nivo 26“ via `cardValue.ts`, „Igraj ▶“ or „Nastavi ▶“ (`hasSavedRun`); whole card is a link overlay, rang-lista link on top); above the cards `DnevnaTraka` (only when a game has a daily challenge): „Dnevni izazov · 19. 12.“ + a button per challenge („Igraj ▶“ / „✔ 1.240“ / „čeka slanje“) | RequireAuth |
-| `/dnevni` | `Dnevni.tsx` — daily challenge list (`docs/plan-dnevni-izazov.md`): tabs per game (`?igra=`) and Danas / Juče (`?dan=juce`), rank, name, time, score, „Novi izazov za …“, „Igraj izazov“ until played. „dnevni“ must never be a game slug | RequireAuth |
-| `/:slug` | `Play.tsx` — mounts the game; `?dnevni=<scoreId>` opens the daily challenge (only if the game lists it in `dnevni`) | RequireAuth |
+| `/` | `Home.tsx` — `UserBar` + greeting + floating candy bubbles + game cards (logo popping out top-left, name, description, the same value as the game's leaderboard — personal best, or e.g. „8 pobjeda“ / „Nivo 26“ via `cardValue.ts`, „Igraj ▶“ or „Nastavi ▶“ (`hasSavedRun`); whole card is a link overlay, rang-lista link on top); above the cards `DnevnaKartica` (signed in only): today's goal, game, XP, progress, „Igraj ▶“ / „Probaj opet ▶“ / „ispunjeno!“, „Ispunili: 3“ | RequireAuth |
+| `/dnevni` | `Dnevni.tsx` — daily challenge (`docs/plan-dnevni-cilj.md`): goal, countdown and who reached it, tabs Danas / Juče (`?dan=juce`). „dnevni“ must never be a game slug | RequireAuth |
+| `/:slug` | `Play.tsx` — mounts the game; opened from the challenge card (`state.izazov`) it first toasts the goal | RequireAuth |
 | `/:slug/rang-lista` | `Leaderboard.tsx` — top 50 by best score, or by duel wins when the game sets `leaderboard: 'wins'`, or the game's own list (`CustomLeaderboard`); tabs for games that have modes; smaller tabs „Ova sedmica“ / „Sve vrijeme“ (`?period=sedmica`, `launcher/boardPeriod.ts`) for best-score and wins lists, not for custom ones | RequireAuth |
 
 `RequireAuth`: `loading` → spinner text, `signedOut` → redirect `/prijava` with `state.from` =
@@ -135,23 +132,22 @@ GameModule { slug, name, description, accent /*CSS bg, dark enough for white tex
              leaderboard? /*'best' (default) | 'wins' | CustomLeaderboard*/, modes?: {id, name}[],
              hasSavedRun?(playerId|null): boolean /*unfinished game to resume → „Nastavi ▶“ on Home*/,
              achievements?: GameAchievement[] /*badge text: {id, name, icon, description, goal ({n} {w}), words?, format?}*/,
-             dnevni?: scoreId[] /*daily challenges the game supports; only ids in DNEVNE_IGRE count*/,
+             dnevni?: scoreId[] /*old daily challenge, ignored by the launcher*/,
              mount(container, ctx: GameContext): () => void /*cleanup*/ }
 GameContext { bestScore: number|null /*for slug*/, bestScores: Record<scoreId, number>,
               playerId: string|null /*null = guest*/, soundOn: boolean, vibrationOn: boolean,
-              onModeChange(id|null), onGameOver(r: {score, durationMs, mode?, dnevni? /*day*/}), onExit(),
+              onModeChange(id|null), onGameOver(r: {score, durationMs, mode?}), onExit(),
               onAchievement(id, value? /*default 1*/) /*game-reported badge value; no-op while badges are off*/,
               onProgressSaved() /*progress saved outside onGameOver (e.g. Block Escape) → badge check*/,
-              dnevni?: {dan, igra, seed} | null /*daily challenge to open instead of the menu*/ }
+              dnevni? /*old daily challenge, never sent*/ }
 ```
 
-**Daily challenge** (`docs/plan-dnevni-izazov.md`, DB 0049): a game lists the score ids it supports
-in `dnevni` (only `DNEVNE_IGRE` = Klasični, Spider, Block Blast). Play reads `?dnevni=`, passes
-`ctx.dnevni = {dan, igra, seed}` (day fixed when the game opens) and the game deals from `seed`,
-keeps the attempt under its own key, has „Završi“ instead of „Nova igra“ and reports the finished
-attempt once with `onGameOver({score, durationMs, dnevni: dan})`. Play then calls `saveDailyResult`
-(not `saveScore`: no records, lists, stats or badges), toasts „Rezultat je na dnevnoj listi.“, and on
-a network error puts it in the daily queue („…šalje čim bude interneta“). Guests play locally only.
+**Daily challenge** (`docs/plan-dnevni-cilj.md`, DB 0050): one game and one goal per day for everyone,
+reached in normal games (any number of tries), worth 5–15 XP once a day. Games know nothing about it:
+the DB computes it from `scores` during the badge check (`dostignuca_provjeri` returns `izazov`), and
+Play toasts „Dnevni izazov ispunjen! +10 XP“. The older seeded challenge (`docs/plan-dnevni-izazov.md`,
+0049) is off: its code is still in Soliter and Block Blast (`ctx.dnevni`, `GameModule.dnevni`) until the
+cleanup tasks in TODO.
 
 **Badges** (`docs/plan-dostignuca.md`, DB 0047): a game lists its badges' text in `achievements`
 (ids `<game>.<name>`, must exist in `dostignuca_spisak`; rules and thresholds live only in the DB).
@@ -251,17 +247,22 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   `profil_uredi(p_avatar, p_boja, p_okvir)` (`invalid_avatar`, `okvir_zakljucan`),
   `avatari(p_ids)`. Points 10/25/50 (one-off 25); level n needs 5·(n−1)·(n+2). PGlite test:
   `scripts/sql-tests/dostignuca.mjs`. `0048_dostignuca_on.sql` = release (`pocetak = now()`, once).
-- `0049_dnevni_izazov.sql`: `dnevni_rezultati` (PK user+igra+dan, `igra` checked against the
-  daily list, RLS: select own rows only, no client writes); `upisi_dnevni_rezultat(p_igra, p_dan,
-  p_score, p_duration_ms)` → true = saved, false = that day already has one (first attempt counts);
-  only today and yesterday (Europe/Sarajevo), else `pogresan_dan`; `get_dnevna_rang_lista(p_igra,
-  p_dan default today, p_limit ≤ 100)` → rank (score desc, duration asc), no hidden accounts.
-  PGlite test: `scripts/sql-tests/dnevni.mjs`. A new game in the challenge = new migration widening
-  the check (and `DNEVNE_IGRE`).
+- `0049_dnevni_izazov.sql`: old seeded challenge (`dnevni_rezultati`, `upisi_dnevni_rezultat`,
+  `get_dnevna_rang_lista`), unused since 0050; to be dropped (TODO). Test: `scripts/sql-tests/dnevni.mjs`.
+- **Daily challenge** (`0050_dnevni_cilj.sql`): `dnevni_ciljevi` (list of goals incl. their text; goal of the
+  day = `(dan − dostignuca_postavke.dnevni_od) mod count`, `redoslijed` without gaps; `mjera` bodovi |
+  partije | vrijeme), `dnevni_ispunjeni` (PK user+dan, XP). Private `_dnevni_cilj`, `_dnevni_vrijednost`
+  (from `scores` of that Sarajevo day, rows with duration 0 skipped), `_dnevni_upisi` (today and
+  yesterday). `_dostignuca_bodovi` = badge points + challenge XP; `_dostignuca_provjeri` also returns
+  `izazov: [{dan, igra, tekst, xp}]`. RPC `dnevni_izazov(p_dan default today)` → goal, my value,
+  `ispunjen`, `igraci` (no hidden accounts), `sedmica` (my reached days, Mon–Sun of that day's week) and `od`
+  (first day I could play it), both not shown yet (`docs/plan-pocetna.md`); only today and yesterday, else
+  `pogresan_dan`. New or changed
+  goals = new migration, no app release needed. PGlite test: `scripts/sql-tests/dnevni-cilj.mjs`.
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
-  can hold a number, e.g. 0039 = Ludi spust). 0041–0049 are taken (weekly lists, stats, admin,
-  Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge; 0045–0046
-  are described in the games' CODEBASE.md), so the next free one is **0050**. Keep `scoreUtils.ts` limits in sync.
+  can hold a number, e.g. 0039 = Ludi spust). 0041–0050 are taken (weekly lists, stats, admin,
+  Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge, daily goal; 0045–0046
+  are described in the games' CODEBASE.md), so the next free one is **0051**. Keep `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
   password first).
 - **Admin** (`0043_admin.sql`): table `admini(user_id)` (RLS on, no client access; seeded with

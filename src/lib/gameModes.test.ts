@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leaderboardModes, leaderboardPath, modesHaveOwnBoard, resolveScoreId, scoreIds, scoreName } from './gameModes';
+import { gameForScore, leaderboardModes, leaderboardPath, modesHaveOwnBoard, resolveScoreId, scoreIds, scoreName } from './gameModes';
 
 const plain = { slug: 'obicna', name: 'Obična' };
 const moded = {
@@ -77,5 +77,13 @@ describe('modovi i rang-lista koja ne broji najbolji rezultat', () => {
     expect(resolveScoreId(byWins, 'duel-grupa')).toBe('duel-grupa');
     expect(scoreIds(byWins)).toEqual(['duel', 'duel-grupa']);
     expect(scoreName(byWins, 'duel-grupa')).toBe('Duel – Grupa');
+  });
+});
+
+describe('igra po ID-u rezultata', () => {
+  it('nađe igru po slugu i po modu', () => {
+    expect(gameForScore([plain, moded], 'obicna')).toBe(plain);
+    expect(gameForScore([plain, moded], 'karte-drugi')).toBe(moded);
+    expect(gameForScore([plain, moded], 'nema')).toBeNull();
   });
 });

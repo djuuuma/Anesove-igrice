@@ -45,13 +45,13 @@ describe('poruke o značkama u igri', () => {
   const grupe = grupeZnacki([]);
 
   it('nema novih → nema poruka', () => {
-    expect(porukeZaZnacke({ novo: [], bodovi: 100, ukljuceno: true }, grupe, false).poruke).toEqual([]);
+    expect(porukeZaZnacke({ novo: [], izazov: [], bodovi: 100, ukljuceno: true }, grupe, false).poruke).toEqual([]);
   });
 
   it('jedna značka + novi nivo s okvirom', () => {
     // 130 → 140 bodova: nivo 4 → 5 (Stalni gost, bronzani okvir)
     const { poruke, jako } = porukeZaZnacke(
-      { novo: [{ id: 'zajednicko.dani', stepen: 1, at: '', stepena: 3, tajna: false }], bodovi: 140, ukljuceno: true },
+      { novo: [{ id: 'zajednicko.dani', stepen: 1, at: '', stepena: 3, tajna: false }], izazov: [], bodovi: 140, ukljuceno: true },
       grupe,
       false,
     );
@@ -68,6 +68,7 @@ describe('poruke o značkama u igri', () => {
           { id: 'zajednicko.partije', stepen: 1, at: '', stepena: 3, tajna: false },
           { id: 'tajno.docek', stepen: 1, at: '', stepena: 1, tajna: true },
         ],
+        izazov: [],
         bodovi: 85, // 50 → 85: i dalje nivo 3
         ukljuceno: true,
       },

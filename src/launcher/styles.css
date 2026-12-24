@@ -265,18 +265,18 @@ body { background: var(--bg); overscroll-behavior: none; }
 }
 
 /* Početni ekran odmah poslije prijave: pozdrav i kartice ulete */
-.home-enter .userbar, .home-enter .hello, .home-enter .card, .home-enter .dnevni-traka {
+.home-enter .userbar, .home-enter .hello, .home-enter .card, .home-enter .izazov {
   animation: home-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
 }
 .home-enter .hello { animation-delay: 0.08s; }
-.home-enter .dnevni-traka { animation-delay: 0.13s; }
+.home-enter .izazov { animation-delay: 0.13s; }
 .home-enter .card:nth-child(1) { animation-delay: 0.18s; }
 .home-enter .card:nth-child(2) { animation-delay: 0.28s; }
 .home-enter .card:nth-child(3) { animation-delay: 0.38s; }
 .home-enter .card:nth-child(n + 4) { animation-delay: 0.45s; }
 @keyframes home-in { from { opacity: 0; transform: translateY(30px) scale(0.94); } }
 @media (prefers-reduced-motion: reduce) {
-  .home-enter .userbar, .home-enter .hello, .home-enter .card, .home-enter .dnevni-traka { animation: none; }
+  .home-enter .userbar, .home-enter .hello, .home-enter .card, .home-enter .izazov { animation: none; }
 }
 .field .input-wrap input { flex: 1; min-width: 0; padding-left: 48px; }
 .input-icon {
@@ -355,6 +355,7 @@ body { background: var(--bg); overscroll-behavior: none; }
 .toast {
   padding: 10px 18px; border-radius: 999px; font-weight: 800; color: #fff;
   background: var(--blueberry); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.12);
+  max-width: min(94vw, 380px); text-align: center;
   animation: toast-in 0.25s ease-out;
 }
 .toast-success { background: var(--mint); }
@@ -609,7 +610,7 @@ body { background: var(--bg); overscroll-behavior: none; }
 
 /* Poruka o novoj znački u igri */
 .toast-znacka {
-  display: flex; align-items: center; gap: 8px; max-width: min(92vw, 380px);
+  display: flex; align-items: center; gap: 8px; max-width: min(92vw, 380px); text-align: left;
   padding: 4px 16px 4px 4px; border-radius: 20px; border: 2px solid var(--lemon);
   background: var(--surface); color: var(--ink); font-weight: 800; font-size: 0.92rem; line-height: 1.15;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
@@ -619,35 +620,42 @@ body { background: var(--bg); overscroll-behavior: none; }
 .toast-tekst small { display: block; font-weight: 600; opacity: 0.7; }
 .toast-pts { margin-left: auto; padding-left: 6px; font-weight: 900; color: var(--zlato); }
 
-/* --- Dnevni izazov (traka na početnom ekranu i stranica /dnevni) ------- */
-.dnevni-traka {
-  display: flex; flex-direction: column; gap: 8px; margin: -8px 0 20px; padding: 10px;
-  border-radius: 24px; background: var(--surface); box-shadow: 0 4px 0 var(--shadow-soft);
+/* --- Dnevni izazov (kartica na početnom ekranu i stranica /dnevni) ----- */
+/* Pozadina je accent igre (kao .card), pa je tekst bijel. */
+.izazov {
+  position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 206px;
+  margin: -8px 0 26px; padding: 14px 16px; border-radius: 28px; color: #ffffff;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3), inset 0 0 0 2px rgba(255, 214, 107, 0.75);
 }
-.dnevni-naslov {
-  display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 6px;
-  color: inherit; font-weight: 900; font-size: 1.1rem; text-decoration: none;
+.izazov-prazan {
+  flex-direction: row; align-items: center; justify-content: center; font-weight: 800;
+  color: var(--ink); background: var(--surface); box-shadow: 0 4px 0 var(--shadow-soft);
 }
-.dnevni-strelica { margin-left: auto; font-size: 1.5rem; line-height: 1; opacity: 0.6; }
-.dnevni-igre {
-  list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px;
+.izazov-prazan[aria-busy='false'] { min-height: 64px; }
+.izazov-vrh, .izazov-dno { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.izazov-naslov { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 0.95rem; }
+.izazov-xp {
+  flex: none; padding: 1px 12px; border-radius: 999px; background: var(--lemon); color: #2a2431;
+  font-weight: 900; font-size: 0.95rem; white-space: nowrap;
 }
-.dnevni-igra {
-  display: flex; flex-direction: column; align-items: center; gap: 2px; height: 100%;
-  padding: 8px 4px 10px; border-radius: 18px; color: #ffffff; text-align: center; text-decoration: none;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+.izazov-cilj { display: flex; align-items: center; gap: 12px; }
+.izazov-cilj img { flex: none; filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.4)); }
+.izazov-cilj b { display: block; font-weight: 900; font-size: 1.3rem; line-height: 1.12; }
+.izazov-cilj small, .dnevni-cilj small {
+  display: block; margin-top: 2px; font-weight: 700; font-size: 0.9rem; opacity: 0.85; font-variant-numeric: tabular-nums;
 }
-.dnevni-igra:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
-.dnevni-igra:focus-visible { outline: 4px solid var(--lemon); outline-offset: 2px; }
-.dnevni-igra img { width: 40px; height: 40px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35)); }
-.dnevni-ime { font-weight: 800; font-size: 0.9rem; line-height: 1.15; }
-.dnevni-stanje {
-  margin-top: auto; padding: 1px 10px; border-radius: 999px; background: #ffffff; color: #2a2431;
-  font-weight: 800; font-size: 0.8rem; white-space: nowrap; font-variant-numeric: tabular-nums;
+.izazov-traka { height: 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); overflow: hidden; }
+.izazov-traka i {
+  display: block; height: 100%; border-radius: inherit; background: var(--lemon);
+  transform: translateX(calc((var(--udio) - 1) * 100%));
 }
-.dnevni-gotovo .dnevni-stanje { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
-.dnevni-row { grid-template-columns: 44px 1fr auto auto; }
-.dnevni-row.board-row-ava { grid-template-columns: 44px 36px 1fr auto auto; }
-.dnevni-vrijeme { font-size: 0.85rem; font-weight: 700; opacity: 0.7; font-variant-numeric: tabular-nums; }
-.dnevni .board-tabs .tab { padding: 0 6px; font-size: 0.95rem; line-height: 1.1; }
+.izazov-sutra { font-weight: 800; font-size: 0.9rem; opacity: 0.85; }
+.izazov-ko {
+  position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 0 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.22); color: #ffffff;
+  font-weight: 800; font-size: 0.85rem; text-decoration: none;
+}
+.izazov-ko:active { transform: translateY(2px); }
+.dnevni-cilj { flex-direction: row; align-items: center; }
+.dnevni-cilj > div { flex: 1; min-width: 0; }
+.dnevni-cilj b { display: block; font-weight: 900; font-size: 1.15rem; line-height: 1.15; }

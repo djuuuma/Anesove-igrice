@@ -211,7 +211,7 @@ function ProfilSadrzaj({
             <div
               className="xp"
               role="progressbar"
-              aria-label="Bodovi do sljedećeg nivoa"
+              aria-label="XP do sljedećeg nivoa"
               aria-valuemin={od}
               aria-valuemax={doNivoa}
               aria-valuenow={d.bodovi}
@@ -219,7 +219,7 @@ function ProfilSadrzaj({
               <i style={{ width: `${Math.round(((d.bodovi - od) / (doNivoa - od)) * 100)}%` }} />
             </div>
             <div className="profil-sub">
-              {brojTekst(d.bodovi)} / {brojTekst(doNivoa)} bodova do nivoa {nivo + 1} · {imeNivoa(nivo + 1)}
+              {brojTekst(d.bodovi)} / {brojTekst(doNivoa)} XP do nivoa {nivo + 1} · {imeNivoa(nivo + 1)}
             </div>
           </div>
         </div>

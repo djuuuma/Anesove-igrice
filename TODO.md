@@ -20,7 +20,9 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Veliki zadaci
 
-Trenutno nema.
+- [ ] **Zajedničko:** nova početna: Sarajevo sa žičarom u pozadini, sve igre na jednom ekranu i
+  sedmica dnevnog izazova kao ćilim ([`docs/plan-pocetna.md`](docs/plan-pocetna.md), skica
+  `mockups/pocetna.html`). Počinje tek kad se spoji dnevni izazov s ciljem.
 
 ## Sitni zadaci
 
@@ -28,3 +30,8 @@ Trenutno nema.
   `DOSTIGNUCA_UKLJUCENA` i stari izgled Postavki (nalog i statistika su na profilu).
 - [ ] **Zajedničko:** sedmicu poslije objave znački (od 2026-12-19) pogledati koliko je igrača
   dobilo koji stepen i po potrebi pomjeriti pragove ([`docs/plan-dostignuca.md`](docs/plan-dostignuca.md) §13).
+- [ ] **Soliter:** izbaciti stari dnevni izazov (ista podjela, jedan pokušaj): launcher ga od
+  dnevnog izazova s ciljem više ne pokreće ([`docs/plan-dnevni-cilj.md`](docs/plan-dnevni-cilj.md) §7).
+- [ ] **Eksplozija Blokova:** isto izbaciti stari dnevni izazov (`logic/dnevni.ts`, `SloziApp.izazov`).
+- [ ] **Zajedničko:** kad ga obje igre izbace, ukloniti polja `dnevni` iz `src/games/types.ts` i
+  `dnevniSeed`, a novom migracijom i tabelu `dnevni_rezultati` s njenim funkcijama (0049).

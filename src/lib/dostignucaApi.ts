@@ -3,6 +3,7 @@
  * Čista logika (bodovi, nivoi, red) je u dostignuca.ts.
  */
 import { withTimeout } from './async';
+import type { IspunjenIzazov } from './dnevni';
 import {
   dodajMjeru,
   parseMjere,
@@ -24,13 +25,16 @@ const arr = (v: unknown): Raw[] => (Array.isArray(v) ? (v as Raw[]) : []);
 export interface Provjera {
   /** Novi stepeni; stepena = 1 za podvig i tajnu, 3 za bronzu/srebro/zlato. */
   novo: (NovaZnacka & { at: string; stepena: number; tajna: boolean })[];
+  /** Dnevni izazovi ispunjeni baš ovom provjerom (0050); XP je već u `bodovi`. */
+  izazov: IspunjenIzazov[];
+  /** Bodovi (XP) za nivo: značke i dnevni izazovi. */
   bodovi: number;
   /** false = sistem je u bazi još isključen (prije objave). */
   ukljuceno: boolean;
 }
 
 function parseProvjera(data: unknown): Provjera {
-  const d = (data ?? {}) as { novo?: Raw[]; bodovi?: number; ukljuceno?: boolean };
+  const d = (data ?? {}) as { novo?: Raw[]; izazov?: Raw[]; bodovi?: number; ukljuceno?: boolean };
   return {
     novo: Array.isArray(d.novo)
       ? d.novo.map((z) => ({
@@ -41,6 +45,12 @@ function parseProvjera(data: unknown): Provjera {
           tajna: z.tajna === true,
         }))
       : [],
+    izazov: arr(d.izazov).map((i) => ({
+      dan: String(i.dan),
+      igra: String(i.igra),
+      tekst: String(i.tekst),
+      xp: num(i.xp),
+    })),
     bodovi: Number(d.bodovi ?? 0),
     ukljuceno: d.ukljuceno === true,
   };

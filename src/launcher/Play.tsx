@@ -1,21 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { findGame, games } from '../games/registry';
 import type { GameContext, GameResult } from '../games/types';
 import { useAuth } from '../auth/useAuth';
-import { danas, jeDan, juce, staviNeposlan } from '../lib/dnevni';
-import { posaljiNeposlaneDnevne } from '../lib/dnevniSync';
 import { dostignucaUkljucena, grupeZnacki } from '../lib/dostignuca';
 import { posaljiMjere, provjeriZnacke, zapamtiMjeru, type Provjera } from '../lib/dostignucaApi';
 import { leaderboardPath, resolveScoreId, scoreIds } from '../lib/gameModes';
 import { isRateLimited, isRetryable, mightBeSaved, queueScore } from '../lib/pendingScores';
 import { sendPending, sendPendingLater } from '../lib/pendingSync';
-import { fetchPersonalBest, fetchPersonalBests, saveDailyResult, saveScore } from '../lib/scores';
+import { fetchPersonalBest, fetchPersonalBests, saveScore } from '../lib/scores';
 import { getSoundOn } from '../lib/sound';
 import { getVibrationOn } from '../lib/vibration';
 import { isNewRecord, scoreQueuedMessage, scoreSaveErrorMessage } from '../lib/scoreUtils';
 import { trzaj, zvonce } from '../lib/zvonce';
-import { izazovZaIgru } from './dnevneIgre';
 import { Icon } from './Icon';
 import { Toast, type ToastMessage } from './Toast';
 import { porukeZaZnacke, type NovaPoruka } from './porukeZnacki';
@@ -35,18 +32,14 @@ function reducedMotion(): boolean {
   }
 }
 
-/** Ključ po slug-u i izazovu: druga igra ili izazov = potpuno novo stanje. */
+/** Ključ po slug-u: druga igra = potpuno novo stanje. */
 export function Play() {
   const { slug = '' } = useParams();
-  // Dnevni izazov: /<slug>?dnevni=<igra> (plan dnevnog izazova §9).
-  const dnevni = useSearchParams()[0].get('dnevni');
-  return <PlayGame key={`${slug}?${dnevni ?? ''}`} slug={slug} dnevni={dnevni} />;
+  return <PlayGame key={slug} slug={slug} />;
 }
 
-function PlayGame({ slug, dnevni }: { slug: string; dnevni: string | null }) {
+function PlayGame({ slug }: { slug: string }) {
   const game = findGame(slug);
-  // Izazov se veže za dan kad je igra otvorena; pokušaj preko ponoći ostaje u svom danu.
-  const izazov = useMemo(() => (game ? izazovZaIgru(game, dnevni) : null), [game, dnevni]);
   const ref = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { status, user } = useAuth();
@@ -82,6 +75,12 @@ function PlayGame({ slug, dnevni }: { slug: string; dnevni: string | null }) {
     const t = setTimeout(() => setToasts((q) => q.slice(1)), toast.kind === 'znacka' ? ZNACKA_MS : TOAST_MS);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // Otvoreno s kartice dnevnog izazova: podsjeti na cilj (igra se obična partija).
+  const cilj = (useLocation().state as { izazov?: string } | null)?.izazov;
+  useEffect(() => {
+    if (cilj && bestLoaded) showToast(cilj, 'info');
+  }, [cilj, bestLoaded, showToast]);
 
   // --- Značke (plan §5, §8): provjera poslije partije i vrijednosti koje javlja igra ---------
   const timers = useRef<{ provjeri?: ReturnType<typeof setTimeout>; javi?: ReturnType<typeof setTimeout> }>({});
@@ -158,53 +157,10 @@ function PlayGame({ slug, dnevni }: { slug: string; dnevni: string | null }) {
     };
   }, [game, status, userId]);
 
-  // 2b) Završen pokušaj dnevnog izazova → dnevna lista (0049), ne obični rekordi.
-  const handleDaily = useCallback(
-    (result: GameResult, dan: string) => {
-      if (!game || !izazov) {
-        console.error('Rezultat izazova izvan izazova:', dan);
-        return;
-      }
-      if (result.mode !== undefined && resolveScoreId(game, result.mode) !== izazov.igra) {
-        console.error('Rezultat izazova za drugi mod:', result.mode);
-        showToast(scoreSaveErrorMessage(null), 'error');
-        return;
-      }
-      const sad = danas();
-      if (!jeDan(dan) || dan < juce(sad) || dan > sad) {
-        showToast('Izazov za taj dan je istekao.', 'error');
-        return;
-      }
-      const uid = userIdRef.current;
-      if (!uid) return; // gost: rezultat ostaje u igri, na uređaju
-      saveDailyResult(izazov.igra, dan, result).then(
-        (upisan) => {
-          showToast(upisan ? 'Rezultat je na dnevnoj listi.' : 'Za taj dan se računa prvi rezultat.', upisan ? 'success' : 'info');
-          void posaljiNeposlaneDnevne(uid);
-        },
-        (err: { message?: string; status?: number }) => {
-          const item = { igra: izazov.igra, dan, score: Math.round(result.score), durationMs: Math.round(result.durationMs) };
-          if (isRetryable(err) && staviNeposlan(uid, item)) {
-            console.warn('Rezultat izazova čeka slanje:', err);
-            showToast('Rezultat izazova se šalje čim bude interneta.', 'info');
-            return;
-          }
-          console.warn('Čuvanje rezultata izazova nije uspjelo:', err);
-          showToast(/pogresan_dan/.test(err.message ?? '') ? 'Izazov za taj dan je istekao.' : scoreSaveErrorMessage(err), 'error');
-        },
-      );
-    },
-    [game, izazov, showToast],
-  );
-
   // 2) Završena partija → sačuvaj u pozadini, ne blokiraj igru.
   const handleGameOver = useCallback(
     (result: GameResult) => {
       if (!game) return;
-      if (result.dnevni !== undefined) {
-        handleDaily(result, result.dnevni);
-        return;
-      }
       const uid = userIdRef.current;
       if (!uid) return; // gost: ništa se ne čuva
       const id = resolveScoreId(game, result.mode);
@@ -223,7 +179,7 @@ function PlayGame({ slug, dnevni }: { slug: string; dnevni: string | null }) {
           // Uspješno čuvanje je tiho — igra sama prikazuje rezultat i rekord.
           // Veza radi, pa pošalji i rezultate koji su čekali na telefonu.
           void sendPending(uid);
-          // Nove značke iz ove partije (ili iz poslanih sa čekanja).
+          // Nove značke i dnevni izazov iz ove partije (ili iz poslanih sa čekanja).
           provjeriKasnije();
           fetchPersonalBest(uid, id).then(
             (b) => {
@@ -253,7 +209,7 @@ function PlayGame({ slug, dnevni }: { slug: string; dnevni: string | null }) {
         },
       );
     },
-    [game, showToast, provjeriKasnije, handleDaily],
+    [game, showToast, provjeriKasnije],
   );
   const gameOverRef = useRef(handleGameOver);
   gameOverRef.current = handleGameOver;
@@ -272,10 +228,9 @@ function PlayGame({ slug, dnevni }: { slug: string; dnevni: string | null }) {
       onExit: () => navigate('/'),
       onAchievement: (id, value) => achievementRef.current(id, value),
       onProgressSaved: () => provjeriRef.current(),
-      dnevni: izazov,
     };
     return game.mount(ref.current, ctx);
-  }, [game, bestLoaded, navigate, izazov]);
+  }, [game, bestLoaded, navigate]);
 
   if (!game) {
     return (
@@ -297,9 +252,9 @@ function PlayGame({ slug, dnevni }: { slug: string; dnevni: string | null }) {
         <span className="play-title">{game.name}</span>
         {status === 'signedIn' && (
           <Link
-            to={izazov ? `/dnevni?igra=${izazov.igra}` : leaderboardPath(game, mode)}
+            to={leaderboardPath(game, mode)}
             className="icon-btn"
-            aria-label={izazov ? 'Dnevna lista' : 'Rang-lista'}
+            aria-label="Rang-lista"
           >
             <Icon name="trofej" />
           </Link>

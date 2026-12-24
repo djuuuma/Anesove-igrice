@@ -17,6 +17,16 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.54.0] – 2026-12-24
+
+- Dnevni izazov je sada jedna igra s konkretnim ciljem, isti za sve: 10 ciljeva ukrug (Block Blast,
+  Block Escape, Soliter, Spider, Ludi spust), koliko god pokušaja, 5–15 XP za nivo. Zamjenjuje stari
+  izazov (tri igre, ista podjela, jedan pokušaj).
+- Početni ekran: kartica izazova s napretkom; `/dnevni` pokazuje ko je izazov ispunio danas i juče.
+- Poslije partije: poruka „Dnevni izazov ispunjen! +10 XP“. Na profilu se bodovi za nivo zovu XP.
+- Baza: migracija `0050_dnevni_cilj.sql` (primijenjena na živu bazu 2026-12-24).
+- Plan i skica nove početne: `docs/plan-pocetna.md`, `mockups/pocetna.html`.
+
 ## [0.53.0] – 2026-12-19
 
 - Block Blast: dnevni izazov — svi tog dana kreću od istih komada, jedan pokušaj dnevno („Kraj“

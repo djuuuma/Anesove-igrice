@@ -22,17 +22,14 @@ export interface GameResult {
   durationMs: number;
   /** Mod u kojem je rezultat postignut (GameMode.id). Bez njega se čuva pod slugom igre. */
   mode?: string;
-  /**
-   * Dan dnevnog izazova (`ctx.dnevni.dan`) kad je ovo pokušaj izazova: rezultat ide na dnevnu
-   * listu, ne u obične rekorde i rang-liste. Igra ga javlja jednom, kad pokušaj završi.
-   */
+  /** Stari dnevni izazov (vidi `DnevniIzazov`); launcher ga više ne čita. */
   dnevni?: string;
 }
 
 /**
- * Dnevni izazov koji launcher traži od igre (plan: docs/plan-dnevni-izazov.md): ista podjela za
- * sve igrače tog dana. Igra pokreće pokušaj iz `seed`, čuva ga pod svojim ključem izazova,
- * nema „Nova igra“ nego „Završi“, a jedan pokušaj dnevno je i na uređaju.
+ * Stari dnevni izazov (ista podjela, jedan pokušaj; docs/plan-dnevni-izazov.md). Launcher ga više
+ * ne pokreće: izazov je sada cilj u običnoj partiji (docs/plan-dnevni-cilj.md) i igra o njemu ne
+ * zna ništa. Ovaj tip i polja `dnevni` ostaju dok ih Soliter i Block Blast ne izbace (TODO).
  */
 export interface DnevniIzazov {
   /** Dan, `GGGG-MM-DD` po sarajevskom vremenu. */
@@ -98,10 +95,7 @@ export interface GameContext {
   onAchievement(id: string, value?: number): void;
   /** Igra je sačuvala napredak na nalogu (npr. Block Escape): launcher ponovo provjeri značke. */
   onProgressSaved(): void;
-  /**
-   * Dnevni izazov (samo za igru koja ga navodi u `GameModule.dnevni`): igra odmah otvori pokušaj
-   * izazova umjesto menija ili obične partije. null ili izostavljeno = obična igra.
-   */
+  /** Stari dnevni izazov (vidi `DnevniIzazov`); launcher ga više ne šalje. */
   dnevni?: DnevniIzazov | null;
 }
 
@@ -142,10 +136,7 @@ export interface GameModule {
   hasSavedRun?(playerId: string | null): boolean;
   /** Značke igre redom kako se prikazuju na profilu (tekst; pravila su u bazi). */
   achievements?: readonly GameAchievement[];
-  /**
-   * ID-evi rezultata (slug ili mod) za koje igra ima dnevni izazov, npr. ['soliter',
-   * 'soliter-spider']. Samo oni iz `DNEVNE_IGRE` (src/lib/dnevni.ts) se pokazuju na početnom ekranu.
-   */
+  /** Stari dnevni izazov (vidi `DnevniIzazov`); launcher ga više ne čita. */
   dnevni?: readonly string[];
   /** Pokreni igru u zadatom elementu; vraća funkciju za gašenje. */
   mount(container: HTMLElement, ctx: GameContext): () => void;

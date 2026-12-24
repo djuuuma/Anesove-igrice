@@ -14,6 +14,11 @@ export function resolveScoreId(game: GameInfo, mode?: string | null): string | n
   return scoreIds(game).includes(mode) ? mode : null;
 }
 
+/** Igra kojoj pripada ID rezultata (slug ili mod); null ako je nema u spisku. */
+export function gameForScore<T extends GameInfo>(list: readonly T[], id: string): T | null {
+  return list.find((g) => scoreIds(g).includes(id)) ?? null;
+}
+
 /** Naziv za statistiku, npr. „Soliter – Spider“; null ako rezultat ne pripada ovoj igri. */
 export function scoreName(game: GameInfo, id: string): string | null {
   if (!scoreIds(game).includes(id)) return null;

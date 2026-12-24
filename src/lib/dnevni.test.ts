@@ -3,18 +3,13 @@ import {
   danas,
   dnevniSeed,
   doNovogIzazova,
-  jeDan,
-  jeDnevnaIgra,
   juce,
   kratkiDatum,
-  neposlanoKljuc,
+  napredakIzazova,
+  parseIzazov,
   pomakniDan,
-  staviNeposlan,
+  satTekst,
   tekstDoNovog,
-  trajanje,
-  ucitajNeposlane,
-  ukloniNeposlan,
-  type DnevniStorage,
 } from './dnevni';
 
 const H = 3_600_000;
@@ -74,62 +69,51 @@ describe('seed i datum', () => {
     expect(dnevniSeed('2026-01-01', 'slozi')).toBe(937405435);
   });
   it('dan, pomak i kratki datum', () => {
-    expect(jeDan('2026-12-19')).toBe(true);
-    expect(jeDan('2026-02-30')).toBe(false);
-    expect(jeDan('19.12.2026')).toBe(false);
     expect(juce('2026-01-01')).toBe('2025-12-31');
     expect(pomakniDan('2026-02-28', 1)).toBe('2026-03-01');
     expect(kratkiDatum('2026-12-09')).toBe('9. 12.');
   });
-  it('trajanje', () => {
-    expect(trajanje(245_000)).toBe('4:05');
-    expect(trajanje(499)).toBe('0:00');
-    expect(trajanje(3_723_000)).toBe('1:02:03');
-  });
-  it('igre iz izazova', () => {
-    expect(jeDnevnaIgra('soliter-spider')).toBe(true);
-    expect(jeDnevnaIgra('soliter-tri')).toBe(false);
-    expect(jeDnevnaIgra(null)).toBe(false);
-  });
 });
 
-function memorija(): DnevniStorage & { data: Map<string, string> } {
-  const data = new Map<string, string>();
-  return {
-    data,
-    getItem: (k) => data.get(k) ?? null,
-    setItem: (k, v) => void data.set(k, v),
-    removeItem: (k) => void data.delete(k),
+describe('cilj dana', () => {
+  const red = {
+    dan: '2026-12-25', igra: 'slozi', tekst: 'Ostvari 10.000 bodova', mjera: 'bodovi', cilj: 10_000, xp: 10,
+    vrijednost: 7400, ispunjen: false, igraci: [{ id: 'u1', ime: 'ana', at: '2026-12-25T17:42:10Z' }],
   };
-}
-
-describe('red neposlanih rezultata', () => {
-  const D = '2026-12-19';
-  it('čuva prvi rezultat za igru i dan', () => {
-    const st = memorija();
-    expect(staviNeposlan('u1', { igra: 'soliter', dan: D, score: 1200, durationMs: 1000 }, D, st)).toBe(true);
-    expect(staviNeposlan('u1', { igra: 'soliter', dan: D, score: 1900, durationMs: 900 }, D, st)).toBe(true);
-    expect(staviNeposlan('u1', { igra: 'slozi', dan: juce(D), score: 50, durationMs: 9 }, D, st)).toBe(true);
-    expect(ucitajNeposlane('u1', D, st)).toEqual([
-      { igra: 'soliter', dan: D, score: 1200, durationMs: 1000 },
-      { igra: 'slozi', dan: juce(D), score: 50, durationMs: 9 },
-    ]);
-    expect(ucitajNeposlane('u2', D, st)).toEqual([]);
+  it('čita odgovor baze', () => {
+    expect(parseIzazov(red)).toEqual(red);
+    expect(parseIzazov({ ...red, vrijednost: null, igraci: null })).toMatchObject({ vrijednost: null, igraci: [] });
   });
-  it('odbija neispravno, a sutra zaboravi prekjučerašnje', () => {
-    const st = memorija();
-    expect(staviNeposlan('u1', { igra: 'soliter-tri' as 'soliter', dan: D, score: 1, durationMs: 1 }, D, st)).toBe(false);
-    expect(staviNeposlan('u1', { igra: 'slozi', dan: D, score: -5, durationMs: 1 }, D, st)).toBe(false);
-    staviNeposlan('u1', { igra: 'slozi', dan: D, score: 5, durationMs: 1 }, D, st);
-    expect(ucitajNeposlane('u1', pomakniDan(D, 1), st)).toHaveLength(1);
-    expect(ucitajNeposlane('u1', pomakniDan(D, 2), st)).toEqual([]);
+  it('odbija neispravno i dan bez cilja', () => {
+    expect(parseIzazov(null)).toBeNull();
+    expect(parseIzazov('x')).toBeNull();
+    expect(parseIzazov({ ...red, dan: '25.12.2026' })).toBeNull();
+    expect(parseIzazov({ ...red, mjera: 'nepoznata' })).toBeNull();
+    expect(parseIzazov({ ...red, cilj: 0 })).toBeNull();
   });
-  it('uklanjanje i pokvaren zapis', () => {
-    const st = memorija();
-    staviNeposlan('u1', { igra: 'slozi', dan: D, score: 5, durationMs: 1 }, D, st);
-    ukloniNeposlan('u1', 'slozi', D, D, st);
-    expect(st.data.has(neposlanoKljuc('u1'))).toBe(false);
-    st.setItem(neposlanoKljuc('u1'), '{pokvareno');
-    expect(ucitajNeposlane('u1', D, st)).toEqual([]);
+  it('napredak: bodovi i partije', () => {
+    expect(napredakIzazova({ mjera: 'bodovi', cilj: 10_000, vrijednost: 7400, ispunjen: false })).toEqual({
+      udio: 0.74, tekst: '7.400 / 10.000',
+    });
+    expect(napredakIzazova({ mjera: 'bodovi', cilj: 1_000_000, vrijednost: 950, ispunjen: false }).tekst).toBe('950 / 1.000.000');
+    expect(napredakIzazova({ mjera: 'partije', cilj: 3, vrijednost: null, ispunjen: false })).toEqual({ udio: 0, tekst: '0 / 3' });
+    expect(napredakIzazova({ mjera: 'partije', cilj: 3, vrijednost: 5, ispunjen: true }).udio).toBe(1);
+  });
+  it('napredak: vrijeme (manje je bolje)', () => {
+    const cilj = 240_000;
+    expect(napredakIzazova({ mjera: 'vrijeme', cilj, vrijednost: null, ispunjen: false })).toEqual({
+      udio: 0, tekst: 'Još nema pobjede danas',
+    });
+    expect(napredakIzazova({ mjera: 'vrijeme', cilj, vrijednost: 480_000, ispunjen: false })).toEqual({
+      udio: 0.5, tekst: 'Najbrže 8:00',
+    });
+    // Tačno 4:00 nije dovoljno, pa ni traka nije puna.
+    expect(napredakIzazova({ mjera: 'vrijeme', cilj, vrijednost: cilj, ispunjen: false }).udio).toBeLessThan(1);
+    expect(napredakIzazova({ mjera: 'vrijeme', cilj, vrijednost: 239_999, ispunjen: true })).toEqual({ udio: 1, tekst: 'Najbrže 3:59' });
+  });
+  it('sat po sarajevskom vremenu', () => {
+    expect(satTekst('2026-12-25T17:42:10Z')).toBe('18:42');
+    expect(satTekst('2026-12-24T23:05:00Z')).toBe('00:05');
+    expect(satTekst('?')).toBe('');
   });
 });

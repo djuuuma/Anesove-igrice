@@ -13,6 +13,14 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '0.54.0',
+    date: '2026-12-24',
+    items: [
+      'Dnevni izazov je sada jedna igra i jedan cilj, npr. 10.000 bodova u Block Blastu.',
+      'Igraj koliko hoćeš puta; kad ga ispuniš, dobiješ XP za nivo.',
+    ],
+  },
+  {
     version: '0.53.0',
     date: '2026-12-19',
     items: [
