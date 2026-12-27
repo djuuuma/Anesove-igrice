@@ -20,10 +20,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Veliki zadaci
 
-- [ ] **Šalter:** čuvanje napretka na nalogu (sada samo na uređaju) i značke; tabela, funkcija i
-  spisak znački su u [`docs/plan-salter.md`](docs/plan-salter.md) §13. Traži migraciju.
-
-
 ## Sitni zadaci
 
 - [ ] **Zajedničko:** čišćenje poslije objave znački (plan §12, korak 4): ukloniti prekidač

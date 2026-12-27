@@ -45,6 +45,13 @@ export class Poruke {
     this.dalje();
   }
 
+  /** Preko svega što stoji ili čeka; stalna poruka se poslije vrati. */
+  odmah(tekst: string): void {
+    this.skloni();
+    this.red.unshift({ tekst, vrsta: 'obicna', kad: performance.now() });
+    this.dalje(true);
+  }
+
   drzi(p: Stalna | null): void {
     if (p === this.stalna) return;
     this.stalna = p;
@@ -75,9 +82,9 @@ export class Poruke {
     else this.dalje();
   }
 
-  private dalje(): void {
+  private dalje(prijeStalne = false): void {
     if (this.sada || this.cekaj) return;
-    if (this.stalna) {
+    if (this.stalna && !prijeStalne) {
       const p = this.stalna;
       const e = html(`<${p.dodir ? 'button type="button"' : 'div'} class="sa-poruka ${p.foto ? 'sa-poruka-foto' : `sa-poruka-${p.vrsta ?? 'obicna'}`}">${p.foto ? `<span class="sa-foto">${p.foto}</span>` : ''}<span class="sa-poruka-tekst"></span>${p.vrijeme ? '<i class="sa-poruka-vrijeme"></i>' : ''}</${p.dodir ? 'button' : 'div'}>`);
       nadji(e, '.sa-poruka-tekst').textContent = p.tekst;

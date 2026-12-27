@@ -7,8 +7,8 @@ su stvarni, a događaji i izjave izmišljeni.
 
 **Status (2026-12-27, sva tri vala su spojena na `igra/salter-igra`):** igra ide od Vareša do odbijene penzije u drugom
 mandatu. Vlasnik je pregledao šale i grbove prva dva vala („dobri su grbovi i šale“); rečenice trećeg vala
-(`tekst/vrh.ts`) još nije. Objavljeno u 1.0.0 na vlasnikovu riječ, bez baze i
-znački (§13): napredak je samo na uređaju. Proba na telefonu, posebno grijanje, još nije javljena.
+(`tekst/vrh.ts`) još nije. Objavljeno u 1.0.0 na vlasnikovu riječ, a čuvanje na
+nalogu i značke su došli u 1.1.0 (§13). Proba na telefonu, posebno grijanje, još nije javljena.
 
 Ukratko:
 
@@ -538,20 +538,8 @@ src/games/salter/
 (`Polica.tsx`), a `/salter/rang-lista` vraća na igru. Uz to idu slika na polici i uvod
 (`launcher/scene`, `launcher/uvod`).
 
-**Baza** (jedna migracija, sljedeći slobodan broj; danas 0051):
-
-- `salter_karijera(user_id, stanje jsonb, napredak double precision, updated_at)`, igrač čita samo svoj red;
-- `salter_sacuvaj(p_stanje, p_napredak)`: najviše 32 KB. Važi zapis s većim ukupnim napretkom, pa stariji
-  telefon ne pregazi noviji;
-- igra ne upisuje u `scores`, pa ne ulazi u rekorde, rang-liste ni dnevni izazov;
-- značke u `dostignuca_spisak`, sve ih javlja igra:
-
-| ID | Ime | Uslov |
-|---|---|---|
-| `salter.mjesta` | Premještaj | 1 / 3 / 6 završenih mjesta |
-| `salter.pecati` | Sve uredno | 6 / 12 / 18 pečata za uspjeh |
-| `salter.konsenzus` | Konsenzus | podvig: Predsjedništvo saglasno |
-| `salter.garaza` | Legalizovano | tajna: ispraćena priča strica Milana |
+**Baza i značke:** razrađeno u [`plan-salter-nalog.md`](plan-salter-nalog.md). Igra ne upisuje u `scores`, pa ne
+ulazi u rekorde, rang-liste ni dnevni izazov.
 
 ## 14. Izrada: četiri subagenta
 

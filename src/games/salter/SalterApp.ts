@@ -1,9 +1,13 @@
 import type { GameContext } from '../types';
 import type { Akcija, Izracun, Jezgro, MjestoId, Okvir, Scena, Signal, Stanje, Zvuk } from './ugovor';
 import { napraviJezgro } from './logic/jezgro';
+import { mjereZnacki } from './logic/znacke';
+import type { Cuvar } from './net/nalog';
 import { napraviOkvir } from './ui/okvir';
 import { napraviScenu } from './view/scena';
 import { napraviZvuk } from './zvuk';
+
+export { dvaSpisa } from './ui/dvaspisa';
 
 /** Pomak prsta (px) poslije kojeg je dodir prevlačenje. */
 const PRAG_POMAKA = 10;
@@ -28,6 +32,11 @@ export class SalterApp {
   private kadar = 0;
   private zadnji = 0;
   private odCuvanja = 0;
+  /** Stanje pri zadnjem čuvanju: dok je isto, nema šta novo poslati na nalog. */
+  private sacuvano: Stanje;
+  private znacke: Record<string, number> = {};
+  /** Pokriva igru dok se ne nacrta prvi kadar, kad uvoda launchera više nema. */
+  private zastor: HTMLElement | null = null;
   private uDolasku = false;
   /** Prvi kadar još nije nacrtan / slika launchera je još preko igre. */
   private sprema = true;
@@ -38,11 +47,19 @@ export class SalterApp {
   private gasi: (() => void)[] = [];
   private rub = { gore: -1, dolje: -1, pokriveno: -1 };
 
-  constructor(private korijen: HTMLElement, ctx: GameContext) {
+  /** `cuvar` šalje napredak na nalog (gost ga nema), a `obavijest` se pokaže čim igra krene. */
+  constructor(private korijen: HTMLElement, private ctx: GameContext, private cuvar: Cuvar | null = null, obavijest = '') {
     korijen.textContent = '';
     this.platno.className = 'sa-platno';
     korijen.append(this.platno);
+    if (korijen.dataset.ucitava === undefined) {
+      this.zastor = document.createElement('div');
+      this.zastor.className = 'sa-ucitava sa-ucitava-preko';
+      this.zastor.innerHTML = '<b>Učitavam…</b>';
+      korijen.append(this.zastor);
+    }
     this.jezgro = napraviJezgro({ igrac: ctx.playerId, sada: () => Date.now() });
+    this.sacuvano = this.jezgro.stanje;
     this.scena = napraviScenu(this.platno);
     this.zvuk = napraviZvuk({ zvuk: ctx.soundOn, vibracija: ctx.vibrationOn });
     this.okvir = napraviOkvir(korijen, {
@@ -81,11 +98,16 @@ export class SalterApp {
 
     this.primijeni();
     this.velicina();
+    this.zavedeno();
+    this.javiZnacke();
     if (this.jezgro.stanje.pecata === 0 && this.jezgro.stanje.zaradjeno === 0) this.dolazak(this.jezgro.stanje.mjesto);
     this.kadar = requestAnimationFrame(this.petlja);
     const sat = window.setTimeout(() => this.otkrij(), PRVI_KADAR_MS);
     this.gasi.push(() => window.clearTimeout(sat));
-    void this.kadSeVidi().then(() => (this.zastrto = false));
+    void this.kadSeVidi().then(() => {
+      this.zastrto = false;
+      if (obavijest) this.obavijesti(obavijest);
+    });
     if (import.meta.env.DEV) {
       // Za provjeru u skrivenom pregledniku, gdje requestAnimationFrame stoji: __salter.kadar(1/60).
       (window as unknown as { __salter?: unknown }).__salter = {
@@ -119,10 +141,7 @@ export class SalterApp {
     if (!this.uDolasku) this.jezgro.korak(dt * 1000);
     this.primijeni();
     this.odCuvanja += dt * 1000;
-    if (this.odCuvanja > CUVAJ_MS) {
-      this.odCuvanja = 0;
-      this.jezgro.sacuvaj();
-    }
+    if (this.odCuvanja > CUVAJ_MS) this.sacuvaj();
     const r = this.okvir.rub();
     if (r.gore !== this.rub.gore || r.dolje !== this.rub.dolje || r.pokriveno !== this.rub.pokriveno) this.velicina();
     // Dolazak čeka na svom prvom kadru dok ga igrač ne vidi.
@@ -130,10 +149,38 @@ export class SalterApp {
     if (this.sprema && this.scena.gotova) this.otkrij();
   }
 
+  /** Zapis na uređaj, a uz njega i koliko toga nalog još nema. */
+  sacuvaj() {
+    const ms = this.odCuvanja;
+    this.odCuvanja = 0;
+    const s = this.jezgro.stanje;
+    this.cuvar?.otkucaj(ms, this.jezgro.sacuvaj() && s !== this.sacuvano);
+    this.sacuvano = s;
+    this.javiZnacke();
+  }
+
+  obavijesti(tekst: string) {
+    this.okvir.obavijesti(tekst);
+  }
+
+  /** Stigao je odgovor s naloga. */
+  zavedeno() {
+    this.okvir.zavedeno(this.cuvar?.zavedeno() ?? null);
+  }
+
+  /** Launcher čuva i šalje; ovdje se samo ne ponavlja ono što već zna. */
+  private javiZnacke() {
+    const mjere = mjereZnacki(this.jezgro.stanje.karijera);
+    for (const [id, v] of Object.entries(mjere)) if (v > (this.znacke[id] ?? 0)) this.ctx.onAchievement(id, v);
+    this.znacke = mjere;
+  }
+
   /** Ispod uvoda ima šta da se vidi, pa ga launcher smije skloniti. */
   private otkrij() {
     this.sprema = false;
     delete this.korijen.dataset.ucitava;
+    this.zastor?.remove();
+    this.zastor = null;
   }
 
   private brojila: ((t: number, tempo: number) => void) | null = null;
@@ -162,13 +209,26 @@ export class SalterApp {
     this.scena.signal(s);
     this.okvir.signal(s);
     this.zvuk.signal(s);
+    if (this.vazno(s)) {
+      this.cuvar?.vazno();
+      this.javiZnacke();
+    }
     if (s.tip === 'premjestaj') this.dolazak(s.mjesto);
+  }
+
+  /** Ono što se ne smije izgubiti (docs/plan-salter-nalog.md §2). Penzija je izlazak iz vrha poslije kraja. */
+  private vazno(s: Signal): boolean {
+    if (s.tip === 'sjednica') return s.sta === 'saglasni';
+    if (s.tip === 'vrh') return s.faza === null && this.jezgro.stanje.karijera.kraj;
+    return s.tip === 'uspjeh' || s.tip === 'stela' || s.tip === 'premjestaj' || s.tip === 'mandat';
   }
 
   private dolazak(mjesto: MjestoId) {
     this.uDolasku = true;
     this.korijen.classList.add('sa-dolazak');
     void this.scena.dolazak(mjesto).finally(() => {
+      // Ugašena igra ne dira element: u njemu je možda već nova.
+      if (this.ugasen) return;
       this.uDolasku = false;
       this.korijen.classList.remove('sa-dolazak');
     });
@@ -277,7 +337,12 @@ export class SalterApp {
       window.clearTimeout(this.prst?.sat);
       this.prst = null;
       this.jezgro.pauza();
-    } else this.jezgro.nastavi();
+      this.sacuvaj();
+      this.cuvar?.skriven();
+    } else {
+      this.cuvar?.vidljiv();
+      this.jezgro.nastavi();
+    }
     this.zvuk.pauza(skriveno);
   }
 
@@ -293,6 +358,8 @@ export class SalterApp {
     cancelAnimationFrame(this.kadar);
     window.clearTimeout(this.prst?.sat);
     this.jezgro.pauza();
+    this.sacuvaj();
+    this.korijen.classList.remove('sa-dolazak');
     for (const f of this.gasi) f();
     this.okvir.unisti();
     this.zvuk.unisti();

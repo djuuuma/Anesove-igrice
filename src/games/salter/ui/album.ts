@@ -1,7 +1,7 @@
-import { CLANOVI, MJESTA, STRANKE, type LikId, type MjestoId, type PecatiMandata, type PecatUspjeha, type Stanje, type StrankaId } from '../ugovor';
+import { CLANOVI, MJESTA, STRANKE, type LikId, type MjestoId, type PecatiMandata, type PecatUspjeha, type Stanje, type StrankaId, type Zavedeno } from '../ugovor';
 import { ALBUM, CELNICI, LIDER, LIDERI, MJESTA_TEKST, poglavlje, PREDSJEDNISTVO, SALTERI_TEKST, STRANKE_TEKST } from '../tekst';
 import { cujno } from './cujno';
-import { atribut, html, klasa, nadji, pokreni, type Satovi } from './dom';
+import { atribut, html, klasa, nadji, pisi, pokreni, type Satovi } from './dom';
 import { ZNAK, ZNAK_USPJEHA } from './ikone';
 
 const LISTOVI = ['stranke', 'celnici', 'lideri', 'vrh'] as const;
@@ -32,7 +32,7 @@ const pecatiMandata = (naslov: string, p: PecatiMandata): string => `<div class=
  * po jedna pred igračem. Dodir na stranku otvori njenu priču dotle dokle je stigla.
  */
 export class Album {
-  readonly el = html(`<div class="sa-album"><div class="sa-alb-jezicci" role="tablist">${LISTOVI.map((l) => `<button type="button" role="tab" data-l="${l}">${ALBUM[l]}</button>`).join('')}</div><div class="sa-alb-strana"></div></div>`);
+  readonly el = html(`<div class="sa-album"><div class="sa-alb-jezicci" role="tablist">${LISTOVI.map((l) => `<button type="button" role="tab" data-l="${l}">${ALBUM[l]}</button>`).join('')}</div><div class="sa-alb-strana"></div><p class="sa-alb-nalog"></p></div>`);
   private strana = nadji(this.el, '.sa-alb-strana');
   private ceka: LikId[] = [];
   private zatvoren = false;
@@ -91,6 +91,11 @@ export class Album {
 
   private upoznat = (m: MjestoId): boolean => this.s.karijera.celnici.includes(m);
 
+  /** Red na dnu: šta je s nalogom. Gost nema ništa. */
+  zavedeno(z: Zavedeno): void {
+    pisi(nadji(this.el, '.sa-alb-nalog'), z === null ? '' : typeof z === 'number' ? ALBUM.zavedeno(z) : ALBUM[z]);
+  }
+
   /** Slika s potpisom bijelom olovkom; ko nije bio, ima samo četiri ugla. */
   private slika(id: LikId, ima: boolean, ime: string, ispod = ''): HTMLElement {
     const dugme = ima && (STRANKE as readonly LikId[]).includes(id);
@@ -141,7 +146,8 @@ export class Album {
         const id = this.ceka.shift()!;
         const url = gotova(id) ?? (await (f ??= new Fotograf()).slikaj(id));
         this.stavi(id, url);
-        if (f) await new Promise((ok) => this.satovi.za(40, () => ok(null)));
+        // Ne kroz `satovi`: kad se igra ugasi, ovo se mora probuditi da se fotograf pogasi.
+        if (f) await new Promise((ok) => window.setTimeout(ok, 40));
       }
     } catch (e) {
       console.warn('Šalter: album bez slika', e);

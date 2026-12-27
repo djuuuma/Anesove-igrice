@@ -1,4 +1,4 @@
-import type { Izracun, MjestoId, Okvir, Pogled, Rub, Signal, Stanje, UlazOkvira } from '../ugovor';
+import type { Izracun, MjestoId, Okvir, Pogled, Rub, Signal, Stanje, UlazOkvira, Zavedeno } from '../ugovor';
 import { DRUGI_MANDAT, KARTA, PECATI_USPJEHA, TRAKA, UPUTA } from '../tekst';
 import { Album } from './album';
 import { Dogadjaji } from './dogadjaji';
@@ -49,6 +49,10 @@ export function napraviOkvir(korijen: HTMLElement, ulaz: UlazOkvira): Okvir {
   let izracun: Izracun | null = null;
   let gdje: Pogled = 'sto';
   let ormaric: Ormaric | null = null;
+  let album: Album | null = null;
+  let zavedeno: Zavedeno = null;
+  /** Čeka da se zatvori papir preko ekrana, inače bi zastarjela prije nego što je iko vidi. */
+  let obavijest = '';
   /** Poslije promjene je nov objekat: SalterApp pamti prošli i po njemu vidi da se nešto pomjerilo. */
   let gore = 66;
   let rub: Rub = { gore, dolje: 12, pokriveno: 0 };
@@ -82,7 +86,9 @@ export function napraviOkvir(korijen: HTMLElement, ulaz: UlazOkvira): Okvir {
     zatvori();
     if (!stanje) return;
     const a = new Album(stanje, satovi);
-    listovi.otvori({ ime: 'album', naziv: KARTA.album, sadrzaj: a.el, zatvoren: () => a.zatvori() });
+    a.zavedeno(zavedeno);
+    album = a;
+    listovi.otvori({ ime: 'album', naziv: KARTA.album, sadrzaj: a.el, zatvoren: () => { a.zatvori(); album = null; } });
   }
 
   /* ───── karta i premještaj ───── */
@@ -247,6 +253,12 @@ export function napraviOkvir(korijen: HTMLElement, ulaz: UlazOkvira): Okvir {
     polje.style.bottom = `${rub.dolje}px`;
   }
 
+  function reciObavijest() {
+    if (!obavijest || listovi.otvoren || karta.otvorena) return;
+    (vrh.traje ? vrh.poruke : poruke).odmah(obavijest);
+    obavijest = '';
+  }
+
   /** Igra se otkriva postepeno (plan §9): prvo papir, pečat i KM, pa fascikle kad imaju šta ponuditi. */
   function otkrij(s: Stanje, i: Izracun) {
     const zaposleno = i.otvorenih > 1 || s.salteri.pisarnica.zaposleni > 1;
@@ -263,6 +275,7 @@ export function napraviOkvir(korijen: HTMLElement, ulaz: UlazOkvira): Okvir {
       const prvi = stanje === null;
       stanje = s;
       izracun = i;
+      reciObavijest();
       if (vrh.primijeni(s, i)) {
         klasa(el, 'sa-u-vrhu', vrh.traje);
         if (vrh.traje) {
@@ -334,6 +347,15 @@ export function napraviOkvir(korijen: HTMLElement, ulaz: UlazOkvira): Okvir {
     },
     pogled,
     velicina,
+    obavijesti(tekst) {
+      obavijest = tekst;
+      // Na vrhu mandata stanje zna mirovati, a inače se čeka prvi korak: tada je i dolazak u mjesto gotov.
+      if (vrh.traje) reciObavijest();
+    },
+    zavedeno(z) {
+      zavedeno = z;
+      album?.zavedeno(z);
+    },
     mjesto: (m) => karta.mjesto(m),
     lider: (l) => vrh.lider(l),
     get naMapi() {
@@ -345,6 +367,7 @@ export function napraviOkvir(korijen: HTMLElement, ulaz: UlazOkvira): Okvir {
     },
     unisti() {
       ugasen = true;
+      album?.zatvori();
       vrh.unisti();
       window.removeEventListener('keydown', tipka);
       satovi.ugasi();

@@ -17,6 +17,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.1.0] – 2026-12-27
+
+- Šalter čuva napredak na nalogu: igra se nastavlja na svakom uređaju na kojem je igrač prijavljen. Uređaj i dalje
+  čuva prvi, pa igra radi i bez interneta, a zapis se pošalje kad se veza vrati.
+- Kad je igrano odvojeno na dva uređaja, igrač bira na ekranu „Dva spisa“ s kojim nastavlja.
+- Album na dnu piše kad je napredak zadnji put zaveden na nalog.
+- Pet znački za Šalter (jedna tajna). Ono što je osvojeno od verzije 1.0.0 se priznaje pri prvom ulasku.
+- Traži migraciju 0051 na bazi; bez nje napredak ostaje samo na uređaju.
+
 ## [1.0.1] – 2026-12-27
 
 - Baza za napredak u Šalteru (migracija 0051): jedan red po igraču, upis samo preko funkcije `salter_sacuvaj`.

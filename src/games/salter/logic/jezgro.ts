@@ -137,10 +137,11 @@ export function napraviJezgro(ulaz: UlazJezgra): Jezgro {
   };
 
   const sacuvaj = () => {
-    if (ugaseno || !p.tajno.pocela) return;
+    if (ugaseno || !p.tajno.pocela) return false;
     const { pocela: _, ...tajno } = p.tajno;
     const zapis: Zapis = { v: VERZIJA_ZAPISA, pocela: true, vrijeme: pauzaOd ?? ulaz.sada(), stanje: p.st, tajno };
     upisiZapis(ulaz.igrac, zapis);
+    return true;
   };
 
   const obracunaj = (od: number) => {

@@ -477,6 +477,9 @@
 /* Kožne korice vire oko tamnog kartona, a lijevo je hrbat s uzicom. */
 .sa-alb-strana { position: relative; height: min(556px, calc(100vh - 150px)); height: min(556px, calc(100dvh - 150px)); padding: 14px 12px 12px 26px; color: #f6efdc; overflow: hidden; border-radius: 3px 5px 5px 3px; background: radial-gradient(circle at 11px 16%, #1c1712 0 4px, transparent 4.5px), radial-gradient(circle at 11px 84%, #1c1712 0 4px, transparent 4.5px), linear-gradient(90deg, rgba(0, 0, 0, .4), rgba(0, 0, 0, 0) 24px), var(--vlakna-na), #47423a; background-blend-mode: normal, normal, normal, multiply, normal; box-shadow: 0 0 0 1px #2a251f, 0 0 0 8px #6e2a1f, 0 0 0 9px #35100a, 0 0 0 5px rgba(243, 220, 164, .4), 0 22px 40px rgba(8, 2, 0, .7); }
 .sa-alb-strana > * { height: 100%; transform-origin: 0 50%; }
+/* Cedulja koja viri ispod korica: šta je s nalogom. */
+.sa-okvir .sa-alb-nalog { position: absolute; left: 50%; top: calc(100% + 9px); transform: translateX(-50%); padding: 7px 14px 8px; white-space: nowrap; font: 700 16px/1 var(--emajl); letter-spacing: .01em; color: #3a2210; background: linear-gradient(rgba(58, 34, 16, .28), transparent 7px), #efe3c4; box-shadow: 0 3px 6px rgba(0, 0, 0, .5); }
+.sa-alb-nalog:empty { display: none; }
 .sa-alb-mreza { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
 .sa-okvir .sa-alb-slika { position: relative; margin: 0; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 5px; }
 .sa-alb-foto { position: relative; display: block; height: 100%; min-height: 0; aspect-ratio: 5 / 6; padding: 5px; background: #f3e9cf; box-shadow: 0 2px 5px rgba(0, 0, 0, .55); }

@@ -529,7 +529,8 @@ export interface Jezgro {
   pauza(): void;
   /** Aplikacija je opet vidljiva: obračunaj odsutnost. */
   nastavi(): void;
-  sacuvaj(): void;
+  /** Vraća false dok Karijera nije počela, pa nema šta sačuvati. */
+  sacuvaj(): boolean;
   unisti(): void;
 }
 
@@ -717,6 +718,9 @@ export interface Scena {
 
 /* ───────────── Okvir i zvuk (D) ───────────── */
 
+/** Šta u Albumu piše o nalogu: kad je zavedeno (ms), čeka internet ili traži noviju igru; null = ništa (gost). */
+export type Zavedeno = number | 'ceka' | 'osvjezi' | null;
+
 export interface UlazOkvira {
   izvrsi(a: Akcija): boolean;
   idiNa(p: Pogled): void;
@@ -737,6 +741,9 @@ export interface Okvir {
   rub(): Rub;
   /** Scena je promijenila pogled (npr. prevlačenjem). */
   pogled(p: Pogled): void;
+  /** Kratka poruka koja nije iz igre, npr. da je spis stigao s drugog uređaja. */
+  obavijesti(tekst: string): void;
+  zavedeno(z: Zavedeno): void;
   velicina(): void;
   /** Dodirnuto je mjesto na mapi (null = prazno). */
   mjesto(m: MjestoId | null): void;

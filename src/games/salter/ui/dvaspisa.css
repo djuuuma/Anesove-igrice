@@ -1,0 +1,151 @@
+/* „Šalter“: „Dva spisa“ (docs/plan-salter-nalog.md §1). Igra tada ne radi, pa je ovdje i sto. Boje, slova, papir i
+   dugme su iz okvir.css. Mjere idu po veličini ekrana igre (@container), jer iznad nje stoji traka launchera. */
+.sa-ds {
+  pointer-events: auto; container: sa-ds / size; outline: 0; --sirina: min(50cqw - 26px, 210px); --krug: 100px;
+  background: radial-gradient(90% 62% at 30% 8%, rgba(255, 216, 142, .5), rgba(255, 190, 100, .12) 55%, transparent 78%), radial-gradient(120% 90% at 45% 40%, transparent 42%, rgba(14, 5, 0, .78)), var(--sa-drvo) 0 0 / 620px 180px, #5a3823;
+}
+.sa-ds-sto {
+  position: absolute; inset: 0; overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; display: flex;
+  padding: 12px max(8px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+.sa-ds-sve { margin: auto; display: grid; justify-items: center; gap: clamp(14px, 3.4cqh, 34px); }
+
+/* ───────── dopis ───────── */
+.sa-ds-dopis { position: relative; z-index: 1; width: min(100%, 340px); padding: 15px 18px 14px; text-align: center; transform: rotate(-1deg); border-radius: 1px; background: linear-gradient(135deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 45%, rgba(120, 84, 40, .18)), var(--vlakna-na), #f8f0dc; background-blend-mode: normal, multiply, normal; box-shadow: 0 0 0 .5px #8d7549, 3px 4px 0 -1px #e9dec3, 3px 4px 0 0 #8d7549, 0 12px 20px rgba(8, 2, 0, .55); }
+.sa-ds .sa-ds-dopis h2 { font: 700 21px/1.2 var(--slog); text-wrap: balance; }
+.sa-ds .sa-ds-dopis p { margin-top: 5px; font: italic 400 17px/1.2 var(--slog); color: #5d4630; }
+
+/* ───────── podloga i dvije fascikle ───────── */
+.sa-ds-par { position: relative; display: flex; gap: 12px; padding: 15px 8px 17px; }
+.sa-ds-par::before { content: ''; position: absolute; inset: 40px -4px 0; border-radius: 7px; --m: #d9b35c 0 19px, #6b4a16 19px 20.5px, transparent 21px; background: linear-gradient(135deg, var(--m)), linear-gradient(225deg, var(--m)), linear-gradient(45deg, var(--m)), linear-gradient(315deg, var(--m)), radial-gradient(80% 60% at 28% 0, rgba(190, 224, 170, .3), transparent 70%), var(--vlakna-na), #2b5140; background-blend-mode: normal, normal, normal, normal, normal, multiply, normal; box-shadow: inset 0 0 0 1px #16291f, inset 0 0 0 5px rgba(12, 34, 24, .45), 0 2px 0 #14100a, 0 10px 18px rgba(8, 2, 0, .6); }
+.sa-ds-spis { position: relative; display: block; width: var(--sirina); cursor: pointer; transition: scale .18s cubic-bezier(.3, 1.4, .5, 1), translate .18s ease-out; }
+.sa-ds-uredjaj { --karton: #cfa76c; }
+.sa-ds-nalog { --karton: #97ab8d; }
+.sa-ds-spis input { position: absolute; z-index: 5; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; appearance: none; }
+.sa-ds-spis:active { scale: .98; }
+.sa-ds-spis.sa-ds-ostaje { z-index: 1; translate: 0 -4px; scale: 1.025; }
+.sa-ds-spis.sa-ds-ide { translate: 0 5px; scale: .965; }
+.sa-ds-fascikla { position: relative; display: block; height: 100%; padding-top: 36px; }
+.sa-ds-spis :focus-visible + .sa-ds-fascikla { outline: 3px solid #f6d27a; outline-offset: 4px; border-radius: 6px; }
+
+/* Zadnja korica s jezičkom; iz fascikle vire dva lista. */
+.sa-ds-korice { position: absolute; inset: 0; filter: drop-shadow(0 7px 7px rgba(8, 2, 0, .5)); }
+.sa-ds-korice::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(255, 248, 225, .45), rgba(255, 248, 225, 0) 34px), linear-gradient(rgba(60, 30, 8, .22), rgba(60, 30, 8, .22)), var(--vlakna-na), var(--karton); background-blend-mode: normal, normal, multiply, normal; clip-path: polygon(4% 0, 73% 0, 79% 30px, 98% 30px, 100% 34px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 30px); }
+.sa-ds-nalog .sa-ds-korice::before { transform: scaleX(-1); }
+.sa-ds .sa-natpis { left: 8%; right: 28%; top: 5px; height: 24px; }
+.sa-ds .sa-ds-nalog .sa-natpis { left: 28%; right: 8%; }
+.sa-ds-list { position: absolute; left: 5%; right: 5%; top: 31px; height: 40px; border-radius: 1px; background: linear-gradient(#fffaf0, #e4d8ba); box-shadow: 0 0 0 .5px rgba(90, 64, 30, .7); transform: rotate(-1.1deg); }
+.sa-ds-list + .sa-ds-list { left: 7%; right: 4%; top: 33px; transform: rotate(.8deg); }
+
+.sa-ds-prednja { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 11px; height: 100%; padding: 10px 9px 12px; border-radius: 3px 3px 5px 5px; background: linear-gradient(rgba(255, 246, 220, .55), rgba(255, 246, 220, 0) 6px), linear-gradient(100deg, rgba(255, 244, 214, .3), transparent 45%, rgba(60, 30, 8, .24)), var(--vlakna-na), var(--karton); background-blend-mode: normal, normal, multiply, normal; box-shadow: inset 0 0 0 1px rgba(72, 42, 14, .4), 0 -1px 2px rgba(40, 18, 4, .4); }
+/* Izabrani je na svjetlu, a drugi u sjeni. */
+.sa-ds-prednja::after { content: ''; position: absolute; inset: -5px 0 0; border-radius: inherit; background: rgba(24, 10, 2, .5); opacity: 0; transition: opacity .2s; }
+.sa-ds-ide .sa-ds-prednja::after { opacity: 1; }
+
+/* ───────── etiketa ───────── */
+.sa-ds-etiketa { position: relative; width: 100%; padding: 11px 9px 10px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; border-radius: 2px; background: linear-gradient(160deg, #fffdf5, #efe5cb); box-shadow: inset 0 0 0 2.5px #fbf5e6, inset 0 0 0 3.5px #b3473d, 0 1px 2px rgba(44, 22, 6, .6); }
+.sa-ds-etiketa img { height: 58px; width: auto; margin-bottom: 7px; }
+.sa-ds-ime { font: 700 21px/1.05 var(--slog); white-space: nowrap; }
+.sa-ds-mandat { margin-top: 3px; font: italic 400 15.5px/1.15 var(--slog); color: #5d4630; }
+.sa-ds-red { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; margin-top: 8px; padding-top: 7px; border-top: 1px dashed rgba(93, 70, 48, .5); font: 400 14.5px/1.12 var(--slog); text-align: left; }
+.sa-ds-broj { flex: none; width: 40px; height: 40px; color: #2c6a48; transform: rotate(-8deg); }
+.sa-ds-broj .sa-otisak { display: block; width: 100%; height: 100%; }
+.sa-ds-broj textPath { display: none; }
+.sa-ds-cifra { font: 700 46px/1 var(--emajl); fill: currentColor; }
+.sa-ds-red > span:last-child { max-width: 74px; }
+.sa-ds-kad { flex-direction: column; gap: 2px; text-align: center; }
+.sa-ds-kad small { font: italic 400 14px/1 var(--slog); color: #5d4630; }
+.sa-ds-kad > span:last-child { max-width: none; font: 700 16px/1.1 var(--emajl); letter-spacing: .01em; white-space: nowrap; }
+
+/* ───────── pečat ───────── */
+.sa-ds .sa-mp { width: var(--krug); border-color: rgba(58, 32, 10, .55); color: rgba(48, 26, 8, .92); text-align: center; }
+.sa-ds .sa-mp > i { font-size: 14.5px; max-width: 74px; }
+.sa-ds .sa-mp > .sa-otisak { color: #43318a; opacity: 0; inset: -9%; width: 118%; height: 118%; }
+.sa-ds-polje { fill: var(--karton); stroke: currentColor; stroke-width: 3; }
+.sa-ds-rijec { font: 700 19px/1 Arial, sans-serif; letter-spacing: .6px; fill: currentColor; }
+.sa-ds .sa-ds-ostaje .sa-mp { border-color: transparent; }
+.sa-ds .sa-ds-ostaje .sa-mp > i { visibility: hidden; }
+.sa-ds .sa-ds-ostaje .sa-mp > .sa-otisak { opacity: 1; }
+.sa-ds-pecat { position: absolute; z-index: 4; left: 50%; bottom: 4px; width: 60px; margin-left: -30px; pointer-events: none; filter: drop-shadow(0 5px 3px rgba(8, 2, 0, .45)); }
+
+/* Crvena olovka preko onog koji se briše. */
+.sa-ds-precrtano { position: absolute; z-index: 2; left: 2%; top: 36px; width: 96%; height: calc(100% - 36px); overflow: visible; fill: none; stroke: #cf3527; stroke-width: 6px; stroke-linecap: round; opacity: 0; -webkit-mask: var(--sa-istrosen) 0 0 / 120px; mask: var(--sa-istrosen) 0 0 / 120px; }
+.sa-ds-precrtano path { vector-effect: non-scaling-stroke; }
+.sa-ds-ide .sa-ds-precrtano { opacity: 1; }
+
+/* „noviji“: crvena cedulja pod spajalicom. */
+.sa-ds-noviji { position: absolute; z-index: 1; right: -10px; top: 25px; transform: rotate(5deg); }
+.sa-ds-noviji b { display: block; padding: 7px 10px 6px 24px; font: 700 15px/1 var(--emajl); letter-spacing: .05em; color: #fff3df; background: linear-gradient(rgba(255, 190, 170, .3), transparent 55%), #b3261e; border-radius: 2px; box-shadow: 0 1px 3px rgba(20, 6, 0, .65); }
+.sa-ds .sa-ds-noviji .sa-spajalica { left: 5px; top: -11px; width: 14px; height: 35px; }
+.sa-ds-nalog .sa-ds-noviji { right: auto; left: -10px; transform: rotate(-5deg); }
+
+/* ───────── odluka ───────── */
+.sa-ds-dno { display: grid; justify-items: center; gap: 11px; }
+.sa-ds .sa-ds-dno p { font: italic 400 17px/1.2 var(--slog); color: #ffe2b0; text-shadow: 0 1px 2px #1b0d05; }
+.sa-ds .sa-tipka { min-width: 232px; min-height: 56px; }
+.sa-ds .sa-tipka:disabled { color: #d6cfbe; cursor: default; background: radial-gradient(circle at 13px 50%, #cbbd97 0 2px, #6d5a33 2.5px 4px, transparent 4.5px), radial-gradient(circle at calc(100% - 13px) 50%, #cbbd97 0 2px, #6d5a33 2.5px 4px, transparent 4.5px), linear-gradient(#6d6a5f, #4a473e); box-shadow: inset 0 0 0 2px #38352d, inset 0 0 0 3.5px #a8a291, 0 4px 0 #211e18; }
+.sa-ds .sa-tipka:disabled:active { transform: none; }
+
+/* ───────── mjere ───────── */
+@container sa-ds (max-height: 700px) {
+  .sa-ds-sto { --krug: 84px; padding-block: 8px 12px; }
+  .sa-ds-sve { gap: 12px; }
+  .sa-ds-dopis { padding: 11px 14px 10px; }
+  .sa-ds .sa-ds-dopis h2 { font-size: 19px; }
+  .sa-ds .sa-ds-dopis p { margin-top: 3px; font-size: 16px; }
+  .sa-ds-par { padding-block: 4px 12px; }
+  .sa-ds-etiketa { padding-block: 9px 8px; }
+  .sa-ds-etiketa img { height: 44px; margin-bottom: 5px; }
+  .sa-ds-ime { font-size: 20px; }
+  .sa-ds-red { margin-top: 6px; padding-top: 5px; }
+  .sa-ds-broj { width: 36px; height: 36px; }
+  .sa-ds-prednja { gap: 7px; padding: 8px 8px 9px; }
+  .sa-ds .sa-mp > i { font-size: 14px; line-height: 1.12; }
+  .sa-ds-dno { gap: 8px; }
+  .sa-ds .sa-tipka { min-height: 52px; }
+}
+/* Mali telefon s trakom launchera iznad igre. */
+@container sa-ds (max-height: 570px) and (max-width: 519px) {
+  .sa-ds-sto { --krug: 70px; }
+  .sa-ds .sa-mp > i { font-size: 13px; max-width: 62px; }
+  .sa-ds-etiketa img { height: 32px; margin-bottom: 3px; }
+}
+@container sa-ds (max-width: 380px) {
+  .sa-ds-etiketa { padding-inline: 6px; }
+  .sa-ds-ime { font-size: 19px; }
+}
+@container sa-ds (max-width: 345px) {
+  .sa-ds-ime { font-size: 17px; }
+  .sa-ds-red { font-size: 13.5px; }
+  .sa-ds .sa-natpis b { font-size: 13.5px; }
+}
+@container sa-ds (min-width: 700px) and (min-height: 760px) {
+  .sa-ds-dopis { width: 420px; padding: 20px 24px; }
+  .sa-ds .sa-ds-dopis h2 { font-size: 25px; }
+  .sa-ds .sa-ds-dopis p { font-size: 20px; }
+  .sa-ds-etiketa img { height: 78px; }
+}
+/* Položen telefon: tekst i dugme lijevo, fascikle desno, a na etiketi grb uz ime. */
+@container sa-ds (max-height: 480px) and (min-width: 520px) {
+  .sa-ds-sto { padding-block: 6px; }
+  .sa-ds-sve { grid-template: 'dopis par' 1fr 'dno par' 1fr / minmax(0, 300px) auto; column-gap: clamp(18px, 4cqw, 44px); row-gap: 20px; }
+  .sa-ds-dopis { grid-area: dopis; align-self: end; }
+  .sa-ds-dno { grid-area: dno; align-self: start; }
+  .sa-ds-par { grid-area: par; align-self: center; padding-block: 4px 8px; }
+  .sa-ds-etiketa { grid-template-columns: auto 1fr; column-gap: 9px; justify-items: start; text-align: left; }
+  .sa-ds-etiketa img { grid-row: 1 / 3; height: 44px; margin: 0; }
+  .sa-ds-ime { align-self: end; }
+  .sa-ds-red { grid-column: 1 / -1; }
+  .sa-ds-nalog .sa-ds-noviji { left: -15px; top: 11px; }
+  .sa-ds-uredjaj .sa-ds-noviji { right: -15px; top: 11px; }
+}
+@container sa-ds (max-height: 350px) and (min-width: 520px) {
+  .sa-ds-sto { --krug: 76px; }
+  .sa-ds .sa-mp > i { font-size: 13px; max-width: 64px; }
+}
+@media (min-width: 700px) {
+  .sa-ds { background-size: auto, auto, 930px 270px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sa-ds *, .sa-ds *::after { transition: none !important; }
+}

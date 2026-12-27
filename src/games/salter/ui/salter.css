@@ -3,6 +3,7 @@
 .salter { position: absolute; inset: 0; overflow: hidden; background: #2b1d14; color: #f1e7cf; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .sa-platno { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .sa-ucitava { position: absolute; inset: 0; display: grid; place-content: center; gap: 6px; text-align: center; }
+.sa-ucitava-preko { z-index: 30; background: #120904; }
 .sa-okvir { position: absolute; inset: 0; pointer-events: none; }
 .sa-okvir button { pointer-events: auto; }
 .sa-dolazak .sa-okvir { visibility: hidden; }

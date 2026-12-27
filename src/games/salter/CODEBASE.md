@@ -5,8 +5,8 @@ and all numbers: `docs/plan-salter.md` (Bosnian). Look to beat: the 3D side of `
 
 **Status:** all three waves are merged on `igra/salter-igra`: the first term (six places, map, štele, album), the
 Presidency session, election night, coalition talks, the second term and the (refused) pension. Heat and stutter
-on a real phone are not confirmed yet. Released in 1.0.0 without cloud save and badges: progress lives only in
-`localStorage` on the device (plan §13, TODO).
+on a real phone are not confirmed yet. Released in 1.0.0; cloud save and badges came in 1.1.0 (needs migration 0051), see
+`docs/plan-salter-nalog.md` (Bosnian).
 
 - `ugovor.ts` — the contract: ids, `Stanje`, `Izracun`, `Akcija`, `Signal`, `Jezgro`, `Scena`, `Lik`,
   `MjestoScena`, `Dolazak`, `Okvir`, `Zvuk`, and the 3D layout `RASPORED`. Ids are saved: never rename.
@@ -16,8 +16,16 @@ on a real phone are not confirmed yet. Released in 1.0.0 without cloud save and 
   `Scena.tempo`, 10 when a sheet covers the scene via `Okvir.pokriva`), pointer input (tap/hold on the paper = stamp, drag
   elsewhere = slide the camera), autosave (10 s), pause on hidden. In dev `window.__salter` has `jezgro`,
   `scena`, `okvir` and `kadar(dt)` to step frames by hand (rAF stops in a hidden browser tab).
-- `index.ts` — GameModule (slug `salter`); `mount` loads `SalterApp` with `import()`. `index.ts`,
-  `logic/zapis.ts` and `ui/salter.css` load eagerly, so they must never import three.js.
+- `index.ts` — GameModule (slug `salter`); `mount` loads `SalterApp` and `pokretanje.ts` with `import()`. `index.ts`,
+  `znacke.ts` (badge list), `logic/zapis.ts` and `ui/salter.css` load eagerly, so they must never import three.js or the rest of the game.
+- **Saving:** the device is always first (`localStorage`, `logic/zapis.ts`); the account copy (migration 0051) follows. Guests have none.
+  - `logic/spoj.ts` decides which save wins (table in the plan §2) from `Veza`: the account edition this save came from and
+    what was played since without being sent. `net/nalog.ts`: `pravNalog` talks to the database, `Cuvar` decides when to send
+    and read (one request at a time, also across exit and re-open).
+  - `pokretanje.ts` starts the game with the right save and may stop and restart it (or show `ui/dvaspisa.ts`). Stopping the game
+    writes its save, so the new one is written only after that.
+  - `SalterApp` reports played time with each save, "important" signals and badges (`logic/znacke.ts`).
+  - Dev without a database: `/salter?laznalog` (`=spor` slow, `=nema` offline) uses `net/laznalog.ts`; not in the production build.
 - `logic/`, `data/`, `net/` — pure rules, numbers and saving (no DOM, no three.js).
 - `view/alat/` — shared 3D kit: `Alat` (cached materials/textures, one per scene, disposes all), geometry
   helpers, `spojiPoMaterijalu` (merge static meshes), seeded canvas textures.

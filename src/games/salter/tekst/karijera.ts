@@ -1,4 +1,5 @@
 import type { MjestoId } from '../ugovor';
+import { kadJe } from './nalog';
 
 /** Karta, putni nalog i poznanici (docs/plan-salter.md §5 i §8). Poznanici su izmišljeni. */
 
@@ -62,4 +63,13 @@ export const ALBUM = {
   vrhPrazno: 'Sjednica Predsjedništva još nije zakazana.',
   prosli: 'Prošli mandat',
   sadasnji: 'Ovaj mandat',
+  zavedeno: (kad: number) => `Zavedeno na nalog ${kadJe(kad)}`,
+  ceka: 'Nije zavedeno, čeka internet',
+  osvjezi: 'Nije zavedeno, osvježite aplikaciju',
+} as const;
+
+/** Kad se napredak na nalogu i igra raziđu usred rada. */
+export const OBAVIJEST = {
+  stigao: 'Spis je stigao s drugog uređaja.',
+  osvjezi: 'Spis na nalogu je iz novije igre. Osvježite aplikaciju.',
 } as const;
