@@ -141,13 +141,13 @@ path + query + hash (`launcher/returnPath.ts`), and Login returns there after si
 - **Entrance:** `ulaz.ts` (plain DOM overlay in `<body>`, WAAPI) + `UlazProvider.tsx` (`useUlaz()` click handler) is the
   **only** animation when entering a game; games must not have their own intro. The tile grows over the screen, the route
   changes underneath once it is covered (250 ms), title letters arrive, and at ≥ 960 ms *and* once the game has drawn
-  itself (`kadSeUcita` → `skloniUlaz`: the container has content and no longer says only „Učitavam…“) the hero does its
+  itself (`kadSeUcita` → `skloniUlaz`: the container has content, no longer says only „Učitavam…“ and holds no `[data-ucitava]`) the hero does its
   gag with sparks and the picture leaves (~2 s in total). A tap skips it, Back plays it in reverse, also midway. A game
   opened by URL or reloaded gets the same without the tile. `krajUlaza()` resolves when nothing is on top any more (toasts
   wait for it). `rekordi.ts` prefetches personal bests on click.
   - `uvod/<igra>.ts` = one `Uvod` per game (`tip.ts`: letter style and keyframes, `nebo`/`prvi` SVG layers, sparks,
     sounds, timing, `izlaz`), registered in `uvod/index.ts` (a game without one gets plain tiles + iris). `uvod/izlazi.ts`
-    = the six ways the picture leaves, `iskre.ts` = canvas sparks, `zvuk.ts` = Web Audio, `uvod.css` = looks.
+    = the seven ways the picture leaves, `iskre.ts` = canvas sparks, `zvuk.ts` = Web Audio, `uvod.css` = looks.
 - **Celebration:** `useSlavlje.ts` (steps `slavi-traka` → `slavi` → `stiglo` → `slavi-kraj` on `<main>`), sky in
   `nebo.ts` (canvas: fireworks at night, pigeons by day). Once, when the remembered challenge was unfulfilled and the
   fresh one is fulfilled.
@@ -159,7 +159,7 @@ path + query + hash (`launcher/returnPath.ts`), and Login returns there after si
 GameModule { slug, name, description, accent /*CSS bg, dark enough for white text*/, logo /*url*/,
              statsUnit?: [one, few, many] /*Settings word for games_played, default partija*/,
              statsWinScore?: {[scoreId]: minScore} /*Settings shows win % (count of own scores ≥ min)*/,
-             leaderboard? /*'best' (default) | 'wins' | CustomLeaderboard*/, modes?: {id, name}[],
+             leaderboard? /*'best' (default) | 'wins' | 'nema' (no leaderboard, no trophy) | CustomLeaderboard*/, modes?: {id, name}[],
              hasSavedRun?(playerId|null): boolean /*unfinished game to resume → „Nastavi ▶“ on Home*/,
              achievements?: GameAchievement[] /*badge text: {id, name, icon, description, goal ({n} {w}), words?, format?}*/,
              dnevni?: scoreId[] /*old daily challenge, ignored by the launcher*/,

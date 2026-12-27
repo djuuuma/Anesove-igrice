@@ -15,12 +15,13 @@ export type Oznaka =
 
 /**
  * Igra s modovima pokazuje rekord zadnjeg igranog moda; dok ga nema (ili u njemu nema rekorda),
- * mod s najviše bodova.
+ * mod s najviše bodova. Igra bez rang-liste nema oznaku (null).
  */
 export function oznakaPlocice(
   game: Pick<GameModule, 'slug' | 'name' | 'modes' | 'leaderboard'>,
   z: Pick<ZapisPocetne, 'rekordi' | 'rang' | 'modovi'>,
-): Oznaka {
+): Oznaka | null {
+  if (game.leaderboard === 'nema') return null;
   if (rankValueLoader(game)) {
     if (!(game.slug in z.rang)) return { vrsta: 'nepoznato' };
     const tekst = z.rang[game.slug];

@@ -112,9 +112,10 @@ export interface GameModule {
   /**
    * Šta rang-lista broji: 'best' = najbolji rezultat (podrazumijevano),
    * 'wins' = ukupan broj pobjeda u dvobojima (samo za igru koja koristi tabelu `duels`),
-   * ili vlastita rang-lista igre (CustomLeaderboard).
+   * vlastita rang-lista igre (CustomLeaderboard), ili 'nema' = igra bez rang-liste: launcher tada
+   * ne pokazuje trofej, a adresa rang-liste vodi na igru.
    */
-  leaderboard?: 'best' | 'wins' | CustomLeaderboard;
+  leaderboard?: 'best' | 'wins' | 'nema' | CustomLeaderboard;
   /**
    * Statistika u Postavkama: riječ za broj upisanih rezultata, za 1, 2–4 i 5+ (npr. ['nivo',
    * 'nivoa', 'nivoa'] kad igra upisuje rezultat po riješenom nivou). Podrazumijevano
@@ -141,6 +142,7 @@ export interface GameModule {
   /**
    * Pokreni igru u zadatom elementu; vraća funkciju za gašenje. Igra koja kod učitava tek ovdje
    * dotle pokazuje samo tekst „Učitavam…“: launcher iznad nje drži uvod dok taj tekst ne nestane.
+   * Ako se poslije koda još sprema prizor, njen element do prvog kadra nosi `data-ucitava`.
    * Uvod pri ulasku pravi launcher (`launcher/uvod/`), pa ga igra nema.
    */
   mount(container: HTMLElement, ctx: GameContext): () => void;

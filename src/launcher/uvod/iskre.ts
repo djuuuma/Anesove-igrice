@@ -72,6 +72,12 @@ const crtaj: Record<OblikIskre, (g: CanvasRenderingContext2D, d: Dio) => void> =
     g.arc(0, 0, v * 0.5, 0, 7);
     g.fill();
   },
+  papir(g, { v }) {
+    g.fillRect(-v, -v * 1.35, v * 2, v * 2.7);
+    g.fillStyle = 'rgba(75,58,140,.55)';
+    for (const y of [-0.85, -0.4, 0.05]) g.fillRect(-v * 0.68, v * y, v * 1.3, v * 0.17);
+    g.fillRect(v * 0.1, v * 0.5, v * 0.55, v * 0.5);
+  },
   snijeg(g, { v, i }) {
     if (i % 3) {
       g.beginPath();

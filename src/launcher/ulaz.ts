@@ -343,22 +343,25 @@ export function zatvoriUlaz(igra: Igra): void {
 /** Tekst koji igra pokazuje dok joj se učitava kod (vidi `GameModule.mount`). */
 const UCITAVA = /^\s*Učitavam…\s*$/;
 
-/** Javi kad igra u `el` ne pokazuje više „Učitavam…“ i kad je nacrtan prvi kadar. */
+/** Još se učitava: piše samo „Učitavam…“, ili igra sama kaže da joj prizor nije nacrtan (`data-ucitava`). */
+const ucitavaSe = (el: HTMLElement) => UCITAVA.test(el.textContent ?? '') || el.querySelector('[data-ucitava]') !== null;
+
+/** Javi kad se igra u `el` učitala i kad je nacrtan prvi kadar. */
 export function kadSeUcita(el: HTMLElement, javi: () => void): () => void {
   let r = 0;
   const nacrtano = () => {
     r = requestAnimationFrame(() => (r = requestAnimationFrame(javi)));
   };
-  if (!UCITAVA.test(el.textContent ?? '')) {
+  if (!ucitavaSe(el)) {
     nacrtano();
     return () => cancelAnimationFrame(r);
   }
   const mo = new MutationObserver(() => {
-    if (UCITAVA.test(el.textContent ?? '')) return;
+    if (ucitavaSe(el)) return;
     mo.disconnect();
     nacrtano();
   });
-  mo.observe(el, { childList: true, subtree: true, characterData: true });
+  mo.observe(el, { childList: true, subtree: true, characterData: true, attributeFilter: ['data-ucitava'] });
   return () => {
     mo.disconnect();
     cancelAnimationFrame(r);

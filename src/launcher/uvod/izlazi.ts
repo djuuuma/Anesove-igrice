@@ -218,5 +218,22 @@ function snijeg(s: Slika): number {
   return 760;
 }
 
-const IZLAZI: Record<Izlaz, (s: Slika) => number> = { blokovi, krug, karta, uzlet, vrata, snijeg };
+/** Preko slike se spusti drvena roletna i sve se podigne: šalter je otvoren. */
+function roletna(s: Slika): number {
+  const r = dodaj(s.zastor, 'uvod-roletna');
+  s.zastor.insertBefore(r, s.junak); // junak i slova ostaju ispred letvica
+  s.idi(r, [{ opacity: 0 }, { opacity: 1 }], { duration: 130, fill: 'both' });
+  s.idi(
+    s.zastor,
+    [
+      { transform: 'none', easing: 'cubic-bezier(.3,0,.4,1)' },
+      { transform: 'translateY(12px)', offset: 0.24, easing: 'cubic-bezier(.6,0,.5,1)' },
+      { transform: `translateY(${-s.H - 60}px)` },
+    ],
+    { duration: 720, fill: 'forwards' },
+  );
+  return 730;
+}
+
+const IZLAZI: Record<Izlaz, (s: Slika) => number> = { blokovi, krug, karta, uzlet, vrata, snijeg, roletna };
 export const izadji = (kako: Izlaz, s: Slika): number => IZLAZI[kako](s);

@@ -268,7 +268,7 @@ function PlayGame({ slug }: { slug: string }) {
           ←
         </Link>
         <span className="play-title">{game.name}</span>
-        {status === 'signedIn' && (
+        {status === 'signedIn' && game.leaderboard !== 'nema' && (
           <Link
             to={leaderboardPath(game, mode)}
             className="icon-btn"

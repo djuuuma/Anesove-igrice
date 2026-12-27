@@ -223,6 +223,13 @@
   @keyframes r-cu-krilo { from { transform: scaleY(1); } to { transform: scaleY(-.7); } }
   @keyframes r-cu-svj { 0%,100% { opacity: .75; } 40% { opacity: 1; } }
 
+  .zivi .r-sa-pecat { transform-origin: 62px 70px; animation: r-sa-pecat 1s both; }
+  .zivi .r-sa-trag { transform-origin: 44px 101px; animation: r-sa-trag 1s both; }
+  .zivi .r-sa-list { transform-origin: 48px 100px; animation: r-sa-list 1s both; }
+  @keyframes r-sa-pecat { 0% { transform: none; animation-timing-function: cubic-bezier(.3,0,.3,1); } 20% { transform: translate(-6px,-13px) rotate(-8deg); animation-timing-function: cubic-bezier(.6,0,1,.6); } 33% { transform: translate(-19px,13px) rotate(-17deg); } 46% { transform: translate(-19px,13px) rotate(-17deg); animation-timing-function: cubic-bezier(.3,.8,.3,1); } 100% { transform: none; } }
+  @keyframes r-sa-trag { 0% { opacity: 1; } 12%,33% { opacity: 0; transform: scale(1); } 34% { opacity: 1; transform: scale(1.16); } 60%,100% { opacity: 1; transform: none; } }
+  @keyframes r-sa-list { 0%,32% { transform: none; } 38% { transform: translateY(3px) scale(1.03,.96); } 55%,100% { transform: none; } }
+
   .zivi .r-ls-sanke { animation: r-ls-sanke .9s both; }
   .zivi .r-ls-snijeg { animation: r-ls-snijeg .5s .14s cubic-bezier(.23,1,.32,1) both; }
   @keyframes r-ls-sanke { 0% { transform: none; animation-timing-function: cubic-bezier(.4,0,.7,.6); } 26% { transform: translate(-13px,5px) rotate(-7deg); animation-timing-function: cubic-bezier(.2,.8,.4,1); } 46% { transform: translate(-9px,-13px) rotate(9deg); animation-timing-function: cubic-bezier(.5,0,.8,.5); } 66% { transform: translate(-3px,2px) rotate(-2deg); } 100% { transform: none; } }

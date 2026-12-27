@@ -9,7 +9,7 @@ export type Nota =
   | { t: number; d: number; v: number; f: number; na?: number; w?: OscillatorType }
   | { t: number; d: number; v: number; sum: number; na?: number };
 
-export type OblikIskre = 'kocka' | 'slovo' | 'karta' | 'oblak' | 'zar' | 'snijeg';
+export type OblikIskre = 'kocka' | 'slovo' | 'karta' | 'oblak' | 'zar' | 'snijeg' | 'papir';
 
 export interface Iskre {
   oblik: OblikIskre;
@@ -22,9 +22,9 @@ export interface Iskre {
 
 /**
  * Kako se slika skloni: raspadne se u blokove, zatvori u krug, okrene kao karta, odleti s balonom,
- * otvori kao vrata ili je odnese snijeg.
+ * otvori kao vrata, odnese je snijeg ili se digne kao roletna na šalteru.
  */
-export type Izlaz = 'blokovi' | 'krug' | 'karta' | 'uzlet' | 'vrata' | 'snijeg';
+export type Izlaz = 'blokovi' | 'krug' | 'karta' | 'uzlet' | 'vrata' | 'snijeg' | 'roletna';
 
 export interface Uvod {
   /** Klasa naslova `uvod-<stil>` (uvod.css). */

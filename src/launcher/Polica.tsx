@@ -63,7 +63,7 @@ export function Polica({ uid, zapis }: { uid: string | null; zapis: ZapisPocetne
   );
 }
 
-/** `oznaka` null = gost: nema rezultata ni rang-liste. */
+/** `oznaka` null = gost ili igra bez rang-liste: nema rezultata ni trofeja. */
 function Plocica({ game, nastavi, oznaka }: { game: GameModule; nastavi: boolean; oznaka: Oznaka | null }) {
   const otvori = useUlaz();
   const s = scenaIgre(game);

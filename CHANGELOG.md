@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [0.57.1] – 2026-12-27
+
+- Launcher podržava igru bez rang-liste (`leaderboard: 'nema'`): nema trofeja, a adresa rang-liste vodi na igru.
+- Uvod pri ulasku čeka da igra nacrta prizor (`data-ucitava`), pa se poslije njega ne vidi prazan ekran.
+- Pripremljeni sličica na polici i uvod za Šalter; novi izlaz iz uvoda „roletna“ i iskre u obliku papira.
+
 ## [0.57.0] – 2026-12-24
 
 - Ludi spust, popravljeno: krovovi, snijeg na njima, krošnje i sjene više ne trepere.

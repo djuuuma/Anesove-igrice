@@ -1,6 +1,7 @@
 import { blockEscape } from './block-escape';
 import { cuvariCarsije } from './cuvari-carsije';
 import { ludiSpust } from './ludi-spust';
+import { salter } from './salter';
 import { sestoboj } from './sestoboj';
 import { slozi } from './slozi';
 import { soliter } from './soliter';
@@ -16,6 +17,7 @@ const UVODI: Readonly<Record<string, Uvod>> = {
   'block-escape': blockEscape,
   'cuvari-carsije': cuvariCarsije,
   'ludi-spust': ludiSpust,
+  salter,
 };
 
 /** Uvod igre; igra koja ga još nema dobije ime na pločicama i krug, bez svojih slika. */

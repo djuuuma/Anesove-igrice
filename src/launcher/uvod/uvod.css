@@ -76,6 +76,11 @@
   background: radial-gradient(circle at 18% 45%, #fff 30%, transparent 31%), radial-gradient(circle at 50% 55%, #fff 34%, transparent 35%), radial-gradient(circle at 82% 45%, #fff 30%, transparent 31%), linear-gradient(#fff, #fff) 50% 38% / 84% 48% no-repeat;
 }
 
+/* Slovo udareno ljubičastom tintom na komad papira */
+.uvod-otisak i { border-radius: 9%; background: linear-gradient(160deg, #fffaf0, #e6d6af); color: #4b3a8c; box-shadow: 0 5px 10px rgba(0, 0, 0, 0.45); }
+.uvod-otisak i:nth-child(3n + 2) { color: #a5302c; }
+.uvod-otisak i::after { content: ''; position: absolute; inset: 9%; border: 2px solid currentColor; border-radius: 12%; opacity: 0.6; }
+
 /* ---- Izlazi (uvod/izlazi.ts) --------------------------------------------- */
 .uvod-zid { position: absolute; inset: 0; }
 .uvod-zid i { position: absolute; border-width: 6px; will-change: transform; }
@@ -99,5 +104,12 @@
 }
 .uvod-krilo-l::after { right: 0; }
 .uvod-krilo-d::after { left: 0; }
+/* Letvice s konopcima; donja daska viri ispod ekrana i prođe zadnja. */
+.uvod-roletna {
+  position: absolute; left: 0; right: 0; top: 0; bottom: -34px; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5);
+  background: linear-gradient(90deg, transparent 18%, #4a2f19 18% calc(18% + 3px), transparent calc(18% + 3px) 82%, #4a2f19 82% calc(82% + 3px), transparent calc(82% + 3px)),
+    repeating-linear-gradient(#d2a873 0 3px, #a9753f 3px 20px, #7c4f27 20px 25px, #2c180b 25px 28px);
+}
+.uvod-roletna::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: linear-gradient(#e0b984, #8a5a2e 35%, #55331a); }
 .uvod-val { position: absolute; top: -30px; bottom: -30px; right: calc(100% - 60px); width: 240px; }
 .uvod-val svg { width: 100%; height: 100%; overflow: visible; }

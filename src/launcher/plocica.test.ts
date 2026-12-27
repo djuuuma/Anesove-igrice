@@ -35,6 +35,10 @@ describe('oznaka na pločici', () => {
     expect(oznakaPlocice(soliter, { ...zapis, rekordi, modovi: { soliter: 'stari' } })).toMatchObject({ mod: 'Spider' });
   });
 
+  it('igra bez rang-liste nema oznaku', () => {
+    expect(oznakaPlocice({ ...blok, leaderboard: 'nema' }, zapis)).toBeNull();
+  });
+
   it('pobjede i vlastita rang-lista: njihov tekst, i kad igra ima modove', () => {
     const g = { ...soliter, leaderboard: 'wins' as const };
     expect(oznakaPlocice(g, { ...zapis, rekordi: { soliter: 5 } })).toEqual({ vrsta: 'nepoznato' });
@@ -62,7 +66,7 @@ describe('scena igre', () => {
 
 describe('uvod igre', () => {
   const slova = 'SLAGALICA';
-  it.each(['slozi', 'sestoboj', 'soliter', 'block-escape', 'cuvari-carsije', 'ludi-spust'])('%s ima svoje slike i svako slovo stane na mjesto', (slug) => {
+  it.each(['slozi', 'sestoboj', 'soliter', 'block-escape', 'cuvari-carsije', 'ludi-spust', 'salter'])('%s ima svoje slike i svako slovo stane na mjesto', (slug) => {
     const u = uvodIgre(slug);
     expect(u.nebo).not.toBe('');
     expect(u.prvi).not.toBe('');

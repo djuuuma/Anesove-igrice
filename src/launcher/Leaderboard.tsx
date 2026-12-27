@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { findGame } from '../games/registry';
 import { useAuth } from '../auth/useAuth';
 import { dostignucaUkljucena } from '../lib/dostignuca';
@@ -10,7 +10,14 @@ import { Avatar } from './Avatar';
 import { boardParams, hasPeriodTabs, PERIODS, readPeriod } from './boardPeriod';
 import { Icon } from './Icon';
 
+/** Igra bez rang-liste (`leaderboard: 'nema'`) ovu adresu vraća na igru. */
 export function Leaderboard() {
+  const { slug = '' } = useParams();
+  if (findGame(slug)?.leaderboard === 'nema') return <Navigate to={`/${slug}`} replace />;
+  return <Lista />;
+}
+
+function Lista() {
   const { slug = '' } = useParams();
   const game = findGame(slug);
   const byWins = game?.leaderboard === 'wins';
