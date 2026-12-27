@@ -17,6 +17,20 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.2.0] – 2026-12-27
+
+- Čuvari čaršije: novi izgled. Naslikano tlo, krovovi od crijepa, Miljacka koja teče, drveće od listova i novo
+  svjetlo za dan, sumrak i noć.
+- Trake zdravlja iznad oštećenih i jakih protivnika; boss ima i veliku traku s brojem.
+- Zum mape do 3×: štipanje, točkić, dugmad + i − ili tipke; zumirana mapa se povlači.
+- Tornjevi su veći i na postolju, svaka vrsta ima svoju boju, a kupljene nadogradnje su zlatne kugle na postolju.
+  Dio tornja iza kuće vidi se kroz nju kao silueta.
+- Animacije: hod vezan za pređeni put, točkovi, padovi, zamasi majstora, čestice, sposobnosti preko cijele mape i
+  vatromet na kraju.
+- Okrugla dugmad sposobnosti, sličice mapa u meniju i popravljen font na dugmadima.
+- Scena je lakša za telefon: oko 100 umjesto 1.230 poziva crtanja i manje od 0,5 umjesto 1,8 miliona trouglova.
+- Pravila, brojke, mape i sačuvane partije su iste.
+
 ## [1.1.0] – 2026-12-27
 
 - Šalter čuva napredak na nalogu: igra se nastavlja na svakom uređaju na kojem je igrač prijavljen. Uređaj i dalje

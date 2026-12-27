@@ -22,6 +22,9 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Sitni zadaci
 
+- [ ] **Čuvari čaršije:** isprobati novi izgled na pravom telefonu (brzina i grijanje u kasnim talasima); po potrebi
+  smanjiti Visoku grafiku ([`docs/plan-cuvari-carsije-izgled.md`](docs/plan-cuvari-carsije-izgled.md) §2).
+- [ ] **Čuvari čaršije:** tende na vjetru, prigušeno svjetlo kad dođe boss i trzaj pogođenog protivnika (isti plan, §5).
 - [ ] **Zajedničko:** čišćenje poslije objave znački (plan §12, korak 4): ukloniti prekidač
   `DOSTIGNUCA_UKLJUCENA` i stari izgled Postavki (nalog i statistika su na profilu).
 - [ ] **Zajedničko:** sedmicu poslije objave znački (od 2026-12-19) pogledati koliko je igrača

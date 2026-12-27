@@ -13,6 +13,15 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.2.0',
+    date: '2026-12-27',
+    items: [
+      'Čuvari čaršije: potpuno novi izgled, s novim svjetlom za dan, sumrak i noć i mnogo više animacija.',
+      'Čuvari čaršije: zumiraj mapu prstima ili dugmadima + i −, a trake pokazuju zdravlje protivnika.',
+      'Čuvari čaršije: tornjevi su veći i svaki ima svoju boju.',
+    ],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-27',
     items: [

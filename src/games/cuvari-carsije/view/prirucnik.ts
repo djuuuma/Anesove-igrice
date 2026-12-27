@@ -4,7 +4,7 @@
  * Otvara se iz menija i iz pauze. Sličice modela se crtaju malo-pomalo poslije otvaranja
  * (tekst je odmah tu) i pamte se dok je igra otvorena.
  */
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import { NADOGRADNJE, SPOSOBNOSTI, type Sposobnost } from '../data/nadogradnje';
 import { PROTIVNICI } from '../data/protivnici';
 import { PRVI_TALAS } from '../data/talasi';
@@ -13,10 +13,11 @@ import { POCETNI_TORNJEVI, trebaZaToranj } from '../logic/napredak';
 import { statistika } from '../logic/statistika';
 import { MAPE, mapaPoId } from '../maps';
 import { TEZINE, VRSTE_PROTIVNIKA, VRSTE_TORNJEVA, type Tezina, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
-import { napraviProtivnike } from './likovi';
-import type { Varijanta } from './spoji';
+import { type Lik, napraviProtivnike } from './likovi';
+import { Slikar } from './slicice';
+import { kaoGrupa } from './spoji';
 import { IKONE, NAZIV_TEZINE, OPIS_PROTIVNIKA, SAVJET_PROTIVNIKA, ULOGA_TORNJA } from './tekst';
-import { napraviToranj } from './tornjevi';
+import { toranjKaoGrupa } from './tornjevi';
 
 export interface PrirucnikOpcije {
   /** Cijene se pokazuju za ovu težinu. */
@@ -79,22 +80,11 @@ const trebaZaToranjNaMapi = (mapa: string) => VRSTE_TORNJEVA.find((v) => trebaZa
 // ---------------- sličice ----------------
 
 const SLIKE = new Map<string, string>();
-let varijante: Map<string, Varijanta> | null = null;
+let likovi: Map<string, Lik> | null = null;
 
-/** Protivnik kao obične mreže (iz dijelova za instanciranje). */
-function modelProtivnika(v: VrstaProtivnika): THREE.Object3D {
-  varijante ??= napraviProtivnike();
-  const vr = varijante.get(v === 'patrola' ? 'patrola-KS' : v)!;
-  const g = new THREE.Group();
-  for (const o of vr.osobe) for (const d of o.rig) for (const s of d.slojevi) {
-    const m = new THREE.Mesh(s.geo, s.mat);
-    m.matrixAutoUpdate = false;
-    m.matrix.multiplyMatrices(o.pomak, d.pivot);
-    g.add(m);
-  }
-  g.scale.setScalar(vr.skala);
-  return g;
-}
+/** Protivnik u punom detalju, kao obične mreže. */
+const modelProtivnika = (v: VrstaProtivnika): THREE.Object3D =>
+  kaoGrupa((likovi ??= napraviProtivnike(1)).get(v === 'patrola' ? 'patrola-KS' : v)!.model);
 
 const kljucT = (v: VrstaTornja, a: number, b: number) => `t:${v}:${a}:${b}`;
 const kljucP = (v: VrstaProtivnika) => `p:${v}`;
@@ -186,6 +176,8 @@ export class Prirucnik {
       dio('Cilj', '<p>Policija ide putem kroz čaršiju. Postavi majstore uz put i ne daj nikome da prođe. Svaki protivnik koji prođe razbije nekoliko fildžana (životi). Kad se razbiju svi, partija je gotova.</p>'),
       dio('Tornjevi', '<p>Izaberi toranj u traci dole pa dodirni mjesto na mapi, ili ga prevuci na mapu. Zelena polja pokazuju gdje može stati. Dodirni postavljeni toranj da biraš koga gađa (Prvi, Zadnji, Najjači, Najbliži), da ga nadogradiš ili prodaš.</p>'),
       dio('Talasi', '<p>„Pusti ih!“ pokreće sljedeći talas. Između talasa gradiš i nadograđuješ na miru, a možeš i dok talas traje. ×2 ubrzava igru. Talasi su sve jači, a poslije posljednjeg slijedi slobodna igra sa sve jačim talasima.</p>'),
+      dio('Zum', '<p>Raširi dva prsta (ili okreni točkić miša) da približiš mapu, a jednim prstom je povuci. Dugmad + i − su dolje lijevo na mapi. Na tastaturi: +, −, strelice i 0 za cijelu mapu.</p>'),
+      dio('Trake zdravlja', '<p>Traka iznad protivnika pokazuje koliko mu je zdravlja ostalo, a bijeli dio koliko je skinuo posljednji pogodak. Obični protivnici je dobiju kad ih pogodiš, jaki je imaju uvijek. Plava ivica znači punu opremu, a zlatna bossa.</p>'),
       dio('KM (novac)', '<p>KM dobiješ za svakog oborenog protivnika, kao bonus na kraju talasa (50 KM + broj talasa) i od Suvenirnica. Turisti ponekad ostave zlatni sitniš po mapi: dodirni ga da ga pokupiš.</p>'),
       dio('Nadogradnje', '<p>Svaki toranj ima dvije grane po 4 koraka. Obje grane mogu do 2, a 3. i 4. korak samo jedna grana (4/2 ili 2/4). Svaka nadogradnja se vidi i na tornju.</p>'),
       dio('Sposobnosti (dugmad)', '<p>Neki 4. koraci daju dugme gore desno na mapi. Dugme svijetli kad je spremno. Puni se samo dok traje talas, a radi dok ima protivnika. Pazarni dan se puni 5 talasa i radi bilo kad. Na tastaturi su tipke 1–7.</p>'),
@@ -203,44 +195,24 @@ export class Prirucnik {
   private crtajSlike(): void {
     const posao: [string, () => THREE.Object3D][] = [];
     for (const v of VRSTE_TORNJEVA) for (const [a, b] of [[0, 0], [4, 0], [0, 4]]) {
-      posao.push([kljucT(v, a, b), () => {
-        // golubovi koji lete: u krug iznad golubarnika, kao u igri
-        const m = napraviToranj(v, [a, b]);
-        m.flyers.forEach((p, i) => { const u = (i * Math.PI * 2) / m.flyers.length; p.position.set(Math.sin(u) * 7, 12, -0.6 + Math.cos(u) * 7); p.rotation.y = u + Math.PI / 2; });
-        return m.g;
-      }]);
+      posao.push([kljucT(v, a, b), () => toranjKaoGrupa(v, [a, b], 1, true)]);
     }
     for (const v of VRSTE_PROTIVNIKA) posao.push([kljucP(v), () => modelProtivnika(v)]);
     const ostalo = posao.filter(([k]) => !SLIKE.has(k));
     if (!ostalo.length) return;
-    const W = 160, H = 140;
-    let r: THREE.WebGLRenderer;
-    try {
-      r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    } catch { return; }
-    r.setPixelRatio(1); r.setSize(W, H, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
-    const sc = new THREE.Scene();
-    sc.add(new THREE.HemisphereLight('#e8f0ff', '#a89880', 1.6));
-    const dl = new THREE.DirectionalLight('#fff3e0', 2.6); dl.position.set(-4, 8, 6); sc.add(dl);
-    const cm = new THREE.PerspectiveCamera(30, W / H, 0.1, 500);
+    let r: Slikar;
+    try { r = new Slikar(200, 175); } catch { return; }
     const korak = () => {
-      if (this.ugasen) { r.dispose(); r.forceContextLoss(); return; }
+      if (this.ugasen) { r.dispose(); return; }
       const kraj = performance.now() + 24;
       while (ostalo.length && performance.now() < kraj) {
         const [k, napravi] = ostalo.shift()!;
-        const g = napravi(); g.scale.multiplyScalar(1 / Math.max(g.scale.x, 1e-6)); sc.add(g);
-        g.updateMatrixWorld(true);
-        const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
-        const d = Math.max(sz.x, sz.y * 1.15, sz.z) * 1.85;
-        cm.position.set(c.x + d * 0.35, c.y + d * 0.45, c.z + d * 0.85); cm.lookAt(c);
-        r.render(sc, cm);
-        sc.remove(g);
-        const u = r.domElement.toDataURL('image/png');
+        const u = r.slikaj(napravi());
         SLIKE.set(k, u);
         this.el.querySelectorAll<HTMLImageElement>(`img[data-slika="${k}"]`).forEach((i) => { i.src = u; });
       }
       if (ostalo.length) setTimeout(korak, 0);
-      else { r.dispose(); r.forceContextLoss(); }
+      else r.dispose();
     };
     setTimeout(korak, 30);
   }

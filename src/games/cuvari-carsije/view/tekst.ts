@@ -1,3 +1,4 @@
+import type { KodSposobnosti } from '../data/nadogradnje';
 import type { Tezina, VrstaProtivnika, VrstaTornja } from '../logic/types';
 import type { PraviloMape } from '../maps/types';
 
@@ -8,7 +9,22 @@ export const IKONE = {
   pauza: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="4" width="3.4" height="12" rx="1" fill="currentColor"/><rect x="11.6" y="4" width="3.4" height="12" rx="1" fill="currentColor"/></svg>',
   x: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
   nazad: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  plus: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  minus: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  razbijen: '<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M12 14h24l-5 12 9 6-6 20h-4c-9 0-13-5-14.5-12z" fill="#f4e8d2"/><path d="m44 16 24 5-6.5 26c-2 7-8 10-15 8l-4-1 7-20-9-7z" fill="#e6d3b3"/><path d="M14.5 24h18M46 27l18 4" stroke="#b8743f" stroke-width="3" fill="none"/><path d="M8 58h30M46 60h26" stroke="#e0a160" stroke-width="3" stroke-linecap="round"/><path d="m38 10 2 5M43 7l-1 6" stroke="#e0a160" stroke-width="2" stroke-linecap="round"/></svg>',
   brava: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2" fill="currentColor"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+};
+
+const ik = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+/** Ikonice sposobnosti 4. koraka. */
+export const IKONA_SPOSOBNOSTI: Record<KodSposobnosti, string> = {
+  'kisa-cevapa': ik('<g fill="currentColor"><rect x="3.5" y="9" width="4.4" height="9" rx="2.2" transform="rotate(20 5.7 13.5)"/><rect x="10" y="3" width="4.4" height="9" rx="2.2" transform="rotate(20 12.2 7.5)"/><rect x="15.5" y="11" width="4.4" height="9" rx="2.2" transform="rotate(20 17.7 15.5)"/></g>'),
+  'nana-ljuta': ik('<path d="M7.5 16.5 16.5 7.5" stroke-width="5"/><path d="m4 20 2.2-2.2M17.8 6.2 20 4"/><path d="M4 9a8 8 0 0 1 5-5M20 15a8 8 0 0 1-5 5"/>'),
+  sofra: ik('<path d="M3 12h18M6 12l-1.5 7M18 12l1.5 7"/><path d="M7 9a5 3.4 0 0 1 10 0z" fill="currentColor"/>'),
+  zima: ik('<path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2 3.8 16.8M9.5 4 12 6.5 14.5 4M9.5 20 12 17.5 14.5 20"/>'),
+  poplava: ik('<path d="M2.5 9c2.4-2.6 4.7-2.6 7 0s4.7 2.6 7 0 4-2.2 5-1.2M2.5 15c2.4-2.6 4.7-2.6 7 0s4.7 2.6 7 0 4-2.2 5-1.2M4 20.5c2-1.6 4-1.6 6 0s4 1.6 6 0"/>'),
+  jato: ik('<path d="M2.5 9.5c2.6-2 5-1.6 6 1.4 1-3 3.4-3.4 6-1.4M10.5 17c2.3-1.8 4.5-1.4 5.4 1.2.9-2.6 3-3 5.3-1.2M14.5 5c1.5-1.2 3-1 3.7.8.6-1.8 2-2 3.5-.8"/>'),
+  pazar: ik('<circle cx="12" cy="12" r="9"/><path d="M8.5 8v8M8.5 12.5 12 8M10 11l2.5 5M14.5 16V8l1.7 4L18 8v8" stroke-width="1.7"/>'),
 };
 
 export const NAZIV_TEZINE: Record<Tezina, string> = { lako: 'Lako', srednje: 'Srednje', tesko: 'Teško' };
