@@ -106,7 +106,7 @@ src/
     soliter/                solitaire: modes Klasični (slug `soliter`) and Spider (`soliter-spider`)
     block-escape/           100-level sliding-block puzzle with a journey map (slug `block-escape`, DB 0026)
     cuvari-carsije/         3D tower defense on real Sarajevo streets (slug `cuvari-carsije`, DB 0040)
-    ludi-spust/             3D sledding game (three.js), 50 levels in 5 worlds; polish, sound still to do (DB 0039)
+    ludi-spust/             3D sledding game (three.js), 50 levels in 5 worlds, all sound synthesized (DB 0039)
     salter/                 3D incremental game about Bosnian bureaucracy, career only, no leaderboard (slug `salter`, DB 0051)
 ```
 

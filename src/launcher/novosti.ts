@@ -13,6 +13,14 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.3.0',
+    date: '2026-12-27',
+    items: [
+      'Ludi spust ima zvuk: led pod sankama, vjetar, kovanice, ubrzivač, velike strmine, skokovi i udarci.',
+      'Ludi spust: auta i tramvaj se jave prije nego što pređu stazu, a na cilju sviraju trubači.',
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-27',
     items: [

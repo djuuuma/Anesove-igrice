@@ -17,6 +17,17 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.3.0] – 2026-12-27
+
+- Ludi spust ima zvuk. Klizanje po ledu prati brzinu, skretanje i vjetar, u zraku led utihne, a svako sanjkalo
+  zvuči drugačije.
+- Kovanice zaredom idu uz ljestvicu, a 2 KM imaju svoje fanfare. Svoj zvuk imaju i ubrzivač, velika strmina, rampa,
+  skok, doskok, pojačanja i udarci (snijeg, drvo, kamen, lim, grane, sijeno).
+- Auta, tramvaj, autobus, traktor, ralica i skijaši se jave prije nego što pređu stazu.
+- Okolina svakog od pet svjetova, Pahuljkov glas, trubači na cilju, zvjezdice, mapa i garaža.
+- Zvukovi se crtaju jednom, u pozadinskoj niti (bez fajlova), i poštuju postavku zvuka. Skripta
+  `scripts/ludi-spust-zvuk.mjs` ih mjeri i snima za slušanje.
+
 ## [1.2.0] – 2026-12-27
 
 - Čuvari čaršije: novi izgled. Naslikano tlo, krovovi od crijepa, Miljacka koja teče, drveće od listova i novo

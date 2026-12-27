@@ -5,12 +5,11 @@ down an icy chute through Bosnian towns, steers around obstacles and reaches the
 rules and build steps: `docs/plan-ludi-spust.md` (Bosnian). First look: `mockups/ludi-spust-3d.html`
 (three.js test level; its physics is the source of `logic/`).
 
-**Status:** plan steps 2–8 of 9 done: logic, 3D view, all track elements (ramps, boosts, coins
+**Status:** plan steps 2–8 of 9 and the sound done: logic, 3D view, all track elements (ramps, boosts, coins
 1 KM + 3 golden 2 KM, 5 power-ups, steep drops, half-pipe „korito“, vehicles, trams and skiers
 crossing), points, stars,
 end panel, progress and leaderboard score, world map, garage with 7 sleds, **50 levels in five
-worlds** with their own sky, light and surroundings. Left: a test on a real phone and step 9 (sound,
-vibration). In `registry.ts` (card „Ludi spust“,
+worlds** with their own sky, light and surroundings. Left: a test on a real phone. In `registry.ts` (card „Ludi spust“,
 route `/ludi-spust`).
 
 **Score and DB:** the leaderboard is the normal `'best'` list. The game's score is the **sum of the
@@ -139,6 +138,29 @@ on mount, after every finished level and after taking a sled in the garage (limi
   the test level the autopilot finishes with all 3 golden (strong and weak launch), driving
   straight jumps the kombi and hits a snowman, rides are deterministic, a replayed route equals the
   recorded ride; the strong autopilot ride earns ★★★ (22.3 s, fast = 24.4 s).
+- `zvuk/` — all sound, synthesized (no files, no libraries). **Nothing is synthesized live** (phone heat):
+  every sound is drawn once into a stereo buffer by a worker when the game opens (~3 s of desktop CPU,
+  ~55 MB) and then only played; reverb and saturation are baked in. No sound at all if `ctx.soundOn` is off.
+  - `alat.ts`: the drawing tool, pure (no DOM). `Crtac` = mono layers from a seed (noise, filter,
+    harmonics, struck modes, plucked string, trumpet, accordion, formant voice, grains); `Miks` = stereo
+    mix, reverb, `gotovo()` / `petlja()`. Every sound ends at the **same loudness** (`GLASNOCA` −20 LUFS),
+    so the `db` values in `zvuk.ts` are directly comparable.
+  - `uzorci.ts`: one-shots `UZORCI[name] = [variants, seconds, draw]` (UI, slingshot, coins as a rising
+    pentatonic scale, 2 KM fanfares, boost, steep drop `uzlet` + `propast`, landings, pass-bys, crashes by
+    material, power-ups, vehicle horns/tram bell, Pahuljko's voice, finish brass band). `petlje.ts`: loops
+    (ice slow/fast, carving, wind, one per sled, one ambience per world). `nacrtaj.ts` = both by key,
+    `radnik.ts` = the worker. Only the current world's ambience and the current sled are kept in memory.
+  - `slojevi.ts`: `slojevi(moment, sled)` = pure function: loudness, pitch and side of every loop from
+    speed, steepness, air, carving, wall and power-ups (in the air the ice goes silent, only wind stays).
+  - `mjesalica.ts`: `Mjesalica` = Web Audio player: voices (max 26), loops that start when first heard
+    and stop when silent, ducking of the ride (`stisaj`), limiter, pause, close.
+  - `zvuk.ts`: `Zvuk` = the only thing the app talks to: `dogadjaj(event)`, `kadar(...)` each frame
+    (slingshot creaks, near misses, arches from `iznad`, vehicle warnings ~1.9 s ahead, power-up ticks),
+    `strmina(seconds)`, `panel(stars, record)`, screens. New `RideEvent` or obstacle type → add it here.
+    Browsers allow sound only after a touch, so every tap calls `probudi()`; hidden page = `pauza`.
+    The constructor takes an `OfflineAudioContext` to record a ride faster than real time (for checks).
+  - `scripts/ludi-spust-zvuk.mjs [folder] [filter]`: table of all sounds (peak, how much a phone speaker
+    loses) and WAV files for listening.
 - `view/` (three.js; ported from the 3D mockup):
   - `LudiSpustApp.ts`: screens `mapa | garaza | nivo` (starts on the map). `playLevel(i)` shows
     „Učitavam…“ and builds the level into `levelGroup` (old one disposed; materials and shapes are

@@ -11,6 +11,7 @@ import { SLEDS, sledById, takeSled, type SledId } from '../logic/sleds';
 import { holdTick, release, setPull } from '../logic/slingshot';
 import { surfaceHeight, surfaceSlope, xLimit } from '../logic/surface';
 import { trackAt, type TrackPoint } from '../logic/track';
+import { Zvuk, type Iznad } from '../zvuk/zvuk';
 import { ChaseCamera } from './camera';
 import { GarageScreen } from './garaza';
 import { Hud } from './hud';
@@ -65,6 +66,9 @@ export class LudiSpustApp {
   private world: World | null = null;
   private items: Items | null = null;
   private uzStazu: UzStazu | null = null;
+  private zvuk: Zvuk;
+  /** Sve što prelazi preko staze (lukovi, mostovi, zastavice), redom po `s`: tu se čuje prolaz. */
+  private iznad: Iznad[] = [];
   private pojacanja: Pojacanja | null = null;
   private levelGroup = new THREE.Group();
   private levelIndex: number;
@@ -116,6 +120,7 @@ export class LudiSpustApp {
     this.levelIndex = currentLevel(this.progress, LEVEL_IDS);
     this.level = parseLevel(LEVELS[this.levelIndex]);
     this.ride = newRide(this.level, sledById(this.progress.sled));
+    this.zvuk = new Zvuk(ctx.soundOn);
     // Napredak s uređaja koji još nije u bazi (npr. igrao bez interneta) pošalji odmah.
     const total = totalPoints(this.progress, LEVEL_IDS);
     if (ctx.playerId && total > (ctx.bestScore ?? 0)) ctx.onGameOver({ score: total, durationMs: 0 });
@@ -162,10 +167,20 @@ export class LudiSpustApp {
     this.brzina.className = 'ls-brzina';
     canvas.after(this.brzina);
     this.hud = new Hud(root, { restart: () => this.restart(true), map: () => this.showMap() });
-    this.mapa = new MapScreen(root, { play: (i) => this.playLevel(i), garage: () => this.showGarage() });
+    this.mapa = new MapScreen(root, {
+      play: (i) => {
+        this.zvuk.pusti('nivo', { db: -2 });
+        this.playLevel(i);
+      },
+      locked: () => this.zvuk.pusti('zakljucano', { db: -4 }),
+      garage: () => this.showGarage(),
+    });
     this.garaza = new GarageScreen(root, {
       back: () => this.showMap(),
-      view: (id) => this.izlog.setSled(id),
+      view: (id) => {
+        this.izlog.setSled(id);
+        this.zvuk.kucni(id);
+      },
       take: (id) => this.chooseSled(id),
     });
     this.izlog = new Showcase(mats, this.level);
@@ -181,6 +196,8 @@ export class LudiSpustApp {
     root.addEventListener('pointercancel', this.onUp);
     window.addEventListener('keydown', this.onKey);
     window.addEventListener('keyup', this.onKey);
+    root.addEventListener('click', this.onKlik, true);
+    document.addEventListener('visibilitychange', this.onVidljivost);
 
     this.showMap();
     this.raf = requestAnimationFrame((now) => {
@@ -201,6 +218,9 @@ export class LudiSpustApp {
     r.removeEventListener('pointercancel', this.onUp);
     window.removeEventListener('keydown', this.onKey);
     window.removeEventListener('keyup', this.onKey);
+    r.removeEventListener('click', this.onKlik, true);
+    document.removeEventListener('visibilitychange', this.onVidljivost);
+    this.zvuk.ugasi();
     this.mirno.removeEventListener('change', this.onMirno);
     this.hud.destroy();
     this.mapa.destroy();
@@ -216,10 +236,21 @@ export class LudiSpustApp {
     this.cam.mirno = this.mirno.matches;
   };
 
+  /** Igra u pozadini (druga aplikacija, zaključan telefon) ćuti. */
+  private onVidljivost = (): void => this.zvuk.pauza(document.hidden);
+
+  /** Obična dugmad; sanjkala i kupovina u garaži imaju svoje zvukove. */
+  private onKlik = (e: MouseEvent): void => {
+    this.zvuk.probudi();
+    const b = (e.target as Element).closest('button');
+    if (b && !b.matches('.ls-karta-s, .ls-akcija button')) this.zvuk.pusti('dugme', { db: -8 });
+  };
+
   // ---------- ekrani: mapa, garaža, nivo ----------
 
   private setScreen(s: 'mapa' | 'garaza' | 'nivo'): void {
     this.screen = s;
+    this.zvuk.naEkran(s);
     this.mapa.hide();
     this.garaza.hide();
     this.hud.el.hidden = s !== 'nivo';
@@ -233,6 +264,8 @@ export class LudiSpustApp {
     this.hud.hidePanel();
     this.setScreen('mapa');
     this.mapa.show(this.progress);
+    this.zvuk.naSvijet(this.level.world);
+    this.zvuk.naSanke(this.progress.sled);
   }
 
   private showGarage(): void {
@@ -245,10 +278,13 @@ export class LudiSpustApp {
   private chooseSled(id: SledId): void {
     const p = takeSled(this.progress, id);
     if (!p) return;
+    if (this.progress.owned.includes(id)) this.zvuk.kucni(id);
+    else this.zvuk.pusti('kupi', { db: 2 });
     this.progress = p;
     saveProgress(this.ctx.playerId, p);
     this.reportBadges();
     this.pah.setSled(id);
+    this.zvuk.naSanke(id);
     this.garaza.update(p);
   }
 
@@ -282,6 +318,11 @@ export class LudiSpustApp {
     this.pojacanja = new Pojacanja(this.levelGroup, this.level, shapes, this.pah, this.iskre);
     this.uzStazu = new UzStazu(this.levelGroup, this.level, shapes, matLit, matGlow, this.world);
     for (const g of Object.values(shapes)) g.dispose();
+    this.iznad = [
+      ...[...this.world.preko, this.level.finish].map((s) => ({ s, db: 0 })),
+      ...this.uzStazu.visi.map(({ s, kapija }) => ({ s, db: kapija ? -2 : -9 })),
+    ].sort((a, b) => a.s - b.s);
+    this.zvuk.naSvijet(this.level.world);
     this.cam.setLevel(this.level);
     this.hud.setGoldenSlots(this.level.goldenCount);
   }
@@ -327,12 +368,14 @@ export class LudiSpustApp {
     this.stitPukao = false;
     this.pojacanja?.reset();
     this.cam.reset(quick);
+    this.zvuk.novaVoznja();
     this.root.classList.add('ls-pocetak');
     this.hud.power(0);
   }
 
   private onEvent = (e: RideEvent): void => {
     const p = this.pah.pos;
+    this.zvuk.dogadjaj(e, this.ride);
     switch (e.type) {
       case 'start':
         this.pah.kick(7);
@@ -438,6 +481,7 @@ export class LudiSpustApp {
     this.raf = requestAnimationFrame(this.frame);
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
+    if (this.screen !== 'nivo') this.zvuk.mirno(dt);
     if (this.screen === 'garaza') {
       this.izlog.render(this.renderer, this.izlogRect(), this.root.clientHeight, dt);
       return;
@@ -464,6 +508,7 @@ export class LudiSpustApp {
     this.hud.pojacanja(c);
     if (c.phase === 'start') this.hud.power(c.pull);
     if (c.phase === 'pad' && c.tumble > 1.3 && !this.hud.hasPanel) {
+      this.zvuk.panel(0, false);
       this.hud.showPanel('Pao si!', {
         text: 'Pahuljko se zakotrljao u grudvu. Nivo kreće ispočetka.',
         buttons: [{ label: 'Mapa', onClick: () => this.showMap() }, { label: 'Ponovo', onClick: () => this.restart(true) }],
@@ -487,6 +532,7 @@ export class LudiSpustApp {
       ].filter(Boolean).join(' i ');
       notes.push({ text: `Za tri zvjezdice: ${need}.` });
     }
+    this.zvuk.panel(s.stars, newBest && before !== null);
     const next = nextLevel(LEVEL_IDS, L.id);
     const buttons = [{ label: 'Ponovo', onClick: () => this.restart(true) }];
     if (next && isOpen(this.progress, LEVEL_IDS, next)) {
@@ -562,8 +608,10 @@ export class LudiSpustApp {
         this.hud.toast('Drž se!');
         this.cam.punch(0.9);
         this.vibrate(35);
+        this.zvuk.strmina((this.uzStazu!.strmine[i].od - c.s) / Math.max(8, c.v));
       }
     }
+    this.zvuk.kadar(dt, c, this.level, f, this.iznad);
     this.nalet = Math.max(0, this.nalet - dt * 0.45);
     const vjetar = vozi ? clamp((c.v - 23) / 15 + this.nalet * 0.4 + (c.boost > 0 ? 0.2 : 0), 0, 1) : 0;
     this.brzinaV.set(Math.sin(f.heading), -f.grade, -Math.cos(f.heading)).multiplyScalar(Math.max(0, c.v));
@@ -671,6 +719,7 @@ export class LudiSpustApp {
 
   private onDown = (e: PointerEvent): void => {
     this.tapped = true;
+    this.zvuk.probudi();
     if (this.screen !== 'nivo' || (e.target as Element).closest('button, .ls-panel')) return;
     this.root.setPointerCapture(e.pointerId);
     this.root.focus({ preventScroll: true });
@@ -686,6 +735,7 @@ export class LudiSpustApp {
   };
 
   private onUp = (): void => {
+    this.zvuk.probudi();
     if (!this.drag) return;
     this.drag = null;
     release(this.ride, this.onEvent);
@@ -696,6 +746,7 @@ export class LudiSpustApp {
     if (e.key === 'ArrowLeft' || e.key === 'a') this.keys.l = down;
     else if (e.key === 'ArrowRight' || e.key === 'd') this.keys.r = down;
     else return;
+    this.zvuk.probudi();
     if (this.screen === 'nivo') e.preventDefault();
   };
 }

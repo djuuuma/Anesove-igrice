@@ -8,8 +8,8 @@ kovanice (KM) otključava nova „sanjkala“: od najlon kese do sanki na raketn
 igrivi probni nivo `mockups/ludi-spust-3d.html`. Prvi mockup `mockups/ludi-spust.html` (canvas)
 ostaje samo za poređenje. Kod igre: urađeni su koraci 2–7 iz §10 (logika s testovima, 3D prikaz, svi elementi staze,
 bodovi, ★, napredak i rezultat za rang-listu, mapa svjetova, garaža sa 7 sanjkala i 50 nivoa u pet
-svjetova, svaki sa svojim nebom i okolinom). Ostaju dorada izgleda (korak 8) te zvuk i vibracija
-(korak 9). Odluke su u §11.
+svjetova, svaki sa svojim nebom i okolinom). Zvuk i vibracija su gotovi
+(korak 9); ostaje proba na pravom telefonu. Odluke su u §11.
 
 ## 1. Inspiracija i šta je naše
 
@@ -189,7 +189,7 @@ smatra gotovom dok ova dorada nije urađena i probana na telefonu:
    sanjkalom; testovi po svijetu provjeravaju prolaze, doskoke, trajanje i ★★★. Novo po svjetovima:
    kiosk, tramvaj, kamen, rijeka s mostovima, jelka, skijaš, žičara, bala sijena, noć sa zvijezdama.)*
 8. Dorada izgleda i animacija (§9 → „Dorada izgleda“), svijet po svijet, uz probu na pravom telefonu.
-9. Zvuk, vibracija, efekti; završna proba na pravom telefonu.
+9. ~~Zvuk i vibracija~~ (gotovo, `src/games/ludi-spust/zvuk/`); ostaje završna proba na pravom telefonu.
 
 ## 11. Odluke za potvrdu
 

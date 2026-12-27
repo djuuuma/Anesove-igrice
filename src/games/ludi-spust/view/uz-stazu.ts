@@ -73,6 +73,8 @@ const klin = () => ploha([[-0.5, 0.3], [-0.5, -0.3], [0.5, -0.3]]);
 
 export class UzStazu {
   readonly strmine: Strmina[];
+  /** Zastavice i drvene kapije preko staze, redom po `s`. */
+  readonly visi: { s: number; kapija: boolean }[] = [];
   private lit: { mesh: THREE.Mesh; s: number[]; v: number[] };
   private glow: { mesh: THREE.Mesh; s: number[]; v: number[] } | null = null;
   private natpisi: { m: THREE.Mesh; s: number }[] = [];
@@ -129,15 +131,14 @@ export class UzStazu {
     }
 
     // ---------- preko staze: zastavice i drvene kapije ----------
-    const visi: number[] = [];
     let kapija = 0;
     for (let s = level.start + 52; s < level.finish - 24; s += 38 + r() * 26) {
       if (!slobodno(s, 2) || !nemaSkoka(s) || this.strmine.some((g) => Math.abs(s - g.od) < 26)) continue;
       // ne preko mosta, prelaza, portala ni sijalica iz okoline
       if (preko.some((q) => Math.abs(q - s) < 15)) continue;
-      visi.push(s);
-      const q = s;
-      if (++kapija % 3 === 0) dodaj(q, (lit) => this.kapija(placer(lit, at(q, 0, 0)), GEO, B.zast, (u) => ground(u, q)));
+      const q = s, jeKapija = ++kapija % 3 === 0;
+      this.visi.push({ s, kapija: jeKapija });
+      if (jeKapija) dodaj(q, (lit) => this.kapija(placer(lit, at(q, 0, 0)), GEO, B.zast, (u) => ground(u, q)));
       else dodaj(q, (lit, glow) => this.zastavice(lit, glow, at(q, 0, 0), GEO, ZAST, B.zast, level.world === 5, (u) => ground(u, q), r));
     }
 

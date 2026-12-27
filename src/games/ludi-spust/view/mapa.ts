@@ -90,7 +90,7 @@ export class MapScreen {
   private ids: string[] = LEVELS.map((l) => l.id);
   private p: Progress | null = null;
 
-  constructor(parent: HTMLElement, private on: { play(i: number): void; garage(): void }) {
+  constructor(parent: HTMLElement, private on: { play(i: number): void; locked(): void; garage(): void }) {
     const d = document.createElement('div');
     d.className = 'ls-ekran ls-mapa';
     d.hidden = true;
@@ -154,9 +154,12 @@ export class MapScreen {
     if (!g || !this.p) return;
     e.preventDefault();
     const i = Number(g.dataset.i);
-    if (i >= this.ids.length) this.toast('Ovaj nivo stiže uskoro');
-    else if (!isOpen(this.p, this.ids, this.ids[i])) this.toast('Prvo završi prethodni nivo');
-    else this.on.play(i);
+    if (i < this.ids.length && isOpen(this.p, this.ids, this.ids[i])) {
+      this.on.play(i);
+      return;
+    }
+    this.on.locked();
+    this.toast(i >= this.ids.length ? 'Ovaj nivo stiže uskoro' : 'Prvo završi prethodni nivo');
   };
 
   private toast(msg: string): void {
