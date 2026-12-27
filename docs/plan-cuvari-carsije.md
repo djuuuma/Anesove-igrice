@@ -326,6 +326,9 @@ uglovima (luk 7 m) i ima tačku svaka 2 m.
 
 ## 11. Izgled i zvuk
 
+Prerada izgleda (predložena 2026-12-27) ima svoj plan:
+[`plan-cuvari-carsije-izgled.md`](plan-cuvari-carsije-izgled.md).
+
 **Izgled je 3D mini-grad**, kao u *BTD6* ili igrama gradnje grada. Prihvaćen je
 `mockups/cuvari-carsije-3d.html` (slika: `mockups/cuvari-carsije-3d.png`). Okvir (HUD) je iz
 smjera A „Sumrak na čaršiji“ (`mockups/cuvari-carsije-smjerovi.html`). Ravni 2D crteži likova
