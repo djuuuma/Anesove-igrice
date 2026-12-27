@@ -14,10 +14,10 @@ zbir bodova daje **nivo** igrača s domaćim imenom i okvirom avatara.
 
 Ukratko:
 
-- **30 znački**: 18 sa stepenima, 8 podviga i 4 tajne (§6). Najviše 1 830 bodova, nivo 18.
+- **35 znački**: 20 sa stepenima, 10 podviga i 5 tajnih (§6). Najviše 2 075 bodova, nivo 19.
 - **Svi kreću od nule** od dana objave. Izuzetak su Block Escape, Čuvari čaršije i Ludi spust,
   kod kojih se priznaje dosadašnji napredak (§2).
-- **20 znački računa baza** iz podataka koje već ima, a **10 javljaju same igre** (§8).
+- **20 znački računa baza** iz podataka koje već ima, a **15 javljaju same igre** (§8).
 - **Objava je jedna**, kad su gotovi baza, launcher i svih šest igara (§12).
 
 ## 1. Odluke (2026-12-19)
@@ -139,7 +139,7 @@ seta. **Stepen se vidi po obliku, ne samo po boji:**
 - **„Zabadanje“:** pri otvaranju profila nove značke (novije od „viđeno“) dolete u svoje mjesto:
   povećane, nagnute i svijetle, pa sjednu uz mali val oko sebe (dugme ▶ u mockupu).
 
-## 6. Spisak (30)
+## 6. Spisak (35)
 
 ID = `<games.id>.<ime>` (`zajednicko.` i `tajno.` za ostale) i **nikad se ne mijenja** nakon
 objave; ime, opis i pragovi se smiju mijenjati (otključano ostaje). **Izvor:** *baza* = računa
@@ -212,6 +212,19 @@ brojeve iz svog napretka pri pokretanju i poslije svakog završenog nivoa.
 | `ludi-spust.zvjezdice` | Zvjezdana staza | 30 / 90 / 150 zvjezdica | igra |
 | `ludi-spust.garaza` | Puna garaža | podvig: svih 7 sanki u garaži | igra |
 
+### Šalter (`salter`) — stari napredak se priznaje
+
+Dodano migracijom `0051_salter.sql` ([`plan-salter-nalog.md`](plan-salter-nalog.md) §5). Igra računa
+vrijednosti iz karijere i javlja ih pri otvaranju i poslije svega važnog. Šalter ne upisuje
+rezultate, pa ne ulazi u „Svestrani“, „Vjeran“ ni „Zaigran“. Peta značka je među tajnama.
+
+| ID | Ime | Uslov | Izvor |
+|---|---|---|---|
+| `salter.mjesta` | Premještaj | 1 / 3 / 6 različitih završenih mjesta | igra |
+| `salter.pecati` | Sve uredno | 6 / 12 / 18 pečata za uspjeh, oba mandata zajedno | igra |
+| `salter.konsenzus` | Konsenzus | podvig: Predsjedništvo saglasno | igra |
+| `salter.penzija` | Penzija | podvig: rješenje o penziji poslije drugog mandata | igra |
+
 ### Sve igre
 
 | ID | Ime | Uslov | Izvor |
@@ -231,6 +244,7 @@ partija“ u statistici.
 | `tajno.docek` | Doček | partija na Novu godinu (31. 12. 23:00 – 1. 1. 1:00) | baza |
 | `tajno.za-dlaku` | Za dlaku | pobjeda u dvoboju Slagalice s jednim bodom razlike | baza |
 | `tajno.ne-predaje-se` | Ne predaje se | pobjeda u Slagalici odmah poslije 5 poraza zaredom | baza |
+| `salter.garaza` | Legalizovano | Šalter: ispraćena cijela priča strica Milana | igra |
 
 ## 7. Nivo i avatar
 
@@ -243,9 +257,9 @@ partija“ u statistici.
 | 5 / 6 / 7 | 140 / 200 / 270 | Stalni gost | bronzani |
 | 8 / 9 / 10 | 350 / 440 / 540 | Domaćin | srebrni |
 | 11 / 12 / 13 | 650 / 770 / 900 | Gazda | zlatni |
-| 14 … 18 | 1040 / 1190 / 1350 / 1520 / 1700 | Legenda mahale | zlatni sa sjajem |
+| 14 … 19 | 1040 / 1190 / 1350 / 1520 / 1700 / 1890 | Legenda mahale | zlatni sa sjajem |
 
-Sa 1 830 bodova (sve značke) danas se dolazi do nivoa 18. Nove igre donose nove značke, pa i
+Sa 2 075 bodova (sve značke) danas se dolazi do nivoa 19. Nove igre donose nove značke, pa i
 više nivoa. Formula i imena su u `src/lib/dostignuca.ts` (Vitest), a baza vraća samo bodove.
 
 **Avatar:** ikonica (10, uključujući slovo imena) + boja (8: plava, ljubičasta, petrolej,

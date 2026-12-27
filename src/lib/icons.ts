@@ -61,6 +61,7 @@ const SHAPES = {
   olovka: '<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5Z"/><path d="m13.5 7 3 3"/>',
   sanke: '<path d="M3 17.5h14.5A3.5 3.5 0 0 0 21 14"/><path d="M5 14h11.5M7.5 14v3.5M14 14v3.5M5.5 14 4 9.5h9"/>',
   garaza: '<path d="M3 20.5V9.5L12 4l9 5.5v11"/><path d="M7 20.5V13h10v7.5M7 16.5h10"/>',
+  pecat: '<path d="M9.8 12c0-2-2-2.7-2-5a4.2 4.2 0 0 1 8.4 0c0 2.3-2 3-2 5"/><rect x="4" y="12" width="16" height="4.8" rx="1.6"/><path d="M6 21h12"/>',
   // --- avatari ---
   fildzan:
     '<path d="M5 9h12v3.5a6 6 0 0 1-12 0Z"/><path d="M17 10.5h1.2a2.2 2.2 0 0 1 0 4.4H16.6M4 21h14M9 3.5c0 1.2 1 1.3 1 2.5M13 3.5c0 1.2 1 1.3 1 2.5"/>',

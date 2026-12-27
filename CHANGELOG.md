@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.0.1] – 2026-12-27
+
+- Baza za napredak u Šalteru (migracija 0051): jedan red po igraču, upis samo preko funkcije `salter_sacuvaj`.
+- Pet novih znački za Šalter u spisku (još ih igra ne javlja) i ikona pečata.
+
 ## [1.0.0] – 2026-12-27
 
 - Nova igra **Šalter** (`/salter`): 3D igra o našoj birokratiji. Udaraš pečate, zapošljavaš rodbinu,

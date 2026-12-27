@@ -107,7 +107,7 @@ src/
     block-escape/           100-level sliding-block puzzle with a journey map (slug `block-escape`, DB 0026)
     cuvari-carsije/         3D tower defense on real Sarajevo streets (slug `cuvari-carsije`, DB 0040)
     ludi-spust/             3D sledding game (three.js), 50 levels in 5 worlds; polish, sound still to do (DB 0039)
-    salter/                 3D incremental game about Bosnian bureaucracy, career only, no leaderboard (slug `salter`, no DB)
+    salter/                 3D incremental game about Bosnian bureaucracy, career only, no leaderboard (slug `salter`, DB 0051)
 ```
 
 ## Routes (`src/main.tsx`)
@@ -270,7 +270,7 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
 - **Badges** (`0047_dostignuca.sql`): `profiles` gets `avatar`, `avatar_boja`, `okvir` (0–4, null =
   best unlocked). Tables (RLS on, no client access): `dostignuca_postavke(pocetak, igre)` (start
   time; null = system off, then only hidden accounts are counted, for testing), `dostignuca_spisak`
-  (30 badges: thresholds, `izvor` baza|igra, `manje`, `granica`, `tajna`), `dostignuca(user_id, id,
+  (35 badges, five of them added by 0051: thresholds, `izvor` baza|igra, `manje`, `granica`, `tajna`), `dostignuca(user_id, id,
   stepen, achieved_at)`, `dostignuca_mjere_igre` (game-reported best values),
   `dostignuca_javljanja` (rate limit). RPCs (authenticated): `dostignuca_provjeri()` → jsonb
   `{novo, bodovi, ukljuceno}`, `dostignuca_javi(p_mjere jsonb)` (≤ 20 keys, 0..granica, 20 calls/min,
@@ -290,10 +290,15 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   (first day I could play it), both not shown yet (`docs/plan-pocetna.md`); only today and yesterday, else
   `pogresan_dan`. New or changed
   goals = new migration, no app release needed. PGlite test: `scripts/sql-tests/dnevni-cilj.mjs`.
+- **Šalter** (`0051_salter.sql`): `salter_karijera` (one row per player: `izdanje` = save counter, `verzija`, `uredjaj`,
+  `zapis` jsonb ≤ 32 KB; read own row, write only through the RPC). `salter_sacuvaj(p_osnova, p_uredjaj, p_zapis)` →
+  `{sacuvano, izdanje, updated_at}`, or on conflict `sacuvano: false` plus `verzija` and `zapis` from the account; accepts
+  when there is no row, `p_osnova` = `izdanje` or the same device wrote last, never a lower `v`; error `invalid_zapis`.
+  Five badges in `dostignuca_spisak` (`izvor` igra); no row in `games`. Test: `scripts/sql-tests/salter.mjs`.
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
-  can hold a number, e.g. 0039 = Ludi spust). 0041–0050 are taken (weekly lists, stats, admin,
-  Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge, daily goal; 0045–0046
-  are described in the games' CODEBASE.md), so the next free one is **0051**. Keep `scoreUtils.ts` limits in sync.
+  can hold a number, e.g. 0039 = Ludi spust). 0041–0051 are taken (weekly lists, stats, admin,
+  Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge, daily goal, Šalter; 0045–0046
+  are described in the games' CODEBASE.md), so the next free one is **0052**. Keep `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
   password first).
 - **Admin** (`0043_admin.sql`): table `admini(user_id)` (RLS on, no client access; seeded with

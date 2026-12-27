@@ -1,4 +1,5 @@
 import migracija from '../../supabase/migrations/0047_dostignuca.sql?raw';
+import migracijaSalter from '../../supabase/migrations/0051_salter.sql?raw';
 import { describe, expect, it } from 'vitest';
 import type { GameAchievement } from '../games/types';
 import { games } from '../games/registry';
@@ -31,9 +32,9 @@ import {
   zaSlanje,
 } from './dostignuca';
 
-/** Redovi `dostignuca_spisak` iz migracije: id → pragovi, tajna. */
+/** Redovi `dostignuca_spisak` iz obje migracije: id → pragovi, tajna. */
 const SPISAK = new Map(
-  [...migracija.matchAll(/\('([a-z0-9-]+\.[a-z0-9-]+)',\s*\d+,\s*'(?:baza|igra)',\s*'\{([\d,]+)\}',\s*(?:true|false),\s*(?:\d+|null),\s*(true|false)\)/g)].map(
+  [...(migracija + migracijaSalter).matchAll(/\('([a-z0-9-]+\.[a-z0-9-]+)',\s*\d+,\s*'(?:baza|igra)',\s*'\{([\d,]+)\}',\s*(?:true|false),\s*(?:\d+|null),\s*(true|false)\)/g)].map(
     (m) => [m[1], { pragovi: m[2].split(',').map(Number), tajna: m[3] === 'true' }],
   ),
 );
@@ -51,7 +52,7 @@ describe('bodovi i nivoi (isto kao 0047)', () => {
     expect(nivoIzBodova(20)).toBe(2);
     expect(nivoIzBodova(349)).toBe(7);
     expect(nivoIzBodova(350)).toBe(8);
-    expect(nivoIzBodova(1830)).toBe(18);
+    expect(nivoIzBodova(2075)).toBe(19);
   });
 
   it('imena nivoa', () => {
@@ -117,15 +118,15 @@ describe('spisak znački', () => {
     }
   });
 
-  it('baza ima 30 znački, tajne su tajne', () => {
-    expect(SPISAK.size).toBe(30);
+  it('baza ima 35 znački, tajne su tajne', () => {
+    expect(SPISAK.size).toBe(35);
     for (const t of TAJNE) expect(SPISAK.get(t.id)?.tajna).toBe(true);
     for (const z of ZAJEDNICKE) expect(SPISAK.get(z.id)?.tajna).toBe(false);
     const bodovi = [...SPISAK.values()].reduce(
       (s, p) => s + p.pragovi.reduce((t, _, i) => t + bodoviStepena(p.pragovi.length, i + 1), 0),
       0,
     );
-    expect(bodovi).toBe(1830);
+    expect(bodovi).toBe(2075);
   });
 
   it('grupe: igre redom, pa „Sve igre“ i „Tajne“', () => {

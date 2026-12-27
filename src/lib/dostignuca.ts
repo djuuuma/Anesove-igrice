@@ -1,6 +1,6 @@
 /**
  * Značke (dostignuća), nivo i avatar — čista logika, bez mreže (plan: docs/plan-dostignuca.md).
- * Pravila znački (pragovi, izvor) su u bazi (0047); ovdje su bodovi, nivoi, tekst zajedničkih i
+ * Pravila znački (pragovi, izvor) su u bazi (0047, Šalter 0051); ovdje su bodovi, nivoi, tekst zajedničkih i
  * tajnih znački, stanje značke za prikaz i red vrijednosti koje javljaju igre.
  * Bodovi i nivoi moraju biti isti kao u migraciji 0047 (`_dostignuca_bodovi_stepena`,
  * `_dostignuca_nivo`, `_dostignuca_okvir`).
@@ -173,6 +173,13 @@ export const TAJNE: readonly GameAchievement[] = [
     icon: 'stit',
     description: 'pobjeda u Slagalici',
     goal: 'Pobjeda odmah poslije 5 poraza zaredom',
+  },
+  {
+    id: 'salter.garaza',
+    name: 'Legalizovano',
+    icon: 'garaza',
+    description: 'garaža strica Milana u Šalteru',
+    goal: 'Ispraćena cijela priča strica Milana',
   },
 ];
 
