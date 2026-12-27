@@ -1,48 +1,32 @@
 /**
- * Efekti: projektili po obliku (ćevap, somun, žar, pite, papuča, voda, mlaz, golub, pismo,
- * paket), krug pogotka, plamen mangala, sposobnosti koje traju (kiša ćevapa, ljuta nana, sofra),
- * sitniš na mapi, „puf“ kad protivnik padne, iskakanje KM i zvjezdice iznad omamljenih.
+ * Efekti: projektili po obliku (ćevap, somun, žar, pite, papuča, voda, mlaz, golub, pismo, paket),
+ * iskre i prah pri pogotku, krug pogotka, plamen mangala, sposobnosti (kiša ćevapa, ljuta nana, sofra,
+ * zima, poplava, jato, pazar), sitniš na mapi, dim iz dimnjaka, vatromet i iskakanje KM.
  * Projektile vodi logika; ovdje se samo crtaju.
  */
 import * as THREE from 'three';
-import type { Oblik } from '../data/nadogradnje';
-import { PROTIVNICI } from '../data/protivnici';
-import type { Protivnik, Sitnis, Stanje, Toranj, Zona } from '../logic/types';
-import { M, MT, RB, T, gold, hsh, mesh } from './kit';
+import type { KodSposobnosti, Oblik } from '../data/nadogradnje';
+import { polozaj, stazeMape } from '../logic/put';
+import type { Protivnik, Sitnis, Stanje, Toranj, VrstaStete, Zona } from '../logic/types';
+import type { Mapa } from '../maps/types';
+import { type Cestice, SLIKA } from './cestice';
+import { M, MT, RB, T, gold, kapsula, kugla, mesh, sitno, uzDetalj, valjak } from './kit';
+import { type Krugovi, OBLIK } from './krugovi';
+import { U } from './materijal';
+import { visinaMete } from './protivnici';
 import type { Scena } from './scena';
-import { spoji } from './spoji';
+import { type Gomila, MIRUJE, type Model, type Pokret, type Zglob, spoji } from './spoji';
 import { VISINA_BACANJA, pigeon } from './tornjevi';
 
-/** Visina „središta“ protivnika iznad tla (gdje ga projektil pogodi). */
-export function visinaMete(vrsta: keyof typeof PROTIVNICI): number {
-  if (vrsta === 'dron') return 7.5;
-  if (vrsta === 'helikopter') return 13;
-  if (vrsta === 'komandir') return 6;
-  return 4;
-}
-
-interface Puf { x: number; y: number; z: number; t: number; vel: number }
-interface Km { el: HTMLElement; x: number; y: number; z: number; t: number }
-interface Krug { m: THREE.Mesh; t: number; r: number }
-interface Plamen { x: number; z: number; t: number }
+interface Km { el: HTMLElement; x: number; y: number; z: number; t: number; iznos: number }
+interface Krug { x: number; z: number; r: number; boja: string; t: number; traje: number }
 /** Kako se projektil vrti u letu. */
 type Vrti = 'kotrlja' | 'frizbi' | 'ne';
-interface Izgled { mreze: THREE.InstancedMesh[]; n: number; vrti: Vrti }
 
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler();
-const JEDAN = new THREE.Vector3(1, 1, 1);
-const KAP = 160;
-
-function instance(geo: THREE.BufferGeometry, mat: THREE.Material, n: number, scene: THREE.Scene, sjenka = true): THREE.InstancedMesh {
-  const im = new THREE.InstancedMesh(geo, mat, n);
-  im.count = 0; im.frustumCulled = false; im.castShadow = sjenka;
-  im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  scene.add(im);
-  return im;
-}
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler();
 
 const BOJA_KRUGA: Record<Oblik, string> = {
-  cevap: '#e0a860', somun: '#f0d29a', zar: '#ff7a2a', burek: '#e0a860', sirnica: '#f6ecd0', krompirusa: '#f0c060',
+  cevap: '#ffc070', somun: '#f6d79c', zar: '#ff7a2a', burek: '#ffc070', sirnica: '#fbf0cf', krompirusa: '#ffcf6a',
   papuca: '#ff6a5a', voda: '#8fdcf5', mlaz: '#8fdcf5', golub: '#ffffff', pismo: '#ffffff', paket: '#fff4d6',
 };
 
@@ -50,134 +34,198 @@ const VRTI: Record<Oblik, Vrti> = {
   cevap: 'kotrlja', zar: 'kotrlja', papuca: 'kotrlja', somun: 'frizbi', burek: 'frizbi', sirnica: 'frizbi', krompirusa: 'frizbi',
   voda: 'ne', mlaz: 'ne', golub: 'ne', pismo: 'ne', paket: 'ne',
 };
+/** Trag koji projektil ostavlja u letu: boja, sličica, veličina, sjaj. */
+const TRAG: Partial<Record<Oblik, [boja: string, slika: number, r: number, sjaj: number]>> = {
+  cevap: ['#d8c8b4', SLIKA.dim, 0.5, 0], somun: ['#f3e2bf', SLIKA.prah, 0.5, 0], zar: ['#ff8a2a', SLIKA.iskra, 0.9, 1],
+  voda: ['#a8e6fa', SLIKA.kap, 0.4, 0], mlaz: ['#c8f0fc', SLIKA.kap, 0.6, 0], papuca: ['#ffd0c4', SLIKA.prah, 0.5, 0],
+};
 
 /** Modeli projektila (u metrima, gledaju prema +z). */
-function modelProjektila(o: Oblik): THREE.Object3D {
+function modelProjektila(o: Oblik): Model {
   const g = new THREE.Group();
+  let zg: Zglob[] = [];
   const pita = (boja: string | null) => {
     const strana = M('#c98d4a', { roughness: 0.7 });
-    mesh(new THREE.CylinderGeometry(0.95, 0.9, 0.35, 24), [strana, boja ? M(boja, { roughness: 0.8 }) : MT(T.pita, { roughness: 0.7 }), strana], 0, 0, 0, g);
+    mesh(valjak(1.1, 1.05, 0.4, 24), [strana, boja ? M(boja, { roughness: 0.8 }) : MT(T.pita, { roughness: 0.7 }), strana], 0, 0, 0, g);
   };
+  const ptica = () => { const p = pigeon(true); zg = p.userData.krila; g.add(p); return p; };
+  const voda = (op: number) => M('#8fdcf5', { transparent: true, opacity: op, roughness: 0.05, emissive: '#2a6f8a', emissiveIntensity: 0.4 });
   switch (o) {
-    case 'cevap': mesh(new THREE.CapsuleGeometry(0.32, 1.1, 4, 10), M('#7a4526', { roughness: 0.5 }), 0, 0, 0, g); break;
-    case 'somun': mesh(new THREE.CylinderGeometry(1.05, 1.0, 0.32, 24), M('#e6c48d', { roughness: 0.85 }), 0, 0, 0, g); break;
-    case 'zar': mesh(new THREE.IcosahedronGeometry(0.6, 0), new THREE.MeshStandardMaterial({ color: '#3a1408', emissive: '#ff5a12', emissiveIntensity: 1.8, roughness: 1, flatShading: true }), 0, 0, 0, g); break;
+    case 'cevap': mesh(kapsula(0.42, 1.3, 4, 10), M('#8a4c28', { roughness: 0.45 }), 0, 0, 0, g); for (const y of [-0.4, 0, 0.4]) sitno(mesh(valjak(0.435, 0.435, 0.09, 10, 1, true), M('#4a2614'), 0, y, 0, g)); break;
+    case 'somun': mesh(kugla(1.15, 18, 10), M('#e8c68a', { roughness: 0.85 }), 0, 0, 0, g).scale.y = 0.28; for (let k = 0; k < 4; k++) sitno(mesh(new THREE.BoxGeometry(1.5, 0.05, 0.1), M('#b98545'), 0, 0.3, (k - 1.5) * 0.4, g)); break;
+    case 'zar': mesh(new THREE.IcosahedronGeometry(0.7, 0), M('#3a1408', { emissive: '#ff5a12', emissiveIntensity: 2.2, roughness: 1 }), 0, 0, 0, g); break;
     case 'burek': pita(null); break;
     case 'sirnica': pita('#f3e6be'); break;
     case 'krompirusa': pita('#e3b55b'); break;
-    case 'papuca': mesh(RB(0.6, 0.3, 1.25, 0.12), M('#a3262a', { roughness: 0.6 }), 0, 0, 0, g); mesh(RB(0.62, 0.2, 0.45, 0.08), M('#e2b44a'), 0, 0.12, 0.3, g); break;
-    case 'voda': mesh(new THREE.SphereGeometry(0.75, 14, 10), new THREE.MeshStandardMaterial({ color: '#8fdcf5', transparent: true, opacity: 0.8, roughness: 0.05, emissive: '#2a6f8a', emissiveIntensity: 0.3 }), 0, 0, 0, g).scale.set(1, 1, 1.6); break;
-    case 'mlaz': { const c = mesh(new THREE.CapsuleGeometry(0.5, 2.8, 4, 10), new THREE.MeshStandardMaterial({ color: '#a8e6fa', transparent: true, opacity: 0.75, roughness: 0.05, emissive: '#2a6f8a', emissiveIntensity: 0.35 }), 0, 0, 0, g); c.rotation.x = Math.PI / 2; break; }
-    case 'golub': g.add(pigeon(true)); g.scale.setScalar(2.2); break;
-    case 'pismo': g.add(pigeon(true)); mesh(new THREE.BoxGeometry(0.42, 0.04, 0.3), M('#f7f3ea'), 0, 0.05, 0.25, g); g.scale.setScalar(2.2); break;
+    case 'papuca': mesh(RB(0.7, 0.3, 1.5, 0.12), M('#b3262a', { roughness: 0.6 }), 0, 0, 0, g); mesh(RB(0.74, 0.3, 0.6, 0.1), M('#e2b44a'), 0, 0.14, 0.36, g); break;
+    case 'voda': mesh(kugla(0.8, 14, 10), voda(0.82), 0, 0, 0, g).scale.set(1, 1, 1.6); break;
+    case 'mlaz': { const c = mesh(kapsula(0.55, 2.8, 4, 10), voda(0.78), 0, 0, 0, g); c.rotation.x = Math.PI / 2; break; }
+    case 'golub': ptica(); g.scale.setScalar(2.2); break;
+    case 'pismo': ptica(); mesh(new THREE.BoxGeometry(0.46, 0.05, 0.32), M('#f7f3ea'), 0, 0.05, 0.25, g); sitno(mesh(new THREE.BoxGeometry(0.1, 0.07, 0.1), M('#c7302a'), 0, 0.05, 0.25, g)); g.scale.setScalar(2.2); break;
     case 'paket': {
-      const p = pigeon(true); p.position.y = 0.75; p.scale.setScalar(1.2); g.add(p);
+      const p = ptica(); p.position.y = 0.75; p.scale.setScalar(1.2);
       mesh(RB(1.0, 0.7, 0.85, 0.06), M('#b48a5a', { roughness: 0.85 }), 0, 0, 0, g);
-      mesh(new THREE.BoxGeometry(1.04, 0.72, 0.08), M('#e9e0c8'), 0, 0, 0, g);
+      mesh(new THREE.BoxGeometry(1.04, 0.72, 0.1), M('#c7302a'), 0, 0, 0, g); mesh(new THREE.BoxGeometry(0.1, 0.73, 0.88), M('#c7302a'), 0, 0, 0, g);
       g.scale.setScalar(1.5);
       break;
     }
   }
-  // spoji gleda svijet korijena, pa umotaj da se skala zadrži
+  // spoji gleda prostor korijena, pa umotaj da se skala zadrži
   const omot = new THREE.Group(); omot.add(g);
-  return omot;
+  return spoji(omot, { zglobovi: zg });
+}
+
+function modelNovcica(): Model {
+  const g = new THREE.Group(), z = M('#f0c040', { metalness: 0.6, roughness: 0.25, emissive: '#8a6210', emissiveIntensity: 0.8 });
+  mesh(valjak(1.25, 1.25, 0.26, 24), z, 0, 0, 0, g).rotation.x = Math.PI / 2;
+  sitno(mesh(valjak(0.95, 0.95, 0.32, 24), M('#d99f22', { metalness: 0.6, roughness: 0.3, emissive: '#6a4a0c', emissiveIntensity: 0.6 }), 0, 0, 0, g)).rotation.x = Math.PI / 2;
+  sitno(mesh(new THREE.BoxGeometry(0.3, 1.1, 0.4), z, 0, 0, 0, g));
+  return spoji(g);
+}
+function modelZvijezde(): Model { const g = new THREE.Group(); mesh(new THREE.OctahedronGeometry(0.7), M('#ffd24a', { emissive: '#ffb800', emissiveIntensity: 1 }), 0, 0, 0, g); return spoji(g); }
+function modelOklagije(): Model {
+  const g = new THREE.Group();
+  mesh(valjak(0.34, 0.34, 3.4, 10), M('#b9854a', { roughness: 0.6 }), 0, 0, 0, g);
+  for (const s of [-1, 1]) mesh(valjak(0.16, 0.2, 0.9, 8), M('#8a5a32'), 0, s * 2.1, 0, g);
+  return spoji(g);
+}
+function modelSofre(): Model {
+  const s = new THREE.Group(), drvo = M('#8a5a32', { roughness: 0.7 }), bakar = M('#b87333', { metalness: 0.65, roughness: 0.3 });
+  mesh(valjak(3.3, 3.3, 0.25, 32), drvo, 0, 1.0, 0, s);
+  mesh(valjak(2.2, 2.6, 0.9, 24), drvo, 0, 0.45, 0, s);
+  mesh(valjak(1.3, 1.2, 0.2, 28), [bakar, MT(T.pita, { roughness: 0.7 }), bakar], 0, 1.24, 0, s);
+  for (let k = 0; k < 5; k++) {
+    const a = (k * Math.PI * 2) / 5;
+    mesh(kugla(0.48, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M('#f4f1e8', { side: THREE.DoubleSide }), Math.sin(a) * 2.4, 1.58, Math.cos(a) * 2.4, s);
+    sitno(mesh(valjak(0.42, 0.42, 0.05, 12), M(k % 2 ? '#c7302a' : '#f3e6be'), Math.sin(a) * 2.4, 1.46, Math.cos(a) * 2.4, s));
+  }
+  mesh(valjak(0.22, 0.32, 0.9, 12), gold(), 0.4, 1.7, -0.9, s);
+  return spoji(s);
 }
 
 export class Efekti {
-  private izgled = new Map<Oblik, Izgled>();
-  private dim: THREE.InstancedMesh;
-  private zvjezdice: THREE.InstancedMesh;
-  private vatra: THREE.InstancedMesh;
-  private novcici: THREE.InstancedMesh;
-  private pufovi: Puf[] = [];
   private kmovi: Km[] = [];
-  private krugovi: Krug[] = [];
-  private bazen: THREE.Mesh[] = [];
-  private plamenovi: Plamen[] = [];
-  private zoneG = new Map<number, THREE.Group>();
+  private krugovi_: Krug[] = [];
   /** Početna tačka, udaljenost i visina svakog projektila (za luk). */
-  private luk = new Map<number, { d0: number; y0: number; x0: number; z0: number }>();
+  private luk = new Map<number, { d0: number; y0: number; x0: number; z0: number; trag: number }>();
   private vrijeme = 0;
-  /** Niska grafika: manje dima i plamena i manje „+KM“ natpisa odjednom. */
-  nisko = false;
+  private pokret: Pokret = { ...MIRUJE };
+  private zoneOd = new Map<number, number>();
+  /** Efekti sposobnosti koji traju: sekunde od početka, ili -1. */
+  private zima = -1; private poplava = -1; private jato: { t: number; x: number; z: number } | null = null; private slavlje_ = -1;
+  private dimT = 0;
+  private iskreKadra = 0;
+  /** Niska grafika: manje čestica i manje „+KM“ natpisa odjednom. */
+  private nisko_ = false;
+  get nisko(): boolean { return this.nisko_; }
+  set nisko(v: boolean) { this.nisko_ = v; this.c.granica = v ? 260 : 900; }
 
-  constructor(private scena: Scena, private sloj: HTMLElement) {
-    const sc = scena.scene;
-    for (const o of Object.keys(VRTI) as Oblik[]) {
-      const sjenka = o !== 'voda' && o !== 'mlaz';
-      const mreze = spoji(modelProjektila(o)).map((s) => instance(s.geo, s.mat, KAP, sc, sjenka));
-      this.izgled.set(o, { mreze, n: 0, vrti: VRTI[o] });
-    }
-    this.dim = instance(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: '#f1ede6', roughness: 1, flatShading: true }), 256, sc, false);
-    this.zvjezdice = instance(new THREE.OctahedronGeometry(0.6), new THREE.MeshStandardMaterial({ color: '#ffd24a', emissive: '#ffb800', emissiveIntensity: 0.8 }), 192, sc, false);
-    this.vatra = instance(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: '#ffb347', emissive: '#ff5a12', emissiveIntensity: 1.7, roughness: 1, flatShading: true }), 256, sc, false);
-    const nov = new THREE.CylinderGeometry(1.1, 1.1, 0.24, 24); nov.rotateX(Math.PI / 2);
-    this.novcici = instance(nov, M('#e8b93a', { metalness: 0.85, roughness: 0.25, emissive: '#7a5a10', emissiveIntensity: 0.5 }), 256, sc);
-    const prsten = new THREE.RingGeometry(0.86, 1, 56); prsten.rotateX(-Math.PI / 2);
-    for (let i = 0; i < 24; i++) {
-      const m = new THREE.Mesh(prsten, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
-      m.visible = false; m.renderOrder = 3; sc.add(m); this.bazen.push(m);
-    }
+  constructor(private scena: Scena, private sloj: HTMLElement, private gomila: Gomila, private krugovi: Krugovi, private c: Cestice, private mapa: Mapa) {
+    uzDetalj(0.7, () => {
+      for (const o of Object.keys(VRTI) as Oblik[]) gomila.dodaj(`pr:${o}`, modelProjektila(o), o !== 'voda' && o !== 'mlaz');
+      gomila.dodaj('novcic', modelNovcica()); gomila.dodaj('zvijezda', modelZvijezde(), false); gomila.dodaj('oklagija', modelOklagije()); gomila.dodaj('sofra', modelSofre(), true, 4);
+    });
   }
 
-  /** Protivnik je pao: oblačić dima. */
-  puf(x: number, y: number, z: number, velik = false): void {
-    if (this.pufovi.length > (this.nisko ? 20 : 50)) this.pufovi.shift();
-    this.pufovi.push({ x, y, z, t: 0, vel: velik ? 2.2 : 1 });
-  }
+  // ---------------- natpisi ----------------
 
-  /** Iskoči „+N KM“ iznad mjesta. */
-  km(x: number, y: number, z: number, iznos: number): void {
-    if (this.kmovi.length > (this.nisko ? 8 : 30)) { this.kmovi[0].el.remove(); this.kmovi.shift(); }
+  private natpis(klasa: string, tekst: string, x: number, y: number, z: number, t: number, iznos = 0): void {
+    if (this.kmovi.length > (this.nisko_ ? 8 : 30)) { this.kmovi[0].el.remove(); this.kmovi.shift(); }
     const el = document.createElement('div');
-    el.className = 'cc-km';
-    el.textContent = `+${iznos} KM`;
+    el.className = klasa; el.textContent = tekst;
     this.sloj.append(el);
-    this.kmovi.push({ el, x, y, z, t: 0 });
+    this.kmovi.push({ el, x, y, z, t, iznos });
+  }
+
+  /** Iskoči „+N KM“ iznad mjesta; bliski iznosi se saberu u jedan natpis. */
+  km(x: number, y: number, z: number, iznos: number): void {
+    const blizu = this.kmovi.find((k) => k.iznos > 0 && k.t < 0.4 && Math.hypot(k.x - x, k.z - z) < 10 / this.scena.zum.z);
+    if (blizu) { blizu.iznos += iznos; blizu.t = 0; blizu.el.textContent = `+${blizu.iznos} KM`; return; }
+    this.natpis(`cc-km${iznos >= 100 ? ' cc-km-veliki' : ''}`, `+${iznos} KM`, x, y, z, 0, iznos);
   }
 
   /** Oblačić s tekstom iznad tačke (npr. „Svi stoj!“). */
-  oblacic(x: number, y: number, z: number, tekst: string): void {
+  oblacic(x: number, y: number, z: number, tekst: string): void { this.natpis('cc-km cc-oblacic', tekst, x, y, z, -0.6); }
+
+  /** Boja preko cijele mape (zima, poplava, razbijen fildžan). */
+  blic(klasa: 'zima' | 'poplava' | 'udar'): void {
     const el = document.createElement('div');
-    el.className = 'cc-km cc-oblacic';
-    el.textContent = tekst;
-    this.sloj.append(el);
-    this.kmovi.push({ el, x, y, z, t: -0.6 });
-  }
-
-  /** Krug pogotka (šteta u krug, prskalica). */
-  krug(x: number, z: number, r: number, oblik: Oblik): void {
-    let k = this.krugovi.find((c) => c.t >= 0.4);
-    if (!k) {
-      const slobodan = this.bazen.find((b) => !this.krugovi.some((c) => c.m === b));
-      if (slobodan) { k = { m: slobodan, t: 0, r }; this.krugovi.push(k); }
-      else k = this.krugovi.reduce((a, c) => (c.t > a.t ? c : a));
-    }
-    k.t = 0; k.r = r;
-    k.m.position.set(x, 0.45, z);
-    (k.m.material as THREE.MeshBasicMaterial).color.set(BOJA_KRUGA[oblik]);
-    k.m.visible = true;
-  }
-
-  /** Plamen mangala na tački. */
-  plamen(x: number, z: number): void {
-    if (this.plamenovi.length > 40) this.plamenovi.shift();
-    this.plamenovi.push({ x, z, t: 0 });
-  }
-
-  /** Bljesak preko cijele mape (zima, poplava). */
-  blic(boja: string): void {
-    const el = document.createElement('div');
-    el.className = 'cc-blic';
-    el.style.background = boja;
+    el.className = `cc-blic cc-blic-${klasa}`;
     this.sloj.append(el);
     setTimeout(() => el.remove(), 900);
   }
 
+  // ---------------- jednokratno ----------------
+
+  /** Oblak dima (veliki protivnik, sofra). */
+  puf(x: number, y: number, z: number, velik = false): void {
+    const n = Math.round((velik ? 14 : 6) * (this.nisko_ ? 0.5 : 1)), k = velik ? 1.8 : 1;
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + x, v = (2 + this.c.r() * 5) * k;
+      this.c.dodaj({ x: x + Math.sin(a) * k, y: y + 1.5 + this.c.r() * 2 * k, z: z + Math.cos(a) * k, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 3 + this.c.r() * 3, otpor: 3, traje: 0.6 + this.c.r() * 0.3, r0: 1.1 * k, r1: 2.7 * k, boja: i % 3 ? '#f3eee6' : '#d8cfc2', slika: SLIKA.dim, a: 0.9, vokret: 1 });
+    }
+  }
+
+  /** Pogodak: iskre, kapi ili prah na mjestu udarca. */
+  pogodak(m: { x: number; y: number; z: number } | null, tip: VrstaStete, odbijeno = false): void {
+    if (!m || this.iskreKadra++ > (this.nisko_ ? 4 : 14)) return;
+    const c = this.c, n = this.nisko_ ? 2 : 4;
+    for (let i = 0; i < n; i++) {
+      const a = c.r() * 6.28, v = 5 + c.r() * 7, o = { x: m.x, y: m.y, z: m.z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 4 + c.r() * 6 };
+      if (odbijeno) c.dodaj({ ...o, g: 16, traje: 0.3, r0: 0.55, r1: 0.1, boja: '#dfefff', slika: SLIKA.iskra, sjaj: 1 });
+      else if (tip === 'voda') c.dodaj({ ...o, g: 26, traje: 0.5, r0: 0.6, r1: 0.35, boja: '#a8e6fa', slika: SLIKA.kap, okret: 0, a: 0.9, tlo: true });
+      else if (tip === 'vatra') c.dodaj({ ...o, g: 8, traje: 0.4, r0: 0.7, r1: 0.1, boja: '#ff9a3a', slika: SLIKA.iskra, sjaj: 1 });
+      else c.dodaj({ ...o, g: 18, traje: 0.35, r0: 0.75, r1: 0.25, boja: i % 2 ? '#fff0c4' : '#ffd070', slika: i % 2 ? SLIKA.zvijezda : SLIKA.iskra, vokret: 6, sjaj: 0.6 });
+    }
+  }
+
+  /** Krug pogotka (šteta u krug, prskalica, omama). */
+  krug(x: number, z: number, r: number, oblik: Oblik | string, traje = 0.45): void {
+    if (this.krugovi_.length > 40) this.krugovi_.shift();
+    this.krugovi_.push({ x, z, r, boja: oblik in BOJA_KRUGA ? BOJA_KRUGA[oblik as Oblik] : oblik, t: 0, traje });
+    const c = this.c, voda = oblik === 'voda' || oblik === 'mlaz', n = this.nisko_ ? 3 : 9;
+    if (!(oblik in BOJA_KRUGA)) return;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.28 + x, v = r * 2.6;
+      if (voda) c.dodaj({ x, y: 1.5, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 9, g: 30, traje: 0.55, r0: 0.7, r1: 0.4, boja: '#a8e6fa', slika: SLIKA.kap, okret: 0, a: 0.9, tlo: true });
+      else c.dodaj({ x, y: 0.8, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 2, otpor: 4, traje: 0.5, r0: 0.9, r1: 2.2, boja: oblik === 'zar' ? '#ff9a4a' : '#eadfc8', slika: SLIKA.prah, a: 0.7, sjaj: oblik === 'zar' ? 0.7 : 0 });
+    }
+  }
+
+  /** Plamen mangala na tački. */
+  plamen(x: number, z: number): void {
+    const c = this.c, n = this.nisko_ ? 3 : 7;
+    for (let i = 0; i < n; i++) {
+      const a = i * 0.9 + x, r = 0.6 + c.r() * 1.8;
+      c.dodaj({ x: x + Math.sin(a) * r, y: 1 + c.r(), z: z + Math.cos(a) * r, vy: 6 + c.r() * 4, traje: 0.35 + c.r() * 0.2, r0: 1.9, r1: 0.3, boja: i % 2 ? '#ff6a1a' : '#ffb43a', slika: SLIKA.plamen, okret: 0, sjaj: 0.75 });
+    }
+  }
+
+  /** Efekat sposobnosti 4. koraka. */
+  sposobnost(kod: KodSposobnosti, x: number, z: number, tw: Toranj | undefined): void {
+    if (kod === 'zima') { this.zima = 0; this.blic('zima'); }
+    else if (kod === 'poplava') { this.poplava = 0; this.blic('poplava'); }
+    else if (kod === 'jato') this.jato = { t: 0, x, z };
+    else if (kod === 'sofra') this.puf(x, 0, z, true);
+    else if (kod === 'pazar' && tw) {
+      this.km(tw.x, 10, tw.z, 1500);
+      for (let i = 0; i < (this.nisko_ ? 16 : 44); i++) this.konfeta(tw.x, 8, tw.z, 26);
+    }
+  }
+
+  private konfeta(x: number, y: number, z: number, v: number): void {
+    const c = this.c, a = c.r() * 6.28, r = c.r() * v;
+    c.dodaj({ x, y, z, vx: Math.sin(a) * r, vz: Math.cos(a) * r, vy: v * (0.7 + c.r() * 0.7), g: 17, otpor: 0.9, traje: 1.8 + c.r(), r0: 1.15, r1: 1, boja: ['#e2483d', '#f5c23a', '#4fae5a', '#4a8fe0', '#f4efe4'][Math.floor(c.r() * 5)], slika: SLIKA.list, vokret: (c.r() - 0.5) * 16 });
+  }
+
+  /** Pobjeda: vatromet i konfete preko mape. */
+  slavlje(): void { this.slavlje_ = 0; }
+
+  // ---------------- svaki kadar ----------------
+
   /** Nacrtaj projektile iz stanja logike (i ćevape koji padaju u kiši ćevapa). */
   projektili(st: Stanje, tornjevi: Map<number, Toranj>): void {
     const poId = new Map(st.protivnici.map((p) => [p.id, p]));
-    for (const iz of this.izgled.values()) iz.n = 0;
     const zivi = new Set<number>();
     for (const pr of st.projektili) {
       zivi.add(pr.id);
@@ -185,7 +233,7 @@ export class Efekti {
       if (!l) {
         const tw = tornjevi.get(pr.toranj);
         const izTornja = !!tw && Math.hypot(pr.x - tw.x, pr.z - tw.z) < 1;
-        l = { d0: Math.max(Math.hypot(pr.cx - pr.x, pr.cz - pr.z), 1), y0: tw && izTornja ? Math.max(4, VISINA_BACANJA[tw.vrsta]) : 4, x0: pr.x, z0: pr.z };
+        l = { d0: Math.max(Math.hypot(pr.cx - pr.x, pr.cz - pr.z), 1), y0: tw && izTornja ? Math.max(4, VISINA_BACANJA[tw.vrsta]) : 4, x0: pr.x, z0: pr.z, trag: 0 };
         this.luk.set(pr.id, l);
       }
       let y: number, ugao: number;
@@ -203,165 +251,164 @@ export class Efekti {
         ugao = Math.atan2(pr.cx - pr.x, pr.cz - pr.z);
       }
       this.stavi(pr.oblik, pr.x, y, pr.z, ugao, pr.id);
+      const tr = TRAG[pr.oblik];
+      if (tr && this.vrijeme - l.trag > (this.nisko_ ? 0.09 : 0.035)) { l.trag = this.vrijeme; this.c.dodaj({ x: pr.x, y, z: pr.z, traje: 0.28, r0: tr[2], r1: tr[2] * 0.4, boja: tr[0], slika: tr[1], sjaj: tr[3], a: 0.6, g: tr[1] === SLIKA.kap ? 12 : 0 }); }
     }
     for (const id of this.luk.keys()) if (!zivi.has(id)) this.luk.delete(id);
-    // kiša ćevapa: ćevapi padaju po krugu
-    for (const z of st.zone) {
-      if (z.kod !== 'kisa-cevapa') continue;
-      for (let k = 0; k < 16; k++) {
-        const a = hsh(z.id * 31 + k) * Math.PI * 2, r = Math.sqrt(hsh(z.id * 17 + k * 3)) * z.r;
-        const y = 24 - ((this.vrijeme * 32 + k * 7.3) % 24);
-        this.stavi('cevap', z.x + Math.sin(a) * r, y, z.z + Math.cos(a) * r, a, k);
-      }
-    }
-    for (const iz of this.izgled.values()) for (const im of iz.mreze) { im.count = iz.n; im.instanceMatrix.needsUpdate = true; }
   }
 
-  private stavi(oblik: Oblik, x: number, y: number, z: number, ugao: number, id: number): void {
-    const iz = this.izgled.get(oblik)!;
-    if (iz.n >= KAP) return;
-    _p.set(x, y, z);
-    const spin = this.vrijeme * 14 + id;
-    if (iz.vrti === 'kotrlja') _e.set(spin, ugao, Math.PI / 2, 'YXZ');
-    else if (iz.vrti === 'frizbi') _e.set(0.25, spin, 0, 'YXZ');
+  private stavi(oblik: Oblik, x: number, y: number, z: number, ugao: number, id: number, velicina = 1): void {
+    const spin = this.vrijeme * 14 + id, v = VRTI[oblik], k = this.pokret;
+    if (v === 'kotrlja') _e.set(spin, ugao, Math.PI / 2, 'YXZ');
+    else if (v === 'frizbi') _e.set(0.25, spin, 0, 'YXZ');
     else _e.set(0, ugao, 0, 'YXZ');
-    _m.compose(_p, _q.setFromEuler(_e), JEDAN);
-    for (const im of iz.mreze) im.setMatrixAt(iz.n, _m);
-    iz.n++;
+    k.faza = this.vrijeme * 24 + id; k.zamah = 0.8;
+    this.gomila.postavi(`pr:${oblik}`, _m.compose(_p.set(x, y, z), _q.setFromEuler(_e), _s.setScalar(velicina)), k);
   }
 
   /** Sposobnosti koje traju: kiša ćevapa (krug), ljuta nana (vrtlog oklagija) i sofra na putu. */
   zone(zone: Zona[], tornjevi: Map<number, Toranj>): void {
-    const ids = new Set(zone.map((z) => z.id));
-    for (const [id, g] of this.zoneG) if (!ids.has(id)) { this.scena.scene.remove(g); this.zoneG.delete(id); }
+    const t = this.vrijeme, ids = new Set(zone.map((z) => z.id));
+    for (const id of this.zoneOd.keys()) if (!ids.has(id)) this.zoneOd.delete(id);
     for (const z of zone) {
-      let g = this.zoneG.get(z.id);
-      if (!g) { g = napraviZonu(z); g.userData.od = this.vrijeme; this.scena.scene.add(g); this.zoneG.set(z.id, g); }
-      const tw = tornjevi.get(z.toranj);
-      if (z.kod === 'nana-ljuta' && tw) { g.position.set(tw.x, 0, tw.z); g.children[1].rotation.y = this.vrijeme * 9; }
-      else g.position.set(z.x, 0, z.z);
+      let od = this.zoneOd.get(z.id);
+      if (od === undefined) { od = t; this.zoneOd.set(z.id, od); }
       // kratko naraste na početku i smanji se na kraju
-      const k = Math.min(1, Math.min(this.vrijeme - g.userData.od, z.ostalo) * 4);
-      g.scale.setScalar(0.2 + 0.8 * k);
+      const k = 0.15 + 0.85 * Math.max(0, Math.min(1, Math.min(t - od, z.ostalo) * 4));
+      if (z.kod === 'kisa-cevapa') {
+        this.krugovi.postavi(z.x, z.z, z.r * k, '#ff9a3a', 1, OBLIK.domet);
+        for (let i = 0; i < 26; i++) {
+          const put = t * 1.5 + i * 0.31, krug = Math.floor(put), u = put - krug, a = Math.sin(krug * 12.9 + i * 78.2) * 40, r = Math.sqrt(Math.abs(Math.sin(krug * 4.1 + i * 7.7))) * z.r * k;
+          const x = z.x + Math.sin(a) * r, y = 26 * (1 - u), zz = z.z + Math.cos(a) * r;
+          this.stavi('cevap', x, y, zz, a, i, 1.9);
+          if (u > 0.95) this.c.dodaj({ x, y: 0.8, z: zz, vy: 2, traje: 0.45, r0: 1.2, r1: 3.2, boja: '#f0dcb8', slika: SLIKA.prah, a: 0.75 });
+        }
+      } else if (z.kod === 'nana-ljuta') {
+        const tw = tornjevi.get(z.toranj), x = tw?.x ?? z.x, zz = tw?.z ?? z.z;
+        this.krugovi.postavi(x, zz, z.r * k, '#ff4a3a', 1, OBLIK.domet);
+        for (let i = 0; i < 10; i++) {
+          const a = t * 7 + (i * Math.PI) / 5, r = (i % 2 ? 0.86 : 0.5) * z.r * k;
+          _e.set(0, a, Math.PI / 2, 'YXZ');
+          this.gomila.postavi('oklagija', _m.compose(_p.set(x + Math.sin(a) * r, 3.4 + Math.sin(t * 9 + i) * 0.8, zz + Math.cos(a) * r), _q.setFromEuler(_e), _s.setScalar(k * 1.2)));
+          if (!this.nisko_ && this.c.r() > 0.6) this.c.dodaj({ x: x + Math.sin(a) * r, y: 1, z: zz + Math.cos(a) * r, vx: Math.cos(a) * 9, vz: -Math.sin(a) * 9, vy: 2, otpor: 2, traje: 0.5, r0: 0.9, r1: 2.4, boja: '#e6d8c0', slika: SLIKA.prah, a: 0.55 });
+        }
+      } else if (z.kod === 'sofra') {
+        this.krugovi.postavi(z.x, z.z, z.r + 1.6, '#ffe7a8', 1, OBLIK.domet);
+        this.gomila.postavi('sofra', _m.compose(_p.set(z.x, 0, z.z), _q.identity(), _s.setScalar(k)));
+        if (this.c.r() > 0.93) this.c.dodaj({ x: z.x + (this.c.r() - 0.5) * 2, y: 2, z: z.z, vy: 3, traje: 1, r0: 0.5, r1: 1.6, boja: '#ffffff', slika: SLIKA.dim, a: 0.45 });
+      }
     }
   }
 
   /** Sitniš na mapi: zlatni novčići koji se vrte (kupe se dodirom). */
   sitnis(lista: Sitnis[]): void {
-    let n = 0;
     for (const c of lista) {
-      if (n >= 256) break;
-      _m.compose(_p.set(c.x, 2 + Math.sin(this.vrijeme * 3 + c.id) * 0.4, c.z), _q.setFromEuler(_e.set(0, this.vrijeme * 2.5 + c.id, 0, 'XYZ')), JEDAN);
-      this.novcici.setMatrixAt(n++, _m);
+      const y = 2.4 + Math.abs(Math.sin(this.vrijeme * 2.6 + c.id)) * 0.9;
+      this.gomila.postavi('novcic', _m.compose(_p.set(c.x, y, c.z), _q.setFromEuler(_e.set(0, this.vrijeme * 2.5 + c.id, 0, 'XYZ')), _s.setScalar(1.15)));
+      this.krugovi.postavi(c.x, c.z, 2.6, '#ffd45a', 0.55 + 0.25 * Math.sin(this.vrijeme * 4 + c.id), OBLIK.prsten);
+      if (this.c.r() > 0.985) this.c.dodaj({ x: c.x + (this.c.r() - 0.5) * 2, y: y + 1, z: c.z, vy: 1, traje: 0.5, r0: 0.9, r1: 0.1, boja: '#fff0b0', slika: SLIKA.zvijezda, sjaj: 1, vokret: 3 });
     }
-    this.novcici.count = n; this.novcici.instanceMatrix.needsUpdate = true;
   }
 
   /** Zvjezdice iznad omamljenih tornjeva i protivnika. */
-  omamljeni(tornjevi: Toranj[], protivnici: Protivnik[], t: number): void {
-    let n = 0;
+  omamljeni(tornjevi: Toranj[], protivnici: Protivnik[]): void {
+    const t = this.vrijeme;
     const krug = (x: number, y: number, z: number, r: number) => {
-      for (let k = 0; k < 3 && n < 192; k++) {
+      for (let k = 0; k < 3; k++) {
         const a = t * 3 + (k * Math.PI * 2) / 3;
-        _m.compose(_p.set(x + Math.sin(a) * r, y + Math.sin(t * 5 + k) * 0.4, z + Math.cos(a) * r), _q.setFromEuler(_e.set(0, t * 4, 0, 'XYZ')), JEDAN);
-        this.zvjezdice.setMatrixAt(n++, _m);
+        this.gomila.postavi('zvijezda', _m.compose(_p.set(x + Math.sin(a) * r, y + Math.sin(t * 5 + k) * 0.4, z + Math.cos(a) * r), _q.setFromEuler(_e.set(0, t * 4, 0, 'XYZ')), _s.setScalar(1)));
       }
     };
     for (const tw of tornjevi) if (tw.omamljen > 0) krug(tw.x, 15, tw.z, 3);
-    for (const p of protivnici) if (p.omamljen > 0) krug(p.x, visinaMete(p.vrsta) + 4, p.z, 1.8);
-    this.zvjezdice.count = n; this.zvjezdice.instanceMatrix.needsUpdate = true;
+    for (const p of protivnici) if (p.omamljen > 0) krug(p.x, visinaMete(p.vrsta) + 6.5, p.z, 1.8);
   }
 
-  tick(dt: number): void {
-    this.vrijeme += dt;
-    // dim: naraste pa se smanji
-    let n = 0;
-    const kuglica = this.nisko ? 3 : 5, plamicak = this.nisko ? 3 : 6;
-    this.pufovi = this.pufovi.filter((p) => (p.t += dt) < 0.55);
-    for (const p of this.pufovi) {
-      const k = p.t / 0.55, r = Math.sin(Math.PI * Math.min(1, k * 1.25)) * 2.2 * p.vel;
-      for (let i = 0; i < kuglica && n < 256; i++) {
-        const a = i * 1.26 + p.x;
-        _m.compose(_p.set(p.x + Math.sin(a) * r * 0.9, p.y + 1.5 + k * 3 + (i % 2) * 1.2, p.z + Math.cos(a) * r * 0.9), _q.identity(), _s.setScalar(Math.max(0.01, r * (0.7 + (i % 3) * 0.2))));
-        this.dim.setMatrixAt(n++, _m);
+  /** Sve što traje samo od sebe (dt = vrijeme igre, 0 u pauzi; `stvarno` ide i u pauzi). */
+  tick(dt: number, stvarno: number): void {
+    this.vrijeme += dt; this.iskreKadra = 0;
+    const c = this.c, v = this.mapa.vidljivo, malo = this.nisko_ ? 0.35 : 1;
+    this.krugovi_ = this.krugovi_.filter((k) => (k.t += dt) < k.traje);
+    for (const k of this.krugovi_) { const u = k.t / k.traje; this.krugovi.postavi(k.x, k.z, k.r * (0.3 + 0.7 * Math.sqrt(u)), k.boja, 1.1 * (1 - u), OBLIK.prsten, 0.45); }
+
+    // Sarajevska zima: sve pobijeli, pada snijeg
+    let snijeg = 0;
+    if (this.zima >= 0) {
+      this.zima += dt;
+      snijeg = Math.min(1, this.zima * 3) * Math.min(1, Math.max(0, 5 - this.zima) / 1.8);
+      if (this.zima < 3.4 && dt > 0) for (let i = 0; i < 9 * malo; i++) c.dodaj({ x: v.minx + c.r() * (v.maxx - v.minx), y: 26 + c.r() * 8, z: v.minz + c.r() * (v.maxz - v.minz), vx: 3, vy: -15 - c.r() * 6, vz: 2, traje: 1.8, r0: 0.75, r1: 0.65, boja: '#ffffff', slika: SLIKA.pahulja, vokret: 1.5, a: 0.95, sjaj: 0.25 });
+      if (this.zima >= 5) this.zima = -1;
+    }
+    U.uSnijeg.value = snijeg;
+
+    // poplava: talas ide putem unazad
+    if (this.poplava >= 0) {
+      this.poplava += dt / 1.3;
+      stazeMape(this.mapa).forEach((sz, i) => {
+        const [a, b] = this.mapa.putevi[i].jezgro, s = b + (a - b) * Math.min(1, this.poplava), q = polozaj(sz, s), w = this.mapa.sirinaPuta;
+        // čelo talasa i voda koja ostaje iza njega
+        for (let k = 0; k < 9; k++) { const q2 = polozaj(sz, Math.min(b, s + k * 5)); this.krugovi.postavi(q2.x, q2.z, w * 0.62, k ? '#5fbfe0' : '#e6f8ff', k ? 0.75 - k * 0.075 : 0.9, OBLIK.pun, 0.4 + (9 - k) * 0.015); }
+        for (let k = 0; k < 14 * malo; k++) {
+          const o = (c.r() - 0.5) * w * 1.15, x = q.x + Math.cos(q.ugao) * o, z = q.z - Math.sin(q.ugao) * o, pjena = k % 2;
+          c.dodaj({ x, y: 1.4, z, vx: -Math.sin(q.ugao) * 16, vz: -Math.cos(q.ugao) * 16, vy: 6 + c.r() * 11, g: 26, traje: 0.75, r0: pjena ? 1.4 : 1.7, r1: pjena ? 3 : 0.8, boja: pjena ? '#f2fbff' : '#8fdcf5', slika: pjena ? SLIKA.prah : SLIKA.kap, okret: 0, a: 0.95 });
+        }
+      });
+      if (this.poplava >= 1) this.poplava = -1;
+    }
+
+    // Jato: golubovi prelete preko mape prema meti
+    if (this.jato) {
+      const j = this.jato; j.t += dt / 1.5;
+      for (let i = 0; i < (this.nisko_ ? 14 : 34); i++) {
+        const u = j.t * 1.5 - Math.abs(Math.sin(i * 7.3)) * 0.5; if (u < 0 || u > 1) continue;
+        const o = (Math.sin(i * 3.7) * 0.5) * 34, x0 = v.minx - 30, x = x0 + (j.x - x0) * u * (1 + u * 0.2), z = j.z - 30 * (1 - u) + o * (1 - u * 0.7), k = this.pokret;
+        k.faza = this.vrijeme * 22 + i * 2; k.zamah = 0.8;
+        this.gomila.postavi('golub', _m.compose(_p.set(x, 17 - u * 9 + Math.sin(i * 5) * 3, z), _q.setFromEuler(_e.set(0.1, Math.PI / 2 - 0.3, 0, 'YXZ')), _s.setScalar(2.3)), k);
+        if (c.r() > 0.985) c.dodaj({ x, y: 12, z, vy: -2, g: 1, traje: 1.4, r0: 0.8, r1: 0.7, boja: '#e9eef3', slika: SLIKA.pero, vokret: 3 });
       }
+      if (j.t >= 1) { for (let i = 0; i < 14 * malo; i++) { const a = c.r() * 6.28; c.dodaj({ x: j.x, y: 5, z: j.z, vx: Math.sin(a) * 8, vz: Math.cos(a) * 8, vy: 6, g: 7, otpor: 1.5, traje: 1.2, r0: 0.9, r1: 0.8, boja: '#f2f5f8', slika: SLIKA.pero, vokret: 5 }); } this.jato = null; }
     }
-    this.dim.count = n; this.dim.instanceMatrix.needsUpdate = true;
-    // plamen: kuglice koje se dižu i gase
-    n = 0;
-    this.plamenovi = this.plamenovi.filter((p) => (p.t += dt) < 0.35);
-    for (const p of this.plamenovi) {
-      const k = p.t / 0.35;
-      for (let i = 0; i < plamicak && n < 256; i++) {
-        const a = i * 1.05 + p.x * 3, r = 1.2 + k * 2.2;
-        _m.compose(_p.set(p.x + Math.sin(a) * r, 1 + k * 4 + (i % 3), p.z + Math.cos(a) * r), _q.identity(), _s.setScalar(Math.max(0.05, (1 - k) * (1.1 + (i % 2) * 0.5))));
-        this.vatra.setMatrixAt(n++, _m);
+
+    // vatromet (ide i kad je logika stala)
+    if (this.slavlje_ >= 0) {
+      const prije = this.slavlje_; this.slavlje_ += stvarno;
+      if (Math.floor(prije * 3) !== Math.floor(this.slavlje_ * 3)) {
+        const x = v.minx + (0.15 + c.r() * 0.7) * (v.maxx - v.minx), z = v.minz + (0.2 + c.r() * 0.6) * (v.maxz - v.minz), boja = ['#ffd45a', '#ff6a5a', '#7fd6ff', '#9be27a', '#ffffff'][Math.floor(c.r() * 5)];
+        for (let i = 0; i < 46 * malo; i++) { const a = c.r() * 6.28, b = Math.acos(2 * c.r() - 1), s = 19; c.dodaj({ x, y: 22, z, vx: Math.sin(b) * Math.cos(a) * s, vy: Math.cos(b) * s, vz: Math.sin(b) * Math.sin(a) * s, g: 6, otpor: 1.3, traje: 1.3 + c.r() * 0.5, r0: i % 4 ? 1.9 : 2.6, r1: 0.4, boja: i % 4 ? boja : '#ffffff', slika: i % 3 ? SLIKA.iskra : SLIKA.zvijezda, sjaj: 0.35 }); }
       }
+      for (let i = 0; i < 3 * malo; i++) c.dodaj({ x: v.minx + c.r() * (v.maxx - v.minx), y: 32, z: v.minz + c.r() * (v.maxz - v.minz), vx: (c.r() - 0.5) * 5, vy: -9, vz: 0, traje: 2.8, r0: 1.35, r1: 1.25, boja: ['#e2483d', '#f5c23a', '#4fae5a', '#4a8fe0', '#f4efe4'][Math.floor(c.r() * 5)], slika: SLIKA.list, vokret: (c.r() - 0.5) * 12 });
+      if (this.slavlje_ > 6) this.slavlje_ = -1;
     }
-    this.vatra.count = n; this.vatra.instanceMatrix.needsUpdate = true;
-    // krugovi pogotka: rašire se i nestanu
-    for (const k of this.krugovi) {
-      k.t += dt;
-      const u = Math.min(1, k.t / 0.4);
-      k.m.visible = u < 1;
-      k.m.scale.setScalar(Math.max(0.01, k.r * (0.35 + 0.65 * Math.sqrt(u))));
-      (k.m.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - u);
+
+    // dim iz dimnjaka
+    const dim = this.scena.grad.dimnjaci;
+    if (dim.length && dt > 0 && !this.nisko_ && (this.dimT -= dt) <= 0) {
+      this.dimT = 0.16;
+      const d = dim[Math.floor(c.r() * Math.min(dim.length, 9)) * Math.max(1, Math.floor(dim.length / 9)) % dim.length];
+      c.dodaj({ x: d[0], y: d[1] + 0.4, z: d[2], vx: 1.4, vy: 2.6, otpor: 0.15, traje: 3.2, r0: 0.5, r1: 2.8, boja: '#e8e2da', slika: SLIKA.dim, a: 0.34, vokret: 0.3 });
     }
-    // KM iznad mjesta, lagano gore pa nestane
+    c.tick(this.slavlje_ >= 0 ? stvarno : dt);
+  }
+
+  /** Pomjeri natpise (poslije kamere). */
+  natpisi(dt: number): void {
     this.kmovi = this.kmovi.filter((k) => {
       k.t += dt;
       if (k.t > 1.1) { k.el.remove(); return false; }
-      const p = this.scena.naEkran(k.x, k.y + Math.max(0, k.t) * 6, k.z);
-      k.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
-      k.el.style.opacity = String(Math.min(1, Math.max(0, 1 - k.t / 1.1)));
+      const p = this.scena.naEkran(k.x, k.y + Math.max(0, k.t) * 6, k.z), u = Math.max(0, k.t);
+      const s = u < 0.12 ? 0.6 + u * 4.2 : Math.max(1, 1.1 - (u - 0.12));
+      k.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${s.toFixed(3)})`;
+      k.el.style.opacity = String(Math.min(1, (1.1 - k.t) * 2.5));
       return true;
     });
   }
 
   /** Nova partija: počisti sve što traje. */
   ocisti(): void {
-    for (const g of this.zoneG.values()) this.scena.scene.remove(g);
-    this.zoneG.clear();
-    this.luk.clear();
-    this.pufovi = []; this.plamenovi = [];
-    for (const k of this.krugovi) k.m.visible = false;
-    this.krugovi = [];
+    for (const k of this.kmovi) k.el.remove();
+    this.kmovi = []; this.krugovi_ = []; this.jato = null; this.zima = this.poplava = this.slavlje_ = -1;
+    this.zoneOd.clear(); this.luk.clear(); this.c.ocisti();
+    U.uSnijeg.value = 0;
   }
 
-  dispose(): void { for (const k of this.kmovi) k.el.remove(); this.kmovi = []; }
-}
-
-/** Izgled sposobnosti koja traje (prvo dijete: krug na tlu; drugo: ono što se vrti). */
-function napraviZonu(z: Zona): THREE.Group {
-  const g = new THREE.Group();
-  const tlo = (r: number, boja: string, op: number) => {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.MeshBasicMaterial({ color: boja, transparent: true, opacity: op, depthWrite: false }));
-    m.rotation.x = -Math.PI / 2; m.position.y = 0.4; m.renderOrder = 2; g.add(m);
-  };
-  if (z.kod === 'kisa-cevapa') { tlo(z.r, '#ff9a3a', 0.16); g.add(new THREE.Group()); }
-  else if (z.kod === 'nana-ljuta') {
-    tlo(z.r, '#ff4a3a', 0.13);
-    const v = new THREE.Group(); g.add(v);
-    for (let k = 0; k < 6; k++) {
-      const a = (k * Math.PI) / 3;
-      const o = mesh(new THREE.CylinderGeometry(0.2, 0.2, 3.2, 10), M('#a8763f', { roughness: 0.6 }), Math.sin(a) * 6, 4, Math.cos(a) * 6, v);
-      o.rotation.set(0, a, Math.PI / 2, 'YXZ');
-    }
-  } else if (z.kod === 'sofra') {
-    tlo(z.r + 1, '#ffe7a8', 0.18);
-    const s = new THREE.Group(); g.add(s);
-    const drvo = M('#8a5a32', { roughness: 0.7 }), bakar = M('#b87333', { metalness: 0.65, roughness: 0.3 });
-    mesh(new THREE.CylinderGeometry(3.3, 3.3, 0.25, 32), drvo, 0, 1.0, 0, s);
-    mesh(new THREE.CylinderGeometry(2.2, 2.6, 0.9, 24), drvo, 0, 0.45, 0, s);
-    mesh(new THREE.CylinderGeometry(1.3, 1.2, 0.2, 28), bakar, 0, 1.22, 0, s);
-    const p = new THREE.Mesh(new THREE.CircleGeometry(1.15, 28), new THREE.MeshStandardMaterial({ map: T.pita, roughness: 0.7 }));
-    p.rotation.x = -Math.PI / 2; p.position.y = 1.33; s.add(p);
-    for (let k = 0; k < 5; k++) {
-      const a = (k * Math.PI * 2) / 5;
-      mesh(new THREE.SphereGeometry(0.45, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M('#f4f1e8', { side: THREE.DoubleSide }), Math.sin(a) * 2.4, 1.55, Math.cos(a) * 2.4, s);
-      mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 14), M(k % 2 ? '#c7302a' : '#f3e6be'), Math.sin(a) * 2.4, 1.4, Math.cos(a) * 2.4, s);
-    }
-    mesh(new THREE.CylinderGeometry(0.22, 0.32, 0.9, 12), gold(), 0.4, 1.6, -0.9, s);
-  } else g.add(new THREE.Group());
-  return g;
+  dispose(): void { for (const k of this.kmovi) k.el.remove(); this.kmovi = []; this.c.dispose(); }
 }

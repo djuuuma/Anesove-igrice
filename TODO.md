@@ -20,8 +20,8 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Veliki zadaci
 
-- [ ] **Čuvari čaršije:** ljepši izgled (teksture, svjetlo, animacije, efekti, okvir) u pet koraka; plan, slike
-  probe i odluke koje čekaju su u [`docs/plan-cuvari-carsije-izgled.md`](docs/plan-cuvari-carsije-izgled.md).
+- [ ] **Čuvari čaršije:** novi izgled, trake zdravlja i zum su gotovi na grani `igra/cuvari-carsije-izgled`; ostaje
+  proba na pravom telefonu i spajanje. Opis: [`docs/plan-cuvari-carsije-izgled.md`](docs/plan-cuvari-carsije-izgled.md).
 - [ ] **Šalter:** čuvanje napretka na nalogu (sada samo na uređaju) i značke; tabela, funkcija i
   spisak znački su u [`docs/plan-salter.md`](docs/plan-salter.md) §13. Traži migraciju.
 

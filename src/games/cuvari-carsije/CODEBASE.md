@@ -81,8 +81,12 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     can't win with more than half the lives; ~20 s). `balans.izvjestaj.test.ts` is skipped unless
     `BALANS=1`: prints every strategy × difficulty × map (`STRAT=`, `TEZINE=`, `TRAG=1` per wave,
     `PROT="komandir.hp=150"` tries enemy numbers without editing data).
-- `view/` (three.js; reads `Stanje`, never changes rules; models ported from
-  `scripts/cuvari-carsije/mockup-3d-scene.js`):
+- `view/` (three.js; reads `Stanje`, never changes rules; look, budgets and decisions:
+  `docs/plan-cuvari-carsije-izgled.md`). Everything is drawn in code: no image or model files. Budget per
+  frame: ≤ 300 draw calls, ≤ 500k triangles; `scripts/cuvari-carsije/slikaj.cjs` takes screenshots and
+  prints both.
+  Each frame `Partija.crtaj` calls `pocni()` on `Gomila`/`Krugovi`/`Trake`, the drawing classes push
+  instances with `postavi(...)`, then `zavrsi()` uploads them.
   - `App.ts`: `CuvariApp` — menu: SVG city map (pins, padlocks), map cards with 3 medals and
     unlock hints, difficulty, „Nastavi“ for the map's saved game („Nova partija“ asks first),
     „Priručnik“, „Grafika: Visoka / Niska“ (toggle, saved per device); then a `Partija` with
@@ -111,32 +115,53 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
   - `partija.ts`: `Partija` — game screen. rAF loop runs `korak` in fixed 1/60 s steps
     (×1/×2, max 16 per frame), turns `Dogadjaj`s into effects, syncs tower models and the enemy
     crowd, HUD (updated only on change), tower bar (tap-then-tap or drag), ghost + green
-    free-ground overlay, snap to a free spot within 4 m, tower panel (target, sell, two upgrade
-    branches with padlocks, kasa), ability buttons (top right, keys 1–7), tap coins, enemy
+    free-ground overlay (map slides when dragging near the edge while zoomed), snap to a free spot within 4 m, tower panel (target, sell, two upgrade
+    branches with padlocks, kasa), ability buttons (top right, keys 1–7), zoom buttons (keys + − 0 and arrows), tap coins, enemy
     status tints, tower model rebuilt when its upgrades change, pause,
     win/lose dialogs (one "continue from last wave" per game via `sacuvaj` before each wave;
     the snapshot also goes to `o.sacuvaj` → device; win dialog shows the medal and unlocks;
     locked towers show a padlock; first appearance of a new enemy type shows its tip),
     sounds through `o.zvuk`, auto-pause on `visibilitychange`. Pause has „Grafika: Visoka / Niska“
     (`postaviGrafiku`: scene + `fx.nisko` + `o.sacuvajGrafiku`). On the dev server the instance is `window.ccPartija`.
-  - `scena.ts`: `Scena(el, mapa, { grafika, naNisko })` — renderer, camera fitted to `mapa.vidljivo`,
-    `naTlu`/`naEkran`, day → dusk → night by wave (`dobaZaTalas`, smooth). Quality
-    (`postaviKvalitet`): low = no shadows, pixelRatio 1, lamp `PointLight`s hidden; antialias only off
-    when the game starts low (`grafika: 'niska'`). With no saved choice it drops to low by itself
-    when 180 frames average < 30 fps (ignores hidden-tab frames) and calls `naNisko` (Partija saves
-    it); a saved/manual choice is never changed automatically.
-  - `grad.ts`: `napraviGrad` — static city merged into few meshes; ≤ 6 real lamp lights.
-  - `spoji.ts`: `spoji` (merge by material, colour baked into vertices), `napraviRig`,
-    `Gomila` (one `InstancedMesh` per rig part per material; legs/arms/rotor animated per
-    instance; optional per-instance tint).
-  - `likovi.ts`: enemy variants (`napraviProtivnike`, key from `kljucModela(p)`), `HODA`,
-    beacon materials (`rotacije`).
-  - `tornjevi.ts`: tower models (`napraviToranj(vrsta, grane)`: static + turning part, smoke,
-    pigeons; every upgrade step adds a prop; cached by `kljucTornja` = `vrsta:a:b`),
-    `slicice` (thumbnails for the bar), `VISINA_BACANJA`.
-  - `fx.ts`: `Efekti` — instanced projectiles per `Oblik`, splash rings, mangal flame, ability
-    zones (kiša, vrtlog, sofra), coins, puffs, stun stars; DOM KM pop-ups and screen flash.
-    `nisko` (low graphics): 3 smoke/flame balls instead of 5/6, ≤ 20 puffs and ≤ 8 KM pop-ups.
+  - `scena.ts`: `Scena(el, mapa, { grafika, naNisko })` — renderer (Neutral tone mapping, PCF shadows),
+    camera fitted to `mapa.vidljivo`, `naTlu`/`naEkran`, day → dusk → night by wave (`dobaZaTalas`,
+    `DOBA`, smooth; pushes the values into the shared uniforms `U`). Only the sun is a real light.
+    Zoom = a view offset of the full view (`postaviZum`, `zumirajOko`, `povuci`), so tower picking
+    and `naTlu` work unchanged; `zatresi()` = short shake (boss falls; never with reduced motion).
+    Quality (`postaviKvalitet`): low = no shadows (blob shadows via `Krugovi`), pixelRatio 1, fewer
+    particles; antialias only off when the game starts low. With no saved choice it drops to low by
+    itself when 180 frames average < 30 fps (ignores hidden-tab frames) and calls `naNisko` (Partija
+    saves it); a saved/manual choice is never changed automatically.
+  - `zum.ts`: pure zoom math `Zum {z, x, y}` (1–3×, clamped to the map), tested in `zum.test.ts`.
+    `geste.ts`: pinch, drag while zoomed, wheel, tap (< 12 px, never after a pinch).
+  - `materijal.ts`: shared shader patch `zakrpi(mat, vrsta)` and uniforms `U` (light map, night, snow,
+    cloud shadows, haze, rim light). All models use the two `zajednicki()` materials (opaque,
+    transparent); per-vertex `sjaj` (emissive) and `svojstva` (roughness, metalness, light channel
+    `KANAL`); joints `DIO` (legs, arms, cap, wheels, rotors, wings) are animated in the vertex shader
+    from 8 floats per instance (`Pokret`). `SMIRI` slightly mutes the city so towers stand out;
+    `obris(boja, kroz)` = constant-pixel outline, or the hatched silhouette of the part hidden
+    behind houses (drawn after the city, before the models: `renderOrder` in `Gomila`). `atlas.ts`: one texture atlas for all model images.
+  - `spoji.ts`: `spoji` (merge a model into one opaque + one transparent geometry), `kaoGrupa` (as plain
+    meshes), `Gomila` (one `InstancedMesh` per model, optional simplified shadow mesh on layer
+    `SLOJ_SJENKE` and outline).
+  - `podloga.ts`: painted ground (2048 px) and light map (1024 px) from map data; `slicicaMape` for the
+    menu. `grad.ts`: `napraviGrad` — houses, roofs, landmarks, path, hills around the map; returns
+    `Grad` (chimneys, textures to dispose, `krosnje`). `voda.ts` river material, `drvece.ts` leaf-card
+    trees; `Krosnje.osvjezi` shrinks crowns that would hide a tower.
+  - `likovi.ts`: enemy variants (`napraviProtivnike`, key from `kljucModela(p)`), `HODA`.
+    `protivnici.ts`: `Protivnici` — walk tied to distance, wheels, hit flash, ice/fire/water
+    particles, falls, and health bars (`trake.ts`: damaged enemies, always for hp ≥ 16 and bosses;
+    gold border = boss, blue = full gear).
+  - `tornjevi.ts`: tower models (`napraviToranj(vrsta, grane)`: static + turning part; every upgrade
+    step adds a prop and a gold stud on the plinth; cached by `kljucTornja` = `vrsta:a:b`),
+    `BOJA_TORNJA` (colour of the ring, plinth and shop card), `VISINA_BACANJA`. The plinth radius
+    equals `TORANJ_R`; models are drawn larger than life on purpose.
+    `majstori.ts`: `Majstori` — turning, throwing arm, placement bounce, upgrade flash, smoke, rings.
+  - `fx.ts`: `Efekti` — projectiles and trails, hits, abilities (`sposobnost`), coins, stun stars,
+    chimney smoke, victory fireworks, merged „+KM“ pop-ups (DOM) and screen flashes.
+    `cestice.ts`: one particle pool, one draw call (900; 260 on low). `krugovi.ts`: ground rings and
+    blobs, one draw call. `ptice.ts`: pigeons on the square that take off.
+  - `slicice.ts`: `Slikar` (off-screen renderer) for shop, panel and guide thumbnails.
   - `kit.ts`: canvas textures (`pripremiTeksture` must run first), cached materials, helpers.
   - `tekst.ts`: HUD icons, difficulty and map-rule labels, guide texts (`ULOGA_TORNJA`,
     `OPIS_PROTIVNIKA`, `SAVJET_PROTIVNIKA`).

@@ -3,18 +3,18 @@
 Bolje teksture, svjetlo, animacije i efekti, uz istu igru. Pravila, brojke, mape i sačuvane partije se
 ne mijenjaju: sve je u `view/` i `cuvari-carsije.css`, a `logic/`, `data/` i `maps/` ostaju kakvi jesu.
 
-**Status (2026-12-27):** plan i proba izgleda su gotovi, izrada nije počela. Čekaju se odluke iz §8.
+**Status (2026-12-27):** napravljeno, zajedno s dodatnim zahtjevima vlasnika iz §9: trake zdravlja, zum i
+uočljiviji tornjevi. Iz §5 nisu urađene tri sitnice (navedene na kraju tog dijela). Čeka se proba na
+pravom telefonu.
 
-Lijevo je igra sada (1.0.0), desno proba. Ista mapa, isti talas i tornjevi, isti ugao:
+Lijevo je igra prije (1.0.0), desno sada. Ista mapa i isto doba dana:
 
-![Dan: sada i proba](../mockups/cuvari-carsije-izgled-dan.jpg)
-![Noć: sada i proba](../mockups/cuvari-carsije-izgled-noc.jpg)
+![Dan: prije i sada](../mockups/cuvari-carsije-izgled-dan.jpg)
+![Noć: prije i sada](../mockups/cuvari-carsije-izgled-noc.jpg)
 
-Proba pokriva samo tlo, svjetlo, krovove, vodu, drveće i lakše likove (§4). Animacije, efekti i okvir u
-njoj nisu dirani. Kod je u `scripts/cuvari-carsije/proba-izgleda.patch` (`git apply`); služi kao
-polazište i nije za spajanje.
+Slike i mjerenje pravi `scripts/cuvari-carsije/slikaj.cjs` (uputa je na vrhu skripte).
 
-## 1. Šta sada ne valja
+## 1. Šta nije valjalo
 
 Pregledano na 390 × 844: Baščaršija po danu i noću, Ferhadija u sumrak, Obala po danu.
 
@@ -62,6 +62,15 @@ prolaz za sjenke.
   prelazimo na `PCFShadowMap`.
 
 **Cilj za istu scenu: najviše 300 poziva i 500.000 trouglova, zajedno sa svim novim iz §3–5.**
+
+**Izmjereno poslije izrade** (8 nadograđenih tornjeva, Visoka grafika):
+
+| Scena | Protivnika | Poziva | Trouglova |
+|---|---:|---:|---:|
+| Baščaršija, dan, 12. talas | 23 | 94 | 357.000 |
+| Baščaršija, noć, 30. talas | 26 | 102 | 349.000 |
+| Ferhadija, sumrak, 18. talas | 54 | 107 | 459.000 |
+| Ista scena na Niskoj grafici | 54 | 74 | 312.000 |
 
 ## 3. Svjetlo i teksture
 
@@ -129,13 +138,16 @@ vidi ravan kraj tla.
 **Grad živi:** dim iz dimnjaka, golubovi koji se dignu kad naiđe policija, sjenke oblaka, tende i
 zastavice na vjetru. Ništa od toga ne ide na put, da se protivnici jasno vide.
 
-Kad uređaj traži manje pokreta, nema drhtanja, prigušivanja ni konfeta. Niska grafika ima manje čestica.
+Kad uređaj traži manje pokreta, ekran ne drhti. Niska grafika ima manje čestica.
+
+**Nije urađeno:** tende i zastavice se ne miču na vjetru; svjetlo se ne priguši kad dođe boss; pogođeni
+protivnik samo zabljesne, bez trzaja, a KM ne odlete u brojač nego brojač poskoči.
 
 ## 6. Okvir i meni
 
 - Popravljen font na dugmadima.
 - Sposobnosti su okrugla dugmad s ikonom i prstenom punjenja, uz desni rub i ispod trake bossa. Naziv
-  se vidi kad se nova sposobnost prvi put pojavi i na dug dodir.
+  se vidi kratko kad se pojavi nova sposobnost, a na računaru i pod mišem.
 - Sličice tornjeva iznad imena, bez preklapanja; nova rasvjeta kao u igri.
 - KM i fildžani poskoče kad se promijene.
 - Meni: svaka mapa ima svoju sličicu nacrtanu iz stvarnih ulica i kuća.
@@ -143,19 +155,10 @@ Kad uređaj traži manje pokreta, nema drhtanja, prigušivanja ni konfeta. Niska
 
 ## 7. Koraci
 
-Svaki korak je svoja grana, svoja verzija i može se objaviti sam.
+Svih pet koraka (lakša scena, svjetlo, pokret, efekti, okvir) urađeno je na jednoj grani,
+`igra/cuvari-carsije-izgled`, jer je vlasnik tražio da se odmah krene s cijelom izradom.
 
-| # | Grana | Sadržaj | Gotovo kad |
-|---|---|---|---|
-| 1 | `igra/cuvari-carsije-laksa-scena` | §2, font dugmadi i skripta koja slika sve mape u tri doba dana i ispiše pozive i trouglove | slika izgleda isto; ≤ 300 poziva i ≤ 450.000 trouglova |
-| 2 | `igra/cuvari-carsije-svjetlo` | §3 | sve tri mape kao u probi ili bolje, bez njenih grešaka; proba na telefonu |
-| 3 | `igra/cuvari-carsije-pokret` | §5, protivnici i tornjevi | svaka vrsta protivnika i svaki toranj pregledan izbliza |
-| 4 | `igra/cuvari-carsije-efekti` | §5, čestice, sposobnosti, boss, grad | svih 7 sposobnosti snimljeno; i dalje ≤ 300 poziva i ≤ 500.000 trouglova |
-| 5 | `igra/cuvari-carsije-okvir` | §6 | provjereno na 360 i 430 px širine i na računaru |
-
-Korak 1 je prvi jer pravi mjesto za ostale. Najveća razlika se vidi poslije koraka 2.
-
-**Provjera u svakom koraku:** `npm test` i `npm run build`. Testovi logike i balansa moraju proći bez
+**Provjera:** `npm test` i `npm run build`. Testovi logike i balansa moraju proći bez
 izmjena, jer se pravila ne diraju. Uz to slike prije i poslije, te sačuvana partija iz stare verzije
 koja se mora otvoriti.
 
@@ -163,20 +166,45 @@ koja se mora otvoriti.
 
 | Rizik | Šta radimo |
 |---|---|
-| Telefon se grije ili usporava | Mjeri se na telefonu poslije koraka 2, prije nego što se dodaje pokret. Automatski prelaz na Nisku ostaje |
+| Telefon se grije ili usporava | Probati na telefonu prije objave. Automatski prelaz na Nisku ostaje |
 | Učitavanje traje duže | Slike se crtaju jednom po mapi; cilj je najviše 0,3 s više na telefonu |
 | Ljepše, ali nečitljivo | Put ostaje najtamnija traka, bez ukrasa na njemu; zelena polja za tornjeve se moraju vidjeti i na travi |
 
-## 8. Odluke koje čekaju vlasnika
+## 8. Odluke
 
-| # | Pitanje | Prijedlog |
+Vlasnik je 2026-12-27 rekao da se krene s izradom i nije posebno odgovarao na pitanja, pa važe prijedlozi:
+
+| # | Pitanje | Uzeto |
 |---|---|---|
-| 1 | Je li izgled iz probe pravi smjer? | **Da**, uz ispravljene greške iz §4 |
-| 2 | Koliko trave? Prava Baščaršija je uglavnom kamen | **Trava samo u dvorištima i oko drveća**, trgovi i sokaci ostaju kamen |
-| 3 | Smije li ekran blago zadrhtati kad padne boss? Do sada je kamera potpuno nepomična | **Da**, kratko i samo tada |
-| 4 | Objava po koracima ili sve odjednom? | **Koraci 1 i 2 zajedno**, pa ostali redom |
+| 1 | Je li izgled iz probe pravi smjer? | Da, uz ispravljene greške iz §4 |
+| 2 | Koliko trave? | Samo u dvorištima i oko drveća; trgovi i sokaci su kamen |
+| 3 | Smije li ekran zadrhtati kad padne boss? | Da, kratko i samo tada; nikad uz „manje pokreta“ |
+| 4 | Objava po koracima ili sve odjednom? | Sve zajedno, kad vlasnik zatraži spajanje |
 
-## 9. Nije u ovom planu
+## 9. Dodatni zahtjevi vlasnika (2026-12-27)
 
-Nove mape, tornjevi i protivnici, promjena balansa, okretanje i zumiranje kamere, kiša i godišnja doba
-kao stalno vrijeme na mapi, novi zvukovi.
+**Trake zdravlja.** Iznad svakog oštećenog protivnika; jaki (16 i više zdravlja) i bossovi je imaju uvijek.
+Zelena, žuta pa crvena; crtice dijele zdravlje na jednake dijelove, a bijeli dio pokaže koliko je upravo skinuto.
+Boss ima zlatni obrub i veliku traku s brojem na vrhu, a protivnik u punoj opremi plavi obrub.
+
+**Zum scene**, do 3×. Na telefonu štipanje i povlačenje, na računaru točkić i povlačenje, svuda dugmad + i −
+dolje lijevo i tipke `+`, `−`, `0` i strelice. Kad se toranj vuče uz rub zumirane mape, mapa klizi za njim.
+Ugao kamere se ne mijenja, a na punom pogledu cijela mapa ostaje na ekranu.
+
+**Tornjevi više do izražaja:**
+- 10–30 % veći i na uzdignutom postolju. Mjesto koje zauzimaju (6 m) i sva pravila su isti.
+- Svaka vrsta ima svoju boju: prsten na tlu (zasvijetli kad toranj baci) i ista boja na kartici u traci.
+- Svijetli obris po vanjskoj ivici i življe boje, a grad oko njih je malo mirniji.
+- Svaka kupljena nadogradnja je zlatna kugla na postolju: prva grana lijevo, druga desno.
+- Krošnja koja zaklanja toranj se smanji dok je toranj tu, a dio tornja iza kuće se vidi kroz nju kao
+  šrafirana silueta u njegovoj boji.
+- Nazivi sposobnosti se pokažu kratko, pa dugmad pokrivaju manje mape.
+
+Zum na Obali u sumrak i Ferhadija po danu:
+
+![Zum i trake zdravlja](../mockups/cuvari-carsije-izgled-zum.jpg)
+
+## 10. Nije u ovom planu
+
+Nove mape, tornjevi i protivnici, promjena balansa, okretanje kamere, kiša i godišnja doba kao stalno
+vrijeme na mapi, novi zvukovi.

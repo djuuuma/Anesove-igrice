@@ -326,7 +326,7 @@ uglovima (luk 7 m) i ima tačku svaka 2 m.
 
 ## 11. Izgled i zvuk
 
-Prerada izgleda (predložena 2026-12-27) ima svoj plan:
+Prerada izgleda (napravljena 2026-12-27: teksture, svjetlo, animacije, trake zdravlja, zum) ima svoj plan:
 [`plan-cuvari-carsije-izgled.md`](plan-cuvari-carsije-izgled.md).
 
 **Izgled je 3D mini-grad**, kao u *BTD6* ili igrama gradnje grada. Prihvaćen je
@@ -337,7 +337,8 @@ i puta iz tih smjerova su odbijeni.
 - **Grad:** stvarne zgrade s Baščaršije podignute kao male kuće. Imaju krov na četiri vode od
   crijepa, prozore s kapcima i dućane s drvenim ćepencima u prizemlju, a neke i dimnjake.
   Zidovi su u toplim bojama maltera. Ima Miljacke, drveća i fenjera.
-- **Kamera:** gleda koso odozgo (oko 48°), pa se vide i krovovi i zidovi. Cijela mapa stane na ekran.
+- **Kamera:** gleda koso odozgo (oko 48°), pa se vide i krovovi i zidovi. Cijela mapa stane na ekran, a može se
+  zumirati do 3×.
 - **Put:** kaldrma s ivičnjacima, toplija i tamnija od ostalih ulica, da se odmah vidi kuda idu.
 - **Likovi:** meki 3D, krupne glave, oči, obrve i brkovi, s blagim sjenčenjem i sjenkama.
   Na mapi su krupniji nego u stvarnosti (čovjek oko 8 m, toranj oko 13 m), da se na telefonu
@@ -545,7 +546,7 @@ Potvrđeno 2026-12-10:
 8. **4. korak:** dugme koje igrač pritisne.
 9. **Otključavanje:** toranj po mapi, nadogradnje odmah dostupne.
 10. **Prva verzija:** 3 mape i 5 tornjeva (Ćevabdžija, Nana, Golubar, Sebilj, Suvenirnica).
-11. **Kamera:** nepomična, cijela mapa uvijek na ekranu (kao BTD6). Zato su mape zbijene (§7).
+11. **Kamera:** ugao je stalan i cijela mapa stane na ekran (kao BTD6); od 2026-12-27 može se zumirati do 3×. Zato su mape zbijene (§7).
 12. **Gdje stoje tornjevi:** samo na slobodnom tlu, ne na krovovima (§7, korak 6).
 13. **Nadogradnje na modelu:** svaka od 8 nadogradnji se vidi na tornju (npr. ćevabdžija dobije
     veći roštilj, pa mangal), kao u BTD6.

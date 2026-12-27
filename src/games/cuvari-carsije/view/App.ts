@@ -20,6 +20,7 @@ import { uskladiNapredak } from '../net/nalog';
 import { citajGrafiku, citajNapredak, citajPartiju, pisiGrafiku, pisiNapredak, pisiPartiju, type SacuvanaPartija } from './cuvanje';
 import { pripremiTeksture } from './kit';
 import { Partija } from './partija';
+import { slicicaMape } from './podloga';
 import { Prirucnik } from './prirucnik';
 import { IKONE, NAZIV_TEZINE, OPIS_PRAVILA } from './tekst';
 import { CcZvuk } from './zvuk';
@@ -140,7 +141,7 @@ export class CuvariApp {
             ? `${OPIS_PRAVILA[m.pravilo]}${toranj && !dostupniTornjevi(n).includes(toranj) ? ` · pobjeda otključava: ${TORNJEVI[toranj].naziv}` : ''}`
             : `Zaključano: prvo pobijedi na mapi ${naziv(trebaZaMapu(m.id))} (bilo koja težina)`;
           return `<button class="cc-izbor cc-mapa-izbor" data-mapa="${m.id}" aria-pressed="${m.id === this.mapa.id}" ${otv ? '' : 'disabled'}>
-            <span class="cc-mapa-red"><b>${otv ? '' : IKONE.brava}${m.naziv}</b>${medalje(n, m.id)}</span><small>${opis}</small></button>`;
+            <img src="${slicicaMape(m)}" alt="" width="104" height="65"><span class="cc-mapa-tekst"><span class="cc-mapa-red"><b>${otv ? '' : IKONE.brava}${m.naziv}</b>${medalje(n, m.id)}</span><small>${opis}</small></span></button>`;
         }).join('')}</div>
         <h2>Težina</h2>
         <div class="cc-tezine">${TEZINE.map((t) => `<button class="cc-izbor" data-tezina="${t}" aria-pressed="${t === this.tezina}"><b>${NAZIV_TEZINE[t]}</b><small>${TEZINE_PODACI[t].talasa} talasa · ${TEZINE_PODACI[t].zivoti} fildžana</small></button>`).join('')}</div>
@@ -176,7 +177,7 @@ export class CuvariApp {
   /** Natpis dugmeta za kvalitet; bez izbora igra počne s visokom (i sama je spusti ako je sporo). */
   private natpisGrafike(): string {
     const nisko = citajGrafiku() === 'niska';
-    return `Grafika: ${nisko ? 'Niska' : 'Visoka'}<small>${nisko ? 'bez sjenki i s manje efekata, za slabije telefone' : 'sjenke, svjetla i svi efekti'}</small>`;
+    return `Grafika: ${nisko ? 'Niska' : 'Visoka'}<small>${nisko ? 'jednostavne sjenke i manje efekata, za slabije telefone' : 'prave sjenke i svi efekti'}</small>`;
   }
 
   /** Nova partija preko nedovršene: pitaj prije nego što se ona izbriše. */
