@@ -17,6 +17,18 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.0.0] – 2026-12-27
+
+- Nova igra **Šalter** (`/salter`): 3D igra o našoj birokratiji. Udaraš pečate, zapošljavaš rodbinu,
+  kupuješ opremu i skupljaš štele od podruma u Varešu do Sarajeva.
+- Šest mjesta: Vareš, Visoko, Neum, Trebinje, Banja Luka i Sarajevo. Svako ima svoje pravilo, izgled,
+  stranke, grb i načelnika ili gradonačelnika.
+- Kraj mandata: sjednica Predsjedništva, izborna noć i koalicioni pregovori, pa drugi mandat i
+  (odbijena) penzija.
+- Dok igrača nema, predmeti se skupljaju i šalteri malo zarade.
+- Igra nema rang-listu. Napredak se za sada čuva samo na uređaju, a značaka još nema.
+- Crta se samo onoliko kadrova koliko treba, da se telefon manje grije.
+
 ## [0.57.1] – 2026-12-27
 
 - Launcher podržava igru bez rang-liste (`leaderboard: 'nema'`): nema trofeja, a adresa rang-liste vodi na igru.

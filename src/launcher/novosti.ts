@@ -13,6 +13,15 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.0.0',
+    date: '2026-12-27',
+    items: [
+      'Nova igra: Šalter! Udaraj pečate, zaposli rodbinu i napreduj od podruma u Varešu do Sarajeva.',
+      'Šalter: na kraju mandata čekaju sjednica Predsjedništva, izborna noć i koalicioni pregovori.',
+      'Šalter: napredak se za sada čuva samo na telefonu na kojem igraš.',
+    ],
+  },
+  {
     version: '0.57.0',
     date: '2026-12-24',
     items: [

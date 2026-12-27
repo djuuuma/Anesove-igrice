@@ -107,6 +107,7 @@ src/
     block-escape/           100-level sliding-block puzzle with a journey map (slug `block-escape`, DB 0026)
     cuvari-carsije/         3D tower defense on real Sarajevo streets (slug `cuvari-carsije`, DB 0040)
     ludi-spust/             3D sledding game (three.js), 50 levels in 5 worlds; polish, sound still to do (DB 0039)
+    salter/                 3D incremental game about Bosnian bureaucracy, career only, no leaderboard (slug `salter`, no DB)
 ```
 
 ## Routes (`src/main.tsx`)
@@ -321,6 +322,7 @@ them such as `logic/…` and `view/…` are relative to the game folder; `src/�
 | Block Escape | `block-escape` | [`src/games/block-escape/CODEBASE.md`](src/games/block-escape/CODEBASE.md) |
 | Čuvari čaršije | `cuvari-carsije` | [`src/games/cuvari-carsije/CODEBASE.md`](src/games/cuvari-carsije/CODEBASE.md) |
 | Ludi spust | `ludi-spust` | [`src/games/ludi-spust/CODEBASE.md`](src/games/ludi-spust/CODEBASE.md) |
+| Šalter | `salter` | [`src/games/salter/CODEBASE.md`](src/games/salter/CODEBASE.md) |
 
 ## Conventions / gotchas
 
