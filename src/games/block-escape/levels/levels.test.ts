@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isSolved, replay } from '../logic/game';
 import { levelHash, parseLevel } from '../logic/level';
+import { LEVEL_COUNT } from './broj';
 import { ALL_LEVELS, LEVELS } from './index';
 import { PROBNI } from './probni';
 import { RJESENJA } from './rjesenja';
@@ -9,6 +10,7 @@ describe('nivoi igre', () => {
   it('ima ih 100, redom k1-01 … k5-20, i nijedan nije probni', () => {
     const want = Array.from({ length: 100 }, (_, i) => `k${Math.floor(i / 20) + 1}-${String((i % 20) + 1).padStart(2, '0')}`);
     expect(LEVELS.map((l) => l.id)).toEqual(want);
+    expect(LEVEL_COUNT).toBe(LEVELS.length);
   });
 });
 

@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.10] – 2026-12-29
+
+- Aplikacija se brže otvara: prva slika stiže skoro odmah (na sporom telefonu 0,5 s umjesto 2,2 s), a svaka igra se učita
+  tek kad se otvori. Bez interneta igra nudi „Pokušaj ponovo“.
+
 ## [1.4.9] – 2026-12-29
 
 - Ludi spust: scena iza ploče na kraju vožnje se smiri i stane, a na mapi 3D prikaz više ne radi u pozadini. Telefon se manje

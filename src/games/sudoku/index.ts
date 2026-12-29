@@ -1,8 +1,7 @@
+import { lijeno } from '../../lib/lijeno';
 import type { GameModule } from '../types';
 import { rangLista } from './net/rang';
 import { hasSavedRun } from './sacuvano';
-import { SudokuApp } from './view/SudokuApp';
-import './sudoku.css';
 import logo from './logo.svg';
 
 export const sudoku: GameModule = {
@@ -41,8 +40,5 @@ export const sudoku: GameModule = {
       goal: 'riješi nivo 20 bez greške i savjeta',
     },
   ],
-  mount(container, ctx) {
-    const app = new SudokuApp(container, ctx);
-    return () => app.unisti();
-  },
+  mount: lijeno(() => import('./igra')),
 };

@@ -15,7 +15,8 @@ Since `0038_skriveni_nalozi.sql` the level number is `_block_escape_nivo(level_i
 are skipped, and `loadMine` (`loadMyLevel` → RPC `get_my_block_escape_furthest()`, 0 → null) gives the
 Home card („Nivo 26“).
 
-- `index.ts` — GameModule (slug **`block-escape`**, never change), mounts `view/BlockEscapeApp`.
+- `index.ts` — GameModule (slug **`block-escape`**, never change); `igra.ts` (loaded on open) mounts `view/BlockEscapeApp`.
+  `levels/broj.ts` = level count, so the leaderboard on the home screen does not pull in the levels.
 - `logic/` (pure, tested; no DOM):
   - `types.ts`: `RawLevel` (level files), `Level` (validated), `State`, `Move`. Colours:
     `crvena narandzasta zuta zelena tirkizna plava ljubicasta bijela`.

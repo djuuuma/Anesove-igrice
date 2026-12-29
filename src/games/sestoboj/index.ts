@@ -1,14 +1,7 @@
+import { lijeno } from '../../lib/lijeno';
 import type { GameModule } from '../types';
-import { supabase } from '../../lib/supabase';
 import { MODES } from './logic/modovi';
 import { NAMES } from './names';
-import { SestobojApp } from './view/SestobojApp';
-import './colorway.css';
-import './sestoboj.css';
-import './kviz.css';
-import './skocko.css';
-import './kraj.css';
-import './grupa.css';
 import logo from './logo.svg';
 
 export const sestoboj: GameModule = {
@@ -80,8 +73,5 @@ export const sestoboj: GameModule = {
       goal: 'dobij tačan broj u Mom broju',
     },
   ],
-  mount(container, ctx) {
-    const app = new SestobojApp(container, ctx, supabase);
-    return () => app.destroy();
-  },
+  mount: lijeno(() => import('./igra')),
 };

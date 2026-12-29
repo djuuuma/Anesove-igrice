@@ -1,9 +1,8 @@
 import { vrijemeTekst } from '../../lib/dostignuca';
+import { lijeno } from '../../lib/lijeno';
 import type { GameModule } from '../types';
 import { hasSavedRun } from './savedRun';
 import { DNEVNI_MODOVI, MODES } from './view/modes';
-import { SoliterApp } from './view/SoliterApp';
-import './soliter.css';
 import logo from './logo.svg';
 
 export const soliter: GameModule = {
@@ -56,8 +55,5 @@ export const soliter: GameModule = {
       goal: 'pobjeda u Klasičnom ili Tri karte bez ijednog poništavanja',
     },
   ],
-  mount(container, ctx) {
-    const app = new SoliterApp(container, ctx);
-    return () => app.destroy();
-  },
+  mount: lijeno(() => import('./igra')),
 };

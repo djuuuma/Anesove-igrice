@@ -13,7 +13,7 @@ canvas: plain DOM + CSS. Home tile and entrance: `src/launcher/scene/sudoku.ts`,
   `ctx.onProgressSaved()`. The DB computes the three badges (`sudoku.nivoi`, `.zvjezdice`, `.podvig`) from it.
 - `leaderboard` = `net/rang.ts`: total stars; the DB breaks ties by more solved levels, then shorter total time.
 
-- `index.ts` — GameModule (slug **`sudoku`**, never change), mounts `view/SudokuApp`.
+- `index.ts` — GameModule (slug **`sudoku`**, never change); `igra.ts` (loaded on open) mounts `view/SudokuApp`.
 - `logic/` (pure, tested):
   - `tabla.ts`: board = 81 numbers row by row (0 = empty); candidate set = 9-bit mask (`bit(1)` = 1). `JEDINICE` =
     27 units (0–8 rows, 9–17 columns, 18–26 boxes), `SUSJEDI`, `VIDI`.

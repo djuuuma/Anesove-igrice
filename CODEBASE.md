@@ -11,8 +11,10 @@ architecture.
 **Anesove igrice** — a mobile-first PWA launcher of small games for family/friends.
 Vite 8 + React 19 + TypeScript 7 + react-router 7, Supabase (auth + Postgres + RLS), hosted on
 Vercel. Font: Baloo 2 (bundled via `@fontsource-variable`, works offline). Default theme dark.
-3D games may use `three` (+ `@types/three`); load the 3D view with a dynamic `import()` inside
-`mount`, so three.js stays out of the launcher's main bundle.
+**Every game loads its code and CSS only when opened** (the home screen must not wait for them): `index.ts` holds only
+what the launcher shows (texts, logo, leaderboard, `hasSavedRun`) and `mount: lijeno(() => import('./igra'))`
+(`lib/lijeno.ts`); `igra.ts` imports the CSS and exports `pokreni(container, ctx)`. Never import a view or game CSS from
+`index.ts`. 3D games may use `three` (+ `@types/three`); they have their own loading screens in `mount`.
 
 - **All user-facing text is Bosnian** (latinica). Code comments are Bosnian too. Keep that.
 - Visual style: no shared candy look. The owner rejected „šareni bombončići“ (2026-12-10); agree
@@ -36,7 +38,8 @@ version +1 step, lockfile in sync, CHANGELOG entry — except a commit that chan
 ## Layout
 
 ```
-index.html                  data-theme="dark", theme-color meta, apple icons
+index.html                  data-theme="dark", theme-color meta, apple icons; first paint before any JS (inline theme script +
+                            „Učitavam…“ that looks like RequireAuth; colors and key duplicated from lib/theme.ts)
 vite.config.ts              PWA manifest (autoUpdate, offline font cache), __APP_VERSION__ define, vitest config
 vercel.json                 SPA rewrite to index.html; sw.js no-cache; /assets immutable
 TODO.md                     task list (Veliki / Sitni zadaci); a task's line is deleted in its merge commit
@@ -71,6 +74,7 @@ src/
                             max 50 (oldest dropped), isRetryable(err), sendPendingScores(userId, deps)
     pendingSync.ts          sendPending(userId) / sendPendingLater: real send (Web Lock per user, only for the
                             signed-in user, ≤ 8 per round, retry in 65 s after rate_limited)
+    lijeno.ts               `lijeno(() => import('./igra'))` = a game's `mount` with loading text, error + retry (tested)
     gameModes.ts            score ids, names and leaderboard links for games with or without modes
     icons.ts                shared SVG icon set: `iconSvg(name)` (currentColor, 1em); use instead of emojis
     async.ts                withTimeout

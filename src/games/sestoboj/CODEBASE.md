@@ -79,7 +79,7 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   only finds the source/score elements). Tests: `shared.test.ts`.
 - **Colors: `colorway.css`** holds every `--sb-*` color (accent, good/hurry/gold, tiles 1–3 with
   -edge/-ink, keys, players p1/p2, confetti). New mini-games use only these tokens; no hex in
-  `sestoboj.css` or new CSS. Imported in `index.ts` before `sestoboj.css`.
+  `sestoboj.css` or new CSS. Imported in `igra.ts` (loaded on open) before `sestoboj.css`.
 - **Slagalica (`rijec`)** — longest word from 12 tiles. Plan/status: `docs/plan-slagalica.md`.
   DB: 0007 (dictionary, letters, computer, scoring) and 0008 (`slagalica_check(word)` RPC for the
   live "✓ word exists" hint, authenticated only) are applied. **0009_slagalica_on.sql** (sets
