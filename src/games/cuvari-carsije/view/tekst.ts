@@ -46,20 +46,20 @@ export const ULOGA_TORNJA: Record<VrstaTornja, string> = {
 
 /** Kratak opis protivnika (plan §5). */
 export const OPIS_PROTIVNIKA: Record<VrstaProtivnika, string> = {
-  parking: 'S blokom kazni. Dolazi u gomilama.',
-  patrola: 'Dvojica policajaca: KS, FUP, RS, Brčko ili Granična. Uniforme su različite, a snaga ista.',
-  saobracajac: 'S pištaljkom i palicom.',
-  sipa: 'Sunčane naočale i jakna. Ne vidi se lako.',
-  dezurni: 'Pije kafu iz termosice u hodu.',
-  dron: 'Policijski dron, dolazi u roju.',
-  specijalci: 'Sa štitovima i kacigama.',
-  sef: 'S dokumentima pod rukom.',
-  pauk: 'Šlep-služba: spor i oklopljen.',
-  marica: 'Policijski kombi.',
-  helikopter: 'Policijski helikopter.',
-  komandir: '„Svi stoj!“ Boss s megafonom.',
-  kolona: 'Crna limuzina s rotacijom. Glavni boss.',
-  dzip: 'Pratnja Ministrove kolone.',
+  parking: 'Mali, sav u žutom, s kockom „P“ na štapu. Dolazi u gomilama.',
+  patrola: 'Uvijek dvojica u plavom: KS, FUP, RS, Brčko ili Granična. Oznake su različite, a snaga ista.',
+  saobracajac: 'Sav u bijelom, s podignutom tablicom „STOP“.',
+  sipa: 'Ljubičasti mantil i šešir, viri preko novina. Proziran je dok ga ne otkriješ.',
+  dezurni: 'U narandžastom džemperu, s ogromnom termosicom na leđima. Pije kafu u hodu.',
+  dron: 'Četiri plava obruča u zraku. Dolazi u roju.',
+  specijalci: 'Dvojica u crnom ispod štitova, jednog sprijeda i jednog nad glavom.',
+  sef: 'Krupan, u zelenom šinjelu sa zlatom i s hrpom papira.',
+  pauk: 'Žuti šlep s kranom i odnesenim autom: spor i oklopljen.',
+  marica: 'Bijeli policijski kombi.',
+  helikopter: 'Plavi policijski helikopter.',
+  komandir: '„Svi stoj!“ Boss u crvenom ogrtaču, s ogromnim megafonom.',
+  kolona: 'Duga crna limuzina sa zlatnim ivicama i zastavama. Glavni boss.',
+  dzip: 'Siva, četvrtasta pratnja Ministrove kolone.',
 };
 
 /** Savjet kako ga srušiti. */

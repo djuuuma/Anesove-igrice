@@ -152,7 +152,7 @@ export class Prirucnik {
 
   private policija(): string {
     const redom = [...VRSTE_PROTIVNIKA].sort((a, b) => PRVI_TALAS[a] - PRVI_TALAS[b] || (a === 'dzip' ? 1 : b === 'dzip' ? -1 : 0));
-    const uvod = '<p class="cc-pk-napomena">Zdravlje je na početku igre; kroz talase raste. U kasnijim talasima dolaze i protivnici <b>u punoj opremi</b>: dvostruko zdravlje i dvostruko KM.</p>';
+    const uvod = '<p class="cc-pk-napomena">Zdravlje je na početku igre; kroz talase raste. U kasnijim talasima dolaze i protivnici <b>u punoj opremi</b>, s čeličnim oklopom i plavim svjetlom: dvostruko zdravlje i dvostruko KM.</p>';
     return uvod + redom.map((v) => {
       const p = PROTIVNICI[v];
       const stat = [
@@ -177,7 +177,7 @@ export class Prirucnik {
       dio('Tornjevi', '<p>Izaberi toranj u traci dole pa dodirni mjesto na mapi, ili ga prevuci na mapu. Zelena polja pokazuju gdje može stati. Dodirni postavljeni toranj da biraš koga gađa (Prvi, Zadnji, Najjači, Najbliži), da ga nadogradiš ili prodaš.</p>'),
       dio('Talasi', '<p>„Pusti ih!“ pokreće sljedeći talas. Između talasa gradiš i nadograđuješ na miru, a možeš i dok talas traje. ×2 ubrzava igru. Talasi su sve jači, a poslije posljednjeg slijedi slobodna igra sa sve jačim talasima.</p>'),
       dio('Zum', '<p>Raširi dva prsta (ili okreni točkić miša) da približiš mapu, a jednim prstom je povuci. Dugmad + i − su dolje lijevo na mapi. Na tastaturi: +, −, strelice i 0 za cijelu mapu.</p>'),
-      dio('Trake zdravlja', '<p>Traka iznad protivnika pokazuje koliko mu je zdravlja ostalo, a bijeli dio koliko je skinuo posljednji pogodak. Obični protivnici je dobiju kad ih pogodiš, jaki je imaju uvijek. Plava ivica znači punu opremu, a zlatna bossa.</p>'),
+      dio('Trake zdravlja', '<p>Traka iznad protivnika pokazuje koliko mu je zdravlja ostalo, a bijeli dio koliko je skinuo posljednji pogodak. Obični protivnici je dobiju kad ih pogodiš, jaki je imaju uvijek. Plava ivica (i čelični oklop na protivniku) znači punu opremu, a zlatna bossa.</p>'),
       dio('KM (novac)', '<p>KM dobiješ za svakog oborenog protivnika, kao bonus na kraju talasa (50 KM + broj talasa) i od Suvenirnica. Turisti ponekad ostave zlatni sitniš po mapi: dodirni ga da ga pokupiš.</p>'),
       dio('Nadogradnje', '<p>Svaki toranj ima dvije grane po 4 koraka. Obje grane mogu do 2, a 3. i 4. korak samo jedna grana (4/2 ili 2/4). Svaka nadogradnja se vidi i na tornju.</p>'),
       dio('Sposobnosti (dugmad)', '<p>Neki 4. koraci daju dugme gore desno na mapi. Dugme svijetli kad je spremno. Puni se samo dok traje talas, a radi dok ima protivnika. Pazarni dan se puni 5 talasa i radi bilo kad. Na tastaturi su tipke 1–7.</p>'),
