@@ -147,7 +147,7 @@ describe('Kazandžija', () => {
     expect(steta(s)).toBeGreaterThan(0);
   });
 
-  it('B3 prikuje protivnika 1,5 s, a bossa 0,5 s; ne može ga držati bez prestanka', () => {
+  it('B3 prikuje protivnika 1,2 s, a bossa 0,4 s; ne može ga držati bez prestanka', () => {
     const drzi = (v: VrstaProtivnika) => {
       const st = uTalasu();
       kazandzija(st, [0, 3]);
@@ -162,8 +162,8 @@ describe('Kazandžija', () => {
       return { stao: stao * DT, hoda: hoda * DT };
     };
     const obican = drzi('patrola'), boss = drzi('komandir');
-    expect(obican.stao).toBeCloseTo(1.5, 0);
-    expect(boss.stao).toBeCloseTo(0.5, 0);
+    expect(obican.stao).toBeCloseTo(1.2, 1);
+    expect(boss.stao).toBeCloseTo(0.4, 1);
     expect(Math.min(obican.hoda, boss.hoda)).toBeGreaterThanOrEqual(PREDAH - DT);
   });
 

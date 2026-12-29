@@ -322,7 +322,7 @@ export const NADOGRADNJE: Record<VrstaTornja, [Grana, Grana]> = {
       koraci: [
         { naziv: 'Kovani čekić', opis: 'Jači udarac; svaki pogodak skida oklop.', cijena: 180, izmjene: {} },
         { naziv: 'Iskre', opis: 'Od udarca lete iskre i pale protivnike okolo, i Specijalce.', cijena: 280, izmjene: {} },
-        { naziv: 'Zakivanje', opis: 'Baca teški čekić: prikuje protivnika za tlo 1,5 s (bossa 0,5 s).', cijena: 850, izmjene: { oblik: 'cekic' } },
+        { naziv: 'Zakivanje', opis: 'Baca teški čekić: prikuje protivnika za tlo 1,2 s (bossa 0,4 s).', cijena: 850, izmjene: { oblik: 'cekic' } },
         {
           naziv: 'Kazan', opis: 'Dugme: ogroman bakreni kazan padne na najjačeg protivnika.', cijena: 2800,
           izmjene: { interval: 1.1, sposobnost: { kod: 'kazan', naziv: 'Kazan', punjenje: 60 } },
@@ -401,7 +401,7 @@ export function udariGrana(vrsta: VrstaTornja, a: number, b: number, s: Statisti
     const u: Udar = { ...s.udar, steta: s.udar.steta + (a >= 3 ? 1 : 0) + [0, 1, 1, 2, 3][b] };
     if (b >= 1) u.topiOklop = true;
     if (b >= 2) u.iskre = { r: 4, dps: 1, trajanje: 3 };
-    if (b >= 3) u.zakuj = { obicni: 1.5, boss: 0.5 };
+    if (b >= 3) u.zakuj = { obicni: 1.2, boss: 0.4 };
     s.udar = u;
   } else if (vrsta === 'harmonikas') {
     const u: Udar = { ...s.udar, steta: s.udar.steta * [1, 2, 3, 5, 7][b] };
