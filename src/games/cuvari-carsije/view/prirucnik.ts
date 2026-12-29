@@ -7,11 +7,12 @@
 import type * as THREE from 'three';
 import { NADOGRADNJE, SPOSOBNOSTI, type Sposobnost } from '../data/nadogradnje';
 import { PROTIVNICI } from '../data/protivnici';
-import { PRVI_TALAS } from '../data/talasi';
+import { prviTalasi } from '../data/talasi';
 import { PRODAJA, TEZINE_PODACI, TORNJEVI, cijena } from '../data/tornjevi';
 import { POCETNI_TORNJEVI, trebaZaToranj } from '../logic/napredak';
 import { statistika } from '../logic/statistika';
 import { POPIS, opisMape } from '../maps';
+import type { Cetvrt } from '../maps/cetvrti';
 import { TEZINE, VRSTE_PROTIVNIKA, VRSTE_TORNJEVA, type Tezina, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
 import { type Lik, napraviProtivnike } from './likovi';
 import { Slikar } from './slicice';
@@ -22,6 +23,8 @@ import { toranjKaoGrupa } from './tornjevi';
 export interface PrirucnikOpcije {
   /** Cijene se pokazuju za ovu težinu. */
   tezina: Tezina;
+  /** Protivnici i njihovi prvi talasi su iz ove četvrti. */
+  cetvrt: Cetvrt;
   /** Otključani tornjevi; ostali dobiju napomenu gdje se otključavaju. */
   dostupni?: VrstaTornja[];
   zatvori(): void;
@@ -153,13 +156,15 @@ export class Prirucnik {
   }
 
   private policija(): string {
-    const redom = [...VRSTE_PROTIVNIKA].sort((a, b) => PRVI_TALAS[a] - PRVI_TALAS[b] || (a === 'dzip' ? 1 : b === 'dzip' ? -1 : 0));
+    const prvi = prviTalasi(this.o.cetvrt);
+    // samo oni koji u ovoj četvrti dolaze, redom kojim se pojavljuju
+    const redom = VRSTE_PROTIVNIKA.filter((v) => prvi[v]).sort((a, b) => prvi[a]! - prvi[b]! || (a === 'dzip' ? 1 : b === 'dzip' ? -1 : 0));
     const uvod = '<p class="cc-pk-napomena">Zdravlje je na početku igre; kroz talase raste. U kasnijim talasima dolaze i protivnici <b>u punoj opremi</b>, s čeličnim oklopom i plavim svjetlom: dvostruko zdravlje i dvostruko KM.</p>';
     return uvod + redom.map((v) => {
       const p = PROTIVNICI[v];
       const stat = [
         ['Zdravlje', broj(p.hp)], ['Brzina', brzinaRijecima(p.brzina)], ['Nagrada', km(p.km)],
-        ['Fildžani', p.zivoti === 'sve' ? 'svi' : String(p.zivoti)], ['Dolazi od', v === 'dzip' ? 'iz kolone' : `${PRVI_TALAS[v]}. talasa`],
+        ['Fildžani', p.zivoti === 'sve' ? 'svi' : String(p.zivoti)], ['Dolazi od', v === 'dzip' ? 'iz kolone' : `${prvi[v]}. talasa`],
       ];
       const os = osobine(v);
       return `

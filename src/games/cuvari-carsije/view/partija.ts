@@ -15,7 +15,7 @@ import {
 import { type Novo, trebaZaToranj } from '../logic/napredak';
 import { dozvoljeno, statTornja } from '../logic/statistika';
 import { METE, VRSTE_TORNJEVA, type Dogadjaj, type Meta, type Stanje, type Tezina, type Toranj, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
-import { PRVI_TALAS } from '../data/talasi';
+import { prviTalasi } from '../data/talasi';
 import { opisMape } from '../maps';
 import type { Mapa } from '../maps/types';
 import type { Grafika, SacuvanaPartija } from './cuvanje';
@@ -253,7 +253,7 @@ export class Partija {
         // novi protivnik u igri: kratak savjet kad se prvi put pojavi
         const p = this.st.protivnici.find((q) => q.id === e.id);
         if (p && PROTIVNICI[p.vrsta].boss) this.o.zvuk.sirena();
-        if (p && !this.najavljeni.has(p.vrsta) && PRVI_TALAS[p.vrsta] === this.st.talas && !BEZ_NAJAVE.includes(p.vrsta)) {
+        if (p && !this.najavljeni.has(p.vrsta) && prviTalasi(this.o.mapa.cetvrt)[p.vrsta] === this.st.talas && !BEZ_NAJAVE.includes(p.vrsta)) {
           this.najavljeni.add(p.vrsta);
           this.najavi(p.vrsta);
         }
@@ -728,7 +728,7 @@ export class Partija {
       <p class="cc-izvor">Ulice i zgrade: © OpenStreetMap contributors (ODbL)</p>`, {
       nastavi: () => this.pauziraj(false),
       kvalitet: () => { this.postaviGrafiku(this.scena.visokKvalitet ? 'niska' : 'visoka'); this.pauziraj(true); },
-      prirucnik: () => { this.prirucnik = new Prirucnik(this.el, { tezina: this.st.tezina, zatvori: () => this.zatvoriPrirucnik() }); },
+      prirucnik: () => { this.prirucnik = new Prirucnik(this.el, { tezina: this.st.tezina, cetvrt: this.o.mapa.cetvrt, zatvori: () => this.zatvoriPrirucnik() }); },
       meni: () => this.o.uMeni(),
       izlaz: () => this.o.izadji(),
     });

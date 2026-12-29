@@ -20,7 +20,7 @@ const J0 = M.putevi[0].jezgro[0];
 function uTalasu(): Stanje {
   const st = novaIgra(M, 'srednje', { seed: 7 });
   pustiTalas(st);
-  st.izaslo = talas(1).grupe.map((g) => g.broj);
+  st.izaslo = talas('carsija', 1).grupe.map((g) => g.broj);
   return st;
 }
 
@@ -58,7 +58,7 @@ const krugovi = (ev: Dogadjaj[]) => ev.flatMap((e) => (e.t === 'krug' ? [e.oblik
 /** Završi talas bez protivnika (za zaradu i punjenje u talasima). */
 function zavrsiTalas(st: Stanje): Dogadjaj[] {
   pustiTalas(st);
-  st.izaslo = talas(st.talas).grupe.map((g) => g.broj);
+  st.izaslo = talas('carsija', st.talas).grupe.map((g) => g.broj);
   return korak(st);
 }
 
@@ -420,7 +420,7 @@ describe('sposobnosti (dugme)', () => {
     expect(sposobnosti(st)).toEqual([expect.objectContaining({ kod: 'kisa-cevapa', ukupno: 1, spremno: 1 })]);
     expect(upotrijebi(st, 'kisa-cevapa')).toEqual({ ok: false, razlog: 'nije-talas' });
     pustiTalas(st);
-    st.izaslo = talas(1).grupe.map((g) => g.broj);
+    st.izaslo = talas('carsija', 1).grupe.map((g) => g.broj);
     expect(upotrijebi(st, 'kisa-cevapa')).toEqual({ ok: false, razlog: 'nema-protivnika' });
     protivnik(st, 'patrola', 80, { hp: 1e6, stoji: true });
     expect(upotrijebi(st, 'kisa-cevapa').ok).toBe(true);

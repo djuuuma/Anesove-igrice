@@ -169,7 +169,7 @@ export class CuvariApp {
     });
     this.root.querySelector('[data-prirucnik]')!.addEventListener('click', () => {
       this.prirucnik = new Prirucnik(this.root, {
-        tezina: this.tezina, dostupni: dostupniTornjevi(n),
+        tezina: this.tezina, cetvrt: this.mapa.cetvrt, dostupni: dostupniTornjevi(n),
         zatvori: () => { this.prirucnik?.destroy(); this.prirucnik = null; },
       });
     });

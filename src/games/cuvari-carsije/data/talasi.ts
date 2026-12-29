@@ -1,12 +1,19 @@
 import type { Grupa, Talas, VrstaProtivnika } from '../logic/types';
+import type { Cetvrt } from '../maps/cetvrti';
+import { PROTIVNICI } from './protivnici';
 
 /**
- * Talasi (isti na svim težinama; težina mijenja samo broj talasa, živote i cijene, plan §8).
- * Prvih 10 je napisano rukom kao uvod, ostali se slažu po pravilima ispod. Provjereno botom za
- * balans (`logic/balans.test.ts`).
+ * Talasi: svaka četvrt ima svoj spisak od 50 (prošireni plan §6), isti na svim težinama; težina
+ * mijenja samo broj talasa, živote i cijene (plan §8). Provjereno botom (`logic/balans.test.ts`).
  */
+/** Poslije ovog talasa se u Slobodnoj igri ponavlja zadnjih 10, sve jačih. */
+export const ZADNJI_TALAS = 50;
+
 const g = (vrsta: VrstaProtivnika, broj: number, razmak: number, od = 0, oprema = false): Grupa =>
   (oprema ? { vrsta, broj, razmak, od, oprema } : { vrsta, broj, razmak, od });
+
+// ---------------- Čaršija ----------------
+// Prvih 10 je napisano rukom kao uvod, ostali se slažu po pravilima ispod.
 
 const UVOD: Grupa[][] = [
   [g('parking', 20, 1.0)],
@@ -21,14 +28,8 @@ const UVOD: Grupa[][] = [
   [g('patrola', 25, 0.6), g('parking', 40, 0.3, 5), g('dezurni', 3, 2, 12)],
 ];
 
-/** Prvi talas u kojem se protivnik pojavljuje. */
-export const PRVI_TALAS: Record<VrstaProtivnika, number> = {
-  parking: 1, patrola: 3, saobracajac: 6, dron: 8, dezurni: 10, sipa: 14, pauk: 15, specijalci: 18,
-  komandir: 20, sef: 21, marica: 23, helikopter: 27, kolona: 40, dzip: 40,
-};
-
 /** Talasi s bossom: Komandir s megafonom i Ministrova kolona (kraj Lako 30, Srednje 40, Teško 50). */
-export const BOSS_TALASI: Record<number, Grupa> = {
+const BOSS_TALASI: Record<number, Grupa> = {
   20: g('komandir', 1, 1, 12),
   30: g('komandir', 1, 1, 12, true),
   40: g('kolona', 1, 1, 15),
@@ -36,7 +37,8 @@ export const BOSS_TALASI: Record<number, Grupa> = {
   50: g('kolona', 1, 1, 15, true),
 };
 
-function slozi(n: number): Grupa[] {
+function carsija(n: number): Grupa[] {
+  if (n <= UVOD.length) return UVOD[n - 1];
   const opr = n >= 33;
   const gr: Grupa[] = [
     g('parking', 20 + n, Math.max(0.15, 0.55 - n * 0.008)),
@@ -56,19 +58,47 @@ function slozi(n: number): Grupa[] {
   return boss ? [...gr.map((x) => ({ ...x, broj: Math.max(1, Math.round(x.broj * 0.6)) })), boss] : gr;
 }
 
-function napravi(n: number): Talas {
-  if (n <= UVOD.length) return { grupe: UVOD[n - 1], hpMnozilac: 1 };
-  if (n <= 50) return { grupe: slozi(n), hpMnozilac: 1 };
-  return { grupe: slozi(41 + ((n - 51) % 10)), hpMnozilac: 1 + 0.12 * (n - 50) };
+// ---------------- svi spiskovi ----------------
+
+/** Grupe talasa n (1–50) za svaku četvrt. */
+const SPISKOVI: Record<Cetvrt, (n: number) => Grupa[]> = { carsija };
+
+function napravi(c: Cetvrt, n: number): Talas {
+  if (n <= ZADNJI_TALAS) return { grupe: SPISKOVI[c](n), hpMnozilac: 1 };
+  return { grupe: SPISKOVI[c](ZADNJI_TALAS - 9 + ((n - ZADNJI_TALAS - 1) % 10)), hpMnozilac: 1 + 0.12 * (n - ZADNJI_TALAS) };
 }
 
-const gotovi = new Map<number, Talas>();
-/** Talas broj n (od 1). Poslije 50. se ponavljaju talasi 41–50, sve jači (Slobodna igra). Ne mijenjati vraćeni objekat. */
-export function talas(n: number): Talas {
+const gotovi = new Map<string, Talas>();
+/** Talas broj n (od 1) u četvrti. Poslije 50. se ponavljaju talasi 41–50, sve jači (Slobodna igra). Ne mijenjati vraćeni objekat. */
+export function talas(c: Cetvrt, n: number): Talas {
   if (!Number.isInteger(n) || n < 1) throw new Error(`nema talasa ${n}`);
-  let t = gotovi.get(n);
-  if (!t) { t = napravi(n); gotovi.set(n, t); }
+  const k = `${c}:${n}`;
+  let t = gotovi.get(k);
+  if (!t) { t = napravi(c, n); gotovi.set(k, t); }
   return t;
+}
+
+/** Ima li u talasu boss. */
+export const talasSBossom = (t: Talas) => t.grupe.some((x) => PROTIVNICI[x.vrsta].boss);
+
+const prvi = new Map<Cetvrt, Partial<Record<VrstaProtivnika, number>>>();
+/** Prvi talas u kojem se protivnik pojavi u ovoj četvrti, i oni koje drugi izbace; čega nema, tu se ne pojavljuje. */
+export function prviTalasi(c: Cetvrt): Partial<Record<VrstaProtivnika, number>> {
+  let p = prvi.get(c);
+  if (!p) {
+    const nadjeni: Partial<Record<VrstaProtivnika, number>> = {};
+    const dodaj = (v: VrstaProtivnika, n: number): void => {
+      if (nadjeni[v]) return;
+      nadjeni[v] = n;
+      const { izbacuje, naPadu } = PROTIVNICI[v];
+      if (izbacuje) dodaj(izbacuje.vrsta, n);
+      naPadu?.forEach((x) => dodaj(x.vrsta, n));
+    };
+    for (let n = 1; n <= ZADNJI_TALAS; n++) talas(c, n).grupe.forEach((x) => dodaj(x.vrsta, n));
+    p = nadjeni;
+    prvi.set(c, p);
+  }
+  return p;
 }
 
 /** Kad iz talasa izađe i posljednji protivnik (s), bez onih koje drugi izbace. */
