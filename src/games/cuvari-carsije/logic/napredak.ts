@@ -3,7 +3,7 @@
  * talas po mapi. Čista logika; čuvanje na uređaju je u `view/cuvanje.ts`, a na nalogu u
  * `net/nalog.ts` (migracija 0040).
  */
-import { MAPE } from '../maps';
+import { POPIS } from '../maps/popis';
 import { MAX_TALAS } from './bodovi';
 import { TEZINE, VRSTE_TORNJEVA, type Tezina, type VrstaTornja } from './types';
 
@@ -27,14 +27,14 @@ export const pobijedjena = (n: Napredak, mapa: string) => (n.medalje[mapa]?.leng
 
 /** Sljedeća mapa se otvara kad se prethodna pobijedi na bilo kojoj težini. */
 export function mapaOtkljucana(n: Napredak, mapa: string): boolean {
-  const i = MAPE.findIndex((m) => m.id === mapa);
-  return i === 0 || (i > 0 && pobijedjena(n, MAPE[i - 1].id));
+  const i = POPIS.findIndex((m) => m.id === mapa);
+  return i === 0 || (i > 0 && pobijedjena(n, POPIS[i - 1].id));
 }
 
 /** Koju mapu treba pobijediti da se otvori ova (ili null ako je otvorena od početka). */
 export function trebaZaMapu(mapa: string): string | null {
-  const i = MAPE.findIndex((m) => m.id === mapa);
-  return i > 0 ? MAPE[i - 1].id : null;
+  const i = POPIS.findIndex((m) => m.id === mapa);
+  return i > 0 ? POPIS[i - 1].id : null;
 }
 
 /** Na kojoj se mapi otključava toranj (null ako je otključan od početka). */
@@ -50,7 +50,7 @@ export function dostupniTornjevi(n: Napredak): VrstaTornja[] {
 /** Najmanje tornjeva s kojima igrač prvi put dođe na mapu (pobijedio je samo mape prije nje). */
 export function tornjeviPrviPut(mapa: string): VrstaTornja[] {
   const n = noviNapredak();
-  for (const m of MAPE) { if (m.id === mapa) break; n.medalje[m.id] = ['lako']; }
+  for (const m of POPIS) { if (m.id === mapa) break; n.medalje[m.id] = ['lako']; }
   return dostupniTornjevi(n);
 }
 
@@ -70,7 +70,7 @@ export function upisiPobjedu(n: Napredak, mapa: string, tezina: Tezina): { napre
     ...n,
     medalje: { ...n.medalje, [mapa]: medalja ? TEZINE.filter((t) => t === tezina || imala.includes(t)) : imala },
   };
-  const mape = MAPE.filter((m) => !mapaOtkljucana(n, m.id) && mapaOtkljucana(napredak, m.id)).map((m) => m.id);
+  const mape = POPIS.filter((m) => !mapaOtkljucana(n, m.id) && mapaOtkljucana(napredak, m.id)).map((m) => m.id);
   const prije = dostupniTornjevi(n);
   const tornjevi = dostupniTornjevi(napredak).filter((v) => !prije.includes(v));
   return { napredak, novo: { medalja, mape, tornjevi } };
@@ -93,7 +93,7 @@ export const bodovi = (n: Napredak) => brojMedalja(n) * 1000 + najvisiTalas(n);
 /** Spoji dva napretka (npr. s uređaja i s naloga): sve medalje iz oba, veći talas. Ne mijenja ulaze. */
 export function spojiNapredak(a: Napredak, b: Napredak): Napredak {
   const n = noviNapredak();
-  for (const m of MAPE) {
+  for (const m of POPIS) {
     const t = TEZINE.filter((z) => a.medalje[m.id]?.includes(z) || b.medalje[m.id]?.includes(z));
     if (t.length) n.medalje[m.id] = t;
     const w = Math.max(a.najvisiTalas[m.id] ?? 0, b.najvisiTalas[m.id] ?? 0);
@@ -113,7 +113,7 @@ export interface RedNapretka {
 
 /** Napredak kao redovi za bazu, samo mape na kojima nešto ima. */
 export function uRedove(n: Napredak): RedNapretka[] {
-  return MAPE.flatMap((m) => {
+  return POPIS.flatMap((m) => {
     const t = n.medalje[m.id] ?? [], talas = Math.min(MAX_TALAS, n.najvisiTalas[m.id] ?? 0);
     if (!t.length && !talas) return [];
     return [{ map_id: m.id, lako: t.includes('lako'), srednje: t.includes('srednje'), tesko: t.includes('tesko'), talas }];
@@ -137,7 +137,7 @@ export function procitajNapredak(x: unknown): Napredak {
   const n = noviNapredak();
   if (!x || typeof x !== 'object') return n;
   const o = x as Partial<Napredak>;
-  for (const m of MAPE) {
+  for (const m of POPIS) {
     const t = o.medalje?.[m.id];
     if (Array.isArray(t)) { const ok = TEZINE.filter((z) => t.includes(z)); if (ok.length) n.medalje[m.id] = ok; }
     const w = o.najvisiTalas?.[m.id];

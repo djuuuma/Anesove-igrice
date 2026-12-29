@@ -3,7 +3,7 @@
 import type { Mapa } from './types';
 
 export const MAPA: Mapa = {
-  id: "obala", naziv: "Obala Miljacke", pravila: ["rijeka"], izvor: "© OpenStreetMap contributors (ODbL)",
+  id: "obala", naziv: "Obala Miljacke", cetvrt: "carsija", pravila: ["rijeka"], izvor: "© OpenStreetMap contributors (ODbL)",
   sirinaPuta: 10, sirinaRijeke: 24, sjever: [1,0.07],
   vidljivo: {"minx":-56.01,"maxx":56.01,"minz":-86.73,"maxz":86.73},
   putevi: [

@@ -3,7 +3,7 @@
 import type { Mapa } from './types';
 
 export const MAPA: Mapa = {
-  id: "bascarsija", naziv: "Baščaršija", pravila: [], izvor: "© OpenStreetMap contributors (ODbL)",
+  id: "bascarsija", naziv: "Baščaršija", cetvrt: "carsija", pravila: [], izvor: "© OpenStreetMap contributors (ODbL)",
   sirinaPuta: 10, sirinaRijeke: 24, sjever: [-0.93,0.37],
   vidljivo: {"minx":-59.69,"maxx":59.69,"minz":-75.46,"maxz":75.46},
   putevi: [

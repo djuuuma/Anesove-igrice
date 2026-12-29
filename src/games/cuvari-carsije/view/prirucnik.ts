@@ -11,7 +11,7 @@ import { PRVI_TALAS } from '../data/talasi';
 import { PRODAJA, TEZINE_PODACI, TORNJEVI, cijena } from '../data/tornjevi';
 import { POCETNI_TORNJEVI, trebaZaToranj } from '../logic/napredak';
 import { statistika } from '../logic/statistika';
-import { MAPE, mapaPoId } from '../maps';
+import { POPIS, opisMape } from '../maps';
 import { TEZINE, VRSTE_PROTIVNIKA, VRSTE_TORNJEVA, type Tezina, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
 import { type Lik, napraviProtivnike } from './likovi';
 import { Slikar } from './slicice';
@@ -76,7 +76,7 @@ function osobine(v: VrstaProtivnika): string[] {
 
 /** Toranj koji otključava pobjeda na mapi. */
 /** Pravila koja ima bar jedna mapa. */
-const PRAVILA = [...new Set(MAPE.flatMap((m) => m.pravila))];
+const PRAVILA = [...new Set(POPIS.flatMap((m) => m.pravila))];
 const trebaZaToranjNaMapi = (mapa: string) => VRSTE_TORNJEVA.find((v) => trebaZaToranj(v) === mapa);
 
 // ---------------- sličice ----------------
@@ -142,7 +142,7 @@ export class Prirucnik {
           }).join('')}</ol>
         </div>`).join('');
       const m = trebaZaToranj(v), zakljucan = this.o.dostupni && !this.o.dostupni.includes(v);
-      const brava = zakljucan && m ? `<p class="cc-pk-zakljucan">${IKONE.brava}Otključava se pobjedom na mapi ${mapaPoId(m)?.naziv ?? m}</p>` : '';
+      const brava = zakljucan && m ? `<p class="cc-pk-zakljucan">${IKONE.brava}Otključava se pobjedom na mapi ${opisMape(m)?.naziv ?? m}</p>` : '';
       return `
         <section class="cc-pk-kartica">
           <header>${this.slika(kljucT(v, 0, 0), 'cc-pk-velika')}<div><h3>${t.naziv}</h3><p>${ULOGA_TORNJA[v]}</p></div></header>${brava}
@@ -188,8 +188,8 @@ export class Prirucnik {
         const p = TEZINE_PODACI[t], c = Math.round((p.cijene - 1) * 100);
         return `<div><dt>${NAZIV_TEZINE[t]}</dt><dd>${p.talasa} talasa · ${p.zivoti} fildžana${c ? ` · cijene ${c > 0 ? '+' : ''}${c} %` : ''}</dd></div>`;
       }).join('')}</dl>`),
-      dio('Medalje i otključavanje', `<p>Za pobjedu dobiješ medalju mape za tu težinu: bronzanu za Lako, srebrnu za Srednje i zlatnu za Teško. Pobjeda na mapi (bilo koja težina) otvara sljedeću mapu.</p><p>Na početku imaš ${POCETNI_TORNJEVI.map((v) => TORNJEVI[v].naziv).join(', ')}. ${MAPE.filter((m) => trebaZaToranjNaMapi(m.id)).map((m) => `Pobjeda na mapi ${m.naziv} otključava toranj ${TORNJEVI[trebaZaToranjNaMapi(m.id)!].naziv}`).join(', a ')}. Otključan toranj ima odmah sve nadogradnje.</p>`),
-      dio('Posebna pravila mapa', PRAVILA.map((p) => `<p><b>${PRAVILA_MAPA[p].naziv}</b> (${MAPE.filter((m) => m.pravila.includes(p)).map((m) => m.naziv).join(', ')}): ${PRAVILA_MAPA[p].opis}</p>`).join('')),
+      dio('Medalje i otključavanje', `<p>Za pobjedu dobiješ medalju mape za tu težinu: bronzanu za Lako, srebrnu za Srednje i zlatnu za Teško. Pobjeda na mapi (bilo koja težina) otvara sljedeću mapu.</p><p>Na početku imaš ${POCETNI_TORNJEVI.map((v) => TORNJEVI[v].naziv).join(', ')}. ${POPIS.filter((m) => trebaZaToranjNaMapi(m.id)).map((m) => `Pobjeda na mapi ${m.naziv} otključava toranj ${TORNJEVI[trebaZaToranjNaMapi(m.id)!].naziv}`).join(', a ')}. Otključan toranj ima odmah sve nadogradnje.</p>`),
+      dio('Posebna pravila mapa', PRAVILA.map((p) => `<p><b>${PRAVILA_MAPA[p].naziv}</b> (${POPIS.filter((m) => m.pravila.includes(p)).map((m) => m.naziv).join(', ')}): ${PRAVILA_MAPA[p].opis}</p>`).join('')),
       dio('Ako izgubiš ili izađeš', '<p>Igra se sama sačuva na početku svakog talasa. Ako izađeš, u meniju te čeka „Nastavi“. Poslije poraza jednom u partiji možeš nastaviti od posljednjeg talasa.</p>'),
     ].join('');
   }

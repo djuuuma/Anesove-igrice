@@ -3,7 +3,7 @@ import { NADOGRADNJE, SPOSOBNOSTI } from '../data/nadogradnje';
 import { PROTIVNICI } from '../data/protivnici';
 import { talas } from '../data/talasi';
 import { cijena } from '../data/tornjevi';
-import { mapaPoId } from '../maps';
+import { ucitajMapu } from '../maps';
 import {
   DT, brzinaSada, cijenaNadogradnje, dodajProtivnika, isprazniKasu, korak, nadogradi, nanesiStetu, novaIgra, pokupiSitnis,
   prodajToranj, pustiTalas, sacuvaj, sposobnosti, ucitaj, upotrijebi,
@@ -13,7 +13,7 @@ import { polozaj, stazeMape } from './put';
 import { dozvoljeno, statistika } from './statistika';
 import { VRSTE_TORNJEVA, type Dogadjaj, type Protivnik, type Stanje, type Toranj, type VrstaProtivnika, type VrstaTornja } from './types';
 
-const M = mapaPoId('bascarsija')!;
+const M = await ucitajMapu('bascarsija');
 const J0 = M.putevi[0].jezgro[0];
 
 /** Stanje usred talasa 1 u kojem su svi već izašli, pa su na putu samo protivnici iz testa. */

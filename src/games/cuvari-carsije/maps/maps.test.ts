@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAPE, mapaPoId } from './index';
+import { POPIS, opisMape, ucitajMapu, ucitajSveMape } from './index';
 import { TORANJ_R, doPuta, duzina, mozeToranj, naEkranu } from './tlo';
 import type { Mapa, Tacka } from './types';
 
@@ -25,11 +25,19 @@ function mjestaZaToranj(m: Mapa): number {
   return mjesta.length;
 }
 
+const MAPE = await ucitajSveMape();
+
 describe('mape Čuvara čaršije', () => {
   it('ima tri mape, redom Baščaršija, Ferhadija, Obala Miljacke', () => {
-    expect(MAPE.map((m) => m.id)).toEqual(['bascarsija', 'ferhadija', 'obala']);
-    expect(mapaPoId('obala')?.naziv).toBe('Obala Miljacke');
-    expect(mapaPoId('nema')).toBeUndefined();
+    expect(POPIS.map((m) => m.id)).toEqual(['bascarsija', 'ferhadija', 'obala']);
+    expect(opisMape('obala')?.naziv).toBe('Obala Miljacke');
+    expect(opisMape('nema')).toBeUndefined();
+  });
+
+  it('popis za meni se slaže s mapama, a mapa se učita jednom', async () => {
+    for (const { ucitaj: _, ...o } of POPIS) expect(await ucitajMapu(o.id)).toMatchObject(o);
+    expect(ucitajMapu('obala')).toBe(ucitajMapu('obala'));
+    await expect(ucitajMapu('nema')).rejects.toThrow('nema mape');
   });
 
   for (const m of MAPE) {
@@ -88,8 +96,8 @@ describe('mape Čuvara čaršije', () => {
     });
   }
 
-  it('Ferhadija: dva ulaza, isti izlaz', () => {
-    const m = mapaPoId('ferhadija')!;
+  it('Ferhadija: dva ulaza, isti izlaz', async () => {
+    const m = await ucitajMapu('ferhadija');
     expect(m.pravila).toEqual(['dva-ulaza']);
     expect(m.putevi).toHaveLength(2);
     const [a, b] = m.putevi.map((p) => p.tacke[p.tacke.length - 1]);
@@ -97,8 +105,8 @@ describe('mape Čuvara čaršije', () => {
     expect(Math.hypot(m.putevi[0].tacke[0][0] - m.putevi[1].tacke[0][0], m.putevi[0].tacke[0][1] - m.putevi[1].tacke[0][1])).toBeGreaterThan(30);
   });
 
-  it('Obala Miljacke: put dvaput prelazi rijeku, oba puta mostom', () => {
-    const m = mapaPoId('obala')!;
+  it('Obala Miljacke: put dvaput prelazi rijeku, oba puta mostom', async () => {
+    const m = await ucitajMapu('obala');
     expect(m.pravila).toEqual(['rijeka']);
     expect(m.rijeka.length).toBeGreaterThan(0);
     const mostovi = m.putevi.flatMap((p) => p.mostovi);
@@ -109,8 +117,8 @@ describe('mape Čuvara čaršije', () => {
     }
   });
 
-  it('Baščaršija: Sebilj stoji na svom mjestu, van puta', () => {
-    const m = mapaPoId('bascarsija')!;
+  it('Baščaršija: Sebilj stoji na svom mjestu, van puta', async () => {
+    const m = await ucitajMapu('bascarsija');
     const s = m.znamenitosti.find((z) => z.k === 'sebilj')!;
     expect(doPuta(m, s.x, s.z)).toBeGreaterThan(m.sirinaPuta / 2 + s.r - 0.1);
     expect(mozeToranj(m, s.x, s.z, 2)).toBe(false);

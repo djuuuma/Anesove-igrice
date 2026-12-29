@@ -14,13 +14,13 @@ import {
   upisiTalas,
 } from '../logic/napredak';
 import { TEZINE, type Tezina } from '../logic/types';
-import { MAPE, mapaPoId } from '../maps';
-import type { Mapa } from '../maps/types';
+import { POPIS, opisMape, ucitajMapu } from '../maps';
+import type { Mapa, OpisMape } from '../maps/types';
 import { uskladiNapredak } from '../net/nalog';
 import { citajGrafiku, citajNapredak, citajPartiju, pisiGrafiku, pisiNapredak, pisiPartiju, type SacuvanaPartija } from './cuvanje';
 import { pripremiTeksture } from './kit';
 import { Partija } from './partija';
-import { slicicaMape } from './podloga';
+import { gotovaSlicica, slicicaMape } from './podloga';
 import { Prirucnik } from './prirucnik';
 import { IKONE, NAZIV_TEZINE, opisPravila } from './tekst';
 import { CcZvuk } from './zvuk';
@@ -39,7 +39,7 @@ export class CuvariApp {
   private partija: Partija | null = null;
   private prirucnik: Prirucnik | null = null;
   private napredak: Napredak;
-  private mapa: Mapa = MAPE[0];
+  private mapa: OpisMape = POPIS[0];
   private tezina: Tezina = 'lako';
   /** Meni je na ekranu (ne partija ni učitavanje), pa ga usklađivanje s nalogom smije osvježiti. */
   private uMeniju = false;
@@ -60,7 +60,7 @@ export class CuvariApp {
     this.zvuk = new CcZvuk(ctx.soundOn);
     this.root.addEventListener('pointerdown', () => this.zvuk.otkljucaj(), { capture: true });
     // počni od posljednje otključane mape
-    this.mapa = [...MAPE].reverse().find((m) => mapaOtkljucana(this.napredak, m.id)) ?? MAPE[0];
+    this.mapa = [...POPIS].reverse().find((m) => mapaOtkljucana(this.napredak, m.id)) ?? POPIS[0];
     pripremiTeksture();
     this.meni();
     window.addEventListener('online', this.naMrezi);
@@ -115,10 +115,10 @@ export class CuvariApp {
     this.pocetakPartije = 0;
     this.uMeniju = true;
     const n = this.napredak;
-    if (!mapaOtkljucana(n, this.mapa.id)) this.mapa = MAPE[0];
+    if (!mapaOtkljucana(n, this.mapa.id)) this.mapa = POPIS[0];
     const sac = citajPartiju(this.ctx.playerId, this.mapa.id);
-    const naziv = (id: string | null) => (id ? mapaPoId(id)?.naziv ?? id : '');
-    const ruta = MAPE.map((m) => NA_KARTI[m.id]).filter(Boolean).map(([x, y]) => `${x},${y}`).join(' ');
+    const naziv = (id: string | null) => (id ? opisMape(id)?.naziv ?? id : '');
+    const ruta = POPIS.map((m) => NA_KARTI[m.id]).filter(Boolean).map(([x, y]) => `${x},${y}`).join(' ');
     this.root.innerHTML = `
       <div class="cc-meni">
         <h1>Čuvari čaršije</h1>
@@ -127,21 +127,21 @@ export class CuvariApp {
           <path class="cc-grad-rijeka" d="M-5 128 C 60 120, 90 112, 140 112 S 230 104, 325 96"/>
           <text class="cc-grad-natpis" x="292" y="118">Miljacka</text>
           <polyline class="cc-grad-ruta" points="${ruta}"/>
-          ${MAPE.filter((m) => NA_KARTI[m.id]).map((m) => {
+          ${POPIS.filter((m) => NA_KARTI[m.id]).map((m) => {
             const [x, y] = NA_KARTI[m.id], otv = mapaOtkljucana(n, m.id);
             return `<g class="cc-grad-tacka${otv ? '' : ' cc-zakljucana'}${m.id === this.mapa.id ? ' cc-izabrana' : ''}" data-tacka="${m.id}" transform="translate(${x} ${y})">
-              <circle r="13"/>${otv ? `<text y="5">${MAPE.indexOf(m) + 1}</text>` : `<g transform="translate(-7 -8) scale(0.7)">${IKONE.brava.replace(/<\/?svg[^>]*>/g, '')}</g>`}
+              <circle r="13"/>${otv ? `<text y="5">${POPIS.indexOf(m) + 1}</text>` : `<g transform="translate(-7 -8) scale(0.7)">${IKONE.brava.replace(/<\/?svg[^>]*>/g, '')}</g>`}
               <text class="cc-grad-ime" y="-19">${m.naziv}</text></g>`;
           }).join('')}
         </svg>
         <h2>Mapa</h2>
-        <div class="cc-mape">${MAPE.map((m) => {
+        <div class="cc-mape">${POPIS.map((m) => {
           const otv = mapaOtkljucana(n, m.id), toranj = OTKLJUCAVA[m.id];
           const opis = otv
             ? `${opisPravila(m.pravila)}${toranj && !dostupniTornjevi(n).includes(toranj) ? ` · pobjeda otključava: ${TORNJEVI[toranj].naziv}` : ''}`
             : `Zaključano: prvo pobijedi na mapi ${naziv(trebaZaMapu(m.id))} (bilo koja težina)`;
           return `<button class="cc-izbor cc-mapa-izbor" data-mapa="${m.id}" aria-pressed="${m.id === this.mapa.id}" ${otv ? '' : 'disabled'}>
-            <img src="${slicicaMape(m)}" alt="" width="104" height="65"><span class="cc-mapa-tekst"><span class="cc-mapa-red"><b>${otv ? '' : IKONE.brava}${m.naziv}</b>${medalje(n, m.id)}</span><small>${opis}</small></span></button>`;
+            <img data-slicica="${m.id}" ${gotovaSlicica(m.id) ? `src="${gotovaSlicica(m.id)}"` : ''} alt="" width="104" height="65"><span class="cc-mapa-tekst"><span class="cc-mapa-red"><b>${otv ? '' : IKONE.brava}${m.naziv}</b>${medalje(n, m.id)}</span><small>${opis}</small></span></button>`;
         }).join('')}</div>
         <h2>Težina</h2>
         <div class="cc-tezine">${TEZINE.map((t) => `<button class="cc-izbor" data-tezina="${t}" aria-pressed="${t === this.tezina}"><b>${NAZIV_TEZINE[t]}</b><small>${TEZINE_PODACI[t].talasa} talasa · ${TEZINE_PODACI[t].zivoti} fildžana</small></button>`).join('')}</div>
@@ -152,15 +152,16 @@ export class CuvariApp {
         <p class="cc-izvor">Ulice i zgrade: © OpenStreetMap contributors (ODbL)</p>
       </div>
       <div class="cc-prozor" data-prozor hidden></div>`;
-    const izaberi = (id: string) => { if (mapaOtkljucana(n, id)) { this.mapa = mapaPoId(id)!; this.meni(); } };
+    void this.slicice();
+    const izaberi = (id: string) => { if (mapaOtkljucana(n, id)) { this.mapa = opisMape(id)!; this.meni(); } };
     this.root.querySelectorAll<HTMLButtonElement>('[data-mapa]').forEach((b) => b.addEventListener('click', () => izaberi(b.dataset.mapa!)));
     this.root.querySelectorAll<SVGGElement>('[data-tacka]').forEach((g) => g.addEventListener('click', () => izaberi(g.dataset.tacka!)));
     this.root.querySelectorAll<HTMLButtonElement>('[data-tezina]').forEach((b) => b.addEventListener('click', () => {
       this.tezina = b.dataset.tezina as Tezina;
       this.root.querySelectorAll('[data-tezina]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     }));
-    this.root.querySelector('[data-nastavi]')?.addEventListener('click', () => this.igraj(sac));
-    this.root.querySelector('[data-igraj]')!.addEventListener('click', () => (sac ? this.potvrdiNovu(sac) : this.igraj(null)));
+    this.root.querySelector('[data-nastavi]')?.addEventListener('click', () => void this.igraj(sac));
+    this.root.querySelector('[data-igraj]')!.addEventListener('click', () => { if (sac) this.potvrdiNovu(sac); else void this.igraj(null); });
     const grafika = this.root.querySelector<HTMLButtonElement>('[data-grafika]')!;
     grafika.addEventListener('click', () => {
       pisiGrafiku(citajGrafiku() === 'niska' ? 'visoka' : 'niska');
@@ -187,43 +188,69 @@ export class CuvariApp {
       <p>Započeta partija na mapi ${this.mapa.naziv} (${NAZIV_TEZINE[sac.snimak.tezina]}, talas ${sac.snimak.talas + 1}) će se izbrisati.</p>
       <div class="cc-dugmad"><button class="cc-glavno" data-a="nova">Počni novu (${NAZIV_TEZINE[this.tezina]})</button><button data-a="ne">Odustani</button></div></div>`;
     p.hidden = false;
-    p.querySelector('[data-a="nova"]')!.addEventListener('click', () => { pisiPartiju(this.ctx.playerId, this.mapa.id, null); this.igraj(null); });
+    p.querySelector('[data-a="nova"]')!.addEventListener('click', () => { pisiPartiju(this.ctx.playerId, this.mapa.id, null); void this.igraj(null); });
     p.querySelector('[data-a="ne"]')!.addEventListener('click', () => { p.hidden = true; });
     p.querySelector<HTMLButtonElement>('[data-a="ne"]')!.focus();
   }
 
-  private igraj(sac: SacuvanaPartija | null): void {
-    const mapa = this.mapa, id = this.ctx.playerId;
-    this.uMeniju = false;
-    this.pocetakPartije = performance.now();
-    this.root.innerHTML = '<p class="cc-ucitavam">Gradim čaršiju…</p>';
-    // da se poruka nacrta prije teškog posla
-    requestAnimationFrame(() => setTimeout(() => {
-      this.root.textContent = '';
+  /** Učitaj mape s menija i nacrtaj im sličice; usput su spremne za igru (i bez interneta). */
+  private async slicice(): Promise<void> {
+    const cekaju = [...this.root.querySelectorAll<HTMLImageElement>('[data-slicica]:not([src])')].map((i) => i.dataset.slicica!);
+    await Promise.all(cekaju.map(async (id) => {
       try {
-        this.partija = new Partija(this.root, {
-          mapa, tezina: sac?.snimak.tezina ?? this.tezina, dostupni: dostupniTornjevi(this.napredak), sacuvana: sac,
-          sacuvaj: (p) => pisiPartiju(id, mapa.id, p),
-          talas: (t) => this.promijeni(upisiTalas(this.napredak, mapa.id, t)),
-          pobjeda: (tz) => {
-            const r = upisiPobjedu(this.napredak, mapa.id, tz);
-            this.promijeni(r.napredak);
-            this.javi();
-            void this.uskladi();
-            return r.novo;
-          },
-          uMeni: () => this.meni(),
-          izadji: () => { this.javi(); this.ctx.onExit(); },
-          zvuk: this.zvuk,
-          grafika: citajGrafiku(),
-          sacuvajGrafiku: pisiGrafiku,
-        });
+        const url = slicicaMape(await ucitajMapu(id));
+        // meni je za to vrijeme možda ponovo nacrtan
+        this.root.querySelectorAll<HTMLImageElement>(`[data-slicica="${id}"]`).forEach((i) => { i.src = url; });
       } catch (e) {
-        console.error(e);
-        this.root.innerHTML = `<div class="cc-meni"><p class="cc-uvod">3D prikaz se nije mogao pokrenuti na ovom uređaju.</p><button class="cc-igraj" data-nazad>Nazad</button></div>`;
-        this.root.querySelector('[data-nazad]')!.addEventListener('click', () => this.meni());
+        console.warn(`Čuvari čaršije: mapa ${id} se nije učitala`, e);
       }
-    }, 0));
+    }));
+  }
+
+  /** Poruka umjesto partije, s povratkom u meni. */
+  private nijeUspjelo(tekst: string): void {
+    this.root.innerHTML = `<div class="cc-meni"><p class="cc-uvod">${tekst}</p><button class="cc-igraj" data-nazad>Nazad</button></div>`;
+    this.root.querySelector('[data-nazad]')!.addEventListener('click', () => this.meni());
+  }
+
+  private async igraj(sac: SacuvanaPartija | null): Promise<void> {
+    this.uMeniju = false;
+    this.root.innerHTML = '<p class="cc-ucitavam">Gradim čaršiju…</p>';
+    let mapa: Mapa;
+    try {
+      // i kad je mapa već tu, poruka se mora nacrtati prije teškog posla
+      [mapa] = await Promise.all([ucitajMapu(this.mapa.id), new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)))]);
+    } catch (e) {
+      console.error(e);
+      if (!this.ugasena) this.nijeUspjelo('Mapa se nije učitala. Provjeri internet i pokušaj ponovo.');
+      return;
+    }
+    if (this.ugasena) return;
+    const id = this.ctx.playerId;
+    this.pocetakPartije = performance.now();
+    this.root.textContent = '';
+    try {
+      this.partija = new Partija(this.root, {
+        mapa, tezina: sac?.snimak.tezina ?? this.tezina, dostupni: dostupniTornjevi(this.napredak), sacuvana: sac,
+        sacuvaj: (p) => pisiPartiju(id, mapa.id, p),
+        talas: (t) => this.promijeni(upisiTalas(this.napredak, mapa.id, t)),
+        pobjeda: (tz) => {
+          const r = upisiPobjedu(this.napredak, mapa.id, tz);
+          this.promijeni(r.napredak);
+          this.javi();
+          void this.uskladi();
+          return r.novo;
+        },
+        uMeni: () => this.meni(),
+        izadji: () => { this.javi(); this.ctx.onExit(); },
+        zvuk: this.zvuk,
+        grafika: citajGrafiku(),
+        sacuvajGrafiku: pisiGrafiku,
+      });
+    } catch (e) {
+      console.error(e);
+      this.nijeUspjelo('3D prikaz se nije mogao pokrenuti na ovom uređaju.');
+    }
   }
 
   private promijeni(n: Napredak): void {

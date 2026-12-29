@@ -16,7 +16,7 @@ import { type Novo, trebaZaToranj } from '../logic/napredak';
 import { dozvoljeno, statTornja } from '../logic/statistika';
 import { METE, VRSTE_TORNJEVA, type Dogadjaj, type Meta, type Stanje, type Tezina, type Toranj, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
 import { PRVI_TALAS } from '../data/talasi';
-import { mapaPoId } from '../maps';
+import { opisMape } from '../maps';
 import type { Mapa } from '../maps/types';
 import type { Grafika, SacuvanaPartija } from './cuvanje';
 import { Cestice } from './cestice';
@@ -359,7 +359,7 @@ export class Partija {
         b.classList.toggle('cc-zakljucan', zakljucan);
         b.disabled = zakljucan;
         if (zakljucan) {
-          const m = mapaPoId(trebaZaToranj(v) ?? '');
+          const m = opisMape(trebaZaToranj(v) ?? '');
           b.querySelector('i')!.innerHTML = IKONE.brava;
           b.title = m ? `Otključava se pobjedom na mapi ${m.naziv}` : 'Zaključan';
         } else b.removeAttribute('title');
@@ -754,7 +754,7 @@ export class Partija {
       // novi tornjevi se mogu koristiti odmah, i u Slobodnoj igri
       st.dostupni = VRSTE_TORNJEVA.filter((v) => st.dostupni.includes(v) || novo.tornjevi.includes(v));
       this.osvjeziHud(true);
-      const naziv = (id: string) => mapaPoId(id)?.naziv ?? id;
+      const naziv = (id: string) => opisMape(id)?.naziv ?? id;
       const otkljucano = [
         ...novo.mape.map((m) => `mapa <b>${naziv(m)}</b>`),
         ...novo.tornjevi.map((v) => `toranj <b>${TORNJEVI[v].naziv}</b>`),

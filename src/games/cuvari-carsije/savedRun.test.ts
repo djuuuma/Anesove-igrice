@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { novaIgra, sacuvaj } from './logic/igra';
-import { MAPE } from './maps';
+import { ucitajSveMape } from './maps';
 import { hasSavedRun, imaPartiju, kljucPartije, procitajPartiju } from './savedRun';
 
-const [prva, druga] = MAPE;
+const [prva, druga] = await ucitajSveMape();
 const zapis = (mapa = prva, p: { povratak?: boolean; poraz?: boolean } = {}) =>
   JSON.stringify({ snimak: sacuvaj(novaIgra(mapa, 'srednje')), povratak: false, poraz: false, ...p });
 const skladiste = (zapisi: Record<string, string>) => [Object.keys(zapisi), (k: string) => zapisi[k] ?? null] as const;

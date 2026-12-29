@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { TEZINE_PODACI } from '../data/tornjevi';
-import { MAPE } from '../maps';
+import { ucitajSveMape } from '../maps';
 import { STRATEGIJE, odigraj } from './bot';
 import { tornjeviPrviPut } from './napredak';
+
+const MAPE = await ucitajSveMape();
 
 /**
  * Balans (plan §12): bot igra svaku mapu. Mješavina je prosječan igrač (miješa tornjeve i

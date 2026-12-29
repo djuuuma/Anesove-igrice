@@ -2,7 +2,8 @@
 //
 //   node scripts/build_cuvari_carsije_mape.mjs
 //     Iz sačuvanih OSM podataka (scripts/data/cuvari-carsije/<id>-osm.json) i zadanih tačaka
-//     (scripts/data/cuvari-carsije/mape.json) napravi mape u src/games/cuvari-carsije/maps/<id>.ts.
+//     (scripts/data/cuvari-carsije/mape.json) napravi mape u src/games/cuvari-carsije/maps/<id>.ts
+//     i njihov popis za meni (maps/popis.ts, istim redom kao u mape.json).
 //     Mapa koja ne prođe provjere ruši skriptu i ne upisuje se.
 //
 //   node scripts/build_cuvari_carsije_mape.mjs --preuzmi [id]
@@ -372,7 +373,7 @@ function napravi(m) {
   if (mjesta.length < MIN_MJESTA) greske.push(`samo ${mjesta.length} mjesta za toranj uz put (treba ${MIN_MJESTA})`);
 
   const mapa = {
-    id: m.id, naziv: m.naziv, pravila: m.pravila, izvor: '© OpenStreetMap contributors (ODbL)',
+    id: m.id, naziv: m.naziv, cetvrt: m.cetvrt, pravila: m.pravila, izvor: '© OpenStreetMap contributors (ODbL)',
     sirinaPuta: PW, sirinaRijeke: RIJEKA_W, sjever: [f2(-best.s), f2(-best.c)],
     vidljivo: { minx: f2(V.minx), maxx: f2(V.maxx), minz: f2(V.minz), maxz: f2(V.maxz) },
     putevi: putevi2.map(({ tacke, jezgro, mostovi, opis }) => ({ opis, tacke, jezgro, mostovi })),
@@ -391,7 +392,7 @@ function tsIzvor(mapa) {
     "import type { Mapa } from './types';",
     '',
     'export const MAPA: Mapa = {',
-    `  id: ${j(mapa.id)}, naziv: ${j(mapa.naziv)}, pravila: ${j(mapa.pravila)}, izvor: ${j(mapa.izvor)},`,
+    `  id: ${j(mapa.id)}, naziv: ${j(mapa.naziv)}, cetvrt: ${j(mapa.cetvrt)}, pravila: ${j(mapa.pravila)}, izvor: ${j(mapa.izvor)},`,
     `  sirinaPuta: ${mapa.sirinaPuta}, sirinaRijeke: ${mapa.sirinaRijeke}, sjever: ${j(mapa.sjever)},`,
     `  vidljivo: ${j(mapa.vidljivo)},`,
     '  putevi: [',
@@ -416,6 +417,17 @@ function tsIzvor(mapa) {
   return lines.join('\n');
 }
 
+// popis za meni: mapa se učita tek kad zatreba (svaka je poseban paket)
+const popisIzvor = (mape) => [
+  '// GENERISANO: node scripts/build_cuvari_carsije_mape.mjs — ne mijenjati ručno.',
+  "import type { OpisMape } from './types';",
+  '',
+  'export const POPIS: readonly OpisMape[] = [',
+  ...mape.map((m) => `  { id: '${m.id}', naziv: '${m.naziv}', cetvrt: '${m.cetvrt}', pravila: [${m.pravila.map((p) => `'${p}'`).join(', ')}], ucitaj: () => import('./${m.id}') },`),
+  '];',
+  '',
+].join('\n');
+
 // ---------- pokretanje ----------
 const samo = typeof arg('--preuzmi') === 'string' ? arg('--preuzmi') : null;
 if (arg('--preuzmi')) for (const m of CONFIG) if (!samo || m.id === samo) await preuzmi(m);
@@ -438,3 +450,5 @@ if (typeof pregled === 'string' && gotove.length) {
   console.log(`\npregled: ${pregled}`);
 }
 if (pad) { console.error('\nNeke mape nisu prošle provjere.'); process.exit(1); }
+fs.writeFileSync(path.join(outDir, 'popis.ts'), popisIzvor(CONFIG));
+console.log('\nupisano: src/games/cuvari-carsije/maps/popis.ts');

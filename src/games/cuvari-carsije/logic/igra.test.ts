@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PROTIVNICI } from '../data/protivnici';
 import { BOSS_TALASI, PRVI_TALAS, talas, trajanjeIzlaska } from '../data/talasi';
 import { TORNJEVI, cijena } from '../data/tornjevi';
-import { mapaPoId } from '../maps';
+import { ucitajMapu } from '../maps';
 import { TORANJ_R, doPuta, mozeToranj } from '../maps/tlo';
 import type { Mapa, Tacka } from '../maps/types';
 import {
@@ -13,8 +13,8 @@ import { izaberiMete, mozeGadjati } from './mete';
 import { VAN_EKRANA, polozaj, stazeMape } from './put';
 import { VRSTE_PROTIVNIKA, VRSTE_TORNJEVA, type Dogadjaj, type Stanje, type Toranj, type VrstaTornja } from './types';
 
-const BASCARSIJA = mapaPoId('bascarsija')!;
-const FERHADIJA = mapaPoId('ferhadija')!;
+const BASCARSIJA = await ucitajMapu('bascarsija');
+const FERHADIJA = await ucitajMapu('ferhadija');
 
 /** Mjesta za toranj blizu puta, sortirana po udaljenosti od tačke (x, z). */
 function mjesta(m: Mapa, x: number, z: number, doPutaMax = 16): Tacka[] {

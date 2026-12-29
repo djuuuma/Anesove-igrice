@@ -6,6 +6,8 @@
  * Vidljivi dio mape je pravougaonik `vidljivo`; putevi počinju i završavaju van njega.
  */
 
+import type { Cetvrt } from './cetvrti';
+
 /** Tačka u ravni tla [x, z] (m). */
 export type Tacka = [number, number];
 
@@ -66,6 +68,7 @@ export interface SlobodnoTlo {
 export interface Mapa {
   id: string;
   naziv: string;
+  cetvrt: Cetvrt;
   pravila: PraviloMape[];
   /** Navod izvora podataka (ODbL); prikazuje se u igri. */
   izvor: string;
@@ -85,4 +88,12 @@ export interface Mapa {
   /** Fenjeri uz put [x, z]. */
   fenjeri: Tacka[];
   slobodno: SlobodnoTlo;
+}
+
+/**
+ * Red u popisu mapa (`popis.ts`): ono što trebaju meni, napredak i Priručnik. Sama mapa je poseban
+ * paket koji se učita tek kad zatreba, pa igra ne postaje sporija sa svakom novom mapom.
+ */
+export interface OpisMape extends Pick<Mapa, 'id' | 'naziv' | 'cetvrt' | 'pravila'> {
+  ucitaj(): Promise<{ MAPA: Mapa }>;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAPE } from '../maps';
+import { POPIS } from '../maps';
 import {
   bodovi, brojMedalja, dostupniTornjevi, izRedova, mapaOtkljucana, noviNapredak, procitajNapredak,
   spojiNapredak, tornjeviPrviPut, trebaZaMapu, uRedove, upisiPobjedu, upisiTalas,
@@ -9,7 +9,7 @@ import { medaljaRijec, opisBodova } from './bodovi';
 describe('napredak (plan §8–9)', () => {
   it('na početku: prva mapa i tri tornja', () => {
     const n = noviNapredak();
-    expect(MAPE.map((m) => mapaOtkljucana(n, m.id))).toEqual([true, false, false]);
+    expect(POPIS.map((m) => mapaOtkljucana(n, m.id))).toEqual([true, false, false]);
     expect(dostupniTornjevi(n)).toEqual(['cevabdzija', 'nana', 'golubar']);
     expect(trebaZaMapu('ferhadija')).toBe('bascarsija');
     expect(trebaZaMapu('bascarsija')).toBeNull();
