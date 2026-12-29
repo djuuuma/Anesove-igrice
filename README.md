@@ -36,8 +36,8 @@ Produkcija je na Vercelu ([`vercel.json`](vercel.json) šalje sve rute na `index
 ## Verzije i evidencija promjena
 
 Verzija je u `package.json` (oblika `GLAVNA.MANJA.SITNA`, npr. `0.1.0`) i prikazuje se u
-aplikaciji u **Postavkama**. Na granama `igra/*` se ne mijenja: zadatak dobija verziju tek
-pri spajanju. **Svaki commit na `development` mora povećati verziju** za tačno jedan korak,
+aplikaciji u **Postavkama**. Na granama `igra/*` i `claude/*` se ne mijenja: zadatak dobija verziju tek
+pri spajanju. **Svaki commit napravljen na `development` mora povećati verziju** za tačno jedan korak,
 zavisno od veličine promjene:
 
 | Promjena | Šta se povećava | Primjer |
@@ -55,12 +55,13 @@ npm version patch --no-git-tag-version   # ili minor / major
 zatim u [CHANGELOG.md](CHANGELOG.md) na vrh dodaj `## [nova.verzija] – datum` s kratkim
 spiskom promjena i commitaj `package.json`, `package-lock.json` i `CHANGELOG.md` zajedno s kodom.
 
-Pravilo provjerava git hook [`.githooks/pre-commit`](.githooks/pre-commit)
-(skripta [`scripts/check-version.mjs`](scripts/check-version.mjs)). Na `igra/*` odbija commit
-koji mijenja verziju ili CHANGELOG. Na `development` odbija commit ako
+Pravilo provjeravaju git hookovi [`.githooks/pre-commit`](.githooks/pre-commit) i
+[`.githooks/pre-merge-commit`](.githooks/pre-merge-commit)
+(skripta [`scripts/check-version.mjs`](scripts/check-version.mjs)). Na `igra/*` i `claude/*`
+odbijaju commit koji mijenja verziju ili CHANGELOG. Na `development` odbijaju `--squash` i commit ako
 verzija nije povećana za jedan korak, ako `package-lock.json` ima drugu verziju ili ako
 CHANGELOG nema zapis za novu verziju. Izuzetak je commit koji mijenja samo `TODO.md`: on ne
-dobija novu verziju. Hook se uključuje sam pri `npm install`
+dobija novu verziju. Hookovi se uključuju sami pri `npm install`
 (ili ručno: `git config core.hooksPath .githooks`).
 
 ## Grane: `igra/*`, `development` i `main`
@@ -68,6 +69,7 @@ dobija novu verziju. Hook se uključuje sam pri `npm install`
 | Grana | Čemu služi | Vercel |
 |-------|------------|--------|
 | `igra/<igra>-<zadatak>` | jedan zadatak za jednu igru (`igra/zajednicko-<zadatak>` za zajednički kod) | – |
+| `claude/*` | isto, za zadatak iz cloud sesije (ime grane bira Claude) | – |
 | `development` | spojeni zadaci, svaki sa svojom verzijom | *preview* adresa za probu (npr. na telefonu) |
 | `main` | samo provjerene verzije koje igrači koriste | produkcija |
 
@@ -87,8 +89,9 @@ npm run dev -- --port 5181 --strictPort  # svaki folder ima svoj port: 5181, 518
 Novi folder sadrži samo ono što je commitano na `development`. Necommitane promjene i novi
 fajlovi iz glavnog foldera se ne prenose.
 
-**2. Rad:** commitaj na svojoj grani koliko hoćeš. Ne mijenjaj verziju, `CHANGELOG.md`,
-`src/launcher/novosti.ts` ni „Trenutna verzija“ u ovom fajlu.
+**2. Rad:** svaku završenu cjelinu commitaj odmah kad proradi (pravila igre, izgled, zvuk,
+popravka…), jer svi ti commiti ostaju u historiji i GitHub broji svaki. Ne mijenjaj verziju,
+`CHANGELOG.md`, `src/launcher/novosti.ts` ni „Trenutna verzija“ u ovom fajlu.
 
 **3. Spajanje** (jedan zadatak u isto vrijeme). Prvo u folderu zadatka preuzmi ono što je u
 međuvremenu spojeno, riješi eventualne konflikte i provjeri da sve radi:
@@ -103,7 +106,7 @@ Zatim u glavnom folderu, u kojem nema drugih započetih promjena:
 
 ```bash
 git switch development
-git merge --squash igra/soliter-zvuk
+git merge --no-ff --no-commit igra/soliter-zvuk
 npm version patch --no-git-tag-version   # ili minor / major
 # dopiši CHANGELOG.md, „Trenutna verzija“ u README.md i, ako igrač primijeti promjenu, novosti.ts
 npm install
@@ -113,16 +116,18 @@ git commit -m "Soliter: novi zvuk (X.Y.Z)"
 git push origin development
 ```
 
-`--squash` je obavezan: cijeli zadatak postane jedan commit s jednom verzijom. Git sam
-pripremi promjene zadatka za commit, pa ručno dodaješ samo fajlove iz `git add` iznad.
+`--no-ff` je obavezan: svi commiti zadatka ostaju u historiji, a commit spajanja nosi verziju.
+`--no-commit` ostavlja vrijeme da je upišeš. Git sam pripremi promjene zadatka za commit, pa
+ručno dodaješ samo fajlove iz `git add` iznad. Ne koristi `--squash`: od svih commita ostane
+jedan, pa se i na GitHub profilu računa kao jedan. Pregled samo po verzijama, bez pojedinačnih
+koraka, daje `git log --first-parent --oneline`.
 
-**4. Čišćenje:** kad je commit na `development`, obriši folder i granu zadatka. Git ne
-prepoznaje squash kao spajanje, pa grani treba `-D`; prvo provjeri da je sve spojeno. Za
-sljedeći zadatak napravi novu granu.
+**4. Čišćenje:** kad je commit na `development`, obriši folder i granu zadatka. `-d` odbija
+granu koja nije spojena. Za sljedeći zadatak napravi novu granu.
 
 ```bash
 git worktree remove ../igrice-soliter-zvuk
-git branch -D igra/soliter-zvuk
+git branch -d igra/soliter-zvuk
 ```
 
 **Izdavanje (kad je `development` provjeren i radi):**
@@ -143,8 +148,9 @@ Pravila:
 
 - **Na `main` se ne commita direktno.** Hook to odbija. I hitne popravke idu preko
   `development`, pa se spoje u `main`. Tako se verzije na dvije grane nikad ne sudaraju.
-- Hook ne provjerava obično spajanje ni fast-forward. Zato zadaci u `development` idu samo
-  preko `--squash` (taj commit se provjerava), a `main` samo sustiže `development`.
+- Hook ne može provjeriti fast-forward. Zato zadaci u `development` idu samo preko `--no-ff`
+  (commit spajanja se provjerava), a `main` samo sustiže `development`.
+- Commiti se na GitHub profilu pojave tek kad stignu na `main`, dakle poslije izdavanja.
 - `--ff-only` znači da `main` samo „sustigne“ `development`. Ako to ne prođe, neko je
   commitao direktno na `main`. Tada prvo spoji `main` u `development`, pa pokušaj ponovo.
 

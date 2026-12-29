@@ -26,11 +26,11 @@ Igra nikad ne uvozi kod druge igre; zajednički kod ide u `src/lib/`.
 
 ## Verzija i CHANGELOG (obavezno za svaki commit na `development`)
 
-Na granama `igra/*` **ne mijenjaj** verziju, `CHANGELOG.md`, `src/launcher/novosti.ts` ni
+Na granama `igra/*` i `claude/*` **ne mijenjaj** verziju, `CHANGELOG.md`, `src/launcher/novosti.ts` ni
 „Trenutna verzija“ u `README.md`: to se upisuje tek pri spajanju. Šta treba upisati, napiši u
 poruku commita. Promjenu verzije i `CHANGELOG.md` na tim granama hook odbija.
 
-Svaki commit na `development` (i onaj kojim se spaja zadatak) mora povećati verziju u
+Svaki commit napravljen na `development` (i onaj kojim se spaja zadatak) mora povećati verziju u
 `package.json` za tačno jedan korak i upisati promjene u `CHANGELOG.md`. Git hook
 `.githooks/pre-commit` (`scripts/check-version.mjs`) odbija commit koji to ne uradi —
 nikad ga ne zaobilazi (`--no-verify`).
@@ -54,18 +54,42 @@ i commitaj `package.json`, `package-lock.json` i `CHANGELOG.md` zajedno s promje
 Ažuriraj i „Trenutna verzija“ na vrhu `README.md`, a ako igrač primijeti promjenu, i
 `src/launcher/novosti.ts`.
 
+## Commiti: mali i česti
+
+Vlasnik želi da se na njegovom GitHub profilu vidi sav rad. GitHub broji svaki commit koji
+stigne na `main`, a ima vlasnika kao autora ili koautora. Zato:
+
+- **Jedna završena cjelina = jedan commit, odmah kad proradi**, a ne sve na kraju zadatka.
+  Odvojeni commiti su npr.: pravila igre s testovima, izgled, zvuk, migracija, svaka popravka,
+  prerada koda prije nove mogućnosti, dokumentacija. Srednji zadatak obično ima 4–10 commita,
+  a sitna popravka jedan.
+- Prije većeg zadatka napiši plan kao spisak tih cjelina i commitaj redom po njemu.
+- Ako u poruci commita treba „i“ za dvije nepovezane stvari, to su dva commita.
+- Poslije svakog commita aplikacija mora raditi (testovi i build prolaze).
+- Commiti se ne sabijaju: bez `--squash`, bez `rebase` sa spajanjem commita i bez `--amend`
+  poslije pusha. Na GitHubu se PR spaja s „Create a merge commit“.
+- **Bez vještačkih commita:** praznih, s nasumičnim razmacima ili jedne izmjene isjeckane na
+  redove. Repozitorij je javan, a historija mora ostati čitljiva.
+- **Koautor:** kad je autor commita „Claude“ (cloud sesija), poruka mora na kraju imati
+  `Co-authored-by: Anes Djumisic <djumisic.anes@gmail.com>`. Dodaje ga hook
+  `.githooks/commit-msg`. Hookovi u novom okruženju rade tek poslije `npm install` ili
+  `git config core.hooksPath .githooks`, pa to uradi prije prvog commita.
+
 ## Grane
 
 - **Svaki zadatak ide na svoju kratku granu `igra/<igra>-<zadatak>`**, napravljenu iz
   najnovijeg `development`, u svom worktreeu. Za zajednički kod: `igra/zajednicko-<zadatak>`.
   Dvije sesije nikad ne mijenjaju fajlove u istom folderu. Ako si već u worktreeu na grani
   drugog imena, preimenuj je prije prvog commita: `git branch -m igra/<igra>-<zadatak>`.
+  Izuzetak je cloud sesija koja smije pushati samo na svoju granu `claude/*`: ona ostaje na
+  njoj, a za nju važe ista pravila kao za `igra/*`.
 - Priprema worktreea, portovi i tačne komande za spajanje su u `README.md` → „Grane“.
 - **Spajanje u `development`:** samo kad korisnik to traži, jedan zadatak u isto vrijeme.
   Prvo u grani zadatka `git merge development`, pa testovi i build. Zatim na
-  `development` **obavezno** `git merge --squash igra/<…>`, upiši verziju i promjene,
-  ponovo pokreni testove i build i napravi jedan commit. Obično spajanje i fast-forward
-  zaobilaze provjeru verzije, pa se za zadatke ne koriste.
+  `development` **obavezno** `git merge --no-ff --no-commit igra/<…>`, upiši verziju i
+  promjene, ponovo pokreni testove i build i napravi commit spajanja. Tako svi commiti zadatka
+  ostaju u historiji, a verzija je jedna. `--squash` hook odbija. Fast-forward (spajanje bez
+  `--no-ff`) zaobilazi provjeru verzije, pa se za zadatke ne koristi.
 - Poslije spajanja se grana i worktree brišu. Novi zadatak kreće iz ažuriranog `development`;
   spojena grana se ne koristi ponovo.
 - Direktan commit na `development` je u redu samo za sitnicu koju korisnik tako zatraži,
