@@ -104,7 +104,8 @@ function mjestoZa(st: Stanje, vrsta: VrstaTornja): [number, number] | null {
 
 // ---------------- igra ----------------
 
-class Bot {
+/** Jedna partija bota; petlju oko njega ima `odigraj`, a mjerenje gužve (`scripts/cuvari-carsije/guzva.cjs`) svoju. */
+export class Bot {
   /** Tornjevi redom postavljanja (indeks iz `Potez.n`); null za zaključan toranj iz reda. */
   private moji: (Toranj | null)[] = [];
   private red: Potez[];
