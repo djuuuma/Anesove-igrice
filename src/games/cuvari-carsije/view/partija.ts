@@ -13,6 +13,8 @@ import {
   prodajToranj, promijeniMetu, pustiTalas, sacuvaj, slobodnoMjesto, sposobnosti, ucitaj, upotrijebi, type Snimak,
 } from '../logic/igra';
 import { type Novo, trebaZaToranj } from '../logic/napredak';
+import { POD_KROVOM_R } from '../logic/mete';
+import { doKrova, podKrovom, stazeMape } from '../logic/put';
 import { dozvoljeno, statTornja } from '../logic/statistika';
 import { OBICAN_TEMPO, SAM_ZA, type Tempo, sljedecaBrzina, zastoStaje } from '../logic/tempo';
 import { METE, VRSTE_TORNJEVA, type Dogadjaj, type Meta, type Stanje, type Tezina, type Toranj, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
@@ -173,7 +175,7 @@ export class Partija {
     this.gomila = new Gomila(sc);
     this.krugovi = new Krugovi(sc);
     this.trake = new Trake(sc);
-    this.protivnici = new Protivnici(this.gomila, this.krugovi, this.trake, cestice, o.mapa.putevi.map((p) => p.mostovi));
+    this.protivnici = new Protivnici(this.gomila, this.krugovi, this.trake, cestice, o.mapa.putevi.map((p) => p.mostovi), o.mapa.id);
     this.majstori = new Majstori(this.gomila, this.krugovi, cestice);
     this.ptice = new Ptice(this.gomila, o.mapa);
     this.fx = new Efekti(this.scena, this.q('[data-fx]'), this.gomila, this.krugovi, cestice, o.mapa);
@@ -296,6 +298,7 @@ export class Partija {
     this.majstori.crtaj(st, t, dt, dtStvarno);
     this.majstori.prstenovi(st);
     this.scena.grad.krosnje.osvjezi(st.tornjevi, dtStvarno);
+    this.krovovi(dtStvarno);
     this.protivnici.crtaj(st, t, dt, this.scena.zum.z);
     this.ptice.crtaj(st, t, dt);
     this.fx.projektili(st, tornjevi);
@@ -316,9 +319,26 @@ export class Partija {
       const s = statTornja(tw);
       if (s.domet > 0 && !s.cijelaMapa) this.krugovi.postavi(tw.x, tw.z, s.domet, '#ffd38a', 1, OBLIK.domet);
       this.krugovi.postavi(tw.x, tw.z, 7, '#ffd38a', 1, OBLIK.isprekidan, 0.38);
+      this.dometIspodKrova(tw.x, tw.z);
     }
     const d = this.duh;
-    if (d?.g.visible) this.krugovi.postavi(d.g.position.x, d.g.position.z, Math.max(TORNJEVI[d.vrsta].domet, 7), d.ok ? '#8fe07a' : '#ff6a5a', 1, OBLIK.domet);
+    if (d?.g.visible) {
+      this.krugovi.postavi(d.g.position.x, d.g.position.z, Math.max(TORNJEVI[d.vrsta].domet, 7), d.ok ? '#8fe07a' : '#ff6a5a', 1, OBLIK.domet);
+      this.dometIspodKrova(d.g.position.x, d.g.position.z);
+    }
+  }
+  /** Manji krug do kojeg toranj gađa ispod krova, ako je krov toliko blizu. */
+  private dometIspodKrova(x: number, z: number): void {
+    if (doKrova(stazeMape(this.st.mapa), x, z) < POD_KROVOM_R) this.krugovi.postavi(x, z, POD_KROVOM_R, '#9fe0ff', 1, OBLIK.isprekidan);
+  }
+
+  /** Krov iznad puta se providi dok je neko ispod njega, i dok se kraj njega postavlja ili gleda toranj. */
+  private krovovi(dt: number): void {
+    const k = this.scena.grad.krovovi;
+    if (!k.length) return;
+    const st = this.st, staze = stazeMape(st.mapa), tw = this.duh?.g.visible ? this.duh.g.position : st.tornjevi.find((x) => x.id === this.odabran);
+    const ispod = st.protivnici.some((p) => !PROTIVNICI[p.vrsta].leti && podKrovom(staze[p.put], p.s)) || (!!tw && doKrova(staze, tw.x, tw.z) < POD_KROVOM_R);
+    for (const q of k) q.osvjezi(ispod, dt);
   }
 
   private boss(): void {

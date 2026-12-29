@@ -38,6 +38,13 @@ export function podKrovom(st: Staza, s: number): boolean {
   return false;
 }
 
+/** Koliko je (x, z) daleko od puta ispod krova (m); Infinity na mapi bez krova. */
+export function doKrova(staze: Staza[], x: number, z: number): number {
+  let d = Infinity;
+  for (const st of staze) if (st.natkriveno.length) st.tacke.forEach(([a, b], i) => { if (podKrovom(st, st.duz[i])) d = Math.min(d, Math.hypot(a - x, b - z)); });
+  return d;
+}
+
 /** Položaj i smjer na udaljenosti s od početka puta (s se ograniči na dužinu puta). */
 export function polozaj(st: Staza, s: number): { x: number; z: number; ugao: number } {
   const { tacke: t, duz } = st;

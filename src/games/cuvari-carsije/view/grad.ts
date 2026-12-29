@@ -14,6 +14,7 @@ import { BOJA_TRAVE, okvirMape, pripremiSvjetlo, teksturaTla } from './podloga';
 import { kaoGrupa, spoji } from './spoji';
 import { ukrasSebilj } from './tornjevi';
 import { materijalVode } from './voda';
+import { type Krov, SVOJ_MODEL, bezistan, svijetlo, znamenitaZgrada } from './znamenitosti';
 
 const WALLC = ['#f1e8d8', '#ecdcbc', '#e6cb98', '#dcd9d2', '#ecc4a4', '#f6f0e4', '#d8c094', '#cfdad2', '#eed6b0', '#d9b48e'].map((c) => new THREE.Color(c));
 const ROOFC = ['#cf7350', '#bd6446', '#d6845c', '#b2634e', '#c57352', '#ba6a4c', '#a86a58'].map((c) => new THREE.Color(c));
@@ -26,6 +27,8 @@ export interface Grad {
   slike: THREE.Texture[];
   /** Krošnje na vidljivom dijelu; smanje se kad zaklanjaju toranj. */
   krosnje: Krosnje;
+  /** Krovovi iznad puta (pravilo „Natkriveno“); provide se dok je neko ispod. */
+  krovovi: Krov[];
 }
 
 /** Obronak iza grada: ravno do kraja kuća, a dalje se diže; uz rijeku ostaje dolina. */
@@ -37,7 +40,7 @@ function visinaObronka(m: Mapa, x: number, z: number): number {
   return (Math.min(70, d * 0.16 + d * d * 0.0022) + Math.sin(x * 0.05) * Math.min(2, d * 0.04)) * Math.min(1, Math.max(0, (r - m.sirinaRijeke / 2 - 8) / 60));
 }
 
-interface Kuca { p: Tacka[]; h: number; krov: Mapa['zgrade'][number]['krov']; y?: number }
+interface Kuca { p: Tacka[]; h: number; krov: Mapa['zgrade'][number]['krov']; vrsta?: string; y?: number }
 
 /** Kuće mahale na obronku (izvan podataka mape), da se grad ne završi ravnicom. */
 function mahala(m: Mapa): Kuca[] {
@@ -52,8 +55,8 @@ function mahala(m: Mapa): Kuca[] {
   return o;
 }
 
-function zgrade(scene: THREE.Scene, staticno: THREE.Object3D, m: Mapa, grad: Grad) {
-  const BG = buf(), BU = buf(), BR = buf(), BF = buf(), BT = buf();
+function zgrade(scene: THREE.Scene, staticno: THREE.Object3D, m: Mapa, grad: Grad, BG: Buf) {
+  const BU = buf(), BR = buf(), BF = buf(), BT = buf();
   const v = m.vidljivo, PW = m.sirinaPuta;
   const doPuta = (x: number, z: number) => { let d = 1e9; for (const p of m.putevi) for (let i = 1; i < p.tacke.length; i++) d = Math.min(d, segDist(x, z, p.tacke[i - 1], p.tacke[i])); return d - PW / 2; };
   const SLJEME = new THREE.Color('#d99a78');
@@ -65,6 +68,7 @@ function zgrade(scene: THREE.Scene, staticno: THREE.Object3D, m: Mapa, grad: Gra
   };
   const boja = new THREE.Color();
   ([...m.zgrade, ...mahala(m)] as Kuca[]).forEach((b, i) => {
+    if (b.vrsta && SVOJ_MODEL.has(b.vrsta)) return;
     const poc = [BG, BU, BR, BF].map((B) => B.p.length);
     const wc = WALLC[Math.floor(hsh(i) * WALLC.length)], rc = ROOFC[Math.floor(hsh(i + 50) * ROOFC.length)].clone().multiplyScalar(1.22 + hsh(i + 70) * 0.26);
     const pu = Math.floor(hsh(i + 21) * 4), pv = Math.floor(hsh(i + 23) * 2);
@@ -199,47 +203,6 @@ function bridge(scene: THREE.Object3D, pts: Tacka[], w: number, deckM: THREE.Mat
   }
 }
 
-/** Bogomolje dobiju kupolu i munaru ili zvonike, da se prepoznaju. */
-function landmark(parent: THREE.Object3D, b: Mapa['zgrade'][number], sjever: Tacka) {
-  const p = b.p, n = p.length; const cx = p.reduce((s, q) => s + q[0], 0) / n, cz = p.reduce((s, q) => s + q[1], 0) / n;
-  const r = Math.min(...p.map((q, i) => segDist(cx, cz, p[(i + n - 1) % n], q)));
-  const lead = M('#8b9096', { roughness: 0.5, metalness: 0.3 }), white = M('#efe9dc', { roughness: 0.8 }), stone = M('#c9b48f', { roughness: 0.85 });
-  if (b.vrsta === 'mosque') {
-    // kupola na tamburu, iznad krova na četiri vode
-    const R = Math.max(2.5, r * 0.62), y = b.h + Math.min(r * 0.5, 4);
-    mesh(valjak(R * 1.06, R * 1.12, y - b.h + 1.6, 8), white, cx, b.h + (y - b.h + 1.6) / 2, cz, parent);
-    for (let k = 0; k < 8; k++) { const u = (k * Math.PI) / 4 + Math.PI / 8; sitno(mesh(new THREE.BoxGeometry(R * 0.34, 1.1, 0.12), svijetlo('#2b3a48', '#ffb35c', KANAL.prozor), cx + Math.sin(u) * R * 1.03, y + 0.6, cz + Math.cos(u) * R * 1.03, parent)).rotation.y = u; }
-    mesh(kugla(R, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), lead, cx, y + 1.5, cz, parent).scale.y = 0.85;
-    mesh(valjak(0.05, 0.12, 1.6, 6), M('#d9b04a', { metalness: 0.7, roughness: 0.3 }), cx, y + 1.5 + R * 0.85 + 0.7, cz, parent);
-    const far = p.reduce((a, q) => (Math.hypot(q[0] - cx, q[1] - cz) > Math.hypot(a[0] - cx, a[1] - cz) ? q : a));
-    const mx = far[0] + (cx - far[0]) * 0.12, mz = far[1] + (cz - far[1]) * 0.12, mh = b.h + 15;
-    mesh(valjak(0.85, 1, mh, 12), white, mx, mh / 2, mz, parent);
-    mesh(valjak(1.4, 1.0, 0.8, 12), white, mx, mh - 4, mz, parent);
-    sitno(mesh(valjak(1.42, 1.42, 0.7, 12, 1, true), M('#cfc6b4', { roughness: 0.85, side: THREE.DoubleSide }), mx, mh - 3.3, mz, parent));
-    sitno(mesh(valjak(0.9, 0.9, 0.35, 12), svijetlo('#e8dcc0', '#ffd28a', KANAL.fenjer), mx, mh - 2.2, mz, parent));
-    mesh(kupa(1.05, 4.6, 12), lead, mx, mh + 2.3, mz, parent);
-    mesh(kugla(0.22, 8, 6), M('#d9b04a', { metalness: 0.7, roughness: 0.3 }), mx, mh + 4.8, mz, parent);
-  } else if (b.vrsta === 'cathedral' || b.vrsta === 'church') {
-    const west = [-sjever[1], sjever[0]];
-    const order = p.slice().sort((a, q) => (q[0] * west[0] + q[1] * west[1]) - (a[0] * west[0] + a[1] * west[1]));
-    for (const q of order.slice(0, 2)) {
-      const tx = q[0] + (cx - q[0]) * 0.14, tz = q[1] + (cz - q[1]) * 0.14, th = b.h + 13;
-      mesh(new THREE.BoxGeometry(3.6, th, 3.6), stone, tx, th / 2, tz, parent);
-      mesh(kupa(2.9, 6, 4), M('#5f6b6e', { roughness: 0.6 }), tx, th + 3, tz, parent).rotation.y = Math.PI / 4;
-      mesh(new THREE.BoxGeometry(4.1, 0.5, 4.1), M('#ded0b4', { roughness: 0.85 }), tx, th, tz, parent);
-      mesh(new THREE.BoxGeometry(0.16, 1.6, 0.16), M('#d9b04a', { metalness: 0.7, roughness: 0.3 }), tx, th + 6.7, tz, parent); mesh(new THREE.BoxGeometry(0.8, 0.16, 0.16), M('#d9b04a', { metalness: 0.7, roughness: 0.3 }), tx, th + 6.9, tz, parent);
-      for (let k = 0; k < 4; k++) { const u = (k * Math.PI) / 2; sitno(mesh(new THREE.BoxGeometry(1.1, 2.4, 0.1), svijetlo('#2b3a48', '#ffb35c', KANAL.prozor), tx + Math.sin(u) * 1.82, th - 2.6, tz + Math.cos(u) * 1.82, parent)).rotation.y = u; }
-    }
-  } else {
-    const R = Math.max(2, r * 0.6), y = b.h + Math.min(r * 0.45, 3.4);
-    mesh(valjak(R * 1.05, R * 1.05, y - b.h + 1, 12), white, cx, b.h + (y - b.h + 1) / 2, cz, parent);
-    mesh(kugla(R, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), lead, cx, y + 1, cz, parent);
-  }
-}
-
-/** Materijal koji svijetli po dobu dana (`KANAL`). */
-const svijetlo = (boja: string, sjaj: string, kanal: number, jacina = 1) => { const m = new THREE.MeshStandardMaterial({ color: boja, emissive: sjaj, emissiveIntensity: jacina, roughness: 0.3 }); m.userData.kanal = kanal; return m; };
-
 function lampPost(): THREE.Group {
   const g = new THREE.Group(), iron = M('#2c4136', { metalness: 0.5, roughness: 0.45 });
   mesh(valjak(0.2, 0.3, 0.5, 8), iron, 0, 0.25, 0, g);
@@ -292,7 +255,7 @@ function trakaPuta(pts: Tacka[], w: number, y: number, tamniRub = true): THREE.B
 export const napraviGrad = (scene: THREE.Scene, m: Mapa): Grad => uzDetalj(0.6, () => gradi(scene, m));
 
 function gradi(scene: THREE.Scene, m: Mapa): Grad {
-  const grad: Grad = { dimnjaci: [], slike: pripremiSvjetlo(m), krosnje: new Krosnje(m.drvece, 74) };
+  const grad: Grad = { dimnjaci: [], slike: pripremiSvjetlo(m), krosnje: new Krosnje(m.drvece, 74), krovovi: [] };
   const PW = m.sirinaPuta, O = okvirMape(m), v = m.vidljivo;
 
   // tlo: naslikana ploča; ispod i oko nje obronak
@@ -359,8 +322,10 @@ function gradi(scene: THREE.Scene, m: Mapa): Grad {
     }
   });
 
-  zgrade(scene, staticno, m, grad);
-  for (const b of m.zgrade) if (b.vrsta) landmark(staticno, b, m.sjever);
+  const izlozi = buf();
+  for (const p of m.putevi) for (const dio of p.natkriveno ?? []) { const k = bezistan(staticno, p, dio, izlozi, grad.slike); scene.add(k.grupa); grad.krovovi.push(k); }
+  zgrade(scene, staticno, m, grad, izlozi);
+  for (const b of m.zgrade) if (b.vrsta) znamenitaZgrada(staticno, scene, b, m.sjever, grad.slike);
   for (const zn of m.znamenitosti) if (zn.k === 'sebilj') { const s = ukrasSebilj(); s.position.set(zn.x, 0, zn.z); staticno.add(s); }
 
   // fenjeri i drveće

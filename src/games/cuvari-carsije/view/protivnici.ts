@@ -23,6 +23,8 @@ export function visinaMete(vrsta: VrstaProtivnika): number {
 
 /** Tamni obris odvaja policiju od puta; tornjevi imaju svijetli. */
 const OBRIS = { ivica: '#150d18' };
+/** Mape na kojima visoka zgrada zaklanja dio puta: protivnik iza nje se vidi kao šrafirana silueta, kao i tornjevi. */
+const IZA_ZGRADE = new Set(['vijecnica', 'drvenija']);
 /** Boja kojom se množi model (led i bljesak rade u sjenčaru). */
 const BOJA = {
   bez: new THREE.Color(1, 1, 1), vatra: new THREE.Color(1.3, 0.8, 0.58), oznaka: new THREE.Color(1.25, 0.76, 0.76), sporo: new THREE.Color(0.78, 0.94, 1.12),
@@ -64,9 +66,10 @@ export class Protivnici {
   /** Niska grafika: meke mrlje umjesto pravih sjenki, manje čestica. */
   nisko = false;
 
-  constructor(private gomila: Gomila, private krugovi: Krugovi, private trake: Trake, private cestice: Cestice, private mostovi: [number, number][][]) {
+  constructor(private gomila: Gomila, private krugovi: Krugovi, private trake: Trake, private cestice: Cestice, private mostovi: [number, number][][], mapa = '') {
     this.likovi = napraviProtivnike();
-    for (const [k, l] of this.likovi) gomila.dodaj(k, l.model, true, 16, OBRIS);
+    const ob = IZA_ZGRADE.has(mapa) ? { ...OBRIS, kroz: '#ffe45c' } : OBRIS;
+    for (const [k, l] of this.likovi) gomila.dodaj(k, l.model, true, 16, ob);
     for (const [k, m] of napraviOpremu()) gomila.dodaj(k, m, false, 16, OBRIS);
   }
 

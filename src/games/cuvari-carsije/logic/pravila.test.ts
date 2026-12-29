@@ -5,7 +5,7 @@ import { ucitajMapu } from '../maps';
 import type { Mapa } from '../maps/types';
 import { DT, dodajProtivnika, korak, novaIgra, pustiTalas, upotrijebi } from './igra';
 import { POD_KROVOM_R, izaberiMete, zaklonjen } from './mete';
-import { podKrovom, polozaj, stazeMape } from './put';
+import { doKrova, podKrovom, polozaj, stazeMape } from './put';
 import type { Dogadjaj, Protivnik, Stanje, Toranj, VrstaProtivnika, VrstaTornja } from './types';
 
 /**
@@ -87,6 +87,13 @@ describe('pravilo „Natkriveno“', () => {
     };
     expect(pogodjen(B)).toBe(true);
     expect(pogodjen(M)).toBe(false);
+  });
+
+  it('udaljenost od krova: za krug od 18 m koji se pokaže uz toranj', () => {
+    const q = polozaj(stazeMape(M)[0], KROV[0] + 20);
+    expect(doKrova(stazeMape(M), q.x, q.z)).toBeLessThan(3);
+    expect(doKrova(stazeMape(M), q.x + 200, q.z)).toBeGreaterThan(POD_KROVOM_R);
+    expect(doKrova(stazeMape(B), q.x, q.z)).toBe(Infinity);
   });
 });
 
