@@ -1,0 +1,10 @@
+#!/bin/sh
+# Commit iz cloud sesije ima autora „Claude“, pa ga GitHub ne broji vlasniku. Zato se vlasnik
+# upisuje kao koautor. Email mora biti povezan s njegovim GitHub nalogom.
+vlasnik='Anes Djumisic <djumisic.anes@gmail.com>'
+
+case "$(git var GIT_AUTHOR_IDENT)" in
+  *'<noreply@anthropic.com>'*)
+    exec git interpret-trailers --in-place --if-exists addIfDifferent \
+      --trailer "Co-authored-by: $vlasnik" "$1" ;;
+esac
