@@ -133,7 +133,7 @@ const spust = async (p) => {
   await p.mouse.up();
   // Niko ne skreće, pa Pahuljko udari u prvu prepreku (ili stigne na cilj) i otvori se ploča.
   await p.waitForFunction(() => { const e = document.querySelector('.ls-panel'); return !!e && e.offsetParent !== null; }, null, { timeout: 40000, polling: 200 });
-  await p.waitForTimeout(3000);
+  await p.waitForTimeout(4000); // scena iza ploče još 2 s živi, pa 1 s usporava
 };
 
 // ---------- savjet u Block Escapeu na najtežoj poznatoj tabli ----------

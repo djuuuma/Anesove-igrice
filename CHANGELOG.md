@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.9] – 2026-12-29
+
+- Ludi spust: scena iza ploče na kraju vožnje se smiri i stane, a na mapi 3D prikaz više ne radi u pozadini. Telefon se manje
+  grije i troši manje baterije.
+
 ## [1.4.8] – 2026-12-29
 
 - Čuvari čaršije: u pauzi se mapa više ne crta, a između talasa, dok ništa ne diraš, ide na 30 slika u sekundi. Telefon se

@@ -175,6 +175,9 @@ on mount, after every finished level and after taking a sled in the garage (limi
     (`igrice.ludi-spust.kvalitet` in localStorage): 2 = shadows + DPR ≤ 2, 1 = no shadows, 0 = also
     DPR 1; drops one level after two 3-s windows below 45 fps. In dev, `window.__ludiSpust` is the
     app (for browser checks; `paused` stops physics, `visuals(dt)` + `renderer.render` draw a frame).
+    **Drawing:** the loop runs only on `nivo` and `garaza`. On the map it stops (the ambient sound has its own
+    200 ms timer), and behind the end panel it lives for `PLOCA_ZIVA`, slows down over `PLOCA_USPORI` and stops.
+    Anything that changes the picture while it is stopped must call `probudi()` (screen, restart, resize, return to the app).
   - **Flicker rule:** never put one surface a few cm above another (roof + snow, wall + sign): on a
     phone they fight for depth. Cut the lower one away or move them clearly apart; `krovovi.ts`,
     `karoserija.ts` and `led.ts` are built that way.

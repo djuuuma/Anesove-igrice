@@ -24,7 +24,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 - [ ] **Šestoboj:** primijeniti migraciju 0053 na živu bazu i napuniti komplete slova (`_slagalica_napuni(500)`, 10 puta;
   [`docs/plan-100x.md`](docs/plan-100x.md), korak 1).
-- [ ] **Ludi spust:** ne crtati iza ploče na kraju (isti plan, korak 5).
 - [ ] **Zajedničko:** igre učitavati tek kad se otvore i prva slika odmah (isti plan, koraci 6a i 6b).
 - [ ] **Šalter:** ulazak bez zastoja od 1,5 s (isti plan, korak 6c).
 - [ ] **Čuvari čaršije:** isprobati novi izgled na pravom telefonu (brzina i grijanje u kasnim talasima); po potrebi
