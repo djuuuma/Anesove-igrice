@@ -18,7 +18,7 @@ import { doKrova, podKrovom, stazeMape } from '../logic/put';
 import { dozvoljeno, statTornja } from '../logic/statistika';
 import { OBICAN_TEMPO, SAM_ZA, type Tempo, sljedecaBrzina, zastoStaje } from '../logic/tempo';
 import { METE, VRSTE_TORNJEVA, type Dodatak, type Dogadjaj, type Meta, type Stanje, type Tezina, type Toranj, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
-import { prviDodaci, prviTalasi, sastavTalasa } from '../data/talasi';
+import { prviDodaci, prviTalasi, sastavTalasa, talas } from '../data/talasi';
 import { opisMape } from '../maps';
 import { nazivCetvrti } from '../maps/cetvrti';
 import type { Mapa } from '../maps/types';
@@ -38,7 +38,7 @@ import { Scena, dobaZaTalas } from './scena';
 import { type Slicice, slicice } from './slicice';
 import { Gomila } from './spoji';
 import { stranicaDugmadi } from './dugmad';
-import { DODATAK, gdjeSeOtkljucava, IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, SAVJET_PROTIVNIKA, nabroj, saDodacima } from './tekst';
+import { DODATAK, gdjeSeOtkljucava, IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, OPIS_TEME, SAVJET_PROTIVNIKA, nabroj, saDodacima, znakDodataka } from './tekst';
 import { BOJA_TORNJA, materijaliDuha, toranjKaoGrupa } from './tornjevi';
 import { Trake } from './trake';
 import type { CcZvuk } from './zvuk';
@@ -454,10 +454,11 @@ export class Partija {
     // koliko sličica stane pored dugmadi za zum; ostatak je „+3“
     const stane = Math.floor((sirina - 90) / 38), prikaz = svi.length > stane ? svi.slice(0, stane - 1) : svi;
     const ime = (d: (typeof svi)[number]) => `${saDodacima(PROTIVNICI[d.vrsta].naziv, d)} ×${d.broj}`;
-    const znak = (d: (typeof svi)[number]) => (['civil', 'termosica'] as const).filter((k) => d[k]).map((k) => DODATAK[k].ikona).join('');
-    el.setAttribute('aria-label', `U talasu ${n} dolazi: ${svi.map(ime).join(', ')}`);
-    el.innerHTML = `<small>Talas ${n}: dolazi</small><div>${prikaz.map((d) =>
-      `<span class="${d.boss ? 'cc-n-boss' : d.oprema ? 'cc-n-oprema' : ''}">${d.novo && !BEZ_NAJAVE.includes(d.vrsta) ? '<em>novo</em>' : ''}<img src="${this.slike.protivnici[d.vrsta]}" alt="">${znak(d) && `<i class="cc-n-znak">${znak(d)}</i>`}<b>${d.broj}</b></span>`).join('')}${svi.length > prikaz.length ? `<span class="cc-n-jos">+${svi.length - prikaz.length}</span>` : ''}</div>`;
+    const tema = talas(this.o.mapa.cetvrt, n).naziv;
+    el.classList.toggle('cc-n-tema', !!tema);
+    el.setAttribute('aria-label', `${tema ? `${tema}, ${OPIS_TEME[tema]}. ` : ''}U talasu ${n} dolazi: ${svi.map(ime).join(', ')}`);
+    el.innerHTML = `<small>Talas ${n}: ${tema ? `<b>${tema}</b><i>${OPIS_TEME[tema]}</i>` : 'dolazi'}</small><div>${prikaz.map((d) =>
+      `<span class="${d.boss ? 'cc-n-boss' : d.oprema ? 'cc-n-oprema' : ''}">${d.novo && !BEZ_NAJAVE.includes(d.vrsta) ? '<em>novo</em>' : ''}<img src="${this.slike.protivnici[d.vrsta]}" alt="">${znakDodataka(d)}<b>${d.broj}</b></span>`).join('')}${svi.length > prikaz.length ? `<span class="cc-n-jos">+${svi.length - prikaz.length}</span>` : ''}</div>`;
   }
 
   /** Dugmad sposobnosti: prave se kad se promijeni spisak, a punjenje se samo osvježava. Najviše ih je šest; ostale otvara „+“. */

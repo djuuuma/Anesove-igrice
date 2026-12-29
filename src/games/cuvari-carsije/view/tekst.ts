@@ -42,6 +42,20 @@ export const DODATAK: Record<Dodatak, { naziv: string; ikona: string; opis: stri
 /** „Patrola u civilu i s termosicom“ */
 export const saDodacima = (naziv: string, d: Dodaci) => [naziv, nabroj(DODACI.filter((k) => d[k]).map((k) => DODATAK[k].naziv))].filter(Boolean).join(' ');
 
+/** Znak dodataka preko sličice protivnika, u najavi i u Priručniku; bez dodataka prazno. */
+export function znakDodataka(d: Dodaci): string {
+  const z = DODACI.filter((k) => d[k]).map((k) => DODATAK[k].ikona).join('');
+  return z && `<i class="cc-n-znak">${z}</i>`;
+}
+
+/** Šta tematski talas donosi, uz ime iz `data/talasi.ts`. */
+export const OPIS_TEME: Record<string, string> = {
+  Smjena: 'samo patrole, ali ih je mnogo',
+  Roj: 'sve dolazi zrakom',
+  'Tajna služba': 'svi su nevidljivi',
+  Parada: 'redom po jedan od svake vrste',
+};
+
 /** Ikonice sposobnosti 4. koraka. */
 export const IKONA_SPOSOBNOSTI: Record<KodSposobnosti, string> = {
   'kisa-cevapa': ik('<g fill="currentColor"><rect x="3.5" y="9" width="4.4" height="9" rx="2.2" transform="rotate(20 5.7 13.5)"/><rect x="10" y="3" width="4.4" height="9" rx="2.2" transform="rotate(20 12.2 7.5)"/><rect x="15.5" y="11" width="4.4" height="9" rx="2.2" transform="rotate(20 17.7 15.5)"/></g>'),
@@ -113,7 +127,7 @@ export const SAVJET_PROTIVNIKA: Record<VrstaProtivnika, string> = {
   dron: 'Gađaju ga Ćevabdžija, Golubar i Sebilj s „Mlazom“. Sebilj s „Prizemljeno“ ga odmah obori.',
   specijalci: 'Koristi vodu (Sebilj, duplo jače) ili vatru (Ćevabdžija „Žar“).',
   sef: 'Liječi sve oko sebe, pa ga sruši prvog (meta „Najjači“).',
-  pauk: 'Oklop odbija slabe pogotke. Udaraj jako (Nana, tepsija, Golubarovo pismo i paket) ili mu „Mangal“ istopi oklop.',
+  pauk: 'Oklop odbija slabe pogotke. Udaraj jako (Nana, tepsija, Golubarovo pismo i paket) ili mu skini oklop: „Mangalom“ ili Kazandžijinim čekićem.',
   marica: 'Usput izbacuje Patrole, pa je sruši što prije.',
   helikopter: 'Gađaju ga samo tornjevi koji gađaju zrak, dok ga Sebilj s „Prizemljeno“ ne spusti.',
   komandir: 'Rasporedi tornjeve duž puta, da ih ne omami sve odjednom. Sposobnosti (dugmad) mnogo pomažu.',
