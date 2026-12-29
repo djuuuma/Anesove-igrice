@@ -13,6 +13,14 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.9.0',
+    date: '2026-12-29',
+    items: [
+      'Sevdah: sada pjevaš svojim glasom u mikrofon, a pjesma se prilagodi tebi. Snimak se nigdje ne čuva.',
+      '16 poznatih pjesama po žanrovima: od „Kad ja pođoh na Bembašu“ do „Bella ciao“ i „Jingle Bells“.',
+    ],
+  },
+  {
     version: '1.8.0',
     date: '2026-12-29',
     items: [

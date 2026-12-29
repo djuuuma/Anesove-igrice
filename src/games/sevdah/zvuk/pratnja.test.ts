@@ -18,7 +18,7 @@ describe('pratnja', () => {
     expect(l[l.length - 1]!.t).toBeGreaterThan(iz.traje);
   });
   it('bas pada na prvu dobu i kad pjesma počinje predtaktom', () => {
-    const p: Pjesma = { id: 'x', ime: '', vrsta: '', prica: '', izvor: '', bpm: 60, takt: 3, predtakt: 1, stihovi: [[['a', 1, 'A4'], ['b', 3, 'B4'], ['c', 3, 'A4']]], akordi: 'Am:7' };
+    const p: Pjesma = { id: 'x', ime: '', zanr: 'svijet', vrsta: '', prica: '', izvor: '', bpm: 60, takt: 3, predtakt: 1, stihovi: [[['a', 1, 'A4'], ['b', 3, 'B4'], ['c', 3, 'A4']]], akordi: 'Am:7' };
     const basovi = pratnja(razvij(p)).filter((x) => x.p === -24 && x.t < 7).map((x) => x.t);
     expect(basovi).toEqual([-5, -2, 1, 4]);
   });
@@ -32,5 +32,5 @@ describe('pratnja', () => {
 });
 
 it('drži se samoglasnik na kojem slog završava', () => {
-  expect(['cvije-', 'đi-', 'l\'mo-', 'Tud\'', 'crn', 'U'].map(samoglasnik)).toEqual(['e', 'i', 'o', 'u', 'r', 'u']);
+  expect(['cvije-', 'đi-', 'l\'mo-', 'Tud\'', 'crn', 'U', 'schö-', 'ly', 'Frè-'].map(samoglasnik)).toEqual(['e', 'i', 'o', 'u', 'r', 'u', 'o', 'i', 'e']);
 });

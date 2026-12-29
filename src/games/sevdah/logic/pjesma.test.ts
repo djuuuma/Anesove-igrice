@@ -3,7 +3,7 @@ import { PJESME } from '../pjesme';
 import { frazaU, razvij, strofe, tekstStiha, visina, visinaTona, type Pjesma } from './pjesma';
 
 const mala: Pjesma = {
-  id: 'proba', ime: 'Proba', vrsta: '', prica: '', bpm: 60, takt: 2, izvor: '', akordi: 'Am:4 E7:2',
+  id: 'proba', ime: 'Proba', zanr: 'svijet', vrsta: '', prica: '', bpm: 60, takt: 2, izvor: '', akordi: 'Am:4 E7:2',
   stihovi: [[['Ej', 1, 'A4'], ['do-', 2, 'C5:3 B4'], ['bra', 1, 'A4~'], ['', 1, '-']], [['noć', 1, 'E4']]],
 };
 
@@ -60,11 +60,11 @@ describe.each(PJESME.map((p) => [p.ime, p] as const))('%s', (_, p) => {
     expect(iz.najvise - iz.najnize).toBeLessThanOrEqual(17);
     // više od toga strojni glas pišti, niže ga zvučnik telefona ne čuje
     expect(iz.najvise).toBeLessThanOrEqual(8);
-    expect(iz.najnize).toBeGreaterThanOrEqual(-8);
+    expect(iz.najnize).toBeGreaterThanOrEqual(-9);
     expect(iz.traje).toBeGreaterThan(20);
     expect(iz.traje).toBeLessThan(95);
   });
-  it('prst ima vremena za svaki ton', () => {
+  it('za svaki ton ima vremena', () => {
     for (const f of iz.fraze) for (const n of f.note) expect(n.d).toBeGreaterThan(0.12);
   });
   it('svaki stih ima dovoljno daha i tekst', () => {

@@ -2,7 +2,7 @@
 
 Kolekcija mobilnih igrica (PWA). Vite + React + TypeScript.
 
-Trenutna verzija: **1.8.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
+Trenutna verzija: **1.9.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Igre
 

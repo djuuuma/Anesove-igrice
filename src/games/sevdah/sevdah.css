@@ -10,7 +10,7 @@
   font: 700 18px/1.3 'Alegreya Sevdah', system-ui, sans-serif; font-variant-numeric: lining-nums; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .sv [hidden] { display: none !important; }
-.sv h2, .sv p, .sv ul, .sv fieldset { margin: 0; padding: 0; border: 0; }
+.sv h2, .sv h3, .sv p, .sv ul, .sv fieldset { margin: 0; padding: 0; border: 0; }
 .sv h2 { font: 400 44px/1.02 'Sevdah Naslov', serif; letter-spacing: -.01em; text-wrap: balance; outline: none; }
 .sv button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .sv button:focus-visible, .sv input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
@@ -25,7 +25,9 @@
 .sv-spisak { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px max(18px, calc(50% - 240px)) max(26px, env(safe-area-inset-bottom)); }
 .sv-zbir { padding: 8px 0 18px !important; }
 .sv-zbir b { font: 400 24px/1 'Sevdah Naslov', serif; color: #ffc65c; }
+.sv-spisak h3 { padding: 0 0 12px; font: 400 27px/1.1 'Sevdah Naslov', serif; color: #ffc65c; }
 .sv-spisak ul { list-style: none; display: grid; gap: 16px; }
+.sv-spisak ul:not(:last-child) { padding-bottom: 30px; }
 /* peškir: lanena traka s resama na oba kraja */
 .sv .sv-peskir {
   position: relative; width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 12px 22px 8px; text-align: left; color: #7a1230;
@@ -42,23 +44,27 @@
 .sv-peskir canvas { grid-column: 1 / -1; width: 100%; height: 58px; margin-top: 4px; }
 
 /* ---------- pjevanje ---------- */
-.sv-pjevanje { position: absolute; inset: 0; touch-action: none; }
+.sv-pjevanje { position: absolute; inset: 0; }
 .sv-hud { position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; min-height: 60px; padding: 0 18px 0 10px; background: #7a102d; }
 .sv-hud button { width: 44px; height: 44px; display: grid; place-items: center; }
 .sv svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .sv-hud b { font: 400 21px/1.1 'Sevdah Naslov', serif; }
 .sv-hud span { font: 400 28px/1 'Sevdah Naslov', serif; font-variant-numeric: lining-nums; }
-.sv-panel { position: absolute; inset: auto 0 0; padding: 18px max(20px, calc(50% - 220px)) max(20px, env(safe-area-inset-bottom)); display: grid; gap: 12px; background: #8c1535; }
+.sv-panel { position: absolute; inset: auto 0 0; max-height: 100%; overflow-y: auto; padding: 18px max(20px, calc(50% - 220px)) max(20px, env(safe-area-inset-bottom)); display: grid; gap: 12px; background: #8c1535; }
 .sv-panel p { font-size: 19px; line-height: 1.28; text-wrap: pretty; }
 .sv-panel .sv-uputa { color: #ffc65c; }
 .sv-panel .sv-izvor { font-size: 14px; color: #f0c4b8; }
-.sv-boja { display: flex; gap: 6px; min-width: 0; }
-/* naslov izbora je samo za čitač ekrana: „Glas i violina / Glas / Violina“ govori dovoljno */
-.sv-boja legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.sv-boja label { position: relative; flex: 1 1 auto; cursor: pointer; }
-.sv-boja input { position: absolute; inset: 0; opacity: 0; margin: 0; }
-.sv-boja span { display: grid; place-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px; white-space: nowrap; }
-.sv-boja input:checked + span { background: var(--krem); color: #7a1230; }
+.sv-izbor { display: flex; gap: 6px; min-width: 0; }
+/* naslov izbora je samo za čitač ekrana */
+.sv-izbor legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sv-izbor label { position: relative; flex: 1 1 auto; cursor: pointer; }
+.sv-izbor input { position: absolute; inset: 0; opacity: 0; margin: 0; }
+.sv-izbor span { display: grid; place-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px; white-space: nowrap; }
+.sv-izbor input:checked + span { background: var(--krem); color: #7a1230; }
+.sv .sv-visina { min-height: 44px; font-size: 17px; text-decoration: underline; text-underline-offset: 3px; }
+.sv-glasnoca { height: 14px; border-radius: 7px; overflow: hidden; background: #5c0b22; }
+.sv-glasnoca i { display: block; height: 100%; background: #ffb02e; transform: scaleX(0); transform-origin: left; }
+.sv .sv-javka { position: absolute; inset: 60px 0 auto; padding: 10px 18px; background: #4a0a1c; color: #ffc65c; text-align: center; }
 
 /* ---------- kraj ---------- */
 .sv-kraj { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 20px max(22px, calc(50% - 260px)) max(20px, env(safe-area-inset-bottom)); }
@@ -78,4 +84,9 @@
   .sv-kraj { padding-top: 12px; }
   .sv-kraj h2 { font-size: 60px; }
   .sv-kraj p { font-size: 18px; margin-top: 4px; }
+}
+/* položen telefon: šire, da tekst stane u jedan red */
+@media (max-height: 430px) {
+  .sv-panel { padding: 8px max(20px, calc(50% - 350px)) max(10px, env(safe-area-inset-bottom)); }
+  .sv h2 { font-size: 30px; }
 }

@@ -118,7 +118,7 @@ src/
     salter/                 3D incremental game about Bosnian bureaucracy, career only, no leaderboard (slug `salter`, DB 0051)
     sudoku/                 classic sudoku, 20 levels, own leaderboard by stars (slug `sudoku`, DB 0052)
     klikeri/                marbles in a chalk circle: vs computer, 40 challenges, two players (slug `klikeri`, DB 0054)
-    sevdah/                 singing with a finger: real folk songs from Bosnia and Herzegovina, all sound synthesized (slug `sevdah`, DB 0055)
+    sevdah/                 sing into the microphone: 16 well-known public-domain songs, all sound synthesized (slug `sevdah`, DB 0055)
 ```
 
 ## Routes (`src/main.tsx`)

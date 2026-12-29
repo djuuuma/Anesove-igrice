@@ -18,7 +18,7 @@ export const sevdah: Uvod = {
   ],
   nebo: `<rect width="1600" height="800" fill="#8c1535"/>${damast.map(([x, y, v], k) => `${niz(5, (i) => list(x, y, v * 1.7, i * 72 + k * 31, i % 2 ? '#841230' : '#951a3b', '#8c1535')).join('')}${ruza(x, y, v, DAMAST)}`).join('')}`,
   // Vijenac ruža uz donju ivicu.
-  prvi: `<path d="M0 150${niz(8, (i) => `q50-${i % 2 ? -50 : 50} 100 0t100 0`).join('')}" fill="none" stroke="#22806d" stroke-width="12"/>${niz(17, (i) => `${list(i * 100, 150, 74, -120 + r() * 60)}${list(i * 100 + 30, 156, 70, -40 - r() * 40)}`).join('')}${niz(12, (i) => ruza(40 + i * 138, 152 + (i % 2) * 14, 50 + r() * 12, [ROZA, BIJELA, ZUTA][i % 3]!)).join('')}`,
+  prvi: `<path d="M0 150${niz(8, (i) => `q50 ${i % 2 ? 50 : -50} 100 0t100 0`).join('')}" fill="none" stroke="#22806d" stroke-width="12"/>${niz(17, (i) => `${list(i * 100, 150, 74, -120 + r() * 60)}${list(i * 100 + 30, 156, 70, -40 - r() * 40)}`).join('')}${niz(12, (i) => ruza(40 + i * 138, 152 + (i % 2) * 14, 50 + r() * 12, [ROZA, BIJELA, ZUTA][i % 3]!)).join('')}`,
   zrake: false,
   iskre: { oblik: 'latica', boje: ['#ffb9c4', '#ffe9dd', '#ffc65c', '#ff9db0', '#2f9d86'], broj: 30, sila: 560, teza: 260 },
   udar: 260,

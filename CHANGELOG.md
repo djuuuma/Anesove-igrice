@@ -17,6 +17,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.9.0] – 2026-12-29
+
+- Sevdah: pjeva se svojim glasom u mikrofon, a ne više prstom. Igra prati visinu glasa i pjesmu pomjeri prema pjevaču.
+  Oktava se ne ocjenjuje, a kašnjenje mikrofona igra nalazi sama. Snimak se ne čuva i ne šalje.
+- Sevdah: izbor „Preko zvučnika“ ili „Imam slušalice“ i jasna poruka kad mikrofon nije dozvoljen, zauzet ili ga nema.
+- Sevdah: umjesto jedanaest starih pjesama sada je 16 poznatih, po žanrovima (naše i komšijske, za slavlje, znaju ih svi, za
+  najmlađe). Raniji rezultati nisu brisani.
+- Sevdah: najava pjesme stane i na položen telefon; ispravljena je linija ispod slova u uvodu.
+
 ## [1.8.0] – 2026-12-29
 
 - Čuvari čaršije: nova četvrt Stari grad s mapama Bezistan, Vijećnica i Drvenija. Otvara se poslije dvije pobjede u
