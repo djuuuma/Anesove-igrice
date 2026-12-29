@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.5] – 2026-12-29
+
+- Block Blast: računanje nova tri komada je oko 100 puta brže, pa više nema sitnog zastoja kad se ladica napuni. Komadi
+  su isti kao prije za istu partiju (provjereno na 23.228 tabli), pa sačuvane partije i dnevni izazov rade bez promjene.
+
 ## [1.4.4] – 2026-12-29
 
 - Slagalica: riječ računara na kraju runde „riječ“ više ne traži cijeli rječnik nego čita spremljen red (pola sekunde →
