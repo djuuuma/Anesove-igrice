@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.4] – 2026-12-29
+
+- Slagalica: riječ računara na kraju runde „riječ“ više ne traži cijeli rječnik nego čita spremljen red (pola sekunde →
+  2 ms). Izbor riječi i težina su isti. Migracija `0053_slagalica_brzina.sql` **još nije primijenjena** na živu bazu.
+- Test `scripts/sql-tests/slagalica.mjs` poredi nove riječi sa starom pretragom i provjerava da ih igrač ne može vidjeti.
+
 ## [1.4.3] – 2026-12-29
 
 - Benchmark `node scripts/benchmark/pokreni.mjs`: mjeri logiku igara, bazu i preglednik i poredi ih s početnim stanjem.

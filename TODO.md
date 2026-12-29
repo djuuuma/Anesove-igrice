@@ -22,7 +22,8 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Sitni zadaci
 
-- [ ] **Šestoboj:** Slagalica, riječ računara za 1–2 ms umjesto pola sekunde (migracija; [`docs/plan-100x.md`](docs/plan-100x.md), korak 1).
+- [ ] **Šestoboj:** primijeniti migraciju 0053 na živu bazu i napuniti komplete slova (`_slagalica_napuni(500)`, 10 puta;
+  [`docs/plan-100x.md`](docs/plan-100x.md), korak 1).
 - [ ] **Eksplozija Blokova:** crtati samo kad se nešto mijenja i brži generator komada (isti plan, koraci 2 i 3).
 - [ ] **Block Escape:** savjet u Web Workeru, da se ekran ne zaledi (isti plan, korak 4).
 - [ ] **Čuvari čaršije:** ne crtati u pauzi (isti plan, korak 5).

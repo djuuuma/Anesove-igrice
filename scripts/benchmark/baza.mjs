@@ -63,6 +63,11 @@ await db.exec(`
 `);
 
 if (dodatni) await db.exec(dodatni);
+// Spremljeni kompleti slova (0053): na živoj bazi ih je 5.000; za mjerenje je dovoljno i manje.
+if ((await db.query(`select to_regproc('public._slagalica_napuni') is not null as ima`)).rows[0].ima) {
+  await db.query('select public._slagalica_napuni(300)');
+  await db.exec('analyze public.slagalica_kompleti');
+}
 
 // ---------- pomoćno ----------
 
