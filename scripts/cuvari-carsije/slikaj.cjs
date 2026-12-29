@@ -1,6 +1,6 @@
 /**
  * Slike i mjerenje scene Čuvara čaršije (za provjeru izgleda i broja crteža).
- *   npx vite --port 5199
+ *   npx vite --port 5199   (drugi port: PORT=5201 node scripts/…)
  *   node scripts/cuvari-carsije/slikaj.cjs <folder> [mapa:doba:talas[:zum[:grafika[:sirina x visina]]] ...]
  * npr. node scripts/cuvari-carsije/slikaj.cjs /tmp/slike bascarsija:dan:6 obala:noc:30:2 ferhadija:sumrak:18:1:niska:1280x800
  * Postavi 8 nadograđenih tornjeva, odigra 14 s talasa i ispiše broj crteža i trouglova u kadru.
@@ -23,10 +23,15 @@ const poslovi = lista.length ? lista : ['bascarsija:dan:6', 'bascarsija:noc:30',
       localStorage.setItem('cuvari-carsije.grafika', g);
       localStorage.setItem('igrice.sound', 'off');
     }, grafika);
-    await p.goto('http://localhost:5199/cuvari-carsije');
+    await p.goto(`http://localhost:${process.env.PORT || 5199}/cuvari-carsije`);
     await p.waitForSelector('.cc-meni', { timeout: 60000 });
     await p.waitForTimeout(3000); // uvodna animacija launchera
-    await p.evaluate((m) => document.querySelector(`[data-mapa="${m}"]`).click(), mapa);
+    // mapa je u spisku svoje četvrti; ako nije u ovoj, otvori ostale redom
+    await p.evaluate((m) => {
+      const karta = () => document.querySelector(`[data-mapa="${m}"]`);
+      for (const c of [...document.querySelectorAll('[data-tacka]')].map((t) => t.dataset.tacka)) if (!karta()) document.querySelector(`[data-tacka="${c}"]`).dispatchEvent(new MouseEvent('click'));
+      karta().click();
+    }, mapa);
     await p.evaluate(() => document.querySelector('[data-igraj]').click());
     await p.waitForFunction(() => window.ccPartija, null, { timeout: 90000 });
     await p.evaluate(async ({ talas, doba, zum }) => {
