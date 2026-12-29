@@ -2,11 +2,10 @@
  * Saz, glas i vrijeme pjesme (Web Audio, bez fajlova). Saz su trzane žice po Karplus-Strongu, izračunate jednom po
  * tonu. Glas je pila kroz tri formanta koji prate samoglasnik sloga; violina je ista pila kroz tijelo instrumenta.
  */
-import type { Izvedba } from '../logic/pjesma';
+import type { Fraza, Izvedba } from '../logic/pjesma';
 import { pratnja, uvodDoba, type Trzaj } from './pratnja';
 import { Sat } from './sat';
-
-export type Boja = 'glas' | 'violina';
+import { smjena, type Boja, type Izbor } from './smjena';
 
 /** Formanti (Hz) po samoglasniku; „r“ je slogotvorno, kao u „crna“. */
 const FORMANTI: Readonly<Record<string, readonly [number, number, number]>> = {
@@ -15,6 +14,8 @@ const FORMANTI: Readonly<Record<string, readonly [number, number, number]>> = {
 const VIOLINA = [480, 1250, 2900] as const;
 /** Koliko unaprijed se zakazuju žice (s). */
 const UNAPRIJED = 0.6;
+/** Koliko prije nove fraze se mijenja boja: prethodni ton je tada već utihnuo, a novi još nije počeo. */
+const PRIJE_FRAZE = 0.15;
 
 export const hz = (p: number) => 440 * 2 ** (p / 12);
 /** Samoglasnik koji se drži: u „cvije-“ je to „e“. */
@@ -43,7 +44,7 @@ export class Instrumenti {
   private readonly zicePoTonu = new Map<number, Zica>();
   private readonly glasovi: Glas;
   private readonly zbir: GainNode;
-  private boja: Boja = 'glas';
+  boja: Boja = 'glas';
   private slog = '';
 
   constructor(readonly ac: BaseAudioContext) {
@@ -121,7 +122,7 @@ export class Instrumenti {
     g.pojas.forEach((k, i) => k.gain.setValueAtTime((v ? [0.8, 0.8, 0.62] : [1, 0.62, 0.24])[i]!, kad));
     g.filteri.forEach((f, i) => {
       f.Q.setValueAtTime(v ? [1.6, 1.6, 2][i]! : [5, 9, 11][i]!, kad);
-      if (v) f.frequency.setValueAtTime(VIOLINA[i]!, kad);
+      f.frequency.setValueAtTime((v ? VIOLINA : FORMANTI.a!)[i]!, kad);
     });
   }
 
@@ -159,6 +160,8 @@ export class Izvodjac {
   private nula = 0;
   private zakazani = new Set<AudioScheduledSourceNode>();
   private odmor = 0;
+  private fraze: readonly Fraza[] = [];
+  private boje: Boja[] = [];
 
   constructor(public ukljucen: boolean) {}
 
@@ -185,14 +188,16 @@ export class Izvodjac {
   }
 
   /** Kreni od trenutka `od` u pjesmi; prije njega ide uvod od jednog takta. */
-  async kreni(iz: Izvedba, boja: Boja, od = 0) {
+  async kreni(iz: Izvedba, izbor: Izbor, od = 0) {
     this.stani();
     clearTimeout(this.odmor);
     await this.probudi();
     this.trzaji = pratnja(iz);
+    this.fraze = iz.fraze;
+    this.boje = smjena(iz, izbor);
     const pocetak = od - uvodDoba(iz) * iz.doba;
     if (this.instrumenti && this.zvuci) {
-      this.instrumenti.odaberi(boja);
+      this.instrumenti.odaberi(this.bojaU(od));
       this.instrumenti.pripremi(new Set(this.trzaji.map((x) => x.p)));
       this.nula = this.ac!.currentTime + 0.12 - pocetak;
     } else this.nula = performance.now() / 1000 - pocetak;
@@ -201,6 +206,13 @@ export class Izvodjac {
   }
 
   vrijeme() { return this.sat.vrijeme(); }
+
+  /** Ko pjeva u trenutku `t`, ili na dahu ko upravo dolazi. */
+  private bojaU(t: number): Boja {
+    let i = this.fraze.length - 1;
+    while (i > 0 && this.fraze[i]!.od > t + PRIJE_FRAZE) i--;
+    return this.boje[i]!;
+  }
 
   /** Jednom po kadru: zakaži žice koje dolaze i otpjevaj visinu prsta. */
   kadar(p: number | null, slog: string) {
@@ -211,6 +223,8 @@ export class Izvodjac {
       this.zakazani.add(s);
       s.onended = () => this.zakazani.delete(s);
     }
+    const boja = this.bojaU(this.vrijeme());
+    if (boja !== this.instrumenti.boja) this.instrumenti.odaberi(boja);
     this.instrumenti.pjevaj(p, slog);
   }
 

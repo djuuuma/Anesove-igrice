@@ -52,11 +52,12 @@
 .sv-panel p { font-size: 19px; line-height: 1.28; text-wrap: pretty; }
 .sv-panel .sv-uputa { color: #ffc65c; }
 .sv-panel .sv-izvor { font-size: 14px; color: #f0c4b8; }
-.sv-boja { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.sv-boja legend { float: left; padding: 0; margin-right: auto; }
-.sv-boja label { position: relative; cursor: pointer; }
+.sv-boja { display: flex; gap: 6px; min-width: 0; }
+/* naslov izbora je samo za čitač ekrana: „Glas i violina / Glas / Violina“ govori dovoljno */
+.sv-boja legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sv-boja label { position: relative; flex: 1 1 auto; cursor: pointer; }
 .sv-boja input { position: absolute; inset: 0; opacity: 0; margin: 0; }
-.sv-boja span { display: grid; place-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; }
+.sv-boja span { display: grid; place-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px; white-space: nowrap; }
 .sv-boja input:checked + span { background: var(--krem); color: #7a1230; }
 
 /* ---------- kraj ---------- */

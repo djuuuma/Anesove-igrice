@@ -1,6 +1,6 @@
 /** Sve što se pamti na uređaju, po igraču (null = gost). Nikad ne baca grešku. */
 import { napisi, procitaj, spoji, type Napredak } from './logic/napredak';
-import type { Boja } from './zvuk/izvodjac';
+import type { Izbor } from './zvuk/smjena';
 
 const kljuc = (sta: 'napredak' | 'boja', igrac: string | null) => `sevdah.${sta}.${igrac ?? 'gost'}`;
 function citaj(k: string): string | null {
@@ -14,5 +14,9 @@ export const ucitajNapredak = (igrac: string | null): Napredak => procitaj(citaj
 /** Spaja se sa zapisom, da igra otvorena u dva prozora ne obriše ono što je drugi upisao. */
 export const sacuvajNapredak = (igrac: string | null, n: Napredak) => pisi(kljuc('napredak', igrac), napisi(spoji(ucitajNapredak(igrac), n)));
 
-export const ucitajBoju = (igrac: string | null): Boja => (citaj(kljuc('boja', igrac)) === 'violina' ? 'violina' : 'glas');
-export const sacuvajBoju = (igrac: string | null, b: Boja) => pisi(kljuc('boja', igrac), b);
+/** Dok igrač ne izabere drugačije, glas i violina se smjenjuju. */
+export const ucitajBoju = (igrac: string | null): Izbor => {
+  const b = citaj(kljuc('boja', igrac));
+  return b === 'glas' || b === 'violina' ? b : 'oboje';
+};
+export const sacuvajBoju = (igrac: string | null, b: Izbor) => pisi(kljuc('boja', igrac), b);

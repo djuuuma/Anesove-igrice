@@ -28,7 +28,8 @@ damask, apricot silk, roses. Home tile and entrance: `src/launcher/scene/sevdah.
     and merged. `uskladjivanje.ts`: when to sync.
 - `zvuk/` (Web Audio, no files): `izvodjac.ts` = `Instrumenti` (saz = Karplus-Strong strings computed once per tone; voice = two
   oscillators through three formants, vowel from the syllable; or violin) and `Izvodjac` (the clock, scheduling 0.6 s ahead,
-  sleep 1.5 s after the song stops). Without sound the song still runs, on the browser clock. `pratnja.ts` = what the saz plays;
+  sleep 1.5 s after the song stops). `smjena.ts` (tested) = who carries each phrase: by default voice and violin take turns line by
+  line, changing only in a breath; the player can pick just one. Without sound the song still runs, on the browser clock. `pratnja.ts` = what the saz plays;
   slow songs get four strokes per beat. `sat.ts` = audio clock smoothed by the browser clock, so the band does not jitter.
 - `view/` (classes `sv-`):
   - `SevdahApp.ts` (screens, saving, scores) → `Spisak` (songs as towels), `Pjevanje` (start, singing, listening, pause), `Kraj`.
@@ -36,7 +37,7 @@ damask, apricot silk, roses. Home tile and entrance: `src/launcher/scene/sevdah.
     copies what was just sung well and draws the roses that are growing. Draws only while a song runs: **0 frames otherwise**.
   - `natpisi.ts` (tested): which side of the band each syllable stands on, for the whole song at once, so that nothing overlaps.
   - `vez.ts`: the embroidered picture of a whole song. `izgled.ts`: colours, rose, leaf, damask.
-- `sacuvano.ts`: localStorage `sevdah.{napredak,boja}.<id|gost>`. `net/napredak.ts`: the RPC.
+- `sacuvano.ts`: localStorage `sevdah.{napredak,boja}.<id|gost>` (`boja` = `oboje` when nothing is saved). `net/napredak.ts`: the RPC.
 - `font/`: Yeseva One and Alegreya Sans (OFL) subsets; the file name must contain `latin`, or the PWA does not cache it. A new
   song may need letters that are not in the subset.
 

@@ -1,7 +1,8 @@
 /** Jedna pjesma: najava, pjevanje prstom, slušanje i pauza. Crta samo dok pjesma teče. */
 import { Merak, tacnost, uPostotku } from '../logic/merak';
 import { frazaU, visina, type Fraza, type Izvedba } from '../logic/pjesma';
-import type { Boja, Izvodjac } from '../zvuk/izvodjac';
+import type { Izvodjac } from '../zvuk/izvodjac';
+import type { Izbor } from '../zvuk/smjena';
 import { cist, IKONE } from './izgled';
 import { Traka } from './Traka';
 
@@ -10,9 +11,9 @@ type Stanje = 'najava' | 'spremam' | 'pjeva' | 'slusa' | 'pauza';
 export interface UlazPjevanja {
   iz: Izvedba;
   izvodjac: Izvodjac;
-  boja: Boja;
+  boja: Izbor;
   najbolje: number;
-  promijeniBoju(b: Boja): void;
+  promijeniBoju(b: Izbor): void;
   /** Pjesma je otpjevana do kraja. */
   gotovo(merak: Merak, ms: number): void;
   pjesme(): void;
@@ -59,10 +60,10 @@ export class Pjevanje {
     const { iz, izvodjac, najbolje, boja } = this.u, p = iz.pjesma;
     this.stanje = 'najava';
     this.hud.hidden = true;
-    const izbor = (b: Boja, ime: string) => `<label><input type="radio" name="sv-boja" value="${b}"${b === boja ? ' checked' : ''}><span>${ime}</span></label>`;
+    const izbor = (b: Izbor, ime: string) => `<label><input type="radio" name="sv-boja" value="${b}"${b === boja ? ' checked' : ''}><span>${ime}</span></label>`;
     this.panel.innerHTML = `<h2 tabindex="-1">${cist(p.ime)}</h2><p>${cist(p.prica)}${najbolje ? ` Najbolje do sada: ${uPostotku(najbolje)}.` : ''}</p>
       <p class="sv-uputa">Drži prst na traci i prati je lijevo i desno. Digni ga kad pjesma uzme dah.</p>
-      <fieldset class="sv-boja"><legend>Melodiju nosi</legend>${izbor('glas', 'Glas')}${izbor('violina', 'Violina')}</fieldset>
+      <fieldset class="sv-boja"><legend>Melodiju nosi</legend>${izbor('oboje', 'Glas i violina')}${izbor('glas', 'Glas')}${izbor('violina', 'Violina')}</fieldset>
       ${izvodjac.ukljucen ? '' : '<button type="button" class="sv-drugo sv-zvuk">Zvuk je isključen. Uključi ga</button>'}
       <button type="button" class="sv-glavno">Zapjevaj</button><div class="sv-dugmad"><button type="button" class="sv-drugo sv-slusaj">Poslušaj prvo</button><button type="button" class="sv-drugo sv-pjesme">Pjesme</button></div><p class="sv-izvor">${cist(p.izvor)}</p>`;
     this.panel.hidden = false;
@@ -70,7 +71,7 @@ export class Pjevanje {
     this.na('.sv-slusaj', () => void this.kreni(true));
     this.na('.sv-pjesme', () => this.u.pjesme());
     this.na('.sv-zvuk', () => { izvodjac.ukljucen = true; this.panel.querySelector('.sv-zvuk')!.remove(); this.mjere(); });
-    for (const r of this.panel.querySelectorAll<HTMLInputElement>('input')) r.addEventListener('change', () => { this.u.boja = r.value as Boja; this.u.promijeniBoju(this.u.boja); });
+    for (const r of this.panel.querySelectorAll<HTMLInputElement>('input')) r.addEventListener('change', () => { this.u.boja = r.value as Izbor; this.u.promijeniBoju(this.u.boja); });
   }
 
   private na(sta: string, radnja: () => void) { this.panel.querySelector(sta)?.addEventListener('click', radnja); }

@@ -86,7 +86,7 @@ popievke“** (Zagreb 1879–1881). Kuhač je umro 1911, pa je zbirka zbog staro
 
 1. **Pjesme:** jedanaest peškira jedan ispod drugog, od lakše pjesme. Neotpjevana ima samo nacrt veza, a
    otpjevana je izvezena onako kako si je otpjevao.
-2. **Prije pjesme:** traka se već vidi, ispod ime, jedna rečenica, izbor „Glas“ ili „Violina“, „Zapjevaj“, „Poslušaj prvo“ i
+2. **Prije pjesme:** traka se već vidi, ispod ime, jedna rečenica, izbor „Glas i violina“, „Glas“ ili „Violina“, „Zapjevaj“, „Poslušaj prvo“ i
    izvor pjesme.
 3. **Pjevanje:** gore ime i merak, uz traku veliki slogovi. Trenutni slog je žut.
 4. **Kraj:** merak, presuda, izvezena pjesma sa stihovima, „Još jednom“ i „Pjesme“.
@@ -123,8 +123,12 @@ popievke“** (Zagreb 1879–1881). Kuhač je umro 1911, pa je zbirka zbog staro
 Sve pravi Web Audio, bez fajlova: saz (trzana žica, algoritam Karplus-Strong), bas na prvoj i trećoj dobi, glas s tri
 formanta i blagim treperenjem, i kratka jeka.
 
+**Melodiju nose glas i violina naizmjenično**, stih po stih (odluka vlasnika, 2026-12-29). Smjena je uvijek na dahu, pa stihovi
+otpjevani u jednom dahu ostaju kod istog. Pred pjesmom se može izabrati i samo jedno.
+
 Izmjereno za svaku od 11 pjesama: na mirnim tonovima i glas i violina odstupaju **najviše 2 centa** (cent je stoti dio
-polutona), a najglasniji trenutak je 0,80 od 1, pa nema krčanja. **Kako zvuči uhu nisam mogao provjeriti:** to moraš poslušati
+polutona), a najglasniji trenutak je 0,87 od 1, pa nema krčanja. Glas i violina su jednako glasni (razlika
+do 2 dB), a smjena ne pucketa. **Kako zvuči uhu nisam mogao provjeriti:** to moraš poslušati
 ti.
 
 Ako su efekti isključeni u Postavkama, pred pjesmom stoji „Zvuk je isključen. Uključi ga“. Igra radi i bez zvuka.
@@ -167,15 +171,15 @@ izlazak iz aplikacije, strelica nazad, isključen zvuk, smanjeno kretanje, rad b
 
 ## 13. Rizici
 
-- **Glas.** Strojni glas se možda neće svidjeti, pa igrač može izabrati violinu. Pravila ostaju ista.
+- **Glas.** Strojni glas se možda neće svidjeti svakome, pa igrač može izabrati samo violinu. Pravila ostaju ista.
 - **Prava i tačnost pjesama** (§3). Napjev je tačan prema zapisu iz 1879–1881, ali se danas možda pjeva drugačije.
 - **Kašnjenje na slušalicama.** Glas zaostaje za prstom; ocjena zato gleda prst, a ne zvuk.
 - **Šala i poštovanje.** Šali se s pjevačem, nikad s pjesmom.
 
-## 14. Pitanja za tebe
+## 14. Odgovori i otvoreno
 
-1. Poslušaj igru. Prija li ti više glas ili violina, i šta da bude izabrano na početku?
-2. Koje poznate sevdalinke su ti obavezne? Za njih treba izvor s notama (§3).
-3. Znaš li nekoga ko pjeva ili svira sevdah, da presluša prije izdavanja?
+- Glas ili violina: malo jedno, malo drugo (§8).
+- Obaveznih pjesama nema.
+- Otvoreno: znaš li nekoga ko pjeva ili svira sevdah, da presluša prije izdavanja?
 
 **Nije u prvoj verziji:** pjevanje u mikrofon, duet, snimak za dijeljenje, druge vrste pjesama.
