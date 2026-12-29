@@ -5,7 +5,8 @@
  */
 import * as THREE from 'three';
 
-const STRANA = 1024;
+/** Za sve slike svih tornjeva, nadogradnji i protivnika treba oko 1170 redova; ostalo je rezerva za nove četvrti. */
+const SIRINA = 1024, VISINA = 1280;
 /** Prazan rub oko svake slike (rubni pikseli se razvuku preko njega, da se susjedi ne miješaju). */
 const RUB = 5;
 
@@ -21,7 +22,7 @@ let dno = 0;
 export function atlas(): THREE.CanvasTexture {
   if (slika) return slika;
   platno = document.createElement('canvas');
-  platno.width = platno.height = STRANA;
+  platno.width = SIRINA; platno.height = VISINA;
   slika = new THREE.CanvasTexture(platno);
   slika.colorSpace = THREE.SRGBColorSpace;
   slika.anisotropy = 4;
@@ -36,7 +37,7 @@ export function atlas(): THREE.CanvasTexture {
 }
 
 /** Sredina bijelog polja. */
-export const BIJELO: [number, number] = [8 / STRANA, 1 - 8 / STRANA];
+export const BIJELO: [number, number] = [8 / SIRINA, 1 - 8 / VISINA];
 
 /** Mjesto slike u atlasu; prvi put se tamo i nacrta. Kopije teksture (clone) dijele isto mjesto. */
 export function uAtlasu(t: THREE.Texture): Mjesto {
@@ -46,9 +47,9 @@ export function uAtlasu(t: THREE.Texture): Mjesto {
   const a = atlas(), g = platno!.getContext('2d')!;
   const w = img.width, h = img.height, W = w + RUB * 2, H = h + RUB * 2;
   // najniža polica u koju staje, a nije mnogo viša od slike
-  let p = police.filter((q) => q.h >= H && q.h <= H * 1.45 && q.x + W <= STRANA).sort((x, y) => x.h - y.h)[0];
-  if (!p && dno + H <= STRANA) { p = { y: dno, h: H, x: 0 }; police.push(p); dno += H; }
-  if (!p) p = police.filter((q) => q.h >= H && q.x + W <= STRANA).sort((x, y) => x.h - y.h)[0];
+  let p = police.filter((q) => q.h >= H && q.h <= H * 1.45 && q.x + W <= SIRINA).sort((x, y) => x.h - y.h)[0];
+  if (!p && dno + H <= VISINA) { p = { y: dno, h: H, x: 0 }; police.push(p); dno += H; }
+  if (!p) p = police.filter((q) => q.h >= H && q.x + W <= SIRINA).sort((x, y) => x.h - y.h)[0];
   if (!p) {
     console.error('Čuvari čaršije: atlas tekstura je pun', w, h);
     const nista = { u: BIJELO[0], v: BIJELO[1], w: 0, h: 0 };
@@ -63,10 +64,10 @@ export function uAtlasu(t: THREE.Texture): Mjesto {
   g.drawImage(img, w - 1, 0, 1, h, x + w, y, RUB, h);
   g.drawImage(img, x, y);
   a.needsUpdate = true;
-  const m: Mjesto = { u: (x + 0.5) / STRANA, v: 1 - (y + h - 0.5) / STRANA, w: (w - 1) / STRANA, h: (h - 1) / STRANA };
+  const m: Mjesto = { u: (x + 0.5) / SIRINA, v: 1 - (y + h - 0.5) / VISINA, w: (w - 1) / SIRINA, h: (h - 1) / VISINA };
   mjesta.set(img, m);
   return m;
 }
 
 /** Popunjenost za provjeru (0–1). */
-export const popunjenost = () => dno / STRANA;
+export const popunjenost = () => dno / VISINA;

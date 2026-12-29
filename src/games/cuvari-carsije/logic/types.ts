@@ -11,7 +11,7 @@ export type VrstaStete = (typeof VRSTE_STETE)[number];
 
 export const VRSTE_PROTIVNIKA = [
   'parking', 'patrola', 'saobracajac', 'sipa', 'dezurni', 'dron', 'specijalci', 'sef',
-  'pauk', 'marica', 'helikopter', 'komandir', 'kolona', 'dzip',
+  'pauk', 'marica', 'helikopter', 'komandir', 'kolona', 'dzip', 'veliki-pauk',
 ] as const;
 export type VrstaProtivnika = (typeof VRSTE_PROTIVNIKA)[number];
 
@@ -30,7 +30,23 @@ export type Meta = (typeof METE)[number];
 export const TEZINE = ['lako', 'srednje', 'tesko'] as const;
 export type Tezina = (typeof TEZINE)[number];
 
-export interface Protivnik {
+/**
+ * Šta protivnik nosi preko svoje vrste (plan §5, prošireni plan §5). Može se spajati, a prelazi i na one
+ * koji iz njega izađu.
+ */
+export interface Dodaci {
+  /** Puna oprema: dvostruko zdravlje i nagrada. */
+  oprema?: boolean;
+  /** U civilu: nevidljiv, sa sunčanim naočalama. */
+  civil?: boolean;
+  /** S termosicom: obnavlja `OBNOVA_TERMOSICE` svog zdravlja u sekundi. */
+  termosica?: boolean;
+}
+
+export const DODACI = ['oprema', 'civil', 'termosica'] as const;
+export type Dodatak = (typeof DODACI)[number];
+
+export interface Protivnik extends Dodaci {
   id: number;
   vrsta: VrstaProtivnika;
   /** Indeks puta na mapi i pređeni put duž njega (m). */
@@ -97,6 +113,10 @@ export interface Toranj {
   punjenje: number;
   /** Omamljen još toliko sekundi (Komandir s megafonom). */
   omamljen: number;
+  /** Veliki pauk ga je odnio na parking: do povratka ne radi, ali mu mjesto ostaje. Samo za vrijeme talasa. */
+  odnesen?: boolean;
+  /** Igrač je platio parking: do kraja talasa ga Veliki pauk više ne dira. */
+  placen?: boolean;
   /** Smjer prema posljednjoj meti, za prikaz. */
   ugao: number;
   /** Ukupno plaćeno za toranj i nadogradnje; prodaja vraća 70 %. */
@@ -173,12 +193,11 @@ export interface Zona {
 }
 
 /** Grupa protivnika u talasu: `broj` njih, jedan svakih `razmak` s, počevši `od` s od početka talasa. */
-export interface Grupa {
+export interface Grupa extends Dodaci {
   vrsta: VrstaProtivnika;
   broj: number;
   razmak: number;
   od: number;
-  oprema?: boolean;
   /** Put (na mapi s dva ulaza); bez toga protivnici idu naizmjenično. */
   put?: number;
 }
@@ -187,6 +206,8 @@ export interface Talas {
   grupe: Grupa[];
   /** Množilac zdravlja (Slobodna igra poslije posljednjeg talasa). */
   hpMnozilac: number;
+  /** Ime tematskog talasa („Roj“), za najavu. */
+  naziv?: string;
 }
 
 export type Faza = 'priprema' | 'talas' | 'pobjeda' | 'poraz';
@@ -228,6 +249,8 @@ export type Dogadjaj =
   | { t: 'pao'; id: number; vrsta: VrstaProtivnika; km: number; x: number; z: number }
   | { t: 'prosao'; id: number; zivoti: number }
   | { t: 'omama'; od: number; tornjevi: number[] }
+  | { t: 'odnio'; od: number; toranj: number }
+  | { t: 'vracen'; toranj: number }
   | { t: 'kraj-talasa'; talas: number; bonus: number; zarada: number }
   | { t: 'krug'; x: number; z: number; r: number; oblik: Oblik }
   | { t: 'plamen'; toranj: number; x: number; z: number }

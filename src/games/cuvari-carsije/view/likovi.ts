@@ -14,6 +14,7 @@ import type { Protivnik, VrstaProtivnika } from '../logic/types';
 import { M, MT, RB, SKIN, T, glossBlack, gold, kapsula, kugla, kupa, mesh, naljepnica, obruc, sitno, tex, textTex, uzDetalj, valjak } from './kit';
 import { DIO, KANAL } from './materijal';
 import { type Model, type Zglob, spoji } from './spoji';
+import { termosica } from './znakovi';
 
 export interface Osoba {
   jacket: string; pants: string; skin?: string; sleeve?: string; shoes?: string; gloves?: string; hair?: string;
@@ -174,8 +175,13 @@ export const zgloboviCovjeka = (c: Covjek, drugi = false): Zglob[] => {
 
 const ruka = (...dijelovi: THREE.Object3D[]) => { const b = new THREE.Group(); b.add(...dijelovi); return b; };
 
-/** Oznake i amblemi (prave se poslije učitavanja fonta). */
-function oznake() {
+/**
+ * Oznake, amblemi i novine. Slikaju se jednom (poslije učitavanja fonta): atlas je zajednički za cijelu sesiju, pa bi se
+ * inače s nekoliko partija napunio i amblemi bi ostali prazni.
+ */
+let slike: ReturnType<typeof naslikaj> | null = null;
+const oznake = () => (slike ??= naslikaj());
+function naslikaj() {
   const label = (t: string, bg: string | null = null, fg = '#f2f5f7') => textTex(t, 256, 64, bg, fg, 46);
   const patchTex = (draw: (g: CanvasRenderingContext2D) => void) => tex(96, 112, (g) => {
     g.beginPath(); g.moveTo(6, 6); g.lineTo(90, 6); g.lineTo(90, 64); g.quadraticCurveTo(90, 98, 48, 108); g.quadraticCurveTo(6, 98, 6, 64); g.closePath();
@@ -189,11 +195,14 @@ function oznake() {
     GR: patchTex((g) => { g.fillStyle = '#002395'; g.fillRect(0, 0, 96, 112); g.fillStyle = '#fecb00'; g.beginPath(); g.moveTo(26, 0); g.lineTo(80, 0); g.lineTo(80, 70); g.closePath(); g.fill(); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(16 + i * 10, 6 + i * 13, 3.4, 0, 7); g.fill(); } }),
     BD: shieldText('#1c2540', 'BD'),
   };
-  return { label, P, LBL: { pol: label('POLICIJA'), polRS: label('ПОЛИЦИЈА'), park: label('PARKING', null, '#1d2433'), P: textTex('P', 96, 96, null, '#ffffff', 92), stop: textTex('STOP', 128, 128, null, '#ffffff', 46) } };
+  const novine = tex(128, 96, (g) => { g.fillStyle = '#f3efe4'; g.fillRect(0, 0, 128, 96); g.fillStyle = '#2a2a2e'; g.fillRect(8, 8, 112, 14); for (let y = 30; y < 90; y += 9) for (const x of [8, 70]) g.fillRect(x, y, 50, 4); g.fillStyle = '#9a9488'; g.fillRect(70, 30, 50, 26); }, false);
+  return { label, P, novine, LBL: { pol: label('POLICIJA'), polRS: label('ПОЛИЦИЈА'), park: label('PARKING', null, '#1d2433'), P: textTex('P', 96, 96, null, '#ffffff', 92), stop: textTex('STOP', 128, 128, null, '#ffffff', 46) } };
 }
 
 /** Veličina ljudi u igri (krupni, kao u BTD6) i vozila. */
 export const SKALA_LJUDI = 4.6;
+/** Dijelovi manjeg poluprečnika (m) ne bacaju sjenku. */
+const SITNO = 0.8;
 const SKALA_VOZILA = 2.35;
 
 /**
@@ -203,6 +212,7 @@ const SKALA_VOZILA = 2.35;
 export const BOJA_PROTIVNIKA: Record<VrstaProtivnika, string> = {
   parking: '#e4f02c', patrola: '#3f74e6', saobracajac: '#f7f6f0', sipa: '#c04bd4', dezurni: '#ff8a1c', dron: '#12b5ea', specijalci: '#2a2d35',
   sef: '#2f9a5b', pauk: '#f0b400', marica: '#dfe8f2', helikopter: '#2a62d8', komandir: '#d8263c', kolona: '#0c0c0f', dzip: '#59616c',
+  'veliki-pauk': '#f0481a',
 };
 
 /** Model protivnika i kako se kreće. */
@@ -230,7 +240,7 @@ const DETALJ_IGRE = 0.35;
 export const napraviProtivnike = (detalj = DETALJ_IGRE): Map<string, Lik> => uzDetalj(detalj, sviLikovi);
 
 function sviLikovi(): Map<string, Lik> {
-  const { P, LBL, label } = oznake();
+  const { P, LBL, label, novine: novineSlika } = oznake();
   const PLAVA = BOJA_PROTIVNIKA.patrola;
   const FBIH: Osoba = { jacket: '#2b56b8', yoke: '#5b8cf2', sleeve: '#5b8cf2', pants: '#1b2747', hatColor: PLAVA, band: '#16213f', collar: '#1a2238', pantStripe: '#d3dbe8', badge: true };
   const UNI: Record<string, Osoba> = {
@@ -244,18 +254,18 @@ function sviLikovi(): Map<string, Lik> {
   /** `siri` = deblji lik; `vrh` = visina najvišeg dijela modela. */
   const jedan = (c: Covjek, skala = 1, o: { siri?: number; vrh?: number } = {}): Lik => {
     const g = new THREE.Group(); g.add(c); c.scale.set(o.siri ?? 1, 1, o.siri ?? 1);
-    return { model: spoji(g, { zglobovi: zgloboviCovjeka(c) }), skala: SKALA_LJUDI * skala, visina: 0, tocak: 0, vrh: (o.vrh ?? 2.25) * SKALA_LJUDI * skala, oprema: 'covjek', duzina: 1 };
+    return { model: spoji(g, { zglobovi: zgloboviCovjeka(c), sitno: SITNO / SKALA_LJUDI }), skala: SKALA_LJUDI * skala, visina: 0, tocak: 0, vrh: (o.vrh ?? 2.25) * SKALA_LJUDI * skala, oprema: 'covjek', duzina: 1 };
   };
   const par = (a: Covjek, b: Covjek, o: { razmak?: number; skala?: number; vrh?: number; uz?: THREE.Object3D } = {}): Lik => {
     const g = new THREE.Group(), r = o.razmak ?? 0.36, skala = SKALA_LJUDI * (o.skala ?? 1); a.position.x = -r; b.position.set(r, 0, -0.15); g.add(a, b);
     if (o.uz) g.add(o.uz);
-    return { model: spoji(g, { zglobovi: [...zgloboviCovjeka(a), ...zgloboviCovjeka(b, true)] }), skala, visina: 0, tocak: 0, vrh: (o.vrh ?? 2.25) * skala, oprema: o.uz ? 'specijalci' : 'par', duzina: 1 };
+    return { model: spoji(g, { zglobovi: [...zgloboviCovjeka(a), ...zgloboviCovjeka(b, true)], sitno: SITNO / SKALA_LJUDI }), skala, visina: 0, tocak: 0, vrh: (o.vrh ?? 2.25) * skala, oprema: o.uz ? 'specijalci' : 'par', duzina: 1 };
   };
   /** Točkovi vozila koje se upravo gradi. */
   let tockovi: Zglob[] = [];
   const vozilo = (g: THREE.Group, o: { zglobovi?: Zglob[]; skala?: number; visina?: number; r?: number; vrh: number; duzina?: number }): Lik => {
     const skala = o.skala ?? SKALA_VOZILA;
-    const m = spoji(g, { zglobovi: [...tockovi, ...(o.zglobovi ?? [])] }); tockovi = [];
+    const m = spoji(g, { zglobovi: [...tockovi, ...(o.zglobovi ?? [])], sitno: SITNO / skala }); tockovi = [];
     return { model: m, skala, visina: o.visina ?? 0, tocak: (o.r ?? 0) * skala, vrh: (o.visina ?? 0) + o.vrh * skala, oprema: o.duzina ? 'vozilo' : 'nista', duzina: o.duzina ?? 1 };
   };
   const svijetli = (boja: string, jacina: number, kanal: number) => { const m = new THREE.MeshStandardMaterial({ color: boja, emissive: boja, emissiveIntensity: jacina, roughness: 0.3 }); m.userData.kanal = kanal; return m; };
@@ -308,7 +318,6 @@ function sviLikovi(): Map<string, Lik> {
   // SIPA u civilu: ljubičasti mantil i šešir, viri preko novina. Proziran je dok ga Golubar ne otkrije
   {
     const b = BOJA_PROTIVNIKA.sipa;
-    const novineSlika = tex(128, 96, (g) => { g.fillStyle = '#f3efe4'; g.fillRect(0, 0, 128, 96); g.fillStyle = '#2a2a2e'; g.fillRect(8, 8, 112, 14); for (let y = 30; y < 90; y += 9) for (const x of [8, 70]) g.fillRect(x, y, 50, 4); g.fillStyle = '#9a9488'; g.fillRect(70, 30, 50, 26); }, false);
     const agent = (opacity?: number) => {
       const novine = new THREE.Group(); novine.position.set(0, 1.18, 0.56); novine.rotation.x = -0.2;
       const mat = new THREE.MeshStandardMaterial({ map: novineSlika, roughness: 0.8, side: THREE.DoubleSide, ...(opacity ? { transparent: true, opacity: 0.85 } : {}) });
@@ -321,11 +330,7 @@ function sviLikovi(): Map<string, Lik> {
   }
   // Dežurni: debeo, u narandžastom džemperu i pletenoj kapi, na leđima ogromna termosica
   {
-    const b = BOJA_PROTIVNIKA.dezurni, termos = new THREE.Group(), srebro = M('#c9d1da', { metalness: 0.45, roughness: 0.3 });
-    mesh(valjak(0.27, 0.27, 0.95, 18), srebro, 0, 0, 0, termos);
-    for (const y of [-0.3, 0.3]) sitno(mesh(valjak(0.276, 0.276, 0.1, 18, 1, true), M('#c8312b'), 0, y, 0, termos));
-    mesh(valjak(0.13, 0.25, 0.16, 16), srebro, 0, 0.55, 0, termos);
-    mesh(valjak(0.2, 0.16, 0.22, 16), M('#c8312b'), 0, 0.73, 0, termos);
+    const b = BOJA_PROTIVNIKA.dezurni, termos = termosica();
     termos.position.set(0, 1.25, -0.46); termos.rotation.x = 0.1;
     const solja = ruka(mesh(valjak(0.12, 0.09, 0.16, 12), M('#fbf7ee'), 0, -0.52, 0.12));
     const c = person({ jacket: b, sleeve: b, pants: '#5a5f6b', collar: '#f3ecdc', shoes: '#8a2f2a', hat: 'pletena', hatColor: b, hair: '#8f877d', mustache: true, stomak: true, hold: solja, poza: [null, -1.15] });
@@ -424,6 +429,39 @@ function sviLikovi(): Map<string, Lik> {
     mesh(kugla(0.2, 10, 8), M('#d23c34'), 0, 2.75, -2.45, s);
     v.set('pauk', vozilo(g, { r: 0.48, vrh: 5, duzina: 7.1 }));
   }
+  // Veliki pauk (boss): narandžast teški šlep na osam točkova, a umjesto krana nad platformom čuči pravi pauk.
+  // Platforma je prazna: na nju prikaz stavi toranj koji je podigao (`parking.ts`)
+  {
+    const g = new THREE.Group(), s = new THREE.Group(); g.add(s);
+    const b = BOJA_PROTIVNIKA['veliki-pauk'], crna = () => M('#1b1720', { roughness: 0.35, metalness: 0.2 }), zuta = () => M('#ffd21f', { roughness: 0.4 });
+    mesh(RB(2.5, 0.5, 8, 0.1), M('#33363d'), 0, 0.85, 0, s);
+    mesh(RB(2.8, 2.1, 2.1, 0.35), M(b, { roughness: 0.38 }), 0, 2.05, 2.85, s);
+    mesh(RB(2.5, 0.85, 0.12, 0.05), staklo(), 0, 2.45, 3.88, s);
+    for (const sx of [-1, 1]) mesh(RB(0.08, 0.65, 1.3, 0.03), staklo(), 1.39 * sx, 2.45, 2.8, s);
+    mesh(RB(2.7, 0.4, 0.3, 0.08), crna(), 0, 0.95, 4, s);
+    // oči na krovu kabine: dva velika i dva mala svjetla
+    for (const [x, r] of [[-0.42, 0.34], [0.42, 0.34], [-1.02, 0.2], [1.02, 0.2]]) mesh(kugla(r, 14, 10), rotacija('#fff06a', x > 0), x, 3.2, 3.35 - Math.abs(x) * 0.25, s);
+    // platforma s prugama i niskom ogradom
+    mesh(RB(2.8, 0.26, 5, 0.05), M('#8c939b', { metalness: 0.5, roughness: 0.4 }), 0, 1.28, -1.35, s);
+    for (const sx of [-1, 1]) for (let k = 0; k < 8; k++) mesh(new THREE.BoxGeometry(0.16, 0.36, 0.625), k % 2 ? crna() : zuta(), sx * 1.38, 1.42, 0.84 - k * 0.625, s);
+    for (const [x, z] of [[-1.15, 2.9], [1.15, 2.9], [-1.15, 0.2], [1.15, 0.2], [-1.15, -1.5], [1.15, -1.5], [-1.15, -3], [1.15, -3]]) tocak(s, x, z, 0.56);
+    natpis(s, 'VELIKI PAUK', 1.8, 0.4, 1.42, 1.6, 2.85, b, '#fff6dc');
+    farovi(s, 0.95, 1.3, 3.94, -4.02);
+    // stub iza kabine nosi tijelo pauka, a noge s kukama vise oko platforme
+    mesh(RB(0.5, 3.6, 0.5, 0.08), zuta(), 0, 3, 1.45, s);
+    const krak = mesh(RB(0.46, 0.46, 2.9, 0.08), zuta(), 0, 4.75, 0.1, s); krak.rotation.x = 0.03;
+    for (const z of [0.9, 0]) mesh(new THREE.BoxGeometry(0.48, 0.48, 0.4), crna(), 0, 4.76, z, s);
+    mesh(kugla(0.72, 18, 12), crna(), 0, 4.85, -1.7, s).scale.y = 0.72;
+    mesh(kugla(0.42, 14, 10), M(b), 0, 5.2, -1.75, s).scale.y = 0.6;
+    for (const sx of [-1, 1]) for (const [k, z] of [-0.55, 0, 0.55].entries()) {
+      const noga = new THREE.Group(); noga.position.set(sx * 0.5, 4.95, -1.7 + z * 0.7); noga.rotation.y = -sx * (k - 1) * 0.6; s.add(noga);
+      mesh(RB(1.5, 0.2, 0.2, 0.06), crna(), sx * 0.62, 0.22, 0, noga).rotation.z = sx * 0.42;
+      mesh(RB(0.17, 1.9, 0.17, 0.05), crna(), sx * 1.3, -0.4, 0, noga).rotation.z = sx * 0.06;
+      mesh(kugla(0.17, 8, 6), zuta(), sx * 1.3, 0.52, 0, noga);
+      mesh(kupa(0.17, 0.4, 8), M(b), sx * 1.24, -1.5, 0, noga).rotation.z = Math.PI;
+    }
+    v.set('veliki-pauk', vozilo(g, { r: 0.56, skala: SKALA_VOZILA * 1.28, vrh: 7.2, duzina: 8.1 }));
+  }
   // Marica
   {
     const g = new THREE.Group(), s = new THREE.Group(); g.add(s);
@@ -491,7 +529,7 @@ export const napraviOpremu = (detalj = DETALJ_IGRE): Map<string, Model> => uzDet
     }
     return g;
   };
-  const m = new Map<string, Model>(), gotovo = (k: keyof typeof OPREMA, ...o: THREE.Object3D[]) => { const g = new THREE.Group(); g.add(...o); m.set(OPREMA[k], spoji(g)); };
+  const m = new Map<string, Model>(), gotovo = (k: keyof typeof OPREMA, ...o: THREE.Object3D[]) => { const g = new THREE.Group(); g.add(...o); m.set(OPREMA[k], spoji(g, { sitno: SITNO / SKALA_LJUDI })); };
   gotovo('covjek', covjek());
   gotovo('par', covjek(-0.36), covjek(0.36, -0.15));
   // Specijalci: plavi okvir oko štita nad glavama
@@ -517,5 +555,5 @@ export function kljucModela(p: Protivnik): string {
 /** Ljudi hodaju (noge i ruke se njišu), vozila i leteći ne. */
 export const HODA: Record<VrstaProtivnika, boolean> = {
   parking: true, patrola: true, saobracajac: true, sipa: true, dezurni: true, specijalci: true, sef: true, komandir: true,
-  dron: false, helikopter: false, pauk: false, marica: false, kolona: false, dzip: false,
+  dron: false, helikopter: false, pauk: false, marica: false, kolona: false, dzip: false, 'veliki-pauk': false,
 };

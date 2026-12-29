@@ -104,7 +104,8 @@ function mjestoZa(st: Stanje, vrsta: VrstaTornja): [number, number] | null {
 
 // ---------------- igra ----------------
 
-class Bot {
+/** Jedna partija bota; petlju oko njega ima `odigraj`, a mjerenje gužve (`scripts/cuvari-carsije/guzva.cjs`) svoju. */
+export class Bot {
   /** Tornjevi redom postavljanja (indeks iz `Potez.n`); null za zaključan toranj iz reda. */
   private moji: (Toranj | null)[] = [];
   private red: Potez[];
@@ -180,7 +181,7 @@ class Bot {
     const opasno = st.protivnici.some((p) => boss(p) || odmakao(p)) || st.protivnici.length >= 25;
     for (const x of spremne) {
       if (x.kod === 'pazar') { upotrijebi(st, x.kod); continue; }
-      const tw = st.tornjevi.find((t) => statTornja(t).sposobnost?.kod === x.kod && t.sposobnost <= 0);
+      const tw = st.tornjevi.find((t) => !t.odnesen && statTornja(t).sposobnost?.kod === x.kod && t.sposobnost <= 0);
       if (!tw) continue;
       const r = x.kod === 'kisa-cevapa' ? statTornja(tw).domet : x.kod === 'nana-ljuta' ? SPOSOBNOSTI['nana-ljuta'].r : x.kod === 'sofra' ? 40 : x.kod === 'koncert' ? SPOSOBNOSTI.koncert.r : 0;
       if (r > 0) {

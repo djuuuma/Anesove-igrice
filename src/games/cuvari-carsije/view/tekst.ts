@@ -1,6 +1,6 @@
 import type { KodSposobnosti } from '../data/nadogradnje';
 import { trebaZaToranj } from '../logic/napredak';
-import type { Tezina, VrstaProtivnika, VrstaTornja } from '../logic/types';
+import { DODACI, type Dodaci, type Dodatak, type Tezina, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
 import { POPIS } from '../maps/popis';
 import type { PraviloMape } from '../maps/types';
 
@@ -27,6 +27,35 @@ export const IKONE = {
 };
 
 const ik = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+/** Dodaci protivnika: znak u najavi talasa i kratko objašnjenje kad se prvi put pojave. */
+export const DODATAK: Record<Dodatak, { naziv: string; ikona: string; opis: string }> = {
+  oprema: { naziv: 'u punoj opremi', ikona: '', opis: 'Dvaput više zdravlja i nagrade.' },
+  civil: {
+    naziv: 'u civilu', opis: 'Nevidljiv je kao SIPA: vide ga samo Golubar s „Golubijim okom“ i Harmonikaš s „Rasplakanima“.',
+    ikona: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h20" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><rect x="2" y="8" width="9" height="8" rx="3.6"/><rect x="13" y="8" width="9" height="8" rx="3.6"/></g></svg>',
+  },
+  termosica: {
+    naziv: 's termosicom', opis: 'Zdravlje mu se stalno obnavlja. Vatra i papuča to prekidaju na 3 s.',
+    ikona: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="8.5" y="2" width="7" height="4.4" rx="1.2"/><path d="M9 7.6h6l2 2.6V20a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9.8z"/></svg>',
+  },
+};
+/** „Patrola u civilu i s termosicom“ */
+export const saDodacima = (naziv: string, d: Dodaci) => [naziv, nabroj(DODACI.filter((k) => d[k]).map((k) => DODATAK[k].naziv))].filter(Boolean).join(' ');
+
+/** Znak dodataka preko sličice protivnika, u najavi i u Priručniku; bez dodataka prazno. */
+export function znakDodataka(d: Dodaci): string {
+  const z = DODACI.filter((k) => d[k]).map((k) => DODATAK[k].ikona).join('');
+  return z && `<i class="cc-n-znak">${z}</i>`;
+}
+
+/** Šta tematski talas donosi, uz ime iz `data/talasi.ts`. */
+export const OPIS_TEME: Record<string, string> = {
+  Smjena: 'samo patrole, ali ih je mnogo',
+  Roj: 'sve dolazi zrakom',
+  'Tajna služba': 'svi su nevidljivi',
+  Parada: 'redom po jedan od svake vrste',
+};
+
 /** Ikonice sposobnosti 4. koraka. */
 export const IKONA_SPOSOBNOSTI: Record<KodSposobnosti, string> = {
   'kisa-cevapa': ik('<g fill="currentColor"><rect x="3.5" y="9" width="4.4" height="9" rx="2.2" transform="rotate(20 5.7 13.5)"/><rect x="10" y="3" width="4.4" height="9" rx="2.2" transform="rotate(20 12.2 7.5)"/><rect x="15.5" y="11" width="4.4" height="9" rx="2.2" transform="rotate(20 17.7 15.5)"/></g>'),
@@ -85,6 +114,7 @@ export const OPIS_PROTIVNIKA: Record<VrstaProtivnika, string> = {
   komandir: '„Svi stoj!“ Boss u crvenom ogrtaču, s ogromnim megafonom.',
   kolona: 'Duga crna limuzina sa zlatnim ivicama i zastavama. Glavni boss.',
   dzip: 'Siva, četvrtasta pratnja Ministrove kolone.',
+  'veliki-pauk': 'Boss Starog grada: narandžasti teški šlep s pravim paukom iznad platforme.',
 };
 
 /** Savjet kako ga srušiti. */
@@ -97,10 +127,11 @@ export const SAVJET_PROTIVNIKA: Record<VrstaProtivnika, string> = {
   dron: 'Gađaju ga Ćevabdžija, Golubar i Sebilj s „Mlazom“. Sebilj s „Prizemljeno“ ga odmah obori.',
   specijalci: 'Koristi vodu (Sebilj, duplo jače) ili vatru (Ćevabdžija „Žar“).',
   sef: 'Liječi sve oko sebe, pa ga sruši prvog (meta „Najjači“).',
-  pauk: 'Oklop odbija slabe pogotke. Udaraj jako (Nana, tepsija, Golubarovo pismo i paket) ili mu „Mangal“ istopi oklop.',
+  pauk: 'Oklop odbija slabe pogotke. Udaraj jako (Nana, tepsija, Golubarovo pismo i paket) ili mu skini oklop: „Mangalom“ ili Kazandžijinim čekićem.',
   marica: 'Usput izbacuje Patrole, pa je sruši što prije.',
   helikopter: 'Gađaju ga samo tornjevi koji gađaju zrak, dok ga Sebilj s „Prizemljeno“ ne spusti.',
   komandir: 'Rasporedi tornjeve duž puta, da ih ne omami sve odjednom. Sposobnosti (dugmad) mnogo pomažu.',
   kolona: 'Ako prođe, partija je gotova. Sačuvaj sposobnosti za nju.',
   dzip: 'Iz svakog izađu 2 Specijalca, pa pripremi vodu ili vatru.',
+  'veliki-pauk': 'Svakih 15 s odnese najbliži toranj na parking. Dodirni znak „P“ i plati 150 KM, ili sačekaj kraj talasa. Ne drži sve jake majstore zajedno.',
 };

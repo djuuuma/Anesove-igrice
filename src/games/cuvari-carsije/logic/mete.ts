@@ -10,6 +10,9 @@ export interface Dohvat {
   vidi: boolean;
 }
 
+/** Vidi ga samo toranj koji „vidi“: SIPA, i svako ko dođe u civilu. */
+export const nevidljiv = (p: Protivnik): boolean => !!PROTIVNICI[p.vrsta].nevidljiv || !!p.civil;
+
 /**
  * Može li se protivnik gađati: leteće samo ako se gađa zrak (spušteni helikopter i bez toga),
  * nevidljive samo ako se vidi ili ih otkriva Golubije oko.
@@ -17,7 +20,7 @@ export interface Dohvat {
 export function mozeGadjatiD(d: Pick<Dohvat, 'zrak' | 'vidi'>, p: Protivnik): boolean {
   const pp = PROTIVNICI[p.vrsta];
   if (pp.leti && !d.zrak && p.prizemljen <= 0) return false;
-  if (pp.nevidljiv && !d.vidi && !p.otkriven) return false;
+  if (nevidljiv(p) && !d.vidi && !p.otkriven) return false;
   return true;
 }
 

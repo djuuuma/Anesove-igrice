@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { prviTalasi } from '../data/talasi';
 import { POPIS } from '../maps/popis';
 import { noviNapredak, upisiPobjedu, upisiTalas } from './napredak';
-import { otvoreneCetvrti, sreo, vidjenTalas } from './susreti';
+import { otvoreneCetvrti, sreo, sreoDodatke, vidjenTalas } from './susreti';
 import type { VrstaProtivnika } from './types';
 
 const prvi = prviTalasi('carsija');
@@ -35,6 +35,17 @@ describe('koga je igrač sreo', () => {
     n = upisiTalas(n, 'ferhadija', 12);
     expect(vidjenTalas(n, 'carsija', POPIS)).toBe(31);
     expect(vidjenTalas(upisiTalas(n, 'obala', 73), 'carsija', POPIS)).toBe(50);
+  });
+
+  it('dodaci se otkriju tek kad ih igrač sretne', () => {
+    const carsija = upisiTalas(noviNapredak(), 'bascarsija', 50);
+    expect([...sreoDodatke(noviNapredak())]).toEqual([]);
+    expect([...sreoDodatke(carsija)]).toEqual(['oprema']);
+    let n = carsija;
+    for (const m of ['bascarsija', 'ferhadija']) n = upisiPobjedu(n, m, 'lako').napredak;
+    expect(sreoDodatke(n).has('termosica')).toBe(false); // Stari grad je otvoren, ali još nije igran
+    expect([...sreoDodatke(upisiTalas(n, 'bezistan', 11))].sort()).toEqual(['oprema', 'termosica']);
+    expect([...sreoDodatke(upisiTalas(n, 'bezistan', 30))].sort()).toEqual(['civil', 'oprema', 'termosica']);
   });
 
   describe('s više četvrti', () => {

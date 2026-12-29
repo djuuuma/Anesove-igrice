@@ -4,7 +4,8 @@ Više mapa, tornjeva, protivnika i kratkih nivoa. Zahtjev vlasnika od 2026-12-29
 treba imati još puno nivoa, mapa, tornjeva, sadržaja općenito“.
 
 **Status (2026-12-29):** vlasnik je odgovorio na pitanja 2–5 (§12) i dao znak za početak. **Izdanje 1 („Temelj“)
-je u verziji 1.6.0**; sljedeće je izdanje 2 („Stari grad“). Prije toga je urađeno mjerenje
+je u verziji 1.6.0**. **Izdanje 2 („Stari grad“) je napisano** i čeka spajanje: tri mape, Kazandžija i Harmonikaš,
+dodaci „U civilu“ i „S termosicom“, Veliki pauk i svoji talasi (kako tačno rade piše u `CODEBASE.md` igre). Prije toga je urađeno mjerenje
 tadašnje igre (§1) i proba ruta za svih 15 novih mapa (§2). Osnovna pravila igre su u
 [`plan-cuvari-carsije.md`](plan-cuvari-carsije.md), izgled u
 [`plan-cuvari-carsije-izgled.md`](plan-cuvari-carsije-izgled.md).
