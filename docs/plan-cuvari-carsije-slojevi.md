@@ -22,7 +22,7 @@ brojke su izmjerene na probnoj verziji (nije u repozitoriju), istim botom koji v
 |---|---|---|
 | 1 | Koliko teže? | **Varijanta 2 iz §5.** Jačina je jedan broj; isprobaj na telefonu, pa po želji 1,0 → 1,15 |
 | 2 | Vrijede li slojevi i na tri postojeće mape? | **Da**, svuda isto. Dvije vrste pravila bi zbunjivale |
-| 3 | Šta sa starim medaljama i rekordima? | **Ostaju.** Bot i sa slojevima dođe do sličnog talasa u Slobodnoj igri (§8) |
+| 3 | Šta sa starim medaljama i rekordima? | **Ostaju.** Na dvije mape bot i sa slojevima dođe do istog talasa, a na Obali padne 10 talasa ranije (§8) |
 | 4 | Šta s partijama koje su već započete? | **Nastavljaju se po novim pravilima**, uz poruku i obnovljen „povratak“ |
 | 5 | Kad izlazi igračima? | **Zajedno s izdanjem 2**, da se medalje novih mapa ne osvajaju na lakšoj igri |
 
@@ -104,6 +104,8 @@ Redoslijed mapa: Baščaršija / Ferhadija / Obala. Broj je koliko je fildžana 
 - **2** drži početak i Kolonu kao danas, a otežava gužvu između. Bot i dalje prođe Lako i Srednje na sve tri mape.
 - **3** je teža i na samom početku (+38 % zdravlja u prvih 10 talasa), a na Teškom je Ferhadija gotova već u 20.
 - **4** donosi 30 % više novca, pa teže talase plaća igraču, a ima i najviše padova za crtanje.
+- **Može li se Teško dobiti s varijantom 2?** Kad računar sam traži redoslijed gradnje: na Baščaršiji i Obali da, sa
+  svih 50 fildžana. Na Ferhadiji ne (129 pokušaja, najdalje 40. talas), ali ni danas (79 pokušaja, najdalje 50.).
 - **Pošteno rečeno:** s jačinom 1,0 se na Lakom razlika osjeti samo na Baščaršiji, na Srednjem je umjerena, a na Teškom
   velika. Ako i dalje bude lako, `JACINA_SLOJEVA` (množi zdravlje svih slojeva) se digne na 1,15: bot tada na Srednjem
   gubi dvije od tri mape.
@@ -171,7 +173,7 @@ je na računaru, a ne na pravom telefonu.
 
 - **Bez migracije.** Medalje i najveći talas ostaju, a protivnici se nigdje ne čuvaju.
 - **Rang-lista:** u Slobodnoj igri na Lakom bot „Jaka“ danas padne u 60. / 50. / 60. talasu, a sa slojevima u
-  60. / 50. / 50. (uvijek ga zaustavi Ministrova kolona). Stari rekordi su zato i dalje dostižni.
+  60. / 50. / 50. (uvijek ga zaustavi Ministrova kolona). Na Obali će stari rekord biti teže stići.
 - **Sačuvane partije** se otvaraju, jer se čuvaju samo tornjevi i novac. Bot koji je 20 talasa igrao po starom pa
   prešao na slojeve i dalje dobije Srednje na dvije od tri mape. Zato: poruka „Protivnici sada imaju slojeve“ i nov „povratak“.
 - **Test koji čuva talase Čaršije ostaje:** spisak talasa se ne mijenja, pa ni kontrolni zbir. Samo se Šef smjene prvi
@@ -187,7 +189,7 @@ mijenjati ništa.
 | Grana | Uraditi | Ne raditi |
 |---|---|---|
 | Obje | Šteta samo kroz `primijeni`, `pogodi` i `udariKrug`. „Svakog samo jednom“ je polje na protivniku | oduzimati `hp` direktno; štimati brojke do kraja; test koji traži da je put prazan čim neko padne |
-| Mape, dodaci, boss | „U civilu“ i „S termosicom“ su polja na protivniku i u grupi, kao `oprema`, i prosljeđuju se svuda gdje i ona (`naPadu`, `izbacuje`). Obnova je postotak zdravlja tog sloja. Veliki pauk odmah dobije `naPadu`: 2 Pauka | dodatak vezati za vrstu; praviti talase težim od Čaršije: slojevi dodaju još 30–50 % |
+| Mape, dodaci, boss | „U civilu“ i „S termosicom“ su polja na protivniku i u grupi, kao `oprema`, i prosljeđuju se svuda gdje i ona (`naPadu`, `izbacuje`). Obnova je postotak zdravlja tog sloja. Veliki pauk odmah dobije `naPadu`: 2 Pauka | dodatak vezati za vrstu; praviti talase težim od Čaršije: slojevi kasnijim talasima dodaju još 5–50 % zdravlja |
 
 **Šta iz izdanja 2 prilagođava grana slojeva** (po kodu grana od 2026-12-29):
 
@@ -218,7 +220,7 @@ Grana `igra/cuvari-carsije-slojevi` iz `development` poslije izdanja 2. Svaki re
 
 | Rizik | Šta radimo |
 |---|---|
-| Teško postane nemoguće | korak 6 traži zapisan redoslijed gradnje koji dobija; inače se brojke spuste |
+| Teško na Ferhadiji se ne može dobiti (§5) | korak 6 za svaku mapu traži zapisan redoslijed koji dobija; ako ga za Ferhadiju nema, spuste se brojke Teškog |
 | Prva mapa pretežka za djecu | početak ostaje skoro isti, a test traži bar 50 fildžana na Lakom s tri tornja |
 | Preskupo za stariji telefon | korak 1 ide prvi, a mjeri se i Niska grafika |
 | Igrač ne razumije zašto se neko „vraća“ | iskakanje iz oblaka, savjet kad se prvi put desi i kartica u Priručniku |
