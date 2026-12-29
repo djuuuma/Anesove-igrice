@@ -20,8 +20,10 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Veliki zadaci
 
+- [ ] **Čuvari čaršije:** slojeviti protivnici, jači kad padne pusti slabijeg
+  ([`docs/plan-cuvari-carsije-slojevi.md`](docs/plan-cuvari-carsije-slojevi.md)). Plan je odobren 2026-12-29 (jačina 1,15).
 - [ ] **Čuvari čaršije:** veliko proširenje u sedam izdanja: 18 mapa, 12 tornjeva, novi protivnici i 54 kratka
-  zadatka ([`docs/plan-cuvari-carsije-prosirenje.md`](docs/plan-cuvari-carsije-prosirenje.md)). Izdanje 1 („Temelj“) je gotovo; sljedeće je izdanje 2 („Stari grad“).
+  zadatka ([`docs/plan-cuvari-carsije-prosirenje.md`](docs/plan-cuvari-carsije-prosirenje.md)). Izdanja 1 i 2 su gotova; poslije slojeva je izdanje 3 („Zadaci“).
 
 ## Sitni zadaci
 

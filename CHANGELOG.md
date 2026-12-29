@@ -17,6 +17,20 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.8.0] – 2026-12-29
+
+- Čuvari čaršije: nova četvrt Stari grad s mapama Bezistan, Vijećnica i Drvenija. Otvara se poslije dvije pobjede u
+  Čaršiji. Na Bezistanu put ide ispod krova, pa tamo gađaju samo bliski majstori, a na Drveniji se račva pa spoji.
+- Dva nova majstora s po osam nadogradnji: Kazandžija (otključava ga Obala Miljacke) i Harmonikaš (Bezistan).
+- Nov boss Veliki pauk odnosi tornjeve na parking; vraćaju se za 150 KM ili na kraju talasa.
+- Protivnici mogu biti „U civilu“ (nevidljivi) i „S termosicom“ (obnavljaju zdravlje).
+- Stari grad ima svojih 50 talasa, među njima tematske: Smjena, Roj, Parada i Tajna služba.
+- Najviše šest dugmadi sposobnosti odjednom, ostale otvara „+“. Zaključan toranj u traci kaže gdje se otključava.
+- Priručnik je podijeljen po četvrtima i ne otkriva protivnike koje igrač još nije sreo.
+- Lakše crtanje kad je na putu gužva: najteži trenutak je ispod 500.000 trouglova na svih šest mapa.
+- Sofra na mapi s dva puta služi protivnike s oba puta. Amblemi patrole više ne nestaju poslije više partija.
+- Plan za slojevite protivnike (`docs/plan-cuvari-carsije-slojevi.md`); izrada je sljedeća.
+
 ## [1.7.1] – 2026-12-29
 
 - Čuvari čaršije: popravljeno da dodir na toranj u donjem dijelu ekrana na telefonu ponekad odmah proda toranj, kupi

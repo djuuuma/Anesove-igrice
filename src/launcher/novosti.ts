@@ -13,6 +13,15 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.8.0',
+    date: '2026-12-29',
+    items: [
+      'Čuvari čaršije: nova četvrt Stari grad s tri mape: Bezistan, Vijećnica i Drvenija.',
+      'Novi majstori: Kazandžija baca tacne kroz gužvu, a Harmonikaš svira svima u krugu.',
+      'Pazi na Velikog pauka: odnosi tornjeve na parking!',
+    ],
+  },
+  {
     version: '1.7.1',
     date: '2026-12-29',
     items: ['Čuvari čaršije: dodir na toranj više ga ne može slučajno prodati.'],

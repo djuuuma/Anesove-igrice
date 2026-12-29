@@ -32,8 +32,19 @@ export interface PodaciProtivnika {
   naPadu?: { vrsta: VrstaProtivnika; broj: number }[];
   /** Omamljuje tornjeve u krugu. */
   omamljuje?: { r: number; svakih: number; trajanje: number };
+  /**
+   * Svakih toliko sekundi podigne najbliži toranj do `r` metara i odnese ga na parking. Odjednom najviše
+   * `najvise`, i nikad više od pola tornjeva, da igraču uvijek ostane čime braniti.
+   */
+  odnosi?: { r: number; svakih: number; najvise: number };
   boss?: boolean;
 }
+
+/** Koliko KM košta da se odneseni toranj odmah vrati (na kraju talasa se vrati besplatno). */
+export const CIJENA_PARKINGA = 150;
+
+/** Dodatak „S termosicom“: koliki dio svog zdravlja obnovi u sekundi. */
+export const OBNOVA_TERMOSICE = 0.05;
 
 export const PROTIVNICI: Record<VrstaProtivnika, PodaciProtivnika> = {
   parking: { naziv: 'Parking kontrolor', hp: 1, brzina: 10, km: 2, zivoti: 1 },
@@ -54,6 +65,10 @@ export const PROTIVNICI: Record<VrstaProtivnika, PodaciProtivnika> = {
   kolona: {
     naziv: 'Ministrova kolona', hp: 900, brzina: 3, km: 500, zivoti: 'sve', boss: true,
     naPadu: [{ vrsta: 'dzip', broj: 2 }],
+  },
+  'veliki-pauk': {
+    naziv: 'Veliki pauk', hp: 160, brzina: 3, km: 200, zivoti: 50, oklop: 1, boss: true,
+    odnosi: { r: 45, svakih: 15, najvise: 3 }, naPadu: [{ vrsta: 'pauk', broj: 2 }],
   },
   /** Džip pratnje iz Ministrove kolone; iz svakog izađu 2 Specijalca. */
   dzip: { naziv: 'Džip pratnje', hp: 120, brzina: 6, km: 40, zivoti: 20, naPadu: [{ vrsta: 'specijalci', broj: 2 }] },

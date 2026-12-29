@@ -3,7 +3,7 @@
  * otključano) i po jedna nedovršena partija za svaku mapu. Kvalitet grafike i tempo su jedni za cijeli
  * uređaj. Ako zapis ne uspije (privatni prozor, puna memorija), vrijedi dok je igra otvorena.
  */
-import { type Napredak, procitajNapredak } from '../logic/napredak';
+import { type Napredak, noviNapredak, procitajNapredak } from '../logic/napredak';
 import { type Tempo, procitajTempo } from '../logic/tempo';
 import { kljucPartije, procitajPartiju, type SacuvanaPartija } from '../savedRun';
 
@@ -30,11 +30,19 @@ function pisi(k: string, v: string | null): void {
 const igrac = (id: string | null) => id ?? 'gost';
 const kNapredak = (id: string | null) => `cuvari-carsije.napredak.${igrac(id)}`;
 
+/** Napredak igrača koji sada igra: posljednji pročitan ili upisan (čita ga Priručnik). */
+let trenutni: Napredak | null = null;
+export const trenutniNapredak = (): Napredak => trenutni ?? noviNapredak();
+
 export function citajNapredak(id: string | null): Napredak {
-  try { return procitajNapredak(JSON.parse(citaj(kNapredak(id)) ?? 'null')); } catch { return procitajNapredak(null); }
+  try { trenutni = procitajNapredak(JSON.parse(citaj(kNapredak(id)) ?? 'null')); } catch { trenutni = noviNapredak(); }
+  return trenutni;
 }
 
-export const pisiNapredak = (id: string | null, n: Napredak) => pisi(kNapredak(id), JSON.stringify(n));
+export function pisiNapredak(id: string | null, n: Napredak): void {
+  trenutni = n;
+  pisi(kNapredak(id), JSON.stringify(n));
+}
 
 /** Sačuvana partija za mapu ili null (i kad je zapis oštećen); provjera je u `savedRun.ts`. */
 export const citajPartiju = (id: string | null, mapa: string): SacuvanaPartija | null =>

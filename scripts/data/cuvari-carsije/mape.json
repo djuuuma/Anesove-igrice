@@ -1,5 +1,5 @@
 {
-  "_opis": "Zadane tačke mapa za scripts/build_cuvari_carsije_mape.mjs. Tačke su u metrima od centra mape (x istok, y sjever). Prva i zadnja tačka svakog puta su van ekrana; vidljivi dio puta je od druge do predzadnje tačke. bbox je za preuzimanje OSM podataka (jug, zapad, sjever, istok).",
+  "_opis": "Zadane tačke mapa za scripts/build_cuvari_carsije_mape.mjs. Tačke su u metrima od centra mape (x istok, y sjever). Prva i zadnja tačka svakog puta su van ekrana; vidljivi dio puta je od druge do predzadnje tačke. bbox je za preuzimanje OSM podataka (jug, zapad, sjever, istok). Ostala polja objašnjava zaglavlje skripte.",
   "mape": [
     {
       "id": "bascarsija",
@@ -74,6 +74,77 @@
           "r": 0
         }
       ]
+    },
+    {
+      "id": "bezistan",
+      "naziv": "Bezistan",
+      "cetvrt": "stari-grad",
+      "pravila": ["natkriveno"],
+      "centar": [43.8588, 18.4285],
+      "bbox": [43.8554, 18.423, 43.8622, 18.434],
+      "osm": ["bascarsija", "ferhadija", "obala"],
+      "razmak": 46,
+      "natkriveno": ["Gazi Husrev-begov bezistan"],
+      "prolazi": [[[-39, 53], [-39, 55]]],
+      "cuvaj": [{ "ime": "Sarajevska sahat-kula", "vrsta": "sahat-kula" }],
+      "putevi": [
+        {
+          "opis": "Gazi Husrev-begova → kroz Gazi Husrev-begov bezistan → Zelenih beretki → Mudželiti veliki → Ćurčiluk veliki → Kazazi → Sarači",
+          "tacke": [[-31, 130], [-30, 57], [-39, 53], [-36, 21], [-32, -21], [-30, -50], [-30, -54], [11, -52], [11, -44], [24, -10], [24, -4], [66, -1], [95, 11], [98, 70], [190, 56]],
+          "jezgro": [[-39, 56], [98, 60]]
+        }
+      ],
+      "znamenitosti": []
+    },
+    {
+      "id": "vijecnica",
+      "naziv": "Vijećnica",
+      "cetvrt": "stari-grad",
+      "pravila": ["tijesno"],
+      "centar": [43.8588, 18.4335],
+      "bbox": [43.8554, 18.428, 43.8622, 18.439],
+      "osm": ["bascarsija", "ferhadija", "obala"],
+      "cuvaj": [{ "ime": "Vijećnica", "vrsta": "vijecnica" }],
+      "putevi": [
+        {
+          "opis": "Mustaj-pašin mejdan → Bentbaša → Telali → Brodac → Obala Kulina bana → Šeher-ćehajina ćuprija → Obala Isa-bega Isakovića",
+          "tacke": [[36, 105], [72, 57], [79, 44], [60, 36], [44, 36], [-6, 66], [-28, 76], [-43, 14], [-40, -6], [38, 17], [49, -32], [-38, -46], [-97, -66], [-170, -94]],
+          "jezgro": [[72, 57], [-58, -55]]
+        }
+      ],
+      "znamenitosti": []
+    },
+    {
+      "id": "drvenija",
+      "naziv": "Drvenija",
+      "cetvrt": "stari-grad",
+      "pravila": ["racvanje"],
+      "centar": [43.857, 18.4235],
+      "bbox": [43.8536, 18.418, 43.8604, 18.429],
+      "osm": ["bascarsija", "ferhadija", "obala"],
+      "cuvaj": [
+        { "ime": "Dom Oružanih snaga BiH", "najvise": 0.52, "pomak": [2, 12] },
+        { "ime": "Umjetnička škola" },
+        { "ime": "Slavija Building" },
+        { "ime": "Osnovna škola Safet-beg Bašagić" },
+        { "ime": "Akademija scenskih umjetnosti" },
+        { "ime": "Umjetnička galerija Bosne i Hercegovine" },
+        { "ime": "Općina Stari Grad Sarajevo" },
+        { "ime": "UNIQA" }
+      ],
+      "putevi": [
+        {
+          "opis": "Drvenija → Obala Kulina bana → krak Gimnazijskom ulicom → Zelenih beretki",
+          "tacke": [[140, -90], [21, -64], [79, -28], [76, 6], [27, 3], [23, 66], [22, 96], [-28, 82], [-76, 77], [-136, 70]],
+          "jezgro": [[21, -68], [-54, 78]]
+        },
+        {
+          "opis": "Drvenija → Obala Kulina bana → krak pored Doma → Zelenih beretki",
+          "tacke": [[140, -90], [21, -64], [79, -28], [76, 6], [67, 69], [23, 66], [22, 96], [-28, 82], [-76, 77], [-136, 70]],
+          "jezgro": [[21, -68], [-54, 78]]
+        }
+      ],
+      "znamenitosti": []
     }
   ]
 }
