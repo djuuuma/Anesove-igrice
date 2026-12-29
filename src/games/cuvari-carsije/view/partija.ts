@@ -175,7 +175,7 @@ export class Partija {
     this.gomila = new Gomila(sc);
     this.krugovi = new Krugovi(sc);
     this.trake = new Trake(sc);
-    this.protivnici = new Protivnici(this.gomila, this.krugovi, this.trake, cestice, o.mapa.putevi.map((p) => p.mostovi), o.mapa.id);
+    this.protivnici = new Protivnici(this.gomila, this.krugovi, this.trake, cestice, o.mapa);
     this.majstori = new Majstori(this.gomila, this.krugovi, cestice);
     this.ptice = new Ptice(this.gomila, o.mapa);
     this.fx = new Efekti(this.scena, this.q('[data-fx]'), this.gomila, this.krugovi, cestice, o.mapa);

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { PROTIVNICI } from '../data/protivnici';
 import type { Stanje, VrstaProtivnika } from '../logic/types';
+import type { Mapa } from '../maps/types';
 import { type Cestice, SLIKA } from './cestice';
 import { MOST_Y } from './grad';
 import { hsh } from './kit';
@@ -12,6 +13,7 @@ import { type Krugovi, OBLIK } from './krugovi';
 import { HODA, type Lik, OPREMA, kljucModela, napraviOpremu, napraviProtivnike } from './likovi';
 import { type Gomila, MIRUJE, type Pokret } from './spoji';
 import type { Trake } from './trake';
+import { izaZgrada } from './znamenitosti';
 
 /** Visina „središta“ protivnika iznad tla (gdje ga projektil pogodi). */
 export function visinaMete(vrsta: VrstaProtivnika): number {
@@ -23,8 +25,8 @@ export function visinaMete(vrsta: VrstaProtivnika): number {
 
 /** Tamni obris odvaja policiju od puta; tornjevi imaju svijetli. */
 const OBRIS = { ivica: '#150d18' };
-/** Mape na kojima visoka zgrada zaklanja dio puta: protivnik iza nje se vidi kao šrafirana silueta, kao i tornjevi. */
-const IZA_ZGRADE = new Set(['vijecnica', 'drvenija']);
+/** Isti model sa šrafiranom siluetom: za protivnika koji ide iza visoke zgrade. */
+const IZA = '~iza';
 /** Boja kojom se množi model (led i bljesak rade u sjenčaru). */
 const BOJA = {
   bez: new THREE.Color(1, 1, 1), vatra: new THREE.Color(1.3, 0.8, 0.58), oznaka: new THREE.Color(1.25, 0.76, 0.76), sporo: new THREE.Color(0.78, 0.94, 1.12),
@@ -49,7 +51,7 @@ interface Pamti {
   hp: number; kasni: number; ceka: number; bljesak: number; alfa: number;
   /** Pomak koji se gasi kad ga nešto vrati unazad (da ne skoči). */
   dx: number; dz: number;
-  spust: number; iskra: number; kadar: number;
+  spust: number; iskra: number; kadar: number; iza: boolean;
 }
 interface Pad { p: Pamti; t: number; strana: number }
 
@@ -59,6 +61,8 @@ const razlika = (a: number, b: number) => ((((a - b) % (Math.PI * 2)) + Math.PI 
 
 export class Protivnici {
   readonly likovi: Map<string, Lik>;
+  /** Dijelovi svakog puta iza visoke zgrade. */
+  private iza: [number, number][][];
   private stanja = new Map<number, Pamti>();
   private padovi: Pad[] = [];
   private kadar = 0;
@@ -66,10 +70,14 @@ export class Protivnici {
   /** Niska grafika: meke mrlje umjesto pravih sjenki, manje čestica. */
   nisko = false;
 
-  constructor(private gomila: Gomila, private krugovi: Krugovi, private trake: Trake, private cestice: Cestice, private mostovi: [number, number][][], mapa = '') {
+  constructor(private gomila: Gomila, private krugovi: Krugovi, private trake: Trake, private cestice: Cestice, private mapa: Mapa) {
     this.likovi = napraviProtivnike();
-    const ob = IZA_ZGRADE.has(mapa) ? { ...OBRIS, kroz: '#ffe45c' } : OBRIS;
-    for (const [k, l] of this.likovi) gomila.dodaj(k, l.model, true, 16, ob);
+    this.iza = izaZgrada(mapa);
+    const zaklanja = this.iza.some((d) => d.length > 0);
+    for (const [k, l] of this.likovi) {
+      gomila.dodaj(k, l.model, true, 16, OBRIS);
+      if (zaklanja) gomila.dodaj(k + IZA, l.model, true, 16, { ...OBRIS, kroz: '#ffe45c' });
+    }
     for (const [k, m] of napraviOpremu()) gomila.dodaj(k, m, false, 16, OBRIS);
   }
 
@@ -90,7 +98,7 @@ export class Protivnici {
 
   private stavi(p: Pamti, y: number, nagib: number, valjanje: number, skala: number, boja: THREE.Color): void {
     _m.compose(_p.set(p.x, y, p.z), _q.setFromEuler(_e.set(nagib, p.ugao, valjanje, 'YXZ')), _s.setScalar(skala));
-    this.gomila.postavi(p.kljuc, _m, this.pokret, boja);
+    this.gomila.postavi(p.iza ? p.kljuc + IZA : p.kljuc, _m, this.pokret, boja);
     if (p.oprema && p.lik.oprema !== 'nista') this.gomila.postavi(OPREMA[p.lik.oprema], _m.scale(_s.set(1, 1, p.lik.duzina)), this.pokret, boja);
   }
 
@@ -102,7 +110,7 @@ export class Protivnici {
       let a = this.stanja.get(p.id);
       if (!a) {
         const kljuc = kljucModela(p);
-        a = { kljuc, lik: this.likovi.get(kljuc)!, vrsta: p.vrsta, oprema: p.oprema, x: p.x, y: 0, z: p.z, ugao: p.ugao, faza: hsh(p.id) * 6, skala: 0, hp: p.hp, kasni: p.hp, ceka: 0, bljesak: 0, alfa: 0, dx: 0, dz: 0, spust: 0, iskra: hsh(p.id) * 0.2, kadar: 0 };
+        a = { kljuc, lik: this.likovi.get(kljuc)!, vrsta: p.vrsta, oprema: p.oprema, x: p.x, y: 0, z: p.z, ugao: p.ugao, faza: hsh(p.id) * 6, skala: 0, hp: p.hp, kasni: p.hp, ceka: 0, bljesak: 0, alfa: 0, dx: 0, dz: 0, spust: 0, iskra: hsh(p.id) * 0.2, kadar: 0, iza: false };
         a.skala = a.lik.skala * (p.oprema ? 1.15 : 1);
         this.stanja.set(p.id, a);
       }
@@ -121,7 +129,8 @@ export class Protivnici {
       a.ceka = Math.max(0, a.ceka - dt);
       if (a.kasni < p.hp) a.kasni = p.hp; else if (!a.ceka) a.kasni += (p.hp - a.kasni) * Math.min(1, dt * 7);
 
-      const hoda = HODA[p.vrsta], naMostu = this.mostovi[p.put]?.some(([x, y]) => p.s > x - 2 && p.s < y + 2);
+      const hoda = HODA[p.vrsta], naMostu = this.mapa.putevi[p.put]?.mostovi.some(([x, y]) => p.s > x - 2 && p.s < y + 2);
+      a.iza = !pod.leti && this.iza[p.put].some(([x, y]) => p.s > x && p.s < y);
       const stoji = p.omamljen > 0 || p.zaledjen > 0 || p.jede > 0, led = p.zaledjen > 0;
       a.spust += ((p.prizemljen > 0 ? 10 : 0) - a.spust) * Math.min(1, dt * 5);
       Object.assign(k, MIRUJE);

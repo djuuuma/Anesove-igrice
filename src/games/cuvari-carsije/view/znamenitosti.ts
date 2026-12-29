@@ -3,8 +3,8 @@
  * podataka mape, a izgled se crta ovdje. Krov bezistana se sam providi (`Krov`) dok je neko ispod njega.
  */
 import * as THREE from 'three';
-import type { Put, Tacka, Zgrada } from '../maps/types';
-import { FONT, M, hsh, kugla, kupa, mesh, naljepnica, rr, sitno, tex, textTex, valjak } from './kit';
+import type { Mapa, Put, Tacka, Zgrada } from '../maps/types';
+import { FONT, M, hsh, kugla, kupa, mesh, rr, sitno, tex, valjak } from './kit';
 import { KANAL, zakrpi } from './materijal';
 import { type Buf, type P3, type UV, buf, cumOf, hipPoly, inset, inP, polyArea, quad, segDist, tackaNa, toGeo, tri } from './oblici';
 
@@ -61,6 +61,24 @@ function bogomolja(parent: THREE.Object3D, b: Zgrada, sjever: Tacka): void {
   }
 }
 
+/**
+ * Dijelovi svakog puta [od, do] (m) koje zgrada ispred zaklanja kameri nagnutoj 48°. Skripta za mape
+ * sklanja obične kuće s takvih mjesta, pa ovo daju samo sačuvane velike zgrade.
+ */
+export function izaZgrada(m: Mapa): [number, number][][] {
+  const visoke = m.zgrade.map((b) => ({ p: b.p, h: b.vrsta === 'vijecnica' ? VISINA_V : b.vrsta === 'sahat-kula' ? 0 : b.h })).filter((b) => b.h > 6);
+  return m.putevi.map(({ tacke }) => {
+    const c = cumOf(tacke), o: [number, number][] = [];
+    for (let s = 0; s < c[c.length - 1]; s += 2) {
+      const { x, z } = tackaNa(tacke, c, s);
+      if (!visoke.some((b) => { for (let d = 1; d < b.h * 1.11; d += 1.5) if (inP(x, z + d, b.p)) return true; return false; })) continue;
+      const zadnji = o[o.length - 1];
+      if (zadnji && s - 4 <= zadnji[1] + 4) zadnji[1] = s + 4; else o.push([s - 4, s + 4]);
+    }
+    return o;
+  });
+}
+
 // ---------------- sahat-kula ----------------
 
 /** Kamena kula sa satom na sve četiri strane; niža od prave (30 m), da ne zaklanja put. */
@@ -100,15 +118,18 @@ function potkovica(g: CanvasRenderingContext2D, x: number, y: number, w: number,
   const r = w * 0.6, cy = y - h + r, a = Math.acos(Math.min(1, w / 2 / r));
   g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x - w / 2, cy + Math.sin(a) * r); g.arc(x, cy, r, Math.PI - a, a); g.lineTo(x + w / 2, y); g.closePath();
 }
-/** Fasada: četiri polja jedno do drugog (dva obična, lođa, ugaona kula); `sjaj` = samo upaljeni prozori. */
+/** Visina natpisa na vrhu slike fasade (px) i dio slike ispod njega. */
+const NATPIS_V = 64, FASADA_V = 640 / (640 + NATPIS_V);
+/** Fasada: četiri polja jedno do drugog (dva obična, lođa, ugaona kula), iznad njih natpis; `sjaj` = samo upaljeni prozori. */
 function fasada(sjaj: boolean): THREE.CanvasTexture {
-  const W = 256, H = 640, px = H / VISINA_V, Y = (m: number) => H - m * px;
-  return tex(W * 4, H, (g) => {
-    g.fillStyle = sjaj ? '#000' : ZUTA; g.fillRect(0, 0, W * 4, H);
+  const W = 256, H = 640, px = H / VISINA_V, Y = (m: number) => NATPIS_V + H - m * px;
+  return tex(W * 4, H + NATPIS_V, (g) => {
+    g.fillStyle = sjaj ? '#000' : ZUTA; g.fillRect(0, 0, W * 4, H + NATPIS_V);
     if (!sjaj) {
       for (let k = 0; k * 0.62 < VISINA_V; k += 2) { g.fillStyle = CRVENA; g.fillRect(0, Y((k + 1) * 0.62), W * 4, 0.62 * px); }
-      for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(70,30,10,${hsh(i) * 0.1})`; g.fillRect(hsh(i + 0.5) * W * 4, hsh(i + 0.7) * H, 2, 2); }
+      for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(70,30,10,${hsh(i) * 0.1})`; g.fillRect(hsh(i + 0.5) * W * 4, NATPIS_V + hsh(i + 0.7) * H, 2, 2); }
       g.fillStyle = '#b8a78a'; g.fillRect(0, Y(0.8), W * 4, 0.8 * px);
+      g.fillStyle = '#2f5a54'; g.fillRect(0, 0, W * 4, NATPIS_V); g.fillStyle = '#ffe9b4'; g.font = `800 60px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('VIJEĆNICA', 220, 35);
     }
     const prozor = (x: number, m: number, w: number, h: number, okvir: number, upaljen: boolean) => {
       if (sjaj) { if (!upaljen) return; const gr = g.createLinearGradient(0, Y(m + h), 0, Y(m)); gr.addColorStop(0, '#ffe3a2'); gr.addColorStop(1, '#ff9a3c'); g.fillStyle = gr; potkovica(g, x, Y(m), w * px, h * px); g.fill(); return; }
@@ -158,7 +179,7 @@ function vijecnica(parent: THREE.Object3D, scene: THREE.Object3D, obris: Tacka[]
   /** Komad zida s jednim poljem fasade. */
   const polje = (a: Tacka, b: Tacka, k: number, n: P3) => {
     const u0 = k / 4 + 0.002, u1 = (k + 1) / 4 - 0.002;
-    quad(Z, [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], H, b[1]], [a[0], H, a[1]], [u0, 0], [u1, 0], [u1, 1], [u0, 1], bijela, n);
+    quad(Z, [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], H, b[1]], [a[0], H, a[1]], [u0, 0], [u1, 0], [u1, FASADA_V - 0.001], [u0, FASADA_V - 0.001], bijela, n);
   };
   /** Kutija duž zida: sredina, dužina, visina, debljina i smjer. */
   const kutija = (x: number, y: number, z: number, d: number, h: number, w: number, ugao: number, m: THREE.Material) => { const q = mesh(new THREE.BoxGeometry(d, h, w), m, x, y, z, parent); q.rotation.y = ugao; return q; };
@@ -191,7 +212,8 @@ function vijecnica(parent: THREE.Object3D, scene: THREE.Object3D, obris: Tacka[]
     for (let k = 0; k < 4; k++) kutija(x - t.n[0] * 1.4, H + 0.35 + k * 0.62, z - t.n[2] * 1.4, l, 0.64, 2.8, ugao, k % 2 ? crvena : zuta);
     const A: Tacka = [x - (smjer[0] * l) / 2 - t.n[0] * 0.3, z - (smjer[1] * l) / 2 - t.n[2] * 0.3], B: Tacka = [A[0] + smjer[0] * l, A[1] + smjer[1] * l];
     kutija(x - t.n[0] * 1.4, H + 2.75, z - t.n[2] * 1.4, l + 0.5, 0.4, 3.2, ugao, krem); krunista(A, B, H + 2.9);
-    sitno(kutija(x + t.n[0] * 0.05, H + 1.45, z + t.n[2] * 0.05, l * 0.62, 2.1, 0.16, ugao, naljepnica(textTex('VIJEĆNICA', 320, 48, '#2f5a54', '#ffe9b4', 46), KREM)));
+    const N = (d: number, y: number): P3 => [x + smjer[0] * d + t.n[0] * 0.12, H + y, z + smjer[1] * d + t.n[2] * 0.12], d = l * 0.31, desno = smjer[0] > 0 ? 1 : -1;
+    quad(Z, N(-d * desno, 0.45), N(d * desno, 0.45), N(d * desno, 2.45), N(-d * desno, 2.45), [0, FASADA_V + 0.004], [0.43, FASADA_V + 0.004], [0.43, 0.998], [0, 0.998], bijela, t.n);
   }
   // ugaone kule
   const uglovi: Tacka[] = [];
