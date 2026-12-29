@@ -82,6 +82,20 @@ describe('Veliki pauk odnosi tornjeve', () => {
   });
 });
 
+describe('Kazandžija protiv Velikog pauka', () => {
+  it('čekić mu skida oklop, a zakivanje ga zaustavi samo nakratko', () => {
+    const st = uTalasu();
+    toranj(st, 8, 'kazandzija', [0, 3]);
+    const b = boss(st);
+    b.tajmer = 1e6;
+    let stoji = 0;
+    for (let i = 0; i < 10 / DT; i++) { korak(st); if (b.omamljen > 0) stoji++; }
+    expect(b.bezOklopa).toBe(true);
+    expect(stoji).toBeGreaterThan(0);
+    expect(stoji * DT).toBeLessThan(2); // 0,4 s, pa najmanje 3 s predaha
+  });
+});
+
 describe('toranj na parkingu', () => {
   /** Dva tornja, a prvi je odnesen. */
   function odnesen(vrsta: VrstaTornja, grane: [number, number] = [0, 0]) {
@@ -115,6 +129,14 @@ describe('toranj na parkingu', () => {
     expect(sposobnosti(st)).toEqual([]);
     expect(upotrijebi(st, 'kisa-cevapa')).toEqual({ ok: false, razlog: 'nema' });
     expect(slobodnoMjesto(st, t.x, t.z)).toBe(false);
+  });
+
+  it.each([['kazandzija', [0, 4], 'kazan'], ['harmonikas', [4, 0], 'sevdalinka'], ['harmonikas', [0, 4], 'koncert']] as const)('dugme ne radi ni za novi toranj: %s %s', (vrsta, grane, kod) => {
+    const { st, t } = odnesen(vrsta, [grane[0], grane[1]]);
+    expect(upotrijebi(st, kod)).toEqual({ ok: false, razlog: 'nema' });
+    st.novac = 500;
+    platiParking(st, t.id);
+    expect(upotrijebi(st, kod).ok).toBe(true);
   });
 
   it('ne može se prodati, ali se može nadograditi za poslije', () => {

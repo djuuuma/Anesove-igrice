@@ -49,6 +49,14 @@ describe('dodatak „U civilu“', () => {
     expect(p.hp).toBeLessThan(p.maxHp);
   });
 
+  it('otkriju ga i Harmonikaševi „Rasplakani“', () => {
+    const st = uTalasu(), t = toranj(st, 'cevabdzija'), p = stani(st, 'marica', { civil: true });
+    toranj(st, 'harmonikas', [3, 0]);
+    sekundi(st, 0.1);
+    expect(p.otkriven).toBe(true);
+    expect(izaberiMete(st, t)).toContain(p);
+  });
+
   it('ko nije u civilu, vidi se kao i prije, a SIPA je nevidljiva i bez dodatka', () => {
     const st = uTalasu();
     expect(nevidljiv(stani(st, 'patrola', {}))).toBe(false);
@@ -73,6 +81,14 @@ describe('dodatak „S termosicom“', () => {
     expect(p.hp).toBe(p.maxHp - 30);
     sekundi(st, 1);
     expect(p.hp).toBeGreaterThan(p.maxHp - 30);
+  });
+
+  it('u krugu „Rasplakanih“ se niko ne obnavlja', () => {
+    const st = uTalasu(), p = stani(st, 'marica', { termosica: true });
+    toranj(st, 'harmonikas', [3, 0]);
+    p.hp = 20;
+    sekundi(st, 4);
+    expect(p.hp).toBeLessThan(20);
   });
 
   it('Dežurni bez dodatka se obnavlja isto kao i prije', () => {
