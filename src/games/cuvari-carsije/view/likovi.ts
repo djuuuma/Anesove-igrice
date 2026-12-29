@@ -175,8 +175,13 @@ export const zgloboviCovjeka = (c: Covjek, drugi = false): Zglob[] => {
 
 const ruka = (...dijelovi: THREE.Object3D[]) => { const b = new THREE.Group(); b.add(...dijelovi); return b; };
 
-/** Oznake i amblemi (prave se poslije učitavanja fonta). */
-function oznake() {
+/**
+ * Oznake, amblemi i novine. Slikaju se jednom (poslije učitavanja fonta): atlas je zajednički za cijelu sesiju, pa bi se
+ * inače s nekoliko partija napunio i amblemi bi ostali prazni.
+ */
+let slike: ReturnType<typeof naslikaj> | null = null;
+const oznake = () => (slike ??= naslikaj());
+function naslikaj() {
   const label = (t: string, bg: string | null = null, fg = '#f2f5f7') => textTex(t, 256, 64, bg, fg, 46);
   const patchTex = (draw: (g: CanvasRenderingContext2D) => void) => tex(96, 112, (g) => {
     g.beginPath(); g.moveTo(6, 6); g.lineTo(90, 6); g.lineTo(90, 64); g.quadraticCurveTo(90, 98, 48, 108); g.quadraticCurveTo(6, 98, 6, 64); g.closePath();
@@ -190,7 +195,8 @@ function oznake() {
     GR: patchTex((g) => { g.fillStyle = '#002395'; g.fillRect(0, 0, 96, 112); g.fillStyle = '#fecb00'; g.beginPath(); g.moveTo(26, 0); g.lineTo(80, 0); g.lineTo(80, 70); g.closePath(); g.fill(); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(16 + i * 10, 6 + i * 13, 3.4, 0, 7); g.fill(); } }),
     BD: shieldText('#1c2540', 'BD'),
   };
-  return { label, P, LBL: { pol: label('POLICIJA'), polRS: label('ПОЛИЦИЈА'), park: label('PARKING', null, '#1d2433'), P: textTex('P', 96, 96, null, '#ffffff', 92), stop: textTex('STOP', 128, 128, null, '#ffffff', 46) } };
+  const novine = tex(128, 96, (g) => { g.fillStyle = '#f3efe4'; g.fillRect(0, 0, 128, 96); g.fillStyle = '#2a2a2e'; g.fillRect(8, 8, 112, 14); for (let y = 30; y < 90; y += 9) for (const x of [8, 70]) g.fillRect(x, y, 50, 4); g.fillStyle = '#9a9488'; g.fillRect(70, 30, 50, 26); }, false);
+  return { label, P, novine, LBL: { pol: label('POLICIJA'), polRS: label('ПОЛИЦИЈА'), park: label('PARKING', null, '#1d2433'), P: textTex('P', 96, 96, null, '#ffffff', 92), stop: textTex('STOP', 128, 128, null, '#ffffff', 46) } };
 }
 
 /** Veličina ljudi u igri (krupni, kao u BTD6) i vozila. */
@@ -232,7 +238,7 @@ const DETALJ_IGRE = 0.35;
 export const napraviProtivnike = (detalj = DETALJ_IGRE): Map<string, Lik> => uzDetalj(detalj, sviLikovi);
 
 function sviLikovi(): Map<string, Lik> {
-  const { P, LBL, label } = oznake();
+  const { P, LBL, label, novine: novineSlika } = oznake();
   const PLAVA = BOJA_PROTIVNIKA.patrola;
   const FBIH: Osoba = { jacket: '#2b56b8', yoke: '#5b8cf2', sleeve: '#5b8cf2', pants: '#1b2747', hatColor: PLAVA, band: '#16213f', collar: '#1a2238', pantStripe: '#d3dbe8', badge: true };
   const UNI: Record<string, Osoba> = {
@@ -310,7 +316,6 @@ function sviLikovi(): Map<string, Lik> {
   // SIPA u civilu: ljubičasti mantil i šešir, viri preko novina. Proziran je dok ga Golubar ne otkrije
   {
     const b = BOJA_PROTIVNIKA.sipa;
-    const novineSlika = tex(128, 96, (g) => { g.fillStyle = '#f3efe4'; g.fillRect(0, 0, 128, 96); g.fillStyle = '#2a2a2e'; g.fillRect(8, 8, 112, 14); for (let y = 30; y < 90; y += 9) for (const x of [8, 70]) g.fillRect(x, y, 50, 4); g.fillStyle = '#9a9488'; g.fillRect(70, 30, 50, 26); }, false);
     const agent = (opacity?: number) => {
       const novine = new THREE.Group(); novine.position.set(0, 1.18, 0.56); novine.rotation.x = -0.2;
       const mat = new THREE.MeshStandardMaterial({ map: novineSlika, roughness: 0.8, side: THREE.DoubleSide, ...(opacity ? { transparent: true, opacity: 0.85 } : {}) });
