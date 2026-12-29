@@ -12,7 +12,7 @@ import {
   DT, cijenaNadogradnje, cijenaTornja, isprazniKasu, korak, nadogradi, nastaviSlobodno, novaIgra, pokupiSitnis, postaviToranj,
   prodajToranj, promijeniMetu, pustiTalas, sacuvaj, slobodnoMjesto, sposobnosti, ucitaj, upotrijebi, type Snimak,
 } from '../logic/igra';
-import { type Novo, trebaZaToranj } from '../logic/napredak';
+import type { Novo } from '../logic/napredak';
 import { dozvoljeno, statTornja } from '../logic/statistika';
 import { OBICAN_TEMPO, SAM_ZA, type Tempo, sljedecaBrzina, zastoStaje } from '../logic/tempo';
 import { METE, VRSTE_TORNJEVA, type Dogadjaj, type Meta, type Stanje, type Tezina, type Toranj, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
@@ -34,7 +34,7 @@ import { Ptice } from './ptice';
 import { Scena, dobaZaTalas } from './scena';
 import { type Slicice, slicice } from './slicice';
 import { Gomila } from './spoji';
-import { IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, SAVJET_PROTIVNIKA, nabroj } from './tekst';
+import { gdjeSeOtkljucava, IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, SAVJET_PROTIVNIKA, nabroj } from './tekst';
 import { BOJA_TORNJA, materijaliDuha, toranjKaoGrupa } from './tornjevi';
 import { Trake } from './trake';
 import type { CcZvuk } from './zvuk';
@@ -46,6 +46,7 @@ const NAZIV_METE: Record<Meta, string> = { prvi: 'Prvi', zadnji: 'Zadnji', najja
 /** Toliko tornjeva stane u traku; ako ih je više, traka se pomjera prstom. */
 const MJESTA_U_TRACI = 5;
 const ODBIJENA_SPOSOBNOST = { nema: 'Nema te sposobnosti', 'puni-se': 'Još se puni', 'nije-talas': 'Radi samo dok traje talas', 'nema-protivnika': 'Nema koga' } as const;
+const malo = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** 4808 → „4.808“ (ne oslanja se na jezik preglednika). */
 const fmt = (n: number) => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
@@ -379,11 +380,10 @@ export class Partija {
         const zakljucan = !st.dostupni.includes(v);
         b.classList.toggle('cc-siromah', st.novac < c && !zakljucan);
         b.classList.toggle('cc-zakljucan', zakljucan);
-        b.disabled = zakljucan;
+        b.toggleAttribute('aria-disabled', zakljucan);
         if (zakljucan) {
-          const m = opisMape(trebaZaToranj(v) ?? '');
           b.querySelector('i')!.innerHTML = IKONE.brava;
-          b.title = m ? `Otključava se pobjedom na mapi ${m.naziv}` : 'Zaključan';
+          b.title = gdjeSeOtkljucava(v) ?? 'Zaključan';
         } else b.removeAttribute('title');
       });
       if (this.odabran !== null) this.popuniPanel();
@@ -526,7 +526,10 @@ export class Partija {
     this.q('[data-pusti]').addEventListener('click', () => { this.pusti(); this.odustani(); });
     // traka tornjeva: dodir bira toranj, prevlačenje ga spušta na mapu
     this.el.querySelectorAll<HTMLButtonElement>('.cc-slot').forEach((b) => {
-      b.addEventListener('pointerdown', (e) => this.slotDolje(e, b.dataset.vrsta as VrstaTornja));
+      const v = b.dataset.vrsta as VrstaTornja;
+      b.addEventListener('pointerdown', (e) => { if (this.st.dostupni.includes(v)) this.slotDolje(e, v); });
+      // zaključan toranj kaže gdje se otključava; ako prst samo pomjera traku, nema ni dodira
+      b.addEventListener('click', () => { if (!this.st.dostupni.includes(v)) { this.odustani(); this.javi(`${TORNJEVI[v].naziv}: ${malo(gdjeSeOtkljucava(v) ?? 'zaključan')}`, 3200); } });
     });
     const traka = this.q('.cc-slotovi');
     traka.addEventListener('wheel', (e) => {
@@ -614,7 +617,7 @@ export class Partija {
         const r = this.scena.renderer.domElement.getBoundingClientRect();
         const naMapi = u.clientX >= r.left && u.clientX <= r.right && u.clientY >= r.top && u.clientY <= r.bottom;
         if (naMapi && u.type === 'pointerup') this.spusti(u.clientX, u.clientY); else this.odustani();
-      } else if (u.type === 'pointerup') { if (vec) this.odustani(); else this.izaberi(v); }
+      } else if (u.type === 'pointerup') { if (vec) this.odustani(); else { this.izaberi(v); this.el.querySelector('.cc-slot.cc-izabran')?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); } }
     };
     window.addEventListener('pointermove', pomak);
     window.addEventListener('pointerup', gore);

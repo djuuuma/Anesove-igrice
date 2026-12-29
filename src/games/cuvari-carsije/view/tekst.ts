@@ -1,6 +1,16 @@
 import type { KodSposobnosti } from '../data/nadogradnje';
+import { trebaZaToranj } from '../logic/napredak';
 import type { Tezina, VrstaProtivnika, VrstaTornja } from '../logic/types';
+import { POPIS } from '../maps/popis';
 import type { PraviloMape } from '../maps/types';
+
+/** Gdje se toranj otključava (null = ima ga od početka). Mapa možda još nije u igri. */
+export function gdjeSeOtkljucava(v: VrstaTornja, popis: readonly { id: string; naziv: string }[] = POPIS): string | null {
+  const id = trebaZaToranj(v);
+  if (!id) return null;
+  const m = popis.find((x) => x.id === id);
+  return m ? `Otključava se pobjedom na mapi ${m.naziv}` : 'Otključava se na novoj mapi koja uskoro stiže';
+}
 
 /** Ikonice okvira (smjer A „Sumrak na čaršiji“). */
 export const IKONE = {
