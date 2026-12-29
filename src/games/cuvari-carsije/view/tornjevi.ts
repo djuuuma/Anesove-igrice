@@ -12,7 +12,7 @@ import { DIO, KANAL, zajednicki } from './materijal';
 import { type Model, type Zglob, kaoGrupa, spoji } from './spoji';
 
 /** Boja vrste: prsten na postolju, sjaj oko tornja i kartica u traci. */
-export const BOJA_TORNJA: Record<VrstaTornja, string> = { cevabdzija: '#ff8427', nana: '#ff4f74', golubar: '#4fb0ff', sebilj: '#2fdcb8', suvenirnica: '#ffd02e', kazandzija: '#a8e03c' };
+export const BOJA_TORNJA: Record<VrstaTornja, string> = { cevabdzija: '#ff8427', nana: '#ff4f74', golubar: '#4fb0ff', sebilj: '#2fdcb8', suvenirnica: '#ffd02e', kazandzija: '#a8e03c', harmonikas: '#b57bff' };
 
 /** Visina postolja i poluprečnik (m). Poluprečnik je tačno mjesto tornja, pa se dva susjedna samo dodirnu. */
 const POSTOLJE_H = 1.1, POSTOLJE_R = 6;
@@ -85,6 +85,27 @@ function cekic(r: THREE.Group, velik: boolean): void {
   mesh(valjak(0.022 * k, 0.026 * k, 0.5 * k, 8), M('#a8763f', { roughness: 0.6 }), 0, -0.5, 0.14 * k, r).rotation.x = Math.PI / 2;
   mesh(RB(0.26 * k, 0.12 * k, 0.12 * k, 0.025), M('#646873', { metalness: 0.45, roughness: 0.35 }), 0, -0.5, 0.38 * k, r);
   if (velik) mesh(RB(0.1, 0.2, 0.2, 0.02), gold(), 0, -0.5, 0.38 * k, r);
+}
+
+/** Harmonika na prsima: dva kućišta, mijeh s naborima, dirke i dugmad; ruke su joj sa strane. */
+function harmonika(c: Covjek): void {
+  const h = new THREE.Group(); h.position.set(0, 1.0, 0.36); c.add(h);
+  const crvena = M('#d8262c', { roughness: 0.3 }), bijela = M('#f7f3ea', { roughness: 0.4 });
+  for (const sx of [-1, 1]) {
+    const k = new THREE.Group(); k.position.set(sx * 0.3, 0, -0.02); k.rotation.y = -sx * 0.3; h.add(k);
+    mesh(RB(0.17, 0.52, 0.27, 0.04), crvena, 0, 0, 0, k);
+    sitno(mesh(RB(0.176, 0.05, 0.276, 0.01), gold(), 0, 0.2, 0, k)); sitno(mesh(RB(0.176, 0.05, 0.276, 0.01), gold(), 0, -0.2, 0, k));
+    if (sx > 0) {
+      mesh(RB(0.06, 0.46, 0.13, 0.015), bijela, 0.09, 0, 0.12, k);
+      for (let i = 0; i < 5; i++) sitno(mesh(new THREE.BoxGeometry(0.05, 0.035, 0.07), M('#1d1d1f'), 0.1, -0.16 + i * 0.08, 0.17, k));
+    } else for (let i = 0; i < 8; i++) sitno(mesh(kugla(0.018, 6, 4), bijela, -0.03 + (i % 2) * 0.06, -0.12 + Math.floor(i / 2) * 0.08, 0.14, k));
+  }
+  // mijeh: nabori u luku između kućišta
+  for (let i = 0; i < 7; i++) {
+    const u = (i - 3) / 3, r = mesh(RB(0.052, 0.46, 0.22, 0.012), i % 2 ? M('#2a1a24') : M('#f0c24a', { roughness: 0.5 }), u * 0.2, 0, 0.05 * (1 - u * u), h);
+    r.rotation.y = -u * 0.25;
+  }
+  c.userData.arms.forEach((r, i) => { r.rotation.x = -0.95; r.rotation.z = (i ? 1 : -1) * 0.34; });
 }
 
 const TW: Record<VrstaTornja, (a: number, b: number) => Sirovi> = {
@@ -405,14 +426,25 @@ const TW: Record<VrstaTornja, (a: number, b: number) => Sirovi> = {
     majstor.userData.arms[0].add(uRuci((r) => (a >= 3 ? tacna(r, 0, -0.7, 0.04, 0.29) : b >= 3 ? tacna(r, 0, -0.62, 0.04, 0.21) : cekic(r, b >= 1))));
     return { g, turn, covjek: majstor, tacni: a >= 4 ? 8 : 0 };
   },
+  harmonikas() {
+    const g = new THREE.Group(), s = new THREE.Group(); g.add(s); s.scale.setScalar(4.2);
+    // bina s ćilimom
+    mesh(valjak(0.72, 0.76, 0.12, 24), MT(T.plank, { color: '#b9835a' }), 0, 0.06, 0, s);
+    mesh(new THREE.BoxGeometry(1.0, 0.02, 0.7), [M('#5a2f7a'), M('#5a2f7a'), MT(T.kilim, { roughness: 0.95 }), M('#5a2f7a'), M('#5a2f7a'), M('#5a2f7a')], 0, 0.13, 0.05, s);
+    const turn = new THREE.Group(); turn.position.y = 0.13; s.add(turn);
+    const covjek = person({ jacket: '#6a3fa0', pants: '#26222e', hat: 'sesir', hatColor: '#3a2456', mustache: true, hair: '#1d1712' });
+    turn.add(covjek);
+    harmonika(covjek);
+    return { g, turn, covjek };
+  },
 };
 
 /** Veličina modela na mapi: likovi su namjerno dvostruko veći od policije, da se tornjevi vide na prvi pogled. */
-const SKALA: Record<VrstaTornja, number> = { cevabdzija: 1.66, nana: 1.68, golubar: 1.7, suvenirnica: 1.62, sebilj: 1.5, kazandzija: 1.66 };
+const SKALA: Record<VrstaTornja, number> = { cevabdzija: 1.66, nana: 1.68, golubar: 1.7, suvenirnica: 1.62, sebilj: 1.5, kazandzija: 1.66, harmonikas: 1.66 };
 /** Visina stare ploče u modelu: stvari na tornju stoje na njoj (jedinice modela). */
-const PLOCA: Record<VrstaTornja, number> = { cevabdzija: 0.5, nana: 0.33, golubar: 0.45, suvenirnica: 0.45, sebilj: 0, kazandzija: 0 };
+const PLOCA: Record<VrstaTornja, number> = { cevabdzija: 0.5, nana: 0.33, golubar: 0.45, suvenirnica: 0.45, sebilj: 0, kazandzija: 0, harmonikas: 0 };
 /** Visina s koje toranj baca (m). */
-export const VISINA_BACANJA: Record<VrstaTornja, number> = { cevabdzija: 9.5, nana: 7, golubar: 16, sebilj: 11.8, suvenirnica: 0, kazandzija: 8 };
+export const VISINA_BACANJA: Record<VrstaTornja, number> = { cevabdzija: 9.5, nana: 7, golubar: 16, sebilj: 11.8, suvenirnica: 0, kazandzija: 8, harmonikas: 0 };
 
 /** Podjela modela u igri (sličice imaju puni model). */
 const DETALJ_IGRE = 0.55;

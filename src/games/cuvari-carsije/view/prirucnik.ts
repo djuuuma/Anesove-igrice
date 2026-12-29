@@ -56,6 +56,8 @@ function opisSposobnosti(sp: Sposobnost): string {
     case 'jato': return `Golubovi svih Golubara na najjačeg protivnika: ${S.jato.steta} štete i još ${S.jato.poGolubaru} za svakog sljedećeg Golubara.`;
     case 'pazar': return `Odmah ${km(S.pazar.iznos)}.`;
     case 'kazan': return `Kazan pada na najjačeg protivnika: ${S.kazan.steta} štete njemu i ${S.kazan.okolo} svima u ${S.kazan.r} m oko njega. Skida i oklop.`;
+    case 'sevdalinka': return `Svi protivnici na mapi, i bossovi, idu ${Math.round(S.sevdalinka.sporije * 100)} % sporije ${S.sevdalinka.trajanje} s.`;
+    case 'koncert': return `Udarni val u ${S.koncert.r} m: ${S.koncert.steta} štete zvukom, obični protivnici stanu ${S.koncert.omama} s, a Specijalci ${S.koncert.bezStita} s ostanu bez štita.`;
   }
 }
 

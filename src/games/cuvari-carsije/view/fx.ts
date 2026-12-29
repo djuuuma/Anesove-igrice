@@ -31,11 +31,12 @@ const BOJA_KRUGA: Record<Oblik, string> = {
   cevap: '#ffc070', somun: '#f6d79c', zar: '#ff7a2a', burek: '#ffc070', sirnica: '#fbf0cf', krompirusa: '#ffcf6a',
   papuca: '#ff6a5a', voda: '#8fdcf5', mlaz: '#8fdcf5', golub: '#ffffff', pismo: '#ffffff', paket: '#fff4d6',
   tacna: '#ffb46a', cekic: '#ffc98a', kazan: '#ffb46a',
+  nota: '#c89bff', suze: '#8fb8ff',
 };
 
 const VRTI: Record<Oblik, Vrti> = {
   cevap: 'kotrlja', zar: 'kotrlja', papuca: 'kotrlja', somun: 'frizbi', burek: 'frizbi', sirnica: 'frizbi', krompirusa: 'frizbi',
-  voda: 'ne', mlaz: 'ne', golub: 'ne', pismo: 'ne', paket: 'ne', tacna: 'frizbi', cekic: 'kotrlja', kazan: 'ne',
+  voda: 'ne', mlaz: 'ne', golub: 'ne', pismo: 'ne', paket: 'ne', tacna: 'frizbi', cekic: 'kotrlja', kazan: 'ne', nota: 'ne', suze: 'ne',
 };
 /** Trag koji projektil ostavlja u letu: boja, sličica, veličina, sjaj. */
 const TRAG: Partial<Record<Oblik, [boja: string, slika: number, r: number, sjaj: number]>> = {
@@ -91,6 +92,14 @@ function modelProjektila(o: Oblik): Model {
       sitno(mesh(RB(0.3, 0.8, 0.8, 0.06), gold(), 0, 1.2, 0, g));
       break;
     case 'kazan': modelKazana(g); break;
+    case 'nota': {
+      const m = M('#d9b8ff', { roughness: 0.35, emissive: '#7a3fd0', emissiveIntensity: 0.7 });
+      const k = mesh(kugla(0.55, 12, 8), m, 0, 0, 0, g); k.scale.set(1.15, 0.8, 0.6); k.rotation.z = 0.35;
+      mesh(valjak(0.1, 0.1, 1.9, 6), m, 0.52, 0.95, 0, g);
+      const z = mesh(RB(0.75, 0.24, 0.16, 0.06), m, 0.82, 1.68, 0, g); z.rotation.z = -0.6;
+      break;
+    }
+    case 'suze': mesh(kugla(0.4, 10, 8), voda(0.85), 0, 0, 0, g).scale.y = 1.4; break;
   }
   // spoji gleda prostor korijena, pa umotaj da se skala zadrži
   const omot = new THREE.Group(); omot.add(g);
@@ -146,7 +155,7 @@ export class Efekti {
 
   constructor(private scena: Scena, private sloj: HTMLElement, private gomila: Gomila, private krugovi: Krugovi, private c: Cestice, private mapa: Mapa) {
     uzDetalj(0.7, () => {
-      for (const o of Object.keys(VRTI) as Oblik[]) gomila.dodaj(`pr:${o}`, modelProjektila(o), o !== 'voda' && o !== 'mlaz');
+      for (const o of Object.keys(VRTI) as Oblik[]) gomila.dodaj(`pr:${o}`, modelProjektila(o), !['voda', 'mlaz', 'nota', 'suze'].includes(o));
       gomila.dodaj('novcic', modelNovcica()); gomila.dodaj('zvijezda', modelZvijezde(), false); gomila.dodaj('oklagija', modelOklagije()); gomila.dodaj('sofra', modelSofre(), true, 4);
     });
   }

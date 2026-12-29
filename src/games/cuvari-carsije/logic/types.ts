@@ -20,7 +20,7 @@ export const SLUZBE = ['KS', 'FUP', 'RS', 'BD', 'GR'] as const;
 export type Sluzba = (typeof SLUZBE)[number];
 
 /** Tornjevi redom kao u traci: novi idu na kraj, da igrač poznate nađe na istom mjestu (plan §6). */
-export const VRSTE_TORNJEVA = ['cevabdzija', 'nana', 'golubar', 'sebilj', 'suvenirnica', 'kazandzija'] as const;
+export const VRSTE_TORNJEVA = ['cevabdzija', 'nana', 'golubar', 'sebilj', 'suvenirnica', 'kazandzija', 'harmonikas'] as const;
 export type VrstaTornja = (typeof VRSTE_TORNJEVA)[number];
 
 export const METE = ['prvi', 'zadnji', 'najjaci', 'najblizi'] as const;
@@ -83,6 +83,8 @@ export interface Protivnik {
   otkriven: boolean;
   /** Do ovog koraka talasa (`st.tik`) ga ništa ne može ponovo zadržati (zakivanje), da ne stoji zauvijek. */
   slobodanDo?: number;
+  /** Do ovog koraka talasa ga ne štiti štit ni odbijanje udaraca (Harmonikašev „Rif“). */
+  bezStitaDo?: number;
 }
 
 export interface Toranj {
@@ -105,7 +107,7 @@ export interface Toranj {
   grane: [number, number];
   /** Punjenje dodatnih napada (papuča, pite, prskalica, pismo, paket, mangal, tacne), u sekundama. */
   dodatni: Partial<Record<DodatniNapad, number>>;
-  /** Koja je pita sljedeća (Tri pite). */
+  /** Koja je pita sljedeća (Tri pite), ili koji je takt po redu (Harmonikaš). */
   ciklus: number;
   /** Do sposobnosti 4. koraka: sekunde (ili talasi za Pazarni dan); 0 = spremna. */
   sposobnost: number;

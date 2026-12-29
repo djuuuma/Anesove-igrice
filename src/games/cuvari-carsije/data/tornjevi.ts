@@ -18,10 +18,12 @@ export interface PodaciTornja {
   vidi: boolean;
   /** Koliko meta napadne odjednom (golubovi). */
   meta: number;
-  /** Brzina projektila (m/s); 0 znači udarac izbliza, bez projektila. */
+  /** Brzina projektila (m/s); 0 znači bez projektila: udarac izbliza ili muzika u krugu. */
   projektil: number;
   /** Kroz koliko protivnika prolazi (bez toga pogodi samo metu). */
   probija?: number;
+  /** Muzika: svaki napad udari sve u dometu odjednom. */
+  takt?: boolean;
   /** KM na kraju svakog talasa (Suvenirnica). */
   zarada?: number;
 }
@@ -33,6 +35,7 @@ export const TORNJEVI: Record<VrstaTornja, PodaciTornja> = {
   sebilj: { naziv: 'Sebilj', cijena: 400, domet: 31, interval: 0.8, steta: 2, tip: 'voda', zrak: false, vidi: false, meta: 1, projektil: 60 },
   suvenirnica: { naziv: 'Suvenirnica', cijena: 600, domet: 0, interval: 0, steta: 0, tip: 'udarac', zrak: false, vidi: false, meta: 0, projektil: 0, zarada: 80 },
   kazandzija: { naziv: 'Kazandžija', cijena: 300, domet: 26, interval: 1.3, steta: 2, tip: 'udarac', zrak: true, vidi: false, meta: 1, projektil: 38, probija: 2 },
+  harmonikas: { naziv: 'Harmonikaš', cijena: 450, domet: 18, interval: 1.4, steta: 1, tip: 'zvuk', zrak: true, vidi: false, meta: 1, projektil: 0, takt: true },
 };
 
 /** Težine (plan §8). Početni novac je prvi prijedlog (kao u BTD5), isti za sve težine. */

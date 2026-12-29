@@ -170,7 +170,7 @@ export function isprazniKasu(st: Stanje, id: number): number | null {
 
 // ---------------- sposobnosti (4. korak, dugme) ----------------
 
-export const KODOVI: KodSposobnosti[] = ['kisa-cevapa', 'nana-ljuta', 'sofra', 'zima', 'poplava', 'jato', 'pazar', 'kazan'];
+export const KODOVI: KodSposobnosti[] = ['kisa-cevapa', 'nana-ljuta', 'sofra', 'zima', 'poplava', 'jato', 'pazar', 'kazan', 'sevdalinka', 'koncert'];
 
 export interface PregledSposobnosti {
   kod: KodSposobnosti;
@@ -267,6 +267,13 @@ export function upotrijebi(st: Stanje, kod: KodSposobnosti): { ok: true; ev: Dog
       ev[0] = { t: 'sposobnost', toranj: tw.id, kod, x: cilj.x, z: cilj.z };
       break;
     }
+    case 'sevdalinka': for (const p of st.protivnici) uspori(p, SPOSOBNOSTI.sevdalinka.sporije, SPOSOBNOSTI.sevdalinka.trajanje); break;
+    case 'koncert': {
+      const S = SPOSOBNOSTI.koncert;
+      udariKrug(st, tw.x, tw.z, { steta: S.steta, tip: 'zvuk', krug: S.r, omami: S.omama, bezStita: S.bezStita, topiOklop: true }, tw, mnozilac(st), ev, true, 'nota');
+      st.protivnici = st.protivnici.filter((p) => p.hp > 0);
+      break;
+    }
   }
   tw.sposobnost = s.sposobnost!.punjenje;
   return { ok: true, ev };
@@ -350,7 +357,8 @@ function pogodi(st: Stanje, p: Protivnik, steta: number, tip: VrstaStete, toranj
   if (topi) p.bezOklopa = true;
   const oklop = p.bezOklopa ? 0 : pod.oklop ?? 0;
   const oz = p.oznacen > 0 ? p.oznakaMn : 1;
-  const d = Math.max(0, steta * (pod.steta?.[tip] ?? 1) * oz - oklop);
+  const otpor = pod.steta?.[tip] ?? 1;
+  const d = Math.max(0, steta * (otpor === 0 && st.tik < (p.bezStitaDo ?? 0) ? 1 : otpor) * oz - oklop);
   if (d <= 0) { ev.push({ t: 'odbijeno', cilj: p.id }); return false; }
   p.hp -= d;
   ev.push({ t: 'pogodak', cilj: p.id, steta: d, tip });
@@ -389,6 +397,7 @@ function primijeni(st: Stanje, p: Protivnik, u: Udar, tw: Toranj | undefined, mn
     ev.push({ t: 'krug', x: p.x, z: p.z, r: u.iskre.r, oblik: 'cekic' });
     for (const q of st.protivnici) if (q.hp > 0 && Math.hypot(q.x - p.x, q.z - p.z) <= u.iskre.r) zapali(q, u.iskre);
   }
+  if (u.bezStita) p.bezStitaDo = st.tik + u.bezStita / DT;
   if (u.prizemlji && p.vrsta === 'dron') { obori(st, p, tw, mn, ev); return; }
   if (u.sitneObara && !boss && p.maxHp <= u.sitneObara) { obori(st, p, tw, mn, ev); return; }
   if (!pogodi(st, p, u.steta, u.tip, tw, mn, ev, u.topiOklop) || p.hp <= 0) return;
@@ -476,6 +485,16 @@ function glavni(st: Stanje, tw: Toranj, s: Statistika, f: number, mn: number, ev
   if (!mete.length) return;
   tw.punjenje = s.interval;
   tw.ugao = Math.atan2(mete[0].x - tw.x, mete[0].z - tw.z);
+  if (s.takt) {
+    // muzika: čuju je svi u krugu, i nevidljivi; svaki 4. takt je „Dert“
+    const plac = !!s.dert && ++tw.ciklus % 4 === 0;
+    ev.push({ t: 'napad', toranj: tw.id, cilj: mete[0].id }, { t: 'krug', x: tw.x, z: tw.z, r: s.domet, oblik: plac ? 'suze' : 'nota' });
+    for (const p of izaberiMete(st, tw, Infinity, { domet: s.domet, zrak: s.zrak, vidi: true })) {
+      primijeni(st, p, s.udar, tw, mn, ev);
+      if (plac && p.hp > 0 && !PROTIVNICI[p.vrsta].boss) zadrzi(st, p, s.dert!);
+    }
+    return;
+  }
   if (s.projektil <= 0) {
     // izbliza: meta, ili svi u luku ispred
     const pogodjeni = s.luk > 0
@@ -667,7 +686,7 @@ export function korak(st: Stanje): Dogadjaj[] {
     return ev;
   }
 
-  // 5. Golubar: otkriva nevidljive i ubrzava tornjeve u dometu
+  // 5. Golubar (i Harmonikaš s „Rasplakanima“): otkriva nevidljive; Golubar i ubrzava tornjeve u dometu
   const ubrzanje = new Map<number, number>();
   for (const p of st.protivnici) p.otkriven = false;
   for (const g of st.tornjevi) {

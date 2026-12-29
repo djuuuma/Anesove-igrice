@@ -13,7 +13,8 @@ import type { VrstaStete, VrstaTornja } from '../logic/types';
 export type Oblik =
   | 'cevap' | 'somun' | 'zar' | 'burek' | 'sirnica' | 'krompirusa' | 'papuca'
   | 'voda' | 'mlaz' | 'golub' | 'pismo' | 'paket'
-  | 'tacna' | 'cekic' | 'kazan';
+  | 'tacna' | 'cekic' | 'kazan'
+  | 'nota' | 'suze';
 
 /** Šta pogodak uradi protivniku (i svima u krugu, ako je `krug` > 0). */
 export interface Udar {
@@ -49,11 +50,13 @@ export interface Udar {
   iskre?: { r: number; dps: number; trajanje: number };
   /** Prikuje za tlo na toliko s (obični, boss); poslije toga se nakratko ne može ponovo zadržati. */
   zakuj?: { obicni: number; boss: number };
+  /** Toliko s ga ne štiti štit: udarci mu ne mogu ništa samo dok ga ima (Specijalci). */
+  bezStita?: number;
   /** Uz `krug`: onaj koga projektil gađa primi ovoliko, a ostali u krugu `steta`. */
   sredina?: number;
 }
 
-export type KodSposobnosti = 'kisa-cevapa' | 'nana-ljuta' | 'sofra' | 'zima' | 'poplava' | 'jato' | 'pazar' | 'kazan';
+export type KodSposobnosti = 'kisa-cevapa' | 'nana-ljuta' | 'sofra' | 'zima' | 'poplava' | 'jato' | 'pazar' | 'kazan' | 'sevdalinka' | 'koncert';
 
 export interface Sposobnost {
   kod: KodSposobnosti;
@@ -97,6 +100,10 @@ export interface Statistika {
   pismo?: Dodatni;
   paket?: Dodatni;
   mangal?: Dodatni & { ispred: number };
+  /** Muzika: umjesto jedne mete, svaki napad (takt) udari sve u dometu. */
+  takt?: boolean;
+  /** Svaki 4. takt svi u dometu stanu i plaču toliko s (bossovi ne). */
+  dert?: number;
   /** Tacne koje stalno kruže oko tornja i udaraju sve u dometu. */
   tacne?: Dodatni;
   /** Pravi projektil se od pogođenog odbije ka sljedećem, najviše toliko puta. */
@@ -323,6 +330,32 @@ export const NADOGRADNJE: Record<VrstaTornja, [Grana, Grana]> = {
       ],
     },
   ],
+  harmonikas: [
+    {
+      naziv: 'Sevdah',
+      koraci: [
+        { naziv: 'Tužna pjesma', opis: 'Ko je čuje, ide 20 % sporije.', cijena: 200, izmjene: {} },
+        { naziv: 'Dert', opis: 'Svaki 4. takt svi u krugu sjednu i plaču 1 s (bossovi ne).', cijena: 400, izmjene: { dert: 1 } },
+        { naziv: 'Rasplakani', opis: 'Nevidljivi u krugu brizgnu u plač, pa ih vide svi tornjevi. Niko se u krugu ne obnavlja.', cijena: 700, izmjene: { otkriva: true, vidi: true } },
+        {
+          naziv: 'Sevdalinka cijele mahale', opis: 'Dugme: svi na mapi idu upola sporije 6 s, i bossovi.', cijena: 2400,
+          izmjene: { sposobnost: { kod: 'sevdalinka', naziv: 'Sevdalinka', punjenje: 45 } },
+        },
+      ],
+    },
+    {
+      naziv: 'Rok',
+      koraci: [
+        { naziv: 'Pojačalo', opis: 'Dvostruko jači zvuk.', cijena: 300, izmjene: {} },
+        { naziv: 'Dugi ton', opis: 'Čuje se dalje i malo odgurne protivnike (svakog jednom).', cijena: 400, izmjene: { domet: 24 } },
+        { naziv: 'Rif koji probija štit', opis: 'Jači zvuk. Specijalci 3 s ostanu bez štita, a Pauk bez oklopa.', cijena: 900, izmjene: {} },
+        {
+          naziv: 'Koncert na stadionu', opis: 'Dugme: veliki udarni val, šteta i omamljivanje 2 s.', cijena: 3000,
+          izmjene: { sposobnost: { kod: 'koncert', naziv: 'Koncert', punjenje: 50 } },
+        },
+      ],
+    },
+  ],
 };
 
 /** Brojke sposobnosti (prvi prijedlog). */
@@ -335,12 +368,15 @@ export const SPOSOBNOSTI = {
   jato: { steta: 120, poGolubaru: 40 },
   pazar: { iznos: 1500 },
   kazan: { steta: 180, okolo: 30, r: 7 },
+  sevdalinka: { trajanje: 6, sporije: 0.5 },
+  koncert: { steta: 25, r: 45, omama: 2, bezStita: 3 },
 } as const;
 
 /**
  * Udari koji zavise od obje grane (kombinacije), da se ne prepisuju jedan drugom:
  * Ćevabdžija (pali, luk, žar), Nana (pite + tepsija, odgurni), Golubar (oznaka),
- * Sebilj (led, zaleđivanje, vraćanje, prizemljenje), Kazandžija (težina, oklop, iskre, zakivanje).
+ * Sebilj (led, zaleđivanje, vraćanje, prizemljenje), Kazandžija (težina, oklop, iskre, zakivanje),
+ * Harmonikaš (usporavanje, jačina, odgurivanje, štitovi).
  */
 export function udariGrana(vrsta: VrstaTornja, a: number, b: number, s: Statistika): void {
   if (vrsta === 'cevabdzija') {
@@ -366,6 +402,14 @@ export function udariGrana(vrsta: VrstaTornja, a: number, b: number, s: Statisti
     if (b >= 1) u.topiOklop = true;
     if (b >= 2) u.iskre = { r: 5, dps: 1.5, trajanje: 3 };
     if (b >= 3) u.zakuj = { obicni: 1.5, boss: 0.5 };
+    s.udar = u;
+  } else if (vrsta === 'harmonikas') {
+    const u: Udar = { ...s.udar, steta: s.udar.steta * [1, 2, 2, 3, 4][b] };
+    // usporavanje traje od takta do takta
+    if (a >= 1) u.uspori = { k: 0.2, trajanje: s.interval + 0.3 };
+    if (a >= 3) u.prekiniObnovu = true;
+    if (b >= 2) u.odgurni = 4;
+    if (b >= 3) { u.bezStita = 3; u.topiOklop = true; }
     s.udar = u;
   }
 }

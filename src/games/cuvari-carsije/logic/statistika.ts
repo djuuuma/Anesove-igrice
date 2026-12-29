@@ -2,14 +2,14 @@ import { MANJA_GRANA, NADOGRADNJE, type Korak, type Oblik, type Statistika, udar
 import { TORNJEVI } from '../data/tornjevi';
 import type { Toranj, VrstaTornja } from './types';
 
-const OBLIK: Record<VrstaTornja, Oblik> = { cevabdzija: 'cevap', nana: 'papuca', golubar: 'golub', sebilj: 'voda', suvenirnica: 'cevap', kazandzija: 'tacna' };
+const OBLIK: Record<VrstaTornja, Oblik> = { cevabdzija: 'cevap', nana: 'papuca', golubar: 'golub', sebilj: 'voda', suvenirnica: 'cevap', kazandzija: 'tacna', harmonikas: 'nota' };
 
 function osnovna(vrsta: VrstaTornja): Statistika {
   const t = TORNJEVI[vrsta];
   return {
     domet: t.domet, interval: t.interval, udar: { steta: t.steta, tip: t.tip, krug: 0 }, zrak: t.zrak, vidi: t.vidi,
     meta: t.meta, projektil: t.projektil, oblik: OBLIK[vrsta], probija: t.probija ?? 1, lepeza: 1, somun: 0, luk: 0,
-    cijelaMapa: false, otkriva: false, ubrzava: 0, zarada: t.zarada ?? 0, mjenjacnica: 0, sezona: 0,
+    takt: t.takt ?? false, cijelaMapa: false, otkriva: false, ubrzava: 0, zarada: t.zarada ?? 0, mjenjacnica: 0, sezona: 0,
   };
 }
 

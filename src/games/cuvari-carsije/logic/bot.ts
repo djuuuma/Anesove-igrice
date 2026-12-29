@@ -182,7 +182,7 @@ class Bot {
       if (x.kod === 'pazar') { upotrijebi(st, x.kod); continue; }
       const tw = st.tornjevi.find((t) => statTornja(t).sposobnost?.kod === x.kod && t.sposobnost <= 0);
       if (!tw) continue;
-      const r = x.kod === 'kisa-cevapa' ? statTornja(tw).domet : x.kod === 'nana-ljuta' ? SPOSOBNOSTI['nana-ljuta'].r : x.kod === 'sofra' ? 40 : 0;
+      const r = x.kod === 'kisa-cevapa' ? statTornja(tw).domet : x.kod === 'nana-ljuta' ? SPOSOBNOSTI['nana-ljuta'].r : x.kod === 'sofra' ? 40 : x.kod === 'koncert' ? SPOSOBNOSTI.koncert.r : 0;
       if (r > 0) {
         const blizu = st.protivnici.filter((p) => Math.hypot(p.x - tw.x, p.z - tw.z) <= r);
         if (blizu.some(boss) || blizu.length >= 8) upotrijebi(st, x.kod);
