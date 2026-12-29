@@ -24,7 +24,6 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 - [ ] **Šestoboj:** primijeniti migraciju 0053 na živu bazu i napuniti komplete slova (`_slagalica_napuni(500)`, 10 puta;
   [`docs/plan-100x.md`](docs/plan-100x.md), korak 1).
-- [ ] **Block Escape:** savjet u Web Workeru, da se ekran ne zaledi (isti plan, korak 4).
 - [ ] **Čuvari čaršije:** ne crtati u pauzi (isti plan, korak 5).
 - [ ] **Ludi spust:** ne crtati iza ploče na kraju (isti plan, korak 5).
 - [ ] **Zajedničko:** igre učitavati tek kad se otvore i prva slika odmah (isti plan, koraci 6a i 6b).

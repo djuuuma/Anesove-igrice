@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.7] – 2026-12-29
+
+- Block Escape: „Savjet“ više ne zaledi ekran na teškim tablama. Traženje ide u pozadini, a za to vrijeme se može igrati;
+  ako se tabla u međuvremenu promijeni, savjet se ne troši.
+
 ## [1.4.6] – 2026-12-29
 
 - Block Blast više ne crta tablu 60 puta u sekundi dok igrač razmišlja: crta samo dok se nešto kreće (vučenje, brisanje,

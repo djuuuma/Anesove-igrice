@@ -60,8 +60,9 @@ Home card („Nivo 26“).
     `block-escape.nivoi` / `.zvijezde` from `block_escape_progress`; text in `index.ts` `achievements`).
   - `GameView.ts`: one level (HUD, SVG board, drag, timer = visible time from the first drag,
     undo/restart, pause hides the board, end card). „Savjet“ (tools row: Poništi · Savjet · vani ·
-    Ispočetka; stacked icon+label ≤ 520 px): first press `import()`s `logic/savjet.ts` +
-    `levels/rjesenja.ts`; 3 per attempt (restart/„Ponovo“ reset), saved in the run; shows `.be-tip`
+    Ispočetka; stacked icon+label ≤ 520 px): first press starts the Web Worker
+    `logic/savjet.radnik.ts` (`savjet.ts` + `levels/rjesenja.ts`) through `savjeti.ts` (`TrazilacSavjeta`), so the board
+    stays playable while it searches; a hint for a board that has changed meanwhile is dropped and not spent; 3 per attempt (restart/„Ponovo“ reset), saved in the run; shows `.be-tip`
     (block glow), `.be-ghost` (dashed target outline), `.be-tipdoor`, and a `.be-hint` bubble (5 s);
     `nazad` asks „Vrati“ first (clock halted, hint spent only on confirm). End card adds „Bez savjeta“. `drag.ts` (pure, tested): cell-by-cell steps
     toward the finger, no detours; exit needs a pull of `EXIT_PULL` past the door edge.
