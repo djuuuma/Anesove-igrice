@@ -206,7 +206,7 @@ Grana `igra/cuvari-carsije-slojevi` iz `development` poslije izdanja 2. Svaki re
 
 | # | Commit | Test |
 |---|---|---|
-| 1 | Lakši model protivnika kad je gužva | mjerenje: 34. talas ispod 500.000 trouglova |
+| 1 | **Urađeno u izdanju 2:** lakši model protivnika kad je gužva | mjerenje (`guzva.cjs`): 34. talas na Ferhadiji 365.000 umjesto 581.000 trouglova, a najteži trenutak talasa 30–50 na svih šest mapa 472.000 |
 | 2 | Pravila sloja u `padni` (višak, šta prelazi, jedan napad jedan sloj), još sa starim brojkama | po jedan test za svaki red tabele iz §6; postojeći testovi prolaze |
 | 3 | Lanac i brojke iz §4, `JACINA_SLOJEVA` | bez kruga; zbir fildžana ispod nije veći od roditeljevog; zbir KM; kontrolni zbir tabele; osam starih testova dobije nove brojke (npr. Pauk, Specijalci, Tepsija) |
 | 4 | Puna oprema kao sloj | zdravlje, KM i šta ostane kad oklop spadne |
