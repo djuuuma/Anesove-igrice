@@ -153,6 +153,18 @@ export class CcZvuk {
   pare(): void { if (this.smije('pare', 70)) { this.ton(1568, 90, 'square', 0.02); this.ton(2093, 140, 'square', 0.018, 60); } }
   /** Ne može (nema KM, loše mjesto). */
   ne(): void { if (this.smije('ne', 200)) this.ton(160, 140, 'square', 0.03); }
+  /** Bačena tacna: tihi „cin“ bakra. */
+  tacna(): void {
+    if (!this.smije('tacna', 170)) return;
+    const f = 1180 + Math.random() * 140;
+    this.ton(f, 150, 'triangle', 0.013);
+    this.ton(f * 2.41, 110, 'sine', 0.007);
+  }
+  /** Kazan tresne na put: duboko bakreno zvono. */
+  kazan(): void {
+    this.puf(true);
+    for (const [k, j, ms] of [[1, 0.09, 1100], [1.51, 0.045, 800], [2.76, 0.02, 500]]) this.ton(147 * k, ms, 'sine', j);
+  }
   /** Sposobnost: zamah, pa nešto po vrsti. */
   sposobnost(kod: KodSposobnosti): void {
     this.sum_(320, 600, 0.06, 0, 0.6, 3);
@@ -162,6 +174,7 @@ export class CcZvuk {
     else if (kod === 'jato') for (let i = 0; i < 6; i++) this.sum_(70, 1800, 0.05, 60 + i * 75, 1.5);
     else if (kod === 'pazar') { this.pare(); this.ton(2637, 400, 'sine', 0.03, 120); }
     else if (kod === 'sofra') this.puf(true);
+    else if (kod === 'kazan') this.ton(1100, 650, 'sine', 0.025, 60, 0.35);
     else this.ton(196, 260, 'sawtooth', 0.03, 60, 1.3);
   }
   /** Pobjeda: harmonika, vesela fraza u duru. */

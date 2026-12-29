@@ -385,7 +385,10 @@ function zapali(p: Protivnik, v: { dps: number; trajanje: number }) {
 function primijeni(st: Stanje, p: Protivnik, u: Udar, tw: Toranj | undefined, mn: number, ev: Dogadjaj[]) {
   if (p.hp <= 0) return;
   const pod = PROTIVNICI[p.vrsta], boss = !!pod.boss;
-  if (u.iskre) for (const q of st.protivnici) if (q.hp > 0 && Math.hypot(q.x - p.x, q.z - p.z) <= u.iskre.r) zapali(q, u.iskre);
+  if (u.iskre) {
+    ev.push({ t: 'krug', x: p.x, z: p.z, r: u.iskre.r, oblik: 'cekic' });
+    for (const q of st.protivnici) if (q.hp > 0 && Math.hypot(q.x - p.x, q.z - p.z) <= u.iskre.r) zapali(q, u.iskre);
+  }
   if (u.prizemlji && p.vrsta === 'dron') { obori(st, p, tw, mn, ev); return; }
   if (u.sitneObara && !boss && p.maxHp <= u.sitneObara) { obori(st, p, tw, mn, ev); return; }
   if (!pogodi(st, p, u.steta, u.tip, tw, mn, ev, u.topiOklop) || p.hp <= 0) return;

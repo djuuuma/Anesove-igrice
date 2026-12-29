@@ -252,13 +252,17 @@ export class Partija {
         this.o.zvuk.fildzan();
         this.fx.blic('udar');
         this.poskoci(this.q('[data-zivoti]'), 'cc-udarac');
-      } else if (e.t === 'napad') this.majstori.napad(e.toranj);
-      else if (e.t === 'omama') {
+      } else if (e.t === 'napad') {
+        this.majstori.napad(e.toranj);
+        if (this.st.tornjevi.find((t) => t.id === e.toranj)?.vrsta === 'kazandzija') this.o.zvuk.tacna();
+      } else if (e.t === 'omama') {
         const k = this.st.protivnici.find((p) => p.id === e.od);
         if (k) { this.fx.oblacic(k.x, 14, k.z, 'Svi stoj!'); this.fx.krug(k.x, k.z, PROTIVNICI[k.vrsta].omamljuje?.r ?? 20, '#ffd45a', 0.8); }
         this.o.zvuk.stoj();
-      } else if (e.t === 'krug') this.fx.krug(e.x, e.z, e.r, e.oblik);
-      else if (e.t === 'plamen') this.fx.plamen(e.x, e.z);
+      } else if (e.t === 'krug') {
+        this.fx.krug(e.x, e.z, e.r, e.oblik);
+        if (e.oblik === 'kazan') this.o.zvuk.kazan();
+      } else if (e.t === 'plamen') this.fx.plamen(e.x, e.z);
       else if (e.t === 'sposobnost') {
         const tw = this.st.tornjevi.find((t) => t.id === e.toranj);
         const naziv = tw && statTornja(tw).sposobnost?.naziv;

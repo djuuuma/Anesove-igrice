@@ -1,7 +1,7 @@
 /**
- * Efekti: projektili po obliku (ćevap, somun, žar, pite, papuča, voda, mlaz, golub, pismo, paket),
+ * Efekti: projektili po obliku (ćevap, somun, žar, pite, papuča, voda, mlaz, golub, pismo, paket, tacna, čekić),
  * iskre i prah pri pogotku, krug pogotka, plamen mangala, sposobnosti (kiša ćevapa, ljuta nana, sofra,
- * zima, poplava, jato, pazar), sitniš na mapi, dim iz dimnjaka, vatromet i iskakanje KM.
+ * zima, poplava, jato, pazar, kazan), sitniš na mapi, dim iz dimnjaka, vatromet i iskakanje KM.
  * Projektile vodi logika; ovdje se samo crtaju.
  */
 import * as THREE from 'three';
@@ -20,6 +20,8 @@ import { VISINA_BACANJA, bakarMat, pigeon, tacna } from './tornjevi';
 
 interface Km { el: HTMLElement; x: number; y: number; z: number; t: number; iznos: number }
 interface Krug { x: number; z: number; r: number; boja: string; t: number; traje: number }
+/** Uvećanje kazana koji pada s neba (model je oko 5 m). */
+const KAZAN = 1.7;
 /** Kako se projektil vrti u letu. */
 type Vrti = 'kotrlja' | 'frizbi' | 'ne';
 
@@ -38,7 +40,7 @@ const VRTI: Record<Oblik, Vrti> = {
 /** Trag koji projektil ostavlja u letu: boja, sličica, veličina, sjaj. */
 const TRAG: Partial<Record<Oblik, [boja: string, slika: number, r: number, sjaj: number]>> = {
   cevap: ['#d8c8b4', SLIKA.dim, 0.5, 0], somun: ['#f3e2bf', SLIKA.prah, 0.5, 0], zar: ['#ff8a2a', SLIKA.iskra, 0.9, 1],
-  voda: ['#a8e6fa', SLIKA.kap, 0.4, 0], mlaz: ['#c8f0fc', SLIKA.kap, 0.6, 0], papuca: ['#ffd0c4', SLIKA.prah, 0.5, 0],
+  voda: ['#a8e6fa', SLIKA.kap, 0.4, 0], mlaz: ['#c8f0fc', SLIKA.kap, 0.6, 0], tacna: ['#ffcf96', SLIKA.iskra, 0.55, 0.6], cekic: ['#ffb060', SLIKA.iskra, 0.6, 0.8], papuca: ['#ffd0c4', SLIKA.prah, 0.5, 0],
 };
 
 /** Veliki bakreni kazan (oko 5 m širok), dno je na y = 0. */
@@ -134,6 +136,8 @@ export class Efekti {
   /** Efekti sposobnosti koji traju: sekunde od početka, ili -1. */
   private zima = -1; private poplava = -1; private jato: { t: number; x: number; z: number } | null = null; private slavlje_ = -1;
   private dimT = 0;
+  /** Kazani koji su pali: kratko stoje na mjestu, pa nestanu. */
+  private pali: { x: number; z: number; t: number }[] = [];
   private iskreKadra = 0;
   /** Niska grafika: manje čestica i manje „+KM“ natpisa odjednom. */
   private nisko_ = false;
@@ -205,10 +209,21 @@ export class Efekti {
     this.krugovi_.push({ x, z, r, boja: oblik in BOJA_KRUGA ? BOJA_KRUGA[oblik as Oblik] : oblik, t: 0, traje });
     const c = this.c, voda = oblik === 'voda' || oblik === 'mlaz', n = this.nisko_ ? 3 : 9;
     if (!(oblik in BOJA_KRUGA)) return;
+    if (oblik === 'cekic') { this.iskre(x, z, 1); return; }
+    if (oblik === 'kazan') { this.pali.push({ x, z, t: 0 }); this.scena.zatresi(); this.puf(x, 0, z, true); this.iskre(x, z, 3); return; }
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.28 + x, v = r * 2.6;
       if (voda) c.dodaj({ x, y: 1.5, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 9, g: 30, traje: 0.55, r0: 0.7, r1: 0.4, boja: '#a8e6fa', slika: SLIKA.kap, okret: 0, a: 0.9, tlo: true });
       else c.dodaj({ x, y: 0.8, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 2, otpor: 4, traje: 0.5, r0: 0.9, r1: 2.2, boja: oblik === 'zar' ? '#ff9a4a' : '#eadfc8', slika: SLIKA.prah, a: 0.7, sjaj: oblik === 'zar' ? 0.7 : 0 });
+    }
+  }
+
+  /** Vatrene iskre ispod čekića (i pod kazanom kad tresne). */
+  private iskre(x: number, z: number, k: number): void {
+    const c = this.c, n = (this.nisko_ ? 4 : 11) * k;
+    for (let i = 0; i < n; i++) {
+      const a = c.r() * 6.28, v = (7 + c.r() * 9) * (k > 1 ? 1.4 : 1);
+      c.dodaj({ x, y: 2.5, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 7 + c.r() * 8, g: 26, traje: 0.4 + c.r() * 0.3, r0: 0.75, r1: 0.15, boja: i % 3 ? '#ffb347' : '#fff0b8', slika: SLIKA.iskra, sjaj: 1, tlo: true });
     }
   }
 
@@ -255,6 +270,14 @@ export class Efekti {
         const izTornja = !!tw && Math.hypot(pr.x - tw.x, pr.z - tw.z) < 1;
         l = { d0: Math.max(Math.hypot(pr.cx - pr.x, pr.cz - pr.z), 1), y0: tw && izTornja ? Math.max(4, VISINA_BACANJA[tw.vrsta]) : 4, x0: pr.x, z0: pr.z, trag: 0 };
         this.luk.set(pr.id, l);
+      }
+      if (pr.oblik === 'kazan') {
+        // pada s neba pravo na metu, sve brže; sjenka na tlu raste
+        const u = Math.min(1, Math.hypot(pr.cx - pr.x, pr.cz - pr.z) / l.d0);
+        this.krugovi.postavi(pr.cx, pr.cz, 8.5 - 5 * u, '#1c1420', 0.75 * (1 - u * 0.7), OBLIK.sjenka, 0.42);
+        this.krugovi.postavi(pr.cx, pr.cz, pr.udar.krug, '#ffb46a', 0.9, OBLIK.isprekidan, 0.44);
+        this.stavi('kazan', pr.cx, 52 * (1 - (1 - u) * (1 - u)), pr.cz, 0, pr.id, KAZAN);
+        continue;
       }
       let y: number, ugao: number;
       if (pr.ravno) {
@@ -350,6 +373,14 @@ export class Efekti {
     this.krugovi_ = this.krugovi_.filter((k) => (k.t += dt) < k.traje);
     for (const k of this.krugovi_) { const u = k.t / k.traje; this.krugovi.postavi(k.x, k.z, k.r * (0.3 + 0.7 * Math.sqrt(u)), k.boja, 1.1 * (1 - u), OBLIK.prsten, 0.45); }
 
+    // pali kazan: spljošti se, zanjiše i nestane
+    this.pali = this.pali.filter((k) => (k.t += dt) < 1.1);
+    for (const k of this.pali) {
+      const o = Math.exp(-5 * k.t) * Math.cos(k.t * 22), kraj = Math.min(1, (1.1 - k.t) * 5);
+      this.gomila.postavi('pr:kazan', _m.compose(_p.set(k.x, 0, k.z), _q.setFromEuler(_e.set(0, 0, Math.sin(k.t * 14) * 0.12 * Math.exp(-3 * k.t), 'XYZ')), _s.set(KAZAN * kraj * (1 + o * 0.2), KAZAN * kraj * (1 - o * 0.3), KAZAN * kraj * (1 + o * 0.2))));
+    }
+    _s.set(1, 1, 1);
+
     // Sarajevska zima: sve pobijeli, pada snijeg
     let snijeg = 0;
     if (this.zima >= 0) {
@@ -425,7 +456,7 @@ export class Efekti {
   /** Nova partija: počisti sve što traje. */
   ocisti(): void {
     for (const k of this.kmovi) k.el.remove();
-    this.kmovi = []; this.krugovi_ = []; this.jato = null; this.zima = this.poplava = this.slavlje_ = -1;
+    this.kmovi = []; this.krugovi_ = []; this.pali = []; this.jato = null; this.zima = this.poplava = this.slavlje_ = -1;
     this.zoneOd.clear(); this.luk.clear(); this.c.ocisti();
     U.uSnijeg.value = 0;
   }
