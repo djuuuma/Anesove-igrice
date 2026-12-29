@@ -2,7 +2,7 @@
 
 Zahtjev vlasnika od 2026-12-29: „jači protivnici kad se ubiju ispuste onog slabijeg i sve do najslabijeg, da
 funkcioniše kao slojevi, jer je igra prelagana ovako“. **Status: prijedlog, čeka odobrenje.** Igra još nije mijenjana;
-sve brojke su izmjerene na probnoj verziji, istim botom koji već čuva balans.
+brojke su izmjerene na probnoj verziji (nije u repozitoriju), istim botom koji već čuva balans.
 
 ## 1. Ukratko
 
@@ -11,8 +11,8 @@ sve brojke su izmjerene na probnoj verziji, istim botom koji već čuva balans.
 - **Svaki protivnik kad padne pusti slabijeg, do Parking kontrolora.** Specijalci → Dežurni → Saobraćajac →
   Patrola → Parking kontrolor. Vozila i bossovi puste po dva ili četiri.
 - **Lako se pamti: jedan sloj = jedan fildžan = 2 KM.** To su skoro tačno današnje brojke, pa se fildžani i novac
-  jedva mijenjaju. Teže je zato što isti novac mora srušiti **oko 40 % više zdravlja**.
-- **Prvih 10 talasa ostaje skoro isto** (+12 % zdravlja), da početak ne bude pretežak. Razlika raste od 14. talasa.
+  jedva mijenjaju. Teže je zato što skoro isti novac do 30. talasa mora srušiti **oko 40 % više zdravlja**.
+- **Prvih 10 talasa ostaje skoro isto** (+12 % zdravlja), da početak ne bude pretežak. Poslije razlika raste.
 - **Samo dijeljenje na slojeve ne pomaže.** Kad ukupno zdravlje ostane isto, igra postane čak lakša (§5).
 - **Slojevi idu odmah poslije izdanja 2**, a prije nego što izdanje 2 izađe igračima (§9).
 
@@ -45,17 +45,15 @@ Bot „Jaka“ (rana zarada, pa skupi tornjevi) na Teškom pobijedi Baščaršij
 
 | Uzrok | Rješavaju li slojevi |
 |---|---|
-| Jedan dobar pogodak skine cijelog protivnika, pa je gužva samo hrana za tornjeve | **da**, to je glavna promjena |
-| Na Baščaršiji prvih 13 talasa niko ne prođe ni pola puta | **djelimično**: od 14. talasa dođu dalje |
-| Od 18. do 20. talasa novac više ne treba (Lako) | **ne**: za to su novi tornjevi i jači kasni talasi |
-| 150 fildžana na Lakom: greška se skoro ne osjeti | **djelimično**: veći propust sada više košta |
+| Gužva pada od jednog do tri pogotka i nestane, pa je samo hrana za tornjeve | **da**, to je glavna promjena |
+| Na Baščaršiji (Lako) prvih 14 talasa niko ne prođe ni pola puta | **djelimično**: poslije 17. talasa stižu do tri četvrtine, a od 27. do kraja |
+| Poslije 18–20. talasa novac na Lakom više ne treba | **ne**: i sa slojevima se može stati u 18.; za to su novi tornjevi i jači kasni talasi |
 | Poslije 27. talasa nema ničeg novog | **ne**: to rješavaju nove četvrti i zadaci |
-| Teško često padne na Ministrovoj koloni, a ne na gužvi | **namjerno ne**: bossovi ostaju jaki kao danas |
+| Teško često padne na Ministrovoj koloni, a ne na gužvi | **namjerno ne**: Kolona ostaje jaka kao danas |
 
-**Ograničenje mjerenja.** Bot ima stalan red gradnje, bira mjesto po dužini puta i dugmad pritišće odmah. Čovjek
-gradi sporije, ali vidi šta prolazi i popravi se. Zato bot dobro **poredi** varijante, a ne kaže tačno koliko će
-nekome biti teško. Rezultat zna skočiti i na malu promjenu brojke, pa razliku od 10–20 fildžana ne treba shvatiti
-ozbiljno. Konačnu jačinu bira vlasnik igranjem.
+**Ograničenje mjerenja.** Bot ima stalan red gradnje, savršeno bira mjesto i odmah pritišće dugmad, a čovjek vidi šta
+prolazi i popravi se. Zato bot dobro **poredi** varijante, ali ne kaže koliko će nekome biti teško; razlika od 10–20
+fildžana ne znači ništa. Konačnu jačinu bira vlasnik igranjem.
 
 ## 4. Lanac
 
@@ -82,19 +80,11 @@ ozbiljno. Konačnu jačinu bira vlasnik igranjem.
   ljuske i donese KM cijelog protivnika. Danas je to duplo zdravlje za njega i za sve što iz njega izađe.
 - **Jedno pravilo u kodu:** ko je ispod piše u polju `naPadu`, koje već postoji (Pauk, Kolona, Džip). `izbacuje`
   (Marica) ostaje posebno, jer se dešava dok je živa; izbačena Patrola ima svoj sloj kao svaka druga.
-- **Bez kruga:** ispod smije biti samo neko ko odnese **manje fildžana**. To provjerava test za svakog protivnika,
-  pa se svaki lanac sigurno završi kod Parking kontrolora ili Drona.
-
-**Kasniji protivnici** ([prošireni plan](plan-cuvari-carsije-prosirenje.md) §5), po istom pravilu:
-
-| Novi | Pusti | Novi | Pusti |
-|---|---|---|---|
-| Motociklista | 1 Saobraćajac | Nosač dronova | 4 Drona (i usput ih izbacuje) |
-| Vodič sa psom | Pas + 1 Patrola | Veliki pauk (boss) | 2 Pauka |
-| Tržišni inspektor | 2 Parking kontrolora | Načelnik u helikopteru (boss) | 2 Šefa smjene |
-| Komunalac | 1 Parking kontrolor | Bob četverac (boss) | 4 Saobraćajca |
-| Vodeni top | 2 Dežurna | Sjednica Vlade (boss) | svaka limuzina 1 Džip |
-| Kordon | 4 Patrole | Crni kombi | 3 SIPE |
+- **Bez kruga:** ispod smije biti samo neko ko odnese **manje fildžana**, pa se svaki lanac sigurno završi. To čuva test.
+- **Kasniji protivnici** ([prošireni plan](plan-cuvari-carsije-prosirenje.md) §5) po istom pravilu: Motociklista →
+  Saobraćajac; Vodič → pas i Patrola; Tržišni inspektor → 2 Parkinga; Komunalac → Parking; Vodeni top → 2 Dežurna;
+  Kordon → 4 Patrole; Crni kombi → 3 SIPE; Nosač dronova → 4 Drona. Bossovi: Veliki pauk → 2 Pauka; Načelnik u
+  helikopteru → 2 Šefa smjene; Bob četverac → 4 Saobraćajca; Sjednica Vlade → svaka limuzina 1 Džip.
 
 ## 5. Uporedba varijanti
 
@@ -111,12 +101,12 @@ Redoslijed mapa: Baščaršija / Ferhadija / Obala. Broj je koliko je fildžana 
 | 4 · Grananje | 13.850 | 11.887 | 110 / 145 / 146 | 96 / 36 / 71 | 17 / p 20 / p 50 |
 
 - **1** ne odgovara na zahtjev: višak štete se više ne gubi, a štit i obnova štite samo jedan sloj.
+- **2** drži početak i Kolonu kao danas, a otežava gužvu između. Bot i dalje prođe Lako i Srednje na sve tri mape.
 - **3** je teža i na samom početku (+38 % zdravlja u prvih 10 talasa), a na Teškom je Ferhadija gotova već u 20.
-- **4** donosi 30 % više novca, pa teže talase plaća igraču. Uz to je na putu najviše likova.
-- **2** drži početak i bossove kao danas, a otežava gužvu između. Prosječan bot i dalje prođe Lako i Srednje na sve
-  tri mape, ali s manjom rezervom: na Srednjem Baščaršija više ne izdrži ni 1,25 puta jače protivnike.
-- **Pošteno rečeno:** na Lakom i Srednjem razlika s jačinom 1,0 je umjerena, a na Teškom velika. Ako vlasniku i dalje
-  bude lako, `JACINA_SLOJEVA` se digne na 1,15: bot tada na Srednjem gubi dvije od tri mape.
+- **4** donosi 30 % više novca, pa teže talase plaća igraču, a ima i najviše padova za crtanje.
+- **Pošteno rečeno:** s jačinom 1,0 se na Lakom razlika osjeti samo na Baščaršiji, na Srednjem je umjerena, a na Teškom
+  velika. Ako i dalje bude lako, `JACINA_SLOJEVA` (množi zdravlje svih slojeva) se digne na 1,15: bot tada na Srednjem
+  gubi dvije od tri mape.
 
 ## 6. Pravila skidanja sloja
 
@@ -130,17 +120,17 @@ Redoslijed mapa: Baščaršija / Ferhadija / Obala. Broj je koliko je fildžana 
 | Osobine vrste: štit Specijalaca, oklop Pauka, SIPIN mantil, termosica Dežurnog | ne | svaki sloj ima svoje; to je i zabavno: svaki traži drugi odgovor |
 
 - **Obnova** puni samo sloj koji je na putu. Skinuti sloj se nikad ne vraća, pa nema beskonačnog novca.
-- **Isti napad skida jednog protivnika samo jednom.** Projektil koji probija, krug i ćevapi iz somuna ne pogađaju
-  onoga ko je upravo izašao; pogodi ga tek sljedeći napad (višak štete je jedini izuzetak). Kiša ćevapa i Mangal
-  udaraju više puta, pa svaki njihov udar vrijedi za sebe.
+- **Isti napad skida jednog protivnika samo jednom.** Projektil koji probija, krug i ćevapi iz somuna ne pogađaju onoga
+  ko je upravo izašao (višak štete je jedini izuzetak). Kiša ćevapa i Mangal udaraju više puta, pa svaki udar vrijedi za
+  sebe. Tepsija („sitne obara“) obori jedan sloj, ne cijeli lanac.
 - **Imunitet važi za svaki sloj:** ako je ispod Specijalac, višak od udarca se odbije od štita.
-- **Mjesto:** prvi izađe tačno gdje je pao onaj iznad, ostali po 1,5 m iza njega, istim putem. Niko se ne pojavi
-  ispred, pa niko ne preskoči izlaz niti dio odbrane. Talas je gotov tek kad nema nijednog sloja.
+- **Mjesto:** prvi izađe gdje je pao onaj iznad, ostali po 1,5 m iza njega, pa niko ne preskoči izlaz. Talas je gotov tek
+  kad nema nijednog sloja.
 
 ## 7. Fildžani i novac
 
-- **Ko prođe, odnese sve slojeve u sebi:** Specijalci 5 fildžana, a ako si im skinuo dva sloja, 3. Danas isto vrijedi
-  i jedan preostali udarac i cijelo zdravlje. Sada se svaki skinuti sloj isplati i kad protivnik na kraju prođe.
+- **Ko prođe, odnese sve slojeve koje još ima:** netaknuti Specijalci 5 fildžana, a kad si im skinuo dva sloja, 3. Danas
+  protivnik s jednim preostalim zdravljem odnese isto kao netaknut; sada se svaki skinuti sloj isplati.
 - **Nagrada je podijeljena na ljuske**, a zbir je isti kao danas; jedino Saobraćajac ukupno vrijedi 6 umjesto 4 KM.
 
 | KM od protivnika | 10. talas | 20. | 30. | 40. | 50. | zbir 1–30 | zbir 1–50 |
@@ -155,80 +145,83 @@ Redoslijed mapa: Baščaršija / Ferhadija / Obala. Broj je koliko je fildžana 
 
 **Kako igrač vidi sloj**
 
-- Sloj **ne pada na zemlju** kao danas: kapa ili glavni predmet odleti, mali oblak, i iz njega iskoči sljedeći u svojoj
-  boji. Cijeli pad ostaje samo za posljednji sloj, vozila i bossove. Tako se vidi da nije gotovo.
+- Sloj **ne pada na zemlju** kao danas: kapa ili glavni predmet odleti, a iz malog oblaka iskoči sljedeći u svojoj boji.
+  Cijeli pad ostaje samo za posljednji sloj, vozila i bossove. Tako se vidi da nije gotovo.
 - Svaka vrsta već ima svoju boju, obris i hod, pa novih modela nema. Traka zdravlja važi za sloj koji je na putu.
 - Zvuk „puf“ je za sloj tiši i viši, a „+KM“ se za isto mjesto sabere u jedan natpis.
-- **Najava talasa** ostaje ista: ko dolazi i koliko ih je. Dodir na sličicu pokaže lanac te vrste.
-- **Priručnik:** kod svakog protivnika red sličica „Ispod: …“ i broj slojeva; u pravilima jedna kartica „Slojevi“.
+- **Najava talasa** ostaje ista, a dodir na sličicu pokaže lanac. **Priručnik** dobije red sličica „Ispod: …“ i karticu
+  „Slojevi“.
 
-**Brzina** (Visoka grafika, telefon 390 × 844, najteži trenutak koji bot sretne)
+**Brzina** (Visoka grafika, telefon 390 × 844, Ferhadija, najteži trenutak koji bot sretne, 34. talas)
 
 | | Danas | Sa slojevima | Granica |
 |---|---:|---:|---:|
-| Najviše protivnika odjednom (Ferhadija) | 91 | 92 | |
-| Jedan korak logike, prosjek (računar) | 0,04 ms | 0,03 ms | oko 5 ms |
-| Pozivi crtanja, 34. talas | 129 | 129 | 300 |
-| Trouglovi, 34. talas | **625.000** | **644.000** | 500.000 |
-| Najviše padova u 0,75 s (Ferhadija) | 12 | 25 | |
+| Najviše protivnika odjednom | 91 | 92 | |
+| Pozivi crtanja | 129 | 129 | 300 |
+| Trouglovi | **625.000** | **644.000** | 500.000 |
+| Najviše padova u 0,75 s | 12 | 24 | |
 
-**Granica trouglova je probijena već danas.** Dosadašnje mjerenje (459.000) je išlo do 30. talasa s manje ljudi. Slojevi sami
-dodaju 3 %, ali duplo više padova bi dodalo još do 120.000. Zato prije slojeva ide jeftiniji model za gužvu: ista
-funkcija s manje detalja već sada daje trećinu manje trouglova po liku (Patrola 7.300 → 4.900), a sloj koji spadne crta
-se česticama umjesto cijelim tijelom.
+**Granica trouglova je u kasnim talasima probijena već danas**; dosadašnje mjerenje (459.000) je išlo samo do 30. talasa.
+Slojevi dodaju oko 3 %, a 25 tijela koja padaju u isto vrijeme još 120.000. Zato prvo ide lakši model za gužvu: ista
+funkcija s manje detalja daje trećinu manje trouglova po liku, pa bi scena po računu pala na oko 510.000. Ostatak se
+dobije kad sjenka i obris preskoče sitne dijelove. Logika nije problem: jedan korak traje 0,04 ms, kao i danas. Mjereno
+je na računaru, a ne na pravom telefonu.
 
 **Postojeći igrači**
 
 - **Bez migracije.** Medalje i najveći talas ostaju, a protivnici se nigdje ne čuvaju.
 - **Rang-lista:** u Slobodnoj igri na Lakom bot „Jaka“ danas padne u 60. / 50. / 60. talasu, a sa slojevima u
-  60. / 50. / 50. (na svim mapama ga zaustavi Ministrova kolona). Stari rekordi su zato i dalje dostižni.
+  60. / 50. / 50. (uvijek ga zaustavi Ministrova kolona). Stari rekordi su zato i dalje dostižni.
 - **Sačuvane partije** se otvaraju, jer se čuvaju samo tornjevi i novac. Bot koji je 20 talasa igrao po starom pa
   prešao na slojeve i dalje dobije Srednje na dvije od tri mape. Zato: poruka „Protivnici sada imaju slojeve“ i nov „povratak“.
-- **Test koji čuva talase Čaršije ostaje:** spisak talasa se ne mijenja, pa ni kontrolni zbir. Mijenja se samo da se Šef
-  smjene prvi put vidi u 20. talasu (izađe iz Komandira). Dodaje se drugi zbir, za tabelu iz §4.
+- **Test koji čuva talase Čaršije ostaje:** spisak talasa se ne mijenja, pa ni kontrolni zbir. Samo se Šef smjene prvi
+  put vidi talas ranije, u 20. (izađe iz Komandira). Dodaje se drugi zbir, za tabelu iz §4.
 
 ## 9. Izdanje 2 i redoslijed
 
-Slojevi idu **poslije** spajanja obje grane izdanja 2 u `development`. Mijenjaju isti dio koda (`padni`, `pogodi`,
-`protivnici.ts`, bot), pa bi se usred rada sudarali. Idu **prije** izdanja 3, jer svaki zadatak ima zapisano rješenje bota
-koje bi se moralo ponovo tražiti. Dok slojevi ne dođu, izdanje 2 radi po današnjim pravilima.
+Slojevi idu **poslije** spajanja obje grane izdanja 2 u `development`, jer mijenjaju isti dio koda (`padni`, `pogodi`,
+petlja projektila, bot). Idu **prije** izdanja 3, jer svaki zadatak ima zapisano rješenje bota koje bi se moralo ponovo
+tražiti. **Izdanje 2 ne čeka slojeve** i radi se po današnjim pravilima. Kazandžija i Harmonikaš zbog slojeva ne moraju
+mijenjati ništa.
 
-| Ko | Uraditi | Ne raditi |
+| Grana | Uraditi | Ne raditi |
 |---|---|---|
-| **Obje grane** | Šteta samo kroz `primijeni` / `pogodi` / `udariKrug`; krug ide preko kopije spiska; projektil upisuje pogođene u `pogodjeni`. „Svakog samo jednom“ je polje na protivniku, ne spisak u tornju. Svako novo polje u `Protivnik` dobije početnu vrijednost u `dodaj` i komentar prelazi li na sloj ispod | ne oduzimati `hp` direktno, ne štimati brojke do kraja, ne pisati test koji traži da poslije pada put bude prazan (koristiti Parking, Dron ili velik `hp`) |
-| **(a) mape, dodaci, boss** | `U civilu` i `S termosicom` su polja na protivniku i u grupi, kao `oprema`; proslijediti ih na oba mjesta gdje se prosljeđuje oprema (`naPadu`, `izbacuje`). Obnova je postotak zdravlja tog sloja. Veliki pauk odmah dobije `naPadu: 2 Pauka` | ne upisivati osobinu u `PROTIVNICI`; talase Starog grada ne praviti težim od Čaršije, jer će slojevi dodati još 30–50 % |
-| **(b) Kazandžija, Harmonikaš** | Tacna koja probija ili se odbija koristi `pogodjeni`; skinut oklop i „bez štita“ važe samo za taj sloj; guranje koristi postojeće `odgurnut` | ne računati cijenu po broju oborenih |
+| Obje | Šteta samo kroz `primijeni`, `pogodi` i `udariKrug`. „Svakog samo jednom“ je polje na protivniku | oduzimati `hp` direktno; štimati brojke do kraja; test koji traži da je put prazan čim neko padne |
+| Mape, dodaci, boss | „U civilu“ i „S termosicom“ su polja na protivniku i u grupi, kao `oprema`, i prosljeđuju se svuda gdje i ona (`naPadu`, `izbacuje`). Obnova je postotak zdravlja tog sloja. Veliki pauk odmah dobije `naPadu`: 2 Pauka | dodatak vezati za vrstu; praviti talase težim od Čaršije: slojevi dodaju još 30–50 % |
+
+**Šta iz izdanja 2 prilagođava grana slojeva** (po kodu grana od 2026-12-29):
+
+- **Tacna koja se odbija:** ispušteni se upiše u `pogodjeni` prije nego što tacna traži sljedećeg. Inače bi joj on bio
+  najbliži, pa bi jedno bacanje skinulo sve slojeve istom protivniku.
+- **Kazan:** udari metu, pa u istom trenutku i krug oko nje; krug preskače ispuštene.
+- **Zakivanje i „Dert“:** predah od 3 s (`slobodanDo`) prelazi na sloj ispod, da ga čekić ne drži na svakom sloju.
+  „Rif“ (`bezStitaDo`) važi samo za taj sloj, kao i skinut oklop.
+- **Novi tornjevi i nove mape nisu bili u ovom mjerenju**; mjeri ih korak 6.
 
 ## 10. Koraci
 
-Grana `igra/cuvari-carsije-slojevi` iz `development` poslije izdanja 2. Svaki red je bar jedan commit i poslije njega
-igra radi.
+Grana `igra/cuvari-carsije-slojevi` iz `development` poslije izdanja 2. Svaki red je bar jedan commit i igra poslije njega radi.
 
 | # | Commit | Test |
 |---|---|---|
 | 1 | Lakši model protivnika kad je gužva | mjerenje: 34. talas ispod 500.000 trouglova |
 | 2 | Pravila sloja u `padni` (višak, šta prelazi, jedan napad jedan sloj), još sa starim brojkama | po jedan test za svaki red tabele iz §6; postojeći testovi prolaze |
-| 3 | Lanac i brojke iz §4, `JACINA_SLOJEVA` | bez kruga; zbir fildžana ispod nije veći od roditeljevog; zbir KM; kontrolni zbir tabele; sedam starih testova dobije nove brojke |
+| 3 | Lanac i brojke iz §4, `JACINA_SLOJEVA` | bez kruga; zbir fildžana ispod nije veći od roditeljevog; zbir KM; kontrolni zbir tabele; osam starih testova dobije nove brojke (npr. Pauk, Specijalci, Tepsija) |
 | 4 | Puna oprema kao sloj | zdravlje, KM i šta ostane kad oklop spadne |
 | 5 | Mjenjačnica i brojač tornja broje samo one iz talasa | KM poslije Specijalaca u dometu |
-| 6 | Balans i nova strategija bota „Iskusna“, sve četvrti | Lako dobijeno s bar 50 fildžana i tornjevima prvog dolaska; Srednje dobijeno; Teško može dobiti samo „Iskusna“ |
+| 6 | Balans i nova strategija bota „Iskusna“, sve četvrti | Lako dobijeno s bar 50 fildžana i tornjevima prvog dolaska; Srednje dobijeno; Teško dobije „Iskusna“, a „Mješavina“ ne |
 | 7 | Skidanje sloja na ekranu i zvuk | slike dan i noć, 390 × 844 i 340 × 620 |
 | 8 | Lanac u Priručniku i najavi talasa | pregled na malom telefonu |
-| 9 | Poruka i nov povratak za započete partije | stari snimak se otvori i odigra |
-| 10 | `CODEBASE.md` i ovaj plan | |
+| 9 | Poruka i nov povratak za započete partije; zatim `CODEBASE.md` i ovaj plan | stari snimak se otvori i odigra |
 
 ## 11. Rizici
 
 | Rizik | Šta radimo |
 |---|---|
 | Teško postane nemoguće | korak 6 traži zapisan redoslijed gradnje koji dobija; inače se brojke spuste |
-| Prva mapa pretežka za djecu | početak ostaje isti, a test traži bar 50 fildžana na Lakom s tri tornja |
-| Ferhadija je već najteža (kratak drugi put) | jačina se bira po njoj, a ne po Baščaršiji |
-| Preskupo za stariji telefon | korak 1 ide prvi; Niska grafika nema sjenke ni pad tijela |
+| Prva mapa pretežka za djecu | početak ostaje skoro isti, a test traži bar 50 fildžana na Lakom s tri tornja |
+| Preskupo za stariji telefon | korak 1 ide prvi, a mjeri se i Niska grafika |
 | Igrač ne razumije zašto se neko „vraća“ | iskakanje iz oblaka, savjet kad se prvi put desi i kartica u Priručniku |
 
-## 12. Šta se mijenja u starijim planovima
-
-Prošireni plan kaže „ne dizati brojke“ i „Čaršija se ne mijenja“. Novi zahtjev je važniji: **spisak talasa Čaršije ostaje
-isti, ali su protivnici u njemu slojeviti i ukupno jači.** Ostaje da se jačina ne diže posebno za svaku mapu.
-Prošireni plan se ispravi kad se slojevi spoje, da se ne sudari s izdanjem 2.
+**Prošireni plan** kaže „ne dizati brojke“ i „Čaršija se ne mijenja“. Novi zahtjev je važniji: spisak talasa Čaršije
+ostaje isti, ali su protivnici u njemu jači. Taj plan se ispravi kad se slojevi spoje, da se ne sudari s izdanjem 2.
