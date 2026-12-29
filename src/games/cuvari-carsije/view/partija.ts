@@ -871,7 +871,7 @@ export class Partija {
         ...novo.tornjevi.map((v) => `toranj <b>${TORNJEVI[v].naziv}</b>`),
       ];
       this.prozor(`<div class="cc-medalja cc-medalja-${st.tezina}" aria-hidden="true"></div>
-        <h3>Pobjeda!</h3><p>Čaršija je odbranjena: preživjeli ste svih ${st.brojTalasa} talasa na težini ${NAZIV_TEZINE[st.tezina]}.</p>
+        <h3>Pobjeda!</h3><p>Mapa ${this.o.mapa.naziv} je odbranjena: preživjeli ste svih ${st.brojTalasa} talasa na težini ${NAZIV_TEZINE[st.tezina]}.</p>
         ${novo.medalja ? `<p class="cc-novo">Nova medalja: ${this.o.mapa.naziv}, ${NAZIV_TEZINE[st.tezina]}</p>` : ''}
         ${otkljucano.length ? `<p class="cc-novo">Otključano: ${nabroj(otkljucano)}</p>` : ''}
         <div class="cc-dugmad"><button class="cc-glavno" data-a="slobodno">Slobodna igra</button><button data-a="meni">Izbor mape</button></div>`, {
@@ -884,7 +884,7 @@ export class Partija {
     const mozeOd = !!this.snimak && !this.povratakIskoristen;
     // izgubljena partija ostaje sačuvana samo dok ima povratak (nastavak iz menija ga troši)
     this.o.sacuvaj(mozeOd ? { snimak: this.snimak!, povratak: false, poraz: true } : null);
-    this.prozor(`<div class="cc-razbijen" aria-hidden="true">${IKONE.razbijen}</div><h3>Razbijeni fildžani</h3><p>Policija je prošla kroz čaršiju u talasu ${st.talas}.</p>
+    this.prozor(`<div class="cc-razbijen" aria-hidden="true">${IKONE.razbijen}</div><h3>Razbijeni fildžani</h3><p>Policija je prošla u talasu ${st.talas}.</p>
       <div class="cc-dugmad">${mozeOd ? `<button class="cc-glavno" data-a="od">Probaj od talasa ${this.snimak!.talas + 1}</button>` : ''}<button ${mozeOd ? '' : 'class="cc-glavno"'} data-a="ponovo">Probaj ponovo od početka</button><button data-a="meni">Izbor mape</button></div>
       ${mozeOd ? '<p class="cc-opis">Od posljednjeg talasa se može nastaviti jednom u partiji.</p>' : ''}`, {
       od: () => {
