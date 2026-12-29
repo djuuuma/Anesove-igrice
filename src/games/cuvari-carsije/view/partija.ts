@@ -70,6 +70,12 @@ export interface PartijaOpcije {
 
 interface Duh { g: THREE.Group; vrsta: VrstaTornja; ok: boolean }
 
+/** Koliko se u pauzi još crta prije nego što petlja stane (s). */
+const PAUZA_SMIRI = 1;
+/** Poslije dodira priprema još ovoliko ide punom brzinom (ms), a kad miruje, kadar je najmanje ovoliko dug (ms). */
+const ZIVO_MS = 2500;
+const MIRAN_KADAR = 30;
+
 export class Partija {
   readonly el: HTMLDivElement;
   private st: Stanje;
@@ -94,7 +100,12 @@ export class Partija {
   private akum = 0;
   private tVis = 0;
   private zadnje = 0;
+  /** Zakazani kadar; 0 = petlja stoji (duža pauza). Pokreće je `probudi`. */
   private raf = 0;
+  /** Koliko je pauza već na ekranu (s). */
+  private uPauzi = 0;
+  /** Do kad (ms) mapa u pripremi ide punom brzinom: igrač je nedavno nešto dirao. */
+  private zivoDo = 0;
   private snimak: Snimak | null = null;
   private povratakIskoristen = false;
   /** Protivnici čiji je savjet već pokazan u ovoj partiji. */
@@ -160,11 +171,10 @@ export class Partija {
 
     this.vezi();
     this.osvjeziZum();
-    this.ro = new ResizeObserver(() => this.scena.velicina());
+    this.ro = new ResizeObserver(() => { this.scena.velicina(); this.probudi(); });
     this.ro.observe(mapaEl);
     this.osvjeziHud(true);
-    this.zadnje = performance.now();
-    this.raf = requestAnimationFrame(this.petlja);
+    this.probudi();
     // za probu u pregledniku (samo razvojni server)
     if (import.meta.env.DEV) (window as unknown as { ccPartija: Partija }).ccPartija = this;
     if (!snimak) this.javi('Postavi majstore uz put, pa „Pusti ih!“', 3500);
@@ -173,7 +183,26 @@ export class Partija {
 
   // ---------------- petlja ----------------
 
+  /** Pokreni petlju ako stoji: sve što u pauzi mijenja sliku (veličina, grafika, povratak u aplikaciju) mora proći ovuda. */
+  private probudi(): void {
+    this.uPauzi = 0;
+    if (this.raf) return;
+    this.zadnje = performance.now();
+    this.raf = requestAnimationFrame(this.petlja);
+  }
+
+  /** Priprema bez dodira: dovoljna je pola brzine (telefon se manje grije). */
+  private mirna(sad: number): boolean {
+    return this.st.faza === 'priprema' && !this.izabrana && sad > this.zivoDo;
+  }
+
   private petlja = (sad: number) => {
+    // U pauzi slika stoji, pa se poslije kratkog smirivanja (natpisi, drhtanje, zum) više ne crta.
+    const miruje = this.pauza && this.uPauzi > PAUZA_SMIRI;
+    this.raf = miruje ? 0 : requestAnimationFrame(this.petlja);
+    if (miruje) return;
+    this.scena.usporeno = !this.pauza && this.mirna(sad);
+    if (this.scena.usporeno && sad - this.zadnje < MIRAN_KADAR) return;
     const stvarno = Math.max(0, (sad - this.zadnje) / 1000);
     const dt = Math.min(0.1, stvarno);
     this.zadnje = sad;
@@ -187,7 +216,7 @@ export class Partija {
     this.tVis += dtv;
     this.crtaj(dtv, Math.min(1, stvarno));
     this.osvjeziHud();
-    this.raf = requestAnimationFrame(this.petlja);
+    if (this.pauza) this.uPauzi += stvarno;
   };
 
   private obradi(ev: Dogadjaj[]): void {
@@ -228,6 +257,7 @@ export class Partija {
           this.javi(`Novo: ${PROTIVNICI[p.vrsta].naziv}. ${SAVJET_PROTIVNIKA[p.vrsta]}`, 6500);
         }
       } else if (e.t === 'kraj-talasa') {
+        this.zivo(); // zvono, natpisi i smjena svjetla idu punom brzinom
         this.o.talas(e.talas);
         if (this.st.faza !== 'pobjeda') this.o.zvuk.zvono();
         if (e.zarada) this.majstori.zarada(this.st);
@@ -383,7 +413,9 @@ export class Partija {
 
   private vezi(): void {
     // preglednik pušta zvuk tek poslije dodira
-    this.el.addEventListener('pointerdown', () => this.o.zvuk.otkljucaj(), { capture: true });
+    this.el.addEventListener('pointerdown', () => { this.o.zvuk.otkljucaj(); this.zivo(); }, { capture: true });
+    this.el.addEventListener('pointermove', () => this.zivo(), { capture: true, passive: true });
+    this.el.addEventListener('wheel', () => this.zivo(), { capture: true, passive: true });
     this.q('[data-pauza]').addEventListener('click', () => this.pauziraj(true));
     this.q('[data-brzina]').addEventListener('click', (e) => {
       this.brzina = this.brzina === 1 ? 2 : 1;
@@ -420,7 +452,10 @@ export class Partija {
   }
 
   /** Kad se aplikacija skloni (poziv, drugi tab), igra staje sama. */
-  private skriveno = () => { if (document.hidden && !this.pauza) this.pauziraj(true); };
+  private skriveno = () => {
+    if (document.hidden && !this.pauza) this.pauziraj(true);
+    else if (!document.hidden) this.probudi(); // telefon zna isprazniti platno dok je aplikacija u pozadini
+  };
 
   private zatvoriPrirucnik(): void {
     this.prirucnik?.destroy();
@@ -428,7 +463,10 @@ export class Partija {
     this.q<HTMLButtonElement>('[data-a="prirucnik"]')?.focus();
   }
 
+  private zivo(): void { this.zivoDo = performance.now() + ZIVO_MS; }
+
   private tipka = (e: KeyboardEvent) => {
+    this.zivo();
     if (this.prirucnik) { if (e.key === 'Escape') this.zatvoriPrirucnik(); return; }
     if (e.key === 'Escape') { if (this.izabrana) this.odustani(); else if (this.odabran !== null) this.zatvoriPanel(); else this.pauziraj(!this.pauza); }
     if (/^[1-7]$/.test(e.key) && !this.pauza) { const s = sposobnosti(this.st)[Number(e.key) - 1]; if (s) this.sposobnost(s.kod); }
@@ -672,6 +710,7 @@ export class Partija {
   private pauziraj(da: boolean): void {
     if (this.st.faza === 'pobjeda' || this.st.faza === 'poraz') return;
     this.pauza = da;
+    this.probudi();
     if (!da) { this.zatvoriProzor(); return; }
     this.prozor(`<h3>Pauza</h3><p>${this.o.mapa.naziv} · ${NAZIV_TEZINE[this.o.tezina]}</p>
       <div class="cc-dugmad"><button class="cc-glavno" data-a="nastavi">Nastavi</button><button data-a="prirucnik">Priručnik</button><button data-a="kvalitet">Grafika: ${this.scena.visokKvalitet ? 'Visoka' : 'Niska'}</button><button data-a="meni">Izbor mape</button><button data-a="izlaz">Izađi iz igre</button></div>
@@ -750,6 +789,7 @@ export class Partija {
     this.st = this.nova(snimak);
     this.najavljeni.clear();
     this.pauza = false;
+    this.probudi();
     this.zatvoriProzor();
     this.scena.postaviDoba(dobaZaTalas(Math.max(1, this.st.talas + 1)), true);
     this.osvjeziHud(true);

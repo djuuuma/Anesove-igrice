@@ -123,6 +123,9 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     locked towers show a padlock; first appearance of a new enemy type shows its tip),
     sounds through `o.zvuk`, auto-pause on `visibilitychange`. Pause has „Grafika: Visoka / Niska“
     (`postaviGrafiku`: scene + `fx.nisko` + `o.sacuvajGrafiku`). On the dev server the instance is `window.ccPartija`.
+    **Drawing:** in pause the loop stops after `PAUZA_SMIRI` (1 s). Anything that can change the picture then
+    (resize, graphics, return to the app, resume) must call `probudi()`. Untouched `priprema` runs at 30 fps
+    (`mirna`, full speed for `ZIVO_MS` after any touch/key/wheel); `scena.usporeno` keeps that from counting as a slow device.
   - `scena.ts`: `Scena(el, mapa, { grafika, naNisko })` — renderer (Neutral tone mapping, PCF shadows),
     camera fitted to `mapa.vidljivo`, `naTlu`/`naEkran`, day → dusk → night by wave (`dobaZaTalas`,
     `DOBA`, smooth; pushes the values into the shared uniforms `U`). Only the sun is a real light.

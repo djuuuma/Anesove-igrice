@@ -238,11 +238,13 @@ export class Scena {
   private nisko = false;
   /** Igrač je sam izabrao kvalitet: ne mijenjaj ga više sam. */
   private rucno = false;
+  /** Partija namjerno crta rjeđe (mirna priprema): to nije sporost uređaja. */
+  usporeno = false;
   /** Ako je dugo sporo, pređi na nisku grafiku i javi to (plan §12). */
   private pratiBrzinu(dt: number): void {
     if (this.nisko || this.rucno) return;
     // skriven tab ili zastoj (npr. učitavanje) nije sporost uređaja
-    if (dt > 0.25 || document.hidden) return;
+    if (dt > 0.25 || document.hidden || this.usporeno) return;
     this.vremena.push(dt);
     if (this.vremena.length < 180) return;
     const prosjek = this.vremena.reduce((s, x) => s + x, 0) / this.vremena.length;

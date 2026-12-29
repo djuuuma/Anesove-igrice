@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.8] – 2026-12-29
+
+- Čuvari čaršije: u pauzi se mapa više ne crta, a između talasa, dok ništa ne diraš, ide na 30 slika u sekundi. Telefon se
+  manje grije i troši manje baterije.
+
 ## [1.4.7] – 2026-12-29
 
 - Block Escape: „Savjet“ više ne zaledi ekran na teškim tablama. Traženje ide u pozadini, a za to vrijeme se može igrati;
