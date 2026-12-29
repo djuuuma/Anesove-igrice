@@ -146,6 +146,8 @@ export class Pjevanje {
     const s = await this.u.mikrofon.otvori(this.u.slusalice);
     if (this.stanje !== 'spremam') { this.u.mikrofon.ukljuci(false); return false; }
     if (s) { this.smetnja(s); return false; }
+    // sakrivena aplikacija zatvara mikrofon i dok telefon još pita za dozvolu
+    if (!this.u.mikrofon.otvoren) { this.najava(); this.mjere(); return false; }
     return true;
   }
 

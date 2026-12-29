@@ -93,7 +93,10 @@ export class SevdahApp {
     return e;
   }
 
-  private pjesme = () => { this.otvori(new Spisak(this.izvedbe, this.pjevaj)).prikazi(this.napredak); };
+  private pjesme = () => {
+    this.otvori(new Spisak(this.izvedbe, this.pjevaj)).prikazi(this.napredak);
+    this.mikrofon.zatvori(); // na spisku telefon ne smije pokazivati da se sluša
+  };
 
   private pjevaj = (iz: Izvedba) => {
     this.otvori(new Pjevanje({

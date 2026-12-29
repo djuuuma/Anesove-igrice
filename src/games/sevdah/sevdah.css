@@ -50,7 +50,7 @@
 .sv svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .sv-hud b { font: 400 21px/1.1 'Sevdah Naslov', serif; }
 .sv-hud span { font: 400 28px/1 'Sevdah Naslov', serif; font-variant-numeric: lining-nums; }
-.sv-panel { position: absolute; inset: auto 0 0; padding: 18px max(20px, calc(50% - 220px)) max(20px, env(safe-area-inset-bottom)); display: grid; gap: 12px; background: #8c1535; }
+.sv-panel { position: absolute; inset: auto 0 0; max-height: 100%; overflow-y: auto; padding: 18px max(20px, calc(50% - 220px)) max(20px, env(safe-area-inset-bottom)); display: grid; gap: 12px; background: #8c1535; }
 .sv-panel p { font-size: 19px; line-height: 1.28; text-wrap: pretty; }
 .sv-panel .sv-uputa { color: #ffc65c; }
 .sv-panel .sv-izvor { font-size: 14px; color: #f0c4b8; }
@@ -84,4 +84,9 @@
   .sv-kraj { padding-top: 12px; }
   .sv-kraj h2 { font-size: 60px; }
   .sv-kraj p { font-size: 18px; margin-top: 4px; }
+}
+/* položen telefon: šire, da tekst stane u jedan red */
+@media (max-height: 430px) {
+  .sv-panel { padding: 8px max(20px, calc(50% - 350px)) max(10px, env(safe-area-inset-bottom)); }
+  .sv h2 { font-size: 30px; }
 }
