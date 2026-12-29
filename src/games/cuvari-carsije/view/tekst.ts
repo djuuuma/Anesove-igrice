@@ -12,6 +12,7 @@ export const IKONE = {
   plus: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   minus: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   razbijen: '<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M12 14h24l-5 12 9 6-6 20h-4c-9 0-13-5-14.5-12z" fill="#f4e8d2"/><path d="m44 16 24 5-6.5 26c-2 7-8 10-15 8l-4-1 7-20-9-7z" fill="#e6d3b3"/><path d="M14.5 24h18M46 27l18 4" stroke="#b8743f" stroke-width="3" fill="none"/><path d="M8 58h30M46 60h26" stroke="#e0a160" stroke-width="3" stroke-linecap="round"/><path d="m38 10 2 5M43 7l-1 6" stroke="#e0a160" stroke-width="2" stroke-linecap="round"/></svg>',
+  sam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.4a8 8 0 1 1-2.5-6.2M20 2.8v4.4h-4.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 8.6v6.8l5.6-3.4z" fill="currentColor"/></svg>',
   brava: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2" fill="currentColor"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
 };
 
@@ -29,11 +30,17 @@ export const IKONA_SPOSOBNOSTI: Record<KodSposobnosti, string> = {
 
 export const NAZIV_TEZINE: Record<Tezina, string> = { lako: 'Lako', srednje: 'Srednje', tesko: 'Teško' };
 
-export const OPIS_PRAVILA: Record<PraviloMape, string> = {
-  nema: 'jedan put kroz staru čaršiju',
-  'dva-ulaza': 'dva ulaza, jedan izlaz',
-  rijeka: 'put preko Miljacke, dva mosta',
+/** Pravila mapa: `kratko` na kartici mape, `opis` u Priručniku. */
+export const PRAVILA_MAPA: Record<PraviloMape, { naziv: string; kratko: string; opis: string }> = {
+  'dva-ulaza': { naziv: 'Dva ulaza', kratko: 'dva ulaza, jedan izlaz', opis: 'Policija dolazi s dvije strane, naizmjenično, a putevi se spoje prije izlaza. Boss uvijek ide dužim putem.' },
+  rijeka: { naziv: 'Rijeka', kratko: 'put preko Miljacke, dva mosta', opis: 'Put prelazi rijeku mostovima. Na vodu toranj ne može, pa biraj obalu s koje domet pokriva i most.' },
 };
+
+/** Pravila mape u jednom redu, za karticu. */
+export const opisPravila = (pravila: readonly PraviloMape[]) => pravila.map((p) => PRAVILA_MAPA[p].kratko).join(' · ') || 'jedan put kroz staru čaršiju';
+
+/** „a, b i c“ */
+export const nabroj = (x: readonly string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} i ${x[x.length - 1]}` : x.join(''));
 
 /** Uloga tornja u jednom redu (priručnik, plan §6). */
 export const ULOGA_TORNJA: Record<VrstaTornja, string> = {
@@ -46,20 +53,20 @@ export const ULOGA_TORNJA: Record<VrstaTornja, string> = {
 
 /** Kratak opis protivnika (plan §5). */
 export const OPIS_PROTIVNIKA: Record<VrstaProtivnika, string> = {
-  parking: 'S blokom kazni. Dolazi u gomilama.',
-  patrola: 'Dvojica policajaca: KS, FUP, RS, Brčko ili Granična. Uniforme su različite, a snaga ista.',
-  saobracajac: 'S pištaljkom i palicom.',
-  sipa: 'Sunčane naočale i jakna. Ne vidi se lako.',
-  dezurni: 'Pije kafu iz termosice u hodu.',
-  dron: 'Policijski dron, dolazi u roju.',
-  specijalci: 'Sa štitovima i kacigama.',
-  sef: 'S dokumentima pod rukom.',
-  pauk: 'Šlep-služba: spor i oklopljen.',
-  marica: 'Policijski kombi.',
-  helikopter: 'Policijski helikopter.',
-  komandir: '„Svi stoj!“ Boss s megafonom.',
-  kolona: 'Crna limuzina s rotacijom. Glavni boss.',
-  dzip: 'Pratnja Ministrove kolone.',
+  parking: 'Mali, sav u žutom, s kockom „P“ na štapu. Dolazi u gomilama.',
+  patrola: 'Uvijek dvojica u plavom: KS, FUP, RS, Brčko ili Granična. Oznake su različite, a snaga ista.',
+  saobracajac: 'Sav u bijelom, s podignutom tablicom „STOP“.',
+  sipa: 'Ljubičasti mantil i šešir, viri preko novina. Proziran je dok ga ne otkriješ.',
+  dezurni: 'U narandžastom džemperu, s ogromnom termosicom na leđima. Pije kafu u hodu.',
+  dron: 'Četiri plava obruča u zraku. Dolazi u roju.',
+  specijalci: 'Dvojica u crnom ispod štitova, jednog sprijeda i jednog nad glavom.',
+  sef: 'Krupan, u zelenom šinjelu sa zlatom i s hrpom papira.',
+  pauk: 'Žuti šlep s kranom i odnesenim autom: spor i oklopljen.',
+  marica: 'Bijeli policijski kombi.',
+  helikopter: 'Plavi policijski helikopter.',
+  komandir: '„Svi stoj!“ Boss u crvenom ogrtaču, s ogromnim megafonom.',
+  kolona: 'Duga crna limuzina sa zlatnim ivicama i zastavama. Glavni boss.',
+  dzip: 'Siva, četvrtasta pratnja Ministrove kolone.',
 };
 
 /** Savjet kako ga srušiti. */

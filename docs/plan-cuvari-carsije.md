@@ -42,7 +42,9 @@ Uzor za **mehaniku** je *Bloons TD 5*. Preuzimamo način igre, a ne sadržaj:
   Policija RS, Policija Brčko distrikta, Granična policija, SIPA, saobraćajna policija,
   parking služba, pauk. Crtani su što vjernije (uniforme, oznake, oprema), ali u crtanom stilu.
   Kad padnu, nestanu u oblačiću dima („puf“) i ostave KM.
-- **Uniforme su u stvarnim bojama**, provjerenim na fotografijama (10. 12. 2026):
+- **Uniforme:** kroj, trake i amblemi su stvarni, provjereni na fotografijama (10. 12. 2026). **Boje od
+  29. 12. 2026. nisu**, jer se protivnici na telefonu nisu razlikovali: svaka vrsta ima svoju boju
+  ([`plan-cuvari-carsije-izgled.md`](plan-cuvari-carsije-izgled.md) §10). Stvarni izgled, za poređenje:
   - **KS i FUP** nose jedinstvenu uniformu FBiH (Uredba Vlade FBiH 2023, u KS od 14. 9. 2025).
     Gornji dio i rukavi su jarkoplavi, donji dio i hlače teget, a između je tanki bijeli porub.
     Šapka je teget s jarkoplavom trakom i crnim šiltom. Na grudima je zlatna značka, a na rukavu
@@ -257,6 +259,9 @@ Kako nastaje mapa (`node scripts/build_cuvari_carsije_mape.mjs`, zadane tačke u
 | 10 | **Trebević** | stara olimpijska bob-staza | finale, vijugavo i dugo, najjači talasi |
 
 Kasnije: Mostar, Jajce, Travnik, Počitelj, Banja Luka.
+
+Novi redoslijed i pravila za mape 4–18 (prijedlog od 2026-12-29) su u
+[`plan-cuvari-carsije-prosirenje.md`](plan-cuvari-carsije-prosirenje.md) §2–3.
 
 Gotove mape (vidljivi dio, put na ekranu, mjesta za toranj): Baščaršija 119 × 151 m, 363 m, 34;
 Ferhadija 118 × 161 m, 252 + 136 m, 30; Obala Miljacke 112 × 173 m, 425 m, 28. Put je zaobljen na
@@ -527,7 +532,8 @@ Svaki korak je posebna grana `igra/cuvari-carsije-<korak>`:
 8. ~~Napredak na nalogu i rang-lista (migracija), zvuk, uvod, `CODEBASE.md`, registracija u
    launcheru~~: urađeno (§9, §11; migracija 0040 primijenjena 2026-12-11).
 
-Poslije prve verzije: mape 4–10 i tornjevi Kazandžija, Harmonikaš, Tramvaj, Kafedžija.
+Poslije prve verzije: mape 4–10 i tornjevi Kazandžija, Harmonikaš, Tramvaj, Kafedžija. Kako i kojim
+redom: [`plan-cuvari-carsije-prosirenje.md`](plan-cuvari-carsije-prosirenje.md).
 
 ## 14. Odluke
 
@@ -540,7 +546,7 @@ Potvrđeno 2026-12-10:
 4. **Naziv:** „Čuvari čaršije“, slug `cuvari-carsije`.
 5. **Izgled:** 3D mini-grad nacrtan u kodu (three.js), okvir iz smjera A „Sumrak na čaršiji“,
    svjetlo od dana do noći kroz talase, traka tornjeva uvijek vidljiva (§11). Svaka policija
-   nosi stvarnu uniformu svoje službe (§2).
+   nosi oznake svoje službe (§2); boje su od 2026-12-29 po vrsti protivnika.
 6. **Novac:** od protivnika, plus bonus na kraju talasa, plus toranj za zaradu (Suvenirnica).
 7. **Model protivnika:** zdravlje, krupni ispuštaju manje.
 8. **4. korak:** dugme koje igrač pritisne.

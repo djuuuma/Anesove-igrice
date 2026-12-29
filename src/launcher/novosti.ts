@@ -13,6 +13,15 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.6.0',
+    date: '2026-12-29',
+    items: [
+      'Čuvari čaršije: protivnike sada lako razlikuješ po boji, opremi i hodu.',
+      'Prije svakog talasa vidiš ko dolazi, pa znaš kojeg majstora da postaviš.',
+      'Brzina ×3 i dugme koje samo pušta talase, a stane pred bossom.',
+    ],
+  },
+  {
     version: '1.5.1',
     date: '2026-12-29',
     items: [

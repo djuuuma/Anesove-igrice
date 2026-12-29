@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PROTIVNICI } from '../data/protivnici';
-import { BOSS_TALASI, PRVI_TALAS, talas, trajanjeIzlaska } from '../data/talasi';
+import { prviTalasi, sastavTalasa, talas, talasSBossom, trajanjeIzlaska } from '../data/talasi';
 import { TORNJEVI, cijena } from '../data/tornjevi';
-import { mapaPoId } from '../maps';
+import { ucitajMapu } from '../maps';
+import { CETVRTI } from '../maps/cetvrti';
 import { TORANJ_R, doPuta, mozeToranj } from '../maps/tlo';
 import type { Mapa, Tacka } from '../maps/types';
 import {
@@ -13,8 +14,8 @@ import { izaberiMete, mozeGadjati } from './mete';
 import { VAN_EKRANA, polozaj, stazeMape } from './put';
 import { VRSTE_PROTIVNIKA, VRSTE_TORNJEVA, type Dogadjaj, type Stanje, type Toranj, type VrstaTornja } from './types';
 
-const BASCARSIJA = mapaPoId('bascarsija')!;
-const FERHADIJA = mapaPoId('ferhadija')!;
+const BASCARSIJA = await ucitajMapu('bascarsija');
+const FERHADIJA = await ucitajMapu('ferhadija');
 
 /** Mjesta za toranj blizu puta, sortirana po udaljenosti od tačke (x, z). */
 function mjesta(m: Mapa, x: number, z: number, doPutaMax = 16): Tacka[] {
@@ -43,7 +44,7 @@ function toranj(st: Stanje, vrsta: VrstaTornja, x: number, z: number): Toranj {
 function uTalasu(m = BASCARSIJA): Stanje {
   const st = novaIgra(m, 'srednje');
   pustiTalas(st);
-  st.izaslo = talas(1).grupe.map((g) => g.broj);
+  st.izaslo = talas('carsija', 1).grupe.map((g) => g.broj);
   return st;
 }
 
@@ -103,22 +104,45 @@ describe('podaci', () => {
     expect(['lako', 'srednje', 'tesko'].map((t) => cijena(200, t as 'lako'))).toEqual([170, 200, 220]);
   });
 
-  it('talasi 1–60 postoje, protivnik se ne javlja prije svog prvog talasa', () => {
+  it('talasi Čaršije su isti kao kad su medalje osvojene (otisak prvih 80)', () => {
+    // ako se namjerno mijenjaju, stare medalje i sačuvane partije više ne znače isto
+    const s = JSON.stringify(Array.from({ length: 80 }, (_, i) => talas('carsija', i + 1)));
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) >>> 0;
+    expect(h).toBe(747380721);
+    expect(prviTalasi('carsija')).toEqual({
+      parking: 1, patrola: 3, saobracajac: 6, dron: 8, dezurni: 10, sipa: 14, pauk: 15, specijalci: 18,
+      komandir: 20, sef: 21, marica: 23, helikopter: 27, kolona: 40, dzip: 40,
+    });
+  });
+
+  it.each(CETVRTI.map((c) => c.id))('%s: talasi 1–60 postoje i ne izlaze predugo', (c) => {
     for (let n = 1; n <= 60; n++) {
-      const t = talas(n);
+      const t = talas(c, n);
       expect(t.grupe.length, `talas ${n}`).toBeGreaterThan(0);
-      if (n <= 50) for (const g of t.grupe) expect(PRVI_TALAS[g.vrsta], `${g.vrsta} u talasu ${n}`).toBeLessThanOrEqual(n);
       expect(trajanjeIzlaska(t)).toBeLessThan(120);
     }
-    expect(() => talas(0)).toThrow();
+    expect(() => talas(c, 0)).toThrow();
   });
 
   it('bossovi dolaze u svojim talasima, a Slobodna igra je sve jača', () => {
-    for (const n of Object.keys(BOSS_TALASI).map(Number)) {
-      expect(talas(n).grupe.some((g) => PROTIVNICI[g.vrsta].boss), `talas ${n}`).toBe(true);
-    }
-    expect(talas(50).hpMnozilac).toBe(1);
-    expect(talas(55).hpMnozilac).toBeGreaterThan(talas(51).hpMnozilac);
+    const sBossom = Array.from({ length: 50 }, (_, i) => i + 1).filter((n) => talasSBossom(talas('carsija', n)));
+    expect(sBossom).toEqual([20, 30, 40, 45, 50]);
+    expect(talas('carsija', 50).hpMnozilac).toBe(1);
+    expect(talas('carsija', 55).hpMnozilac).toBeGreaterThan(talas('carsija', 51).hpMnozilac);
+  });
+});
+
+describe('najava talasa', () => {
+  it('boss je prvi, pa novi protivnici, pa najjači; iste grupe se saberu', () => {
+    const d8 = sastavTalasa('carsija', 8);
+    expect(d8.map((d) => [d.vrsta, d.broj, d.novo])).toEqual([['dron', 12, true], ['parking', 30, false]]);
+    const d20 = sastavTalasa('carsija', 20);
+    expect(d20[0]).toEqual({ vrsta: 'komandir', broj: 1, oprema: false, boss: true, novo: true });
+    expect(d20.at(-1)!.vrsta).toMatch(/dron|parking/);
+    expect(sastavTalasa('carsija', 30)[0]).toMatchObject({ vrsta: 'komandir', oprema: true, novo: false });
+    // i u Slobodnoj igri, gdje niko nije nov
+    expect(sastavTalasa('carsija', 70).some((d) => d.novo)).toBe(false);
   });
 });
 

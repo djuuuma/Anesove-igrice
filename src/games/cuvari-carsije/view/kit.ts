@@ -288,7 +288,8 @@ export function uzDetalj<R>(d: number, f: () => R): R {
 const strana = (n: number) => (n <= 8 ? n : Math.max(8, Math.round(n * detalj)));
 const uz = (n: number, min: number) => Math.max(Math.min(min, n), Math.round(n * detalj));
 
-export const RB = (w: number, h: number, d: number, r = 0.05, s = 3) => new RoundedBoxGeometry(w, h, d, detalj < 0.8 ? 1 : s, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001));
+/** Zaobljena kutija; sitne u modelu za igru su obične (12 umjesto 108 trouglova), razlika se ne vidi. */
+export const RB = (w: number, h: number, d: number, r = 0.05, s = 3): THREE.BufferGeometry => detalj < 0.8 && Math.max(w, h, d) < 0.32 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, detalj < 0.8 ? 1 : s, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001));
 export const kugla = (r: number, a = 16, b = 12, ...o: [phi?: number, phiL?: number, teta?: number, tetaL?: number]) => new THREE.SphereGeometry(r, uz(a, 6), uz(b, 4), ...o);
 export const valjak = (gore: number, dolje: number, h: number, a = 16, b = 1, ...o: [otvoren?: boolean, teta?: number, tetaL?: number]) => new THREE.CylinderGeometry(gore, dolje, h, strana(a), b, ...o);
 export const kupa = (r: number, h: number, a = 16) => new THREE.ConeGeometry(r, h, strana(a));

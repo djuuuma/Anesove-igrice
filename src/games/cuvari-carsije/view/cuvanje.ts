@@ -1,9 +1,10 @@
 /**
  * Čuvanje na uređaju (localStorage), posebno za svakog igrača i za gosta: napredak (medalje,
- * otključano) i po jedna nedovršena partija za svaku mapu. Kvalitet grafike je jedan za cijeli
+ * otključano) i po jedna nedovršena partija za svaku mapu. Kvalitet grafike i tempo su jedni za cijeli
  * uređaj. Ako zapis ne uspije (privatni prozor, puna memorija), vrijedi dok je igra otvorena.
  */
 import { type Napredak, procitajNapredak } from '../logic/napredak';
+import { type Tempo, procitajTempo } from '../logic/tempo';
 import { kljucPartije, procitajPartiju, type SacuvanaPartija } from '../savedRun';
 
 export type { SacuvanaPartija };
@@ -55,3 +56,12 @@ export function citajGrafiku(): Grafika | null {
 }
 
 export const pisiGrafiku = (g: Grafika) => pisi(kGrafika, g);
+
+const kTempo = 'cuvari-carsije.tempo';
+
+/** Brzina i „Sam pusti talase“, kako ih je igrač posljednji put ostavio. */
+export function citajTempo(): Tempo {
+  try { return procitajTempo(JSON.parse(citaj(kTempo) ?? 'null')); } catch { return procitajTempo(null); }
+}
+
+export const pisiTempo = (t: Tempo) => pisi(kTempo, JSON.stringify(t));

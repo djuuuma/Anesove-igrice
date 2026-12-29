@@ -17,6 +17,19 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.6.0] – 2026-12-29
+
+- Čuvari čaršije: protivnici se lako razlikuju po boji, predmetu, veličini i hodu, a puna oprema je vidljiv oklop.
+  Kad se pojavi nov protivnik, uz savjet se vidi i njegova slika. Priručnik opisuje kako koji izgleda.
+- Čuvari čaršije: prije svakog talasa se vidi ko dolazi i koliko ih je.
+- Čuvari čaršije: brzina ×3 i dugme „Sam pusti talase“, koje stane pred bossom i kad neko prođe. Oboje se pamti na uređaju.
+- Čuvari čaršije: meni se otvara na mapi s nedovršenom partijom i piše dokle se stiglo. Priručnik objašnjava posebna
+  pravila mapa.
+- Čuvari čaršije, priprema za nove mape: svaka mapa je poseban paket (paket igre 138 → 86 KB), četvrti imaju svoje talase
+  i otključavanje, a traka tornjeva se pomjera kad ih je više od pet. Talasi na postojećim mapama su isti.
+- Plan proširenja Čuvara čaršije na 18 mapa i 12 tornjeva u sedam izdanja (`docs/plan-cuvari-carsije-prosirenje.md`);
+  izdanje 1 je u ovoj verziji.
+
 ## [1.5.2] – 2026-12-29
 
 - Način rada (igrač ne primijeti ništa): zadatak se commita u malim završenim cjelinama i spaja u `development` s

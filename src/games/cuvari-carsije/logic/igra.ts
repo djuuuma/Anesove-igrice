@@ -131,7 +131,7 @@ export function pustiTalas(st: Stanje): boolean {
   st.talas++;
   st.faza = 'talas';
   st.tik = 0;
-  st.izaslo = talasBroj(st.talas).grupe.map(() => 0);
+  st.izaslo = trenutniTalas(st).grupe.map(() => 0);
   st.izlazak = 0;
   return true;
 }
@@ -258,7 +258,8 @@ export function upotrijebi(st: Stanje, kod: KodSposobnosti): { ok: true; ev: Dog
 
 // ---------------- simulacija ----------------
 
-const mnozilac = (st: Stanje) => (st.talas > 0 ? talasBroj(st.talas).hpMnozilac : 1);
+const trenutniTalas = (st: Stanje) => talasBroj(st.mapa.cetvrt, st.talas);
+const mnozilac = (st: Stanje) => (st.talas > 0 ? trenutniTalas(st).hpMnozilac : 1);
 
 function postaviPolozaj(st: Stanje, p: Protivnik) {
   const q = polozaj(stazeMape(st.mapa)[p.put], p.s);
@@ -499,7 +500,7 @@ function najduziPut(m: Mapa): number {
 export function korak(st: Stanje): Dogadjaj[] {
   if (st.faza !== 'talas') return [];
   const ev: Dogadjaj[] = [];
-  const tal = talasBroj(st.talas), mn = tal.hpMnozilac;
+  const tal = trenutniTalas(st), mn = tal.hpMnozilac;
   const staze = stazeMape(st.mapa);
   const t = st.tik * DT;
 

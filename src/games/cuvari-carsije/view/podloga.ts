@@ -155,6 +155,8 @@ export function pripremiSvjetlo(m: Mapa): THREE.Texture[] {
 }
 
 const sliciceMapa = new Map<string, string>();
+/** Već nacrtana sličica mape, ako je ima (mapa se u meniju učitava naknadno). */
+export const gotovaSlicica = (id: string): string | undefined => sliciceMapa.get(id);
 /** Sličica mape za meni: ulice, kuće, put i rijeka odozgo, kao na karti. */
 export function slicicaMape(m: Mapa, w = 240, h = 150): string {
   const ima = sliciceMapa.get(m.id);

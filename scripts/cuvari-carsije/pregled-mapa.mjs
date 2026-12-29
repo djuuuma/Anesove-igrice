@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const PRAVILO = { nema: 'jedan put', 'dva-ulaza': 'dva ulaza, jedan izlaz', rijeka: 'put prelazi Miljacku' };
+const PRAVILO = { 'dva-ulaza': 'dva ulaza, jedan izlaz', rijeka: 'put prelazi Miljacku' };
 
 export function napraviPregled(mape, outPath, root) {
   const scene0 = fs.readFileSync(path.join(here, 'mockup-3d-scene.js'), 'utf8');
@@ -29,7 +29,7 @@ export function napraviPregled(mape, outPath, root) {
   const card = (m) => {
     const v = m.vidljivo; const slob = m.slobodno.redovi.join('').split('').filter((c) => c === '.').length * m.slobodno.korak ** 2;
     const putevi = m.putevi.map((p) => `<li>${p.opis} <small>(${Math.round(p.jezgro[1] - p.jezgro[0])} m na ekranu${p.mostovi.length ? `, ${p.mostovi.length} mosta` : ''})</small></li>`).join('');
-    return `<section class="card"><h2>${m.naziv}</h2><p class="sub">${PRAVILO[m.pravilo]} · ${Math.round(v.maxx - v.minx)} × ${Math.round(v.maxz - v.minz)} m · slobodno tlo ${Math.round(slob)} m²</p>
+    return `<section class="card"><h2>${m.naziv}</h2><p class="sub">${m.pravila.map((p) => PRAVILO[p]).join(', ') || 'jedan put'} · ${Math.round(v.maxx - v.minx)} × ${Math.round(v.maxz - v.minz)} m · slobodno tlo ${Math.round(slob)} m²</p>
   <div class="mapbox" id="mapa-${m.id}"></div><ul class="routes">${putevi}</ul></section>`;
   };
 
