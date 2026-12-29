@@ -17,6 +17,16 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.5.0] – 2026-12-29
+
+- Nova igra: Klikeri. Krug kredom na asfaltu: povučeš prstom unazad, pustiš i izbiješ klikere iz kruga; prvi do sedam
+  pobjeđuje. Protiv komšije u tri težine, 40 izazova u četiri dvorišta, dva igrača na istom telefonu i kesa s 24
+  staklena klikera.
+- Klikeri: dvije rang-liste, napredak izazova na nalogu i tri značke (migracija `0054_klikeri.sql`, mora se pokrenuti
+  na bazi prije objave). Broj 0053 pripada nespojenom radu na Slagalici.
+- Početni ekran: sličica i uvod za Klikere.
+- Planovi i igrivi prijedlozi za još četiri igre: Lasta, Ćiro, Jamb i Udica (`docs/plan-nove-igre.md`).
+
 ## [1.4.2] – 2026-12-29
 
 - Šalter: lišće na stablu u fascikli „Štele“ se crta cijelo. Lišće s lijeve strane grana bilo je dopola i punilo

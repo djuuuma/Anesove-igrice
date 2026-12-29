@@ -1,6 +1,7 @@
 import type { GameModule } from '../../games/types';
 import { blockEscape } from './block-escape';
 import { cuvariCarsije } from './cuvari-carsije';
+import { klikeri } from './klikeri';
 import { ludiSpust } from './ludi-spust';
 import { salter } from './salter';
 import { sestoboj } from './sestoboj';
@@ -21,6 +22,7 @@ const SCENE: Readonly<Record<string, ScenaIgre>> = {
   'ludi-spust': ludiSpust,
   salter,
   sudoku,
+  klikeri,
 };
 
 /** Scena igre; igra koja je još nema dobije svoj logo na svojim bojama. */

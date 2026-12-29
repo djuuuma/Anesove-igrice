@@ -13,6 +13,15 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.5.0',
+    date: '2026-12-29',
+    items: [
+      'Nova igra: Klikeri! Povuci kliker unazad, pusti i izbij sedam iz kruga prije komšije.',
+      'Riješi 40 izazova u četiri dvorišta ili igraj udvoje na istom telefonu.',
+      'Pobjedama i zvjezdicama puniš kesu s 24 staklena klikera, a tu su i tri nove značke.',
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-29',
     items: [

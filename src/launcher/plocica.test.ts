@@ -66,7 +66,7 @@ describe('scena igre', () => {
 
 describe('uvod igre', () => {
   const slova = 'SLAGALICA';
-  it.each(['slozi', 'sestoboj', 'soliter', 'block-escape', 'cuvari-carsije', 'ludi-spust', 'salter', 'sudoku'])('%s ima svoje slike i svako slovo stane na mjesto', (slug) => {
+  it.each(['slozi', 'sestoboj', 'soliter', 'block-escape', 'cuvari-carsije', 'ludi-spust', 'salter', 'sudoku', 'klikeri'])('%s ima svoje slike i svako slovo stane na mjesto', (slug) => {
     const u = uvodIgre(slug);
     expect(u.nebo).not.toBe('');
     expect(u.prvi).not.toBe('');
