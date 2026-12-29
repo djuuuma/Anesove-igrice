@@ -204,6 +204,7 @@ const SKALA_VOZILA = 2.35;
 export const BOJA_PROTIVNIKA: Record<VrstaProtivnika, string> = {
   parking: '#e4f02c', patrola: '#3f74e6', saobracajac: '#f7f6f0', sipa: '#c04bd4', dezurni: '#ff8a1c', dron: '#12b5ea', specijalci: '#2a2d35',
   sef: '#2f9a5b', pauk: '#f0b400', marica: '#dfe8f2', helikopter: '#2a62d8', komandir: '#d8263c', kolona: '#0c0c0f', dzip: '#59616c',
+  'veliki-pauk': '#f0481a',
 };
 
 /** Model protivnika i kako se kreće. */
@@ -421,6 +422,39 @@ function sviLikovi(): Map<string, Lik> {
     mesh(kugla(0.2, 10, 8), M('#d23c34'), 0, 2.75, -2.45, s);
     v.set('pauk', vozilo(g, { r: 0.48, vrh: 5, duzina: 7.1 }));
   }
+  // Veliki pauk (boss): narandžast teški šlep na osam točkova, a umjesto krana nad platformom čuči pravi pauk.
+  // Platforma je prazna: na nju prikaz stavi toranj koji je podigao (`parking.ts`)
+  {
+    const g = new THREE.Group(), s = new THREE.Group(); g.add(s);
+    const b = BOJA_PROTIVNIKA['veliki-pauk'], crna = () => M('#1b1720', { roughness: 0.35, metalness: 0.2 }), zuta = () => M('#ffd21f', { roughness: 0.4 });
+    mesh(RB(2.5, 0.5, 8, 0.1), M('#33363d'), 0, 0.85, 0, s);
+    mesh(RB(2.8, 2.1, 2.1, 0.35), M(b, { roughness: 0.38 }), 0, 2.05, 2.85, s);
+    mesh(RB(2.5, 0.85, 0.12, 0.05), staklo(), 0, 2.45, 3.88, s);
+    for (const sx of [-1, 1]) mesh(RB(0.08, 0.65, 1.3, 0.03), staklo(), 1.39 * sx, 2.45, 2.8, s);
+    mesh(RB(2.7, 0.4, 0.3, 0.08), crna(), 0, 0.95, 4, s);
+    // oči na krovu kabine: dva velika i dva mala svjetla
+    for (const [x, r] of [[-0.42, 0.34], [0.42, 0.34], [-1.02, 0.2], [1.02, 0.2]]) mesh(kugla(r, 14, 10), rotacija('#fff06a', x > 0), x, 3.2, 3.35 - Math.abs(x) * 0.25, s);
+    // platforma s prugama i niskom ogradom
+    mesh(RB(2.8, 0.26, 5, 0.05), M('#8c939b', { metalness: 0.5, roughness: 0.4 }), 0, 1.28, -1.35, s);
+    for (const sx of [-1, 1]) for (let k = 0; k < 8; k++) mesh(new THREE.BoxGeometry(0.16, 0.36, 0.625), k % 2 ? crna() : zuta(), sx * 1.38, 1.42, 0.84 - k * 0.625, s);
+    for (const [x, z] of [[-1.15, 2.9], [1.15, 2.9], [-1.15, 0.2], [1.15, 0.2], [-1.15, -1.5], [1.15, -1.5], [-1.15, -3], [1.15, -3]]) tocak(s, x, z, 0.56);
+    natpis(s, 'VELIKI PAUK', 1.8, 0.4, 1.42, 1.6, 2.85, b, '#fff6dc');
+    farovi(s, 0.95, 1.3, 3.94, -4.02);
+    // stub iza kabine nosi tijelo pauka, a noge s kukama vise oko platforme
+    mesh(RB(0.5, 3.6, 0.5, 0.08), zuta(), 0, 3, 1.45, s);
+    const krak = mesh(RB(0.46, 0.46, 2.9, 0.08), zuta(), 0, 4.75, 0.1, s); krak.rotation.x = 0.03;
+    for (const z of [0.9, 0]) mesh(new THREE.BoxGeometry(0.48, 0.48, 0.4), crna(), 0, 4.76, z, s);
+    mesh(kugla(0.72, 18, 12), crna(), 0, 4.85, -1.7, s).scale.y = 0.72;
+    mesh(kugla(0.42, 14, 10), M(b), 0, 5.2, -1.75, s).scale.y = 0.6;
+    for (const sx of [-1, 1]) for (const [k, z] of [-0.55, 0, 0.55].entries()) {
+      const noga = new THREE.Group(); noga.position.set(sx * 0.5, 4.95, -1.7 + z * 0.7); noga.rotation.y = -sx * (k - 1) * 0.6; s.add(noga);
+      mesh(RB(1.5, 0.2, 0.2, 0.06), crna(), sx * 0.62, 0.22, 0, noga).rotation.z = sx * 0.42;
+      mesh(RB(0.17, 1.9, 0.17, 0.05), crna(), sx * 1.3, -0.4, 0, noga).rotation.z = sx * 0.06;
+      mesh(kugla(0.17, 8, 6), zuta(), sx * 1.3, 0.52, 0, noga);
+      mesh(kupa(0.17, 0.4, 8), M(b), sx * 1.24, -1.5, 0, noga).rotation.z = Math.PI;
+    }
+    v.set('veliki-pauk', vozilo(g, { r: 0.56, skala: SKALA_VOZILA * 1.28, vrh: 7.2, duzina: 8.1 }));
+  }
   // Marica
   {
     const g = new THREE.Group(), s = new THREE.Group(); g.add(s);
@@ -514,5 +548,5 @@ export function kljucModela(p: Protivnik): string {
 /** Ljudi hodaju (noge i ruke se njišu), vozila i leteći ne. */
 export const HODA: Record<VrstaProtivnika, boolean> = {
   parking: true, patrola: true, saobracajac: true, sipa: true, dezurni: true, specijalci: true, sef: true, komandir: true,
-  dron: false, helikopter: false, pauk: false, marica: false, kolona: false, dzip: false,
+  dron: false, helikopter: false, pauk: false, marica: false, kolona: false, dzip: false, 'veliki-pauk': false,
 };

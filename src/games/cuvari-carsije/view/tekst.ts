@@ -85,6 +85,7 @@ export const OPIS_PROTIVNIKA: Record<VrstaProtivnika, string> = {
   komandir: '„Svi stoj!“ Boss u crvenom ogrtaču, s ogromnim megafonom.',
   kolona: 'Duga crna limuzina sa zlatnim ivicama i zastavama. Glavni boss.',
   dzip: 'Siva, četvrtasta pratnja Ministrove kolone.',
+  'veliki-pauk': 'Boss Starog grada: narandžasti teški šlep s pravim paukom iznad platforme.',
 };
 
 /** Savjet kako ga srušiti. */
@@ -103,4 +104,5 @@ export const SAVJET_PROTIVNIKA: Record<VrstaProtivnika, string> = {
   komandir: 'Rasporedi tornjeve duž puta, da ih ne omami sve odjednom. Sposobnosti (dugmad) mnogo pomažu.',
   kolona: 'Ako prođe, partija je gotova. Sačuvaj sposobnosti za nju.',
   dzip: 'Iz svakog izađu 2 Specijalca, pa pripremi vodu ili vatru.',
+  'veliki-pauk': 'Svakih 15 s odnese najbliži toranj na parking. Dodirni znak „P“ i plati 150 KM, ili sačekaj kraj talasa. Ne drži sve jake majstore zajedno.',
 };

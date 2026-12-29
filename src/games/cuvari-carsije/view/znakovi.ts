@@ -32,6 +32,7 @@ export const ZNAKOVI: Record<VrstaProtivnika, Mjesta> = {
   pauk: { naocale: [[0, 2.85, 3.2, 2.2]], termosica: [[0.72, 3.4, 2, 1.7]] },
   marica: { naocale: [[0, 2.75, 2.3, 2.2]], termosica: [[0, 3.35, -1.2, 1.9]] },
   kolona: { naocale: [[0, 2.2, 2.2, 2.1]], termosica: [[0, 2.95, -1.6, 1.8]] },
+  'veliki-pauk': { naocale: [[0, 3.35, 3.6, 2.5]], termosica: [[1, 4, 1.6, 1.9]] },
   dzip: { naocale: [[0, 2.95, 1.05, 2.1]], termosica: [[0, 3.65, -1.3, 1.7]] },
 };
 

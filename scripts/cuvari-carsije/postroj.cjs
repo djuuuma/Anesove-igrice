@@ -39,7 +39,7 @@ const snimci = lista.length ? lista : ['dan', 'sumrak', 'noc'];
     const P = window.ccPartija, st = P.st, staza = stazeMape(P.o.mapa)[0];
     cancelAnimationFrame(P.raf); P.petlja = () => {};
     // redom od ulaza; broj = koliko mjesta zauzima
-    const vrste = [['parking', 1], ['patrola:KS', 1], ['patrola:RS', 1], ['patrola:GR', 1], ['saobracajac', 1], ['sipa', 1], ['sipa:otkriven', 1], ['dezurni', 1], ['dron', 1], ['specijalci', 1.2], ['sef', 1.6], ['pauk', 2], ['marica', 2], ['helikopter', 2], ['komandir', 1.6], ['dzip', 1.6], ['kolona', 1]];
+    const vrste = [['parking', 1], ['patrola:KS', 1], ['patrola:RS', 1], ['patrola:GR', 1], ['saobracajac', 1], ['sipa', 1], ['sipa:otkriven', 1], ['dezurni', 1], ['dron', 1], ['specijalci', 1.2], ['sef', 1.6], ['pauk', 2], ['marica', 2], ['helikopter', 2], ['komandir', 1.6], ['dzip', 1.6], ['veliki-pauk', 2.2], ['kolona', 1]];
     const od = staza.pocetak + 24, duzina = staza.kraj - 26 - od, ukupno = vrste.slice(0, -1).reduce((z, v) => z + v[1], 0);
     st.talas = 20;
     let u = 0;
