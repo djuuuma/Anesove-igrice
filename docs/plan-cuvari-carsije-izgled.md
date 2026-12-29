@@ -204,7 +204,42 @@ Zum na Obali u sumrak i Ferhadija po danu:
 
 ![Zum i trake zdravlja](../mockups/cuvari-carsije-izgled-zum.jpg)
 
-## 10. Nije u ovom planu
+## 10. Protivnici koji se razlikuju na prvi pogled (2026-12-29)
+
+Vlasnik: „protivnici se teško razlikuju, popravi da budu više raznoliki i lakši za razaznat“. Na punom
+pogledu je lik visok tridesetak piksela, a skoro svi su bili isti teget čovječuljak iste veličine.
+
+![Prije i sada](../mockups/cuvari-carsije-protivnici.jpg)
+
+**Pravilo za svakog protivnika, i za buduće:** svoja glavna boja, svoj obris (kapa i jedan preveliki
+predmet, jer se odozgo najviše vide glava i ramena), svoja veličina i svoj hod.
+
+| Protivnik | Boja | Po čemu se prepozna | Veličina | Hod |
+|---|---|---|---:|---|
+| Parking kontrolor | žuta | kocka „P“ na štapu | 0,84 | skakuće sitnim koracima |
+| Patrola | plava | uvijek dvojica | 1 | običan |
+| Saobraćajac | bijela | podignuta crvena tablica „STOP“ | 1,04 | maršira; kad ubrza, nagne se |
+| SIPA u civilu | ljubičasta | šešir, mantil, novine; proziran dok nije otkriven | 1 | šunja se |
+| Dežurni | narandžasta | pletena kapa, ogromna termosica na leđima | 1,06, debeo | gega se |
+| Specijalci | crna | dvojica pod štitovima, jedan sprijeda i jedan nad glavama | 1,02 | zbijeno, sitno |
+| Šef smjene | zelena | dugi šinjel, velika šapka, hrpa papira | 1,28 | stomak naprijed |
+| Komandir | crvena | ogrtač i ogroman megafon | 1,8 | teški koraci |
+| Dron | tirkizna | četiri obruča | | |
+| Pauk, Marica, Helikopter | žuta, bijela, plava | kran s crvenim autom; kombi; crveno-bijela elisa | vozila +27 % | |
+| Kolona, Džip | crna sa zlatom, siva | duga limuzina sa zastavama; četvrtast, s krovnim svjetlima | | |
+
+- **Puna oprema** je sada čelični oklop s plavim svjetlom (ranije samo plavi rub trake zdravlja).
+- **Tamni obris** oko policije; tornjevi zadržavaju svijetli, pa se odmah vidi ko je čiji.
+- **Najava novog protivnika** ima sličicu i okvir u njegovoj boji. Opisi u Priručniku govore kako izgleda.
+- Noću su likovi i tornjevi malo svjetliji.
+- **Uniforme više nisu u tačnim bojama** (osnovni plan §2): svih pet službi u Patroli nosi istu, svjetliju
+  plavu, a razlikuju se kapom, trakom, amblemom i natpisom. Ostali su u bojama iz tabele.
+
+Boje provjerava `likovi.test.ts` (svake dvije moraju biti dovoljno daleko), a izgled
+`scripts/cuvari-carsije/postroj.cjs`. Trouglova je ostalo skoro isto: Ferhadija, 18. talas, 54 protivnika:
+464.000 (bilo 456.000), 116 poziva crtanja. Pravila i brojke igre nisu mijenjani.
+
+## 11. Nije u ovom planu
 
 Nove mape, tornjevi i protivnici, promjena balansa, okretanje kamere, kiša i godišnja doba kao stalno
 vrijeme na mapi, novi zvukovi.

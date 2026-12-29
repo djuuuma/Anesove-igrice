@@ -1,6 +1,6 @@
 /**
- * Ekran igre: 3D mapa sa zumom, gornja traka (KM, fildžani, talas), traka tornjeva, „Pusti ih!“, ×2,
- * pauza, panel tornja s nadogradnjama, dugmad sposobnosti, sitniš i kraj partije. Logika ide u fiksnim
+ * Ekran igre: 3D mapa sa zumom, gornja traka (KM, fildžani, talas), traka tornjeva, „Pusti ih!“, brzina,
+ * „Sam pusti talase“, najava talasa, pauza, panel tornja s nadogradnjama, dugmad sposobnosti, sitniš i kraj partije. Logika ide u fiksnim
  * koracima (`korak`, 60 u sekundi igre), a prikaz samo čita stanje: protivnike crta `protivnici.ts`,
  * tornjeve `majstori.ts`, a projektile i sposobnosti `fx.ts`.
  */
@@ -14,9 +14,11 @@ import {
 } from '../logic/igra';
 import { type Novo, trebaZaToranj } from '../logic/napredak';
 import { dozvoljeno, statTornja } from '../logic/statistika';
+import { OBICAN_TEMPO, SAM_ZA, type Tempo, sljedecaBrzina, zastoStaje } from '../logic/tempo';
 import { METE, VRSTE_TORNJEVA, type Dogadjaj, type Meta, type Stanje, type Tezina, type Toranj, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
-import { PRVI_TALAS } from '../data/talasi';
-import { mapaPoId } from '../maps';
+import { prviTalasi, sastavTalasa } from '../data/talasi';
+import { opisMape } from '../maps';
+import { nazivCetvrti } from '../maps/cetvrti';
 import type { Mapa } from '../maps/types';
 import type { Grafika, SacuvanaPartija } from './cuvanje';
 import { Cestice } from './cestice';
@@ -26,12 +28,13 @@ import { Krugovi, OBLIK } from './krugovi';
 import { Majstori } from './majstori';
 import { zajednicki } from './materijal';
 import { Prirucnik } from './prirucnik';
+import { BOJA_PROTIVNIKA } from './likovi';
 import { Protivnici, visinaMete } from './protivnici';
 import { Ptice } from './ptice';
 import { Scena, dobaZaTalas } from './scena';
-import { sliciceTornjeva } from './slicice';
+import { type Slicice, slicice } from './slicice';
 import { Gomila } from './spoji';
-import { IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, SAVJET_PROTIVNIKA } from './tekst';
+import { IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, SAVJET_PROTIVNIKA, nabroj } from './tekst';
 import { BOJA_TORNJA, materijaliDuha, toranjKaoGrupa } from './tornjevi';
 import { Trake } from './trake';
 import type { CcZvuk } from './zvuk';
@@ -40,6 +43,8 @@ import { NAJMANJI, NAJVECI, PUN } from './zum';
 /** Ovi se ne najavljuju: prvi talasi imaju svoju poruku, a džip izlazi iz kolone. */
 const BEZ_NAJAVE: VrstaProtivnika[] = ['parking', 'patrola', 'dzip'];
 const NAZIV_METE: Record<Meta, string> = { prvi: 'Prvi', zadnji: 'Zadnji', najjaci: 'Najjači', najblizi: 'Najbliži' };
+/** Toliko tornjeva stane u traku; ako ih je više, traka se pomjera prstom. */
+const MJESTA_U_TRACI = 5;
 const ODBIJENA_SPOSOBNOST = { nema: 'Nema te sposobnosti', 'puni-se': 'Još se puni', 'nije-talas': 'Radi samo dok traje talas', 'nema-protivnika': 'Nema koga' } as const;
 /** 4808 → „4.808“ (ne oslanja se na jezik preglednika). */
 const fmt = (n: number) => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -66,6 +71,9 @@ export interface PartijaOpcije {
   grafika?: Grafika | null;
   /** Zapamti kvalitet (izbor u pauzi ili kad ga igra sama spusti). */
   sacuvajGrafiku?(g: Grafika): void;
+  /** Brzina i „Sam pusti talase“ s uređaja. */
+  tempo?: Tempo;
+  sacuvajTempo?(t: Tempo): void;
 }
 
 interface Duh { g: THREE.Group; vrsta: VrstaTornja; ok: boolean }
@@ -75,6 +83,8 @@ const PAUZA_SMIRI = 1;
 /** Poslije dodira priprema još ovoliko ide punom brzinom (ms), a kad miruje, kadar je najmanje ovoliko dug (ms). */
 const ZIVO_MS = 2500;
 const MIRAN_KADAR = 30;
+/** Najviše koraka logike u jednom kadru: ×3 i kad telefon crta samo 10 kadrova u sekundi. */
+const NAJVISE_KORAKA = 18;
 
 export class Partija {
   readonly el: HTMLDivElement;
@@ -89,13 +99,17 @@ export class Partija {
   private ptice: Ptice;
   private spKljuc = '';
   private prirucnik: Prirucnik | null = null;
-  private slike: Record<string, string>;
+  private slike: Slicice;
   private izabrana: VrstaTornja | null = null;
   private odabran: number | null = null;
   private duh: Duh | null = null;
   /** Zelena mjesta na koja toranj može stati (vide se dok se toranj postavlja). */
   private tlo: THREE.InstancedMesh;
-  private brzina = 1;
+  private tempo: Tempo;
+  /** Sekunde do talasa koji kreće sam; 0 = čeka se „Pusti ih!“. */
+  private samZa = 0;
+  /** Fildžani na početku talasa (da se zna je li neko prošao). */
+  private zivotiPrije = 0;
   private pauza = false;
   private akum = 0;
   private tVis = 0;
@@ -112,11 +126,12 @@ export class Partija {
   private najavljeni = new Set<VrstaProtivnika>();
   private poruka: ReturnType<typeof setTimeout> | undefined;
   private ro: ResizeObserver;
-  private hud = { novac: -1, zivoti: -1, talas: '', faza: '' };
+  private hud = { novac: -1, zivoti: -1, talas: '', pusti: '', najava: '' };
   private q = <T extends HTMLElement = HTMLElement>(s: string) => this.el.querySelector<T>(s)!;
 
   constructor(roditelj: HTMLElement, private o: PartijaOpcije) {
     const snimak = o.sacuvana?.snimak ?? null;
+    this.tempo = { ...(o.tempo ?? OBICAN_TEMPO) };
     this.st = this.nova(snimak);
     if (o.sacuvana) {
       this.snimak = snimak;
@@ -137,13 +152,13 @@ export class Partija {
         <div class="cc-fx" data-fx></div>
         <div class="cc-zum" role="group" aria-label="Zum"><button data-zum="1" aria-label="Približi mapu">${IKONE.plus}</button><button data-zum="-1" aria-label="Udalji mapu">${IKONE.minus}</button></div>
         <div class="cc-boss" data-boss hidden><b></b><em></em><i><span></span></i></div>
-        <div class="cc-poruka" data-poruka role="status" hidden></div>
+        <div class="cc-dolje"><div class="cc-poruka" data-poruka role="status" hidden></div><div class="cc-najava" data-najava hidden></div></div>
         <div class="cc-sposobnosti" data-sposobnosti></div>
         <div class="cc-panel" data-panel hidden></div>
       </div>
       <footer class="cc-dno">
-        <div class="cc-slotovi">${VRSTE_TORNJEVA.map((v) => `<button class="cc-slot" data-vrsta="${v}" style="--boja:${BOJA_TORNJA[v]}"><img alt=""><b>${TORNJEVI[v].naziv.replace(' s oklagijom', '')}</b><i></i></button>`).join('')}</div>
-        <div class="cc-akcije"><button class="cc-brzina" data-brzina aria-label="Brzina igre">×1</button><button class="cc-pusti" data-pusti>Pusti ih!</button></div>
+        <div class="cc-slotovi${VRSTE_TORNJEVA.length > MJESTA_U_TRACI ? ' cc-klizi' : ''}">${VRSTE_TORNJEVA.map((v) => `<button class="cc-slot" data-vrsta="${v}" style="--boja:${BOJA_TORNJA[v]}"><img alt=""><b>${TORNJEVI[v].naziv.replace(' s oklagijom', '')}</b><i></i></button>`).join('')}</div>
+        <div class="cc-akcije"><button class="cc-tempo" data-brzina aria-label="Brzina igre"></button><button class="cc-tempo cc-sam" data-sam aria-label="Sam pusti talase" title="Sam pusti talase">${IKONE.sam}</button><button class="cc-pusti" data-pusti>Pusti ih!</button></div>
       </footer>
       <div class="cc-prozor" data-prozor hidden></div>`;
     roditelj.append(this.el);
@@ -165,12 +180,13 @@ export class Partija {
     this.postaviNisko(!this.scena.visokKvalitet);
     this.tlo = this.napraviTlo();
     sc.add(this.tlo);
-    this.slike = sliciceTornjeva();
-    this.el.querySelectorAll<HTMLButtonElement>('.cc-slot').forEach((b) => { b.querySelector('img')!.src = this.slike[b.dataset.vrsta!]; });
+    this.slike = slicice(this.protivnici.likovi);
+    this.el.querySelectorAll<HTMLButtonElement>('.cc-slot').forEach((b) => { b.querySelector('img')!.src = this.slike.tornjevi[b.dataset.vrsta as VrstaTornja]; });
     this.scena.postaviDoba(dobaZaTalas(Math.max(1, this.st.talas + 1)), true);
 
     this.vezi();
     this.osvjeziZum();
+    this.osvjeziTempo();
     this.ro = new ResizeObserver(() => { this.scena.velicina(); this.probudi(); });
     this.ro.observe(mapaEl);
     this.osvjeziHud(true);
@@ -207,12 +223,13 @@ export class Partija {
     const dt = Math.min(0.1, stvarno);
     this.zadnje = sad;
     if (!this.pauza && this.st.faza === 'talas') {
-      this.akum += dt * this.brzina;
+      this.akum += dt * this.tempo.brzina;
       let n = 0;
-      while (this.akum >= DT && n < 16 && this.st.faza === 'talas') { this.obradi(korak(this.st)); this.akum -= DT; n++; }
-      if (n === 16) this.akum = 0;
+      while (this.akum >= DT && n < NAJVISE_KORAKA && this.st.faza === 'talas') { this.obradi(korak(this.st)); this.akum -= DT; n++; }
+      if (n === NAJVISE_KORAKA) this.akum = 0;
     } else this.akum = 0;
-    const dtv = this.pauza ? 0 : dt * this.brzina;
+    if (!this.pauza) this.odbrojavaj(dt);
+    const dtv = this.pauza ? 0 : dt * this.tempo.brzina;
     this.tVis += dtv;
     this.crtaj(dtv, Math.min(1, stvarno));
     this.osvjeziHud();
@@ -252,9 +269,9 @@ export class Partija {
         // novi protivnik u igri: kratak savjet kad se prvi put pojavi
         const p = this.st.protivnici.find((q) => q.id === e.id);
         if (p && PROTIVNICI[p.vrsta].boss) this.o.zvuk.sirena();
-        if (p && !this.najavljeni.has(p.vrsta) && PRVI_TALAS[p.vrsta] === this.st.talas && !BEZ_NAJAVE.includes(p.vrsta)) {
+        if (p && !this.najavljeni.has(p.vrsta) && prviTalasi(this.o.mapa.cetvrt)[p.vrsta] === this.st.talas && !BEZ_NAJAVE.includes(p.vrsta)) {
           this.najavljeni.add(p.vrsta);
-          this.javi(`Novo: ${PROTIVNICI[p.vrsta].naziv}. ${SAVJET_PROTIVNIKA[p.vrsta]}`, 6500);
+          this.najavi(p.vrsta);
         }
       } else if (e.t === 'kraj-talasa') {
         this.zivo(); // zvono, natpisi i smjena svjetla idu punom brzinom
@@ -262,7 +279,7 @@ export class Partija {
         if (this.st.faza !== 'pobjeda') this.o.zvuk.zvono();
         if (e.zarada) this.majstori.zarada(this.st);
         const z = e.zarada ? ` · Suvenirnice +${fmt(e.zarada)}` : '';
-        this.javi(`Talas ${e.talas} preživljen: +${fmt(e.bonus)} KM${z}`);
+        this.javi(`Talas ${e.talas} preživljen: +${fmt(e.bonus)} KM${z}${this.st.faza === 'priprema' ? this.sljedeciSam() : ''}`, 3200);
         this.scena.postaviDoba(dobaZaTalas(e.talas + 1));
       } else if (e.t === 'pobjeda') this.kraj(true);
       else if (e.t === 'poraz') this.kraj(false);
@@ -358,7 +375,7 @@ export class Partija {
         b.classList.toggle('cc-zakljucan', zakljucan);
         b.disabled = zakljucan;
         if (zakljucan) {
-          const m = mapaPoId(trebaZaToranj(v) ?? '');
+          const m = opisMape(trebaZaToranj(v) ?? '');
           b.querySelector('i')!.innerHTML = IKONE.brava;
           b.title = m ? `Otključava se pobjedom na mapi ${m.naziv}` : 'Zaključan';
         } else b.removeAttribute('title');
@@ -369,12 +386,31 @@ export class Partija {
     if (sve || st.zivoti !== h.zivoti) { h.zivoti = st.zivoti; this.q('[data-zivoti] b').textContent = fmt(st.zivoti); }
     const talas = st.talas === 0 ? `Talas 0/${st.brojTalasa}` : st.slobodna || st.talas > st.brojTalasa ? `Talas ${st.talas}` : `Talas ${st.talas}/${st.brojTalasa}`;
     if (sve || talas !== h.talas) { h.talas = talas; this.q('[data-talas]').textContent = talas; }
-    if (sve || st.faza !== h.faza) {
-      h.faza = st.faza;
+    this.najavaTalasa();
+    const pusti = st.faza === 'talas' ? 'Talas traje…' : this.samZa > 0 ? `Pusti ih! · ${Math.ceil(this.samZa)}` : 'Pusti ih!';
+    if (sve || pusti !== h.pusti) {
+      h.pusti = pusti;
       const b = this.q<HTMLButtonElement>('[data-pusti]');
       b.disabled = st.faza !== 'priprema';
-      b.textContent = st.faza === 'talas' ? 'Talas traje…' : 'Pusti ih!';
+      b.textContent = pusti;
     }
+  }
+
+  /** Ko dolazi u sljedećem talasu; skloni se dok se toranj postavlja ili je otvoren njegov panel. */
+  private najavaTalasa(): void {
+    const st = this.st, el = this.q('[data-najava]');
+    el.hidden = st.faza !== 'priprema' || !!this.izabrana || this.odabran !== null;
+    if (el.hidden) return;
+    const sirina = this.scena.velicinaPlatna.w, kljuc = `${st.talas}:${sirina}`;
+    if (kljuc === this.hud.najava) return;
+    this.hud.najava = kljuc;
+    const n = st.talas + 1, svi = sastavTalasa(this.o.mapa.cetvrt, n);
+    // koliko sličica stane pored dugmadi za zum; ostatak je „+3“
+    const stane = Math.floor((sirina - 90) / 38), prikaz = svi.length > stane ? svi.slice(0, stane - 1) : svi;
+    const ime = (d: (typeof svi)[number]) => `${PROTIVNICI[d.vrsta].naziv}${d.oprema ? ' u punoj opremi' : ''} ×${d.broj}`;
+    el.setAttribute('aria-label', `U talasu ${n} dolazi: ${svi.map(ime).join(', ')}`);
+    el.innerHTML = `<small>Talas ${n}: dolazi</small><div>${prikaz.map((d) =>
+      `<span class="${d.boss ? 'cc-n-boss' : d.oprema ? 'cc-n-oprema' : ''}">${d.novo && !BEZ_NAJAVE.includes(d.vrsta) ? '<em>novo</em>' : ''}<img src="${this.slike.protivnici[d.vrsta]}" alt=""><b>${d.broj}</b></span>`).join('')}${svi.length > prikaz.length ? `<span class="cc-n-jos">+${svi.length - prikaz.length}</span>` : ''}</div>`;
   }
 
   /** Dugmad sposobnosti: prave se kad se promijeni spisak, a punjenje se samo osvježava. */
@@ -405,8 +441,70 @@ export class Partija {
   private javi(tekst: string, ms = 2400): void {
     const el = this.q('[data-poruka]');
     el.textContent = tekst; el.hidden = false;
+    el.classList.remove('cc-novi');
     clearTimeout(this.poruka);
     this.poruka = setTimeout(() => { el.hidden = true; }, ms);
+  }
+
+  /** Nov protivnik: sličica, ime i savjet, u njegovoj boji. */
+  private najavi(v: VrstaProtivnika): void {
+    this.javi('', 6500);
+    const el = this.q('[data-poruka]');
+    el.classList.add('cc-novi');
+    el.style.setProperty('--boja', BOJA_PROTIVNIKA[v]);
+    el.innerHTML = `<img alt="" src="${this.slike.protivnici[v]}"><span><b>Novo: ${PROTIVNICI[v].naziv}</b>${SAVJET_PROTIVNIKA[v]}</span>`;
+  }
+
+  // ---------------- talasi i tempo ----------------
+
+  private pusti(): void {
+    if (this.st.faza !== 'priprema') return;
+    this.samZa = 0;
+    this.snimak = sacuvaj(this.st);
+    if (this.snimak) this.o.sacuvaj({ snimak: this.snimak, povratak: this.povratakIskoristen, poraz: false });
+    this.zivotiPrije = this.st.zivoti;
+    pustiTalas(this.st);
+    this.o.zvuk.talas();
+    this.scena.postaviDoba(dobaZaTalas(this.st.talas));
+  }
+
+  private promijeniTempo(t: Partial<Tempo>): void {
+    Object.assign(this.tempo, t);
+    this.o.sacuvajTempo?.({ ...this.tempo });
+    this.osvjeziTempo();
+  }
+
+  private osvjeziTempo(): void {
+    const b = this.q('[data-brzina]'), { brzina, sam } = this.tempo;
+    b.textContent = `×${brzina}`;
+    b.setAttribute('aria-label', `Brzina igre: ×${brzina}`);
+    b.classList.toggle('cc-ukljuceno', brzina > 1);
+    this.q('[data-sam]').setAttribute('aria-pressed', String(sam));
+    this.q('[data-sam]').classList.toggle('cc-ukljuceno', sam);
+  }
+
+  private promijeniSam(): void {
+    const sam = !this.tempo.sam;
+    this.promijeniTempo({ sam });
+    this.samZa = 0;
+    this.javi(sam ? 'Talasi idu sami. Stanu pred bossom i kad neko prođe.' : 'Talasi čekaju „Pusti ih!“', 3200);
+    // usred partije kreće odmah, a prije prvog talasa se prvo gradi
+    if (this.st.faza === 'priprema' && this.st.talas > 0) this.sljedeciSam();
+  }
+
+  /** Poslije talasa: pokreni odbrojavanje do sljedećeg ili vrati razlog zašto se stalo (za poruku). */
+  private sljedeciSam(): string {
+    if (!this.tempo.sam) return '';
+    const st = this.st, z = zastoStaje(this.o.mapa.cetvrt, st.talas + 1, this.zivotiPrije - st.zivoti);
+    if (!z) { this.samZa = SAM_ZA; return ''; }
+    return z === 'boss' ? '. Sljedeći je boss: pusti ga kad budeš spreman' : '. Neko je prošao: provjeri odbranu, pa „Pusti ih!“';
+  }
+
+  /** Talas koji kreće sam; čeka dok igrač postavlja toranj. */
+  private odbrojavaj(dt: number): void {
+    if (this.samZa <= 0 || this.st.faza !== 'priprema' || this.izabrana) return;
+    this.samZa -= dt;
+    if (this.samZa <= 0) this.pusti();
   }
 
   // ---------------- ulaz ----------------
@@ -417,24 +515,19 @@ export class Partija {
     this.el.addEventListener('pointermove', () => this.zivo(), { capture: true, passive: true });
     this.el.addEventListener('wheel', () => this.zivo(), { capture: true, passive: true });
     this.q('[data-pauza]').addEventListener('click', () => this.pauziraj(true));
-    this.q('[data-brzina]').addEventListener('click', (e) => {
-      this.brzina = this.brzina === 1 ? 2 : 1;
-      const b = e.currentTarget as HTMLButtonElement;
-      b.textContent = `×${this.brzina}`; b.setAttribute('aria-pressed', String(this.brzina === 2));
-    });
-    this.q('[data-pusti]').addEventListener('click', () => {
-      if (this.st.faza !== 'priprema') return;
-      this.snimak = sacuvaj(this.st);
-      if (this.snimak) this.o.sacuvaj({ snimak: this.snimak, povratak: this.povratakIskoristen, poraz: false });
-      pustiTalas(this.st);
-      this.o.zvuk.talas();
-      this.scena.postaviDoba(dobaZaTalas(this.st.talas));
-      this.odustani();
-    });
+    this.q('[data-brzina]').addEventListener('click', () => this.promijeniTempo({ brzina: sljedecaBrzina(this.tempo.brzina) }));
+    this.q('[data-sam]').addEventListener('click', () => this.promijeniSam());
+    this.q('[data-pusti]').addEventListener('click', () => { this.pusti(); this.odustani(); });
     // traka tornjeva: dodir bira toranj, prevlačenje ga spušta na mapu
     this.el.querySelectorAll<HTMLButtonElement>('.cc-slot').forEach((b) => {
       b.addEventListener('pointerdown', (e) => this.slotDolje(e, b.dataset.vrsta as VrstaTornja));
     });
+    const traka = this.q('.cc-slotovi');
+    traka.addEventListener('wheel', (e) => {
+      if (traka.scrollWidth <= traka.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      traka.scrollLeft += e.deltaY; // točkić miša pomjera traku
+      e.preventDefault();
+    }, { passive: false });
     new Geste(this.scena, {
       dodir: (x, y) => this.dodir(x, y),
       lebdi: (x, y) => { if (this.izabrana) this.pomjeriDuha(x, y); },
@@ -485,15 +578,22 @@ export class Partija {
   private vucem = false;
   /** Gdje je prst dok se toranj vuče s trake. */
   private prst: { x: number; y: number } | null = null;
+  /**
+   * Prst na traci tornjeva: dodir bira toranj (ili odustaje od već izabranog), prevlačenje ga nosi na
+   * mapu. Kad je traka duža od ekrana, pokret ulijevo ili udesno pomjera traku: tada preglednik
+   * preuzme prst (`pointercancel`) i ništa se ne izabere.
+   */
   private slotDolje(e: PointerEvent, v: VrstaTornja): void {
     if (this.st.faza === 'pobjeda' || this.st.faza === 'poraz') return;
     const vec = this.izabrana === v;
-    this.izaberi(v);
     const x0 = e.clientX, y0 = e.clientY;
     let pomaknut = false;
     const pomak = (m: PointerEvent) => {
-      if (Math.hypot(m.clientX - x0, m.clientY - y0) > 10) pomaknut = true;
-      if (!pomaknut) return;
+      if (!pomaknut) {
+        if (Math.hypot(m.clientX - x0, m.clientY - y0) <= 10) return;
+        pomaknut = true;
+        this.izaberi(v);
+      }
       this.vucem = true;
       this.prst = { x: m.clientX, y: m.clientY };
       this.pomjeriDuha(m.clientX, m.clientY);
@@ -508,7 +608,7 @@ export class Partija {
         const r = this.scena.renderer.domElement.getBoundingClientRect();
         const naMapi = u.clientX >= r.left && u.clientX <= r.right && u.clientY >= r.top && u.clientY <= r.bottom;
         if (naMapi && u.type === 'pointerup') this.spusti(u.clientX, u.clientY); else this.odustani();
-      } else if (vec) this.odustani();
+      } else if (u.type === 'pointerup') { if (vec) this.odustani(); else this.izaberi(v); }
     };
     window.addEventListener('pointermove', pomak);
     window.addEventListener('pointerup', gore);
@@ -663,7 +763,7 @@ export class Partija {
       return `<div class="cc-grana"><div class="cc-gnaslov"><span>${g.naziv}</span><span class="cc-tacke" aria-label="${nivo} od 4">${tacke}</span></div>${tijelo}</div>`;
     }).join('');
     const html = `
-      <div class="cc-ph"><img src="${this.slike[tw.vrsta]}" alt=""><div><h4>${pod.naziv}</h4><small>${s.meta > 0 ? `Oborio: ${tw.pobijedio}` : 'Ne napada'} · ${tw.grane[0]}/${tw.grane[1]}</small></div>
+      <div class="cc-ph"><img src="${this.slike.tornjevi[tw.vrsta]}" alt=""><div><h4>${pod.naziv}</h4><small>${s.meta > 0 ? `Oborio: ${tw.pobijedio}` : 'Ne napada'} · ${tw.grane[0]}/${tw.grane[1]}</small></div>
       <button class="cc-prodaj" data-prodaj>Prodaj · ${fmt(prodaja)} KM</button><button class="cc-ikona cc-zatvori" data-zatvori aria-label="Zatvori">${IKONE.x}</button></div>
       ${mete}${kasa}<div class="cc-grane">${grane}</div>`;
     const p = this.q('[data-panel]');
@@ -717,7 +817,7 @@ export class Partija {
       <p class="cc-izvor">Ulice i zgrade: © OpenStreetMap contributors (ODbL)</p>`, {
       nastavi: () => this.pauziraj(false),
       kvalitet: () => { this.postaviGrafiku(this.scena.visokKvalitet ? 'niska' : 'visoka'); this.pauziraj(true); },
-      prirucnik: () => { this.prirucnik = new Prirucnik(this.el, { tezina: this.st.tezina, zatvori: () => this.zatvoriPrirucnik() }); },
+      prirucnik: () => { this.prirucnik = new Prirucnik(this.el, { tezina: this.st.tezina, cetvrt: this.o.mapa.cetvrt, zatvori: () => this.zatvoriPrirucnik() }); },
       meni: () => this.o.uMeni(),
       izlaz: () => this.o.izadji(),
     });
@@ -743,15 +843,17 @@ export class Partija {
       // novi tornjevi se mogu koristiti odmah, i u Slobodnoj igri
       st.dostupni = VRSTE_TORNJEVA.filter((v) => st.dostupni.includes(v) || novo.tornjevi.includes(v));
       this.osvjeziHud(true);
-      const naziv = (id: string) => mapaPoId(id)?.naziv ?? id;
+      const mape = novo.mape.map((id) => opisMape(id)!);
       const otkljucano = [
-        ...novo.mape.map((m) => `mapa <b>${naziv(m)}</b>`),
+        ...mape.filter((m) => m.cetvrt === this.o.mapa.cetvrt).map((m) => `mapa <b>${m.naziv}</b>`),
+        // nova četvrt se otvori cijela, pa se ne nabrajaju njene mape
+        ...new Set(mape.filter((m) => m.cetvrt !== this.o.mapa.cetvrt).map((m) => `četvrt <b>${nazivCetvrti(m.cetvrt)}</b>`)),
         ...novo.tornjevi.map((v) => `toranj <b>${TORNJEVI[v].naziv}</b>`),
       ];
       this.prozor(`<div class="cc-medalja cc-medalja-${st.tezina}" aria-hidden="true"></div>
         <h3>Pobjeda!</h3><p>Čaršija je odbranjena: preživjeli ste svih ${st.brojTalasa} talasa na težini ${NAZIV_TEZINE[st.tezina]}.</p>
         ${novo.medalja ? `<p class="cc-novo">Nova medalja: ${this.o.mapa.naziv}, ${NAZIV_TEZINE[st.tezina]}</p>` : ''}
-        ${otkljucano.length ? `<p class="cc-novo">Otključano: ${otkljucano.join(' i ')}</p>` : ''}
+        ${otkljucano.length ? `<p class="cc-novo">Otključano: ${nabroj(otkljucano)}</p>` : ''}
         <div class="cc-dugmad"><button class="cc-glavno" data-a="slobodno">Slobodna igra</button><button data-a="meni">Izbor mape</button></div>`, {
         slobodno: () => { nastaviSlobodno(this.st); this.zatvoriProzor(); this.javi('Slobodna igra: talasi su sve jači'); },
         meni: () => this.o.uMeni(),
@@ -788,6 +890,7 @@ export class Partija {
     this.majstori.ocisti(); this.protivnici.ocisti(); this.fx.ocisti();
     this.st = this.nova(snimak);
     this.najavljeni.clear();
+    this.samZa = 0;
     this.pauza = false;
     this.probudi();
     this.zatvoriProzor();

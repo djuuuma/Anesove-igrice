@@ -9,7 +9,7 @@ import { type Cestice, SLIKA } from './cestice';
 import { MOST_Y } from './grad';
 import { hsh } from './kit';
 import { type Krugovi, OBLIK } from './krugovi';
-import { HODA, type Lik, kljucModela, napraviProtivnike } from './likovi';
+import { HODA, type Lik, OPREMA, kljucModela, napraviOpremu, napraviProtivnike } from './likovi';
 import { type Gomila, MIRUJE, type Pokret } from './spoji';
 import type { Trake } from './trake';
 
@@ -17,22 +17,32 @@ import type { Trake } from './trake';
 export function visinaMete(vrsta: VrstaProtivnika): number {
   if (vrsta === 'dron') return 7.5;
   if (vrsta === 'helikopter') return 13;
-  if (vrsta === 'komandir') return 6;
-  return 4;
+  if (vrsta === 'komandir') return 9;
+  return vrsta === 'sef' ? 6 : 5;
 }
 
+/** Tamni obris odvaja policiju od puta; tornjevi imaju svijetli. */
+const OBRIS = { ivica: '#150d18' };
 /** Boja kojom se množi model (led i bljesak rade u sjenčaru). */
 const BOJA = {
   bez: new THREE.Color(1, 1, 1), vatra: new THREE.Color(1.3, 0.8, 0.58), oznaka: new THREE.Color(1.25, 0.76, 0.76), sporo: new THREE.Color(0.78, 0.94, 1.12),
 };
-/** Kako ko hoda: zamah nogu i koliko se njiše. */
-const HOD: Partial<Record<VrstaProtivnika, [zamah: number, njihanje: number]>> = {
-  parking: [0.62, 0.05], sipa: [0.5, 0.02], specijalci: [0.42, 0.03], dezurni: [0.42, 0.09], sef: [0.45, 0.07], komandir: [0.38, 0.1],
+/** Kako ko hoda: zamah nogu, njihanje u stranu, učestalost koraka, visina poskoka i nagib naprijed. */
+interface Hod { zamah: number; njise: number; korak: number; skok: number; nagib: number }
+const OBICAN: Hod = { zamah: 0.52, njise: 0.05, korak: 1, skok: 0.07, nagib: 0.04 };
+const HOD: Partial<Record<VrstaProtivnika, Hod>> = {
+  parking: { zamah: 0.62, njise: 0.07, korak: 1.45, skok: 0.16, nagib: 0.05 }, // skakuće sitnim koracima
+  saobracajac: { zamah: 0.75, njise: 0.02, korak: 1, skok: 0.05, nagib: -0.03 }, // maršira ispravljen
+  sipa: { zamah: 0.4, njise: 0.03, korak: 0.8, skok: 0.02, nagib: 0.2 }, // šunja se pognut
+  dezurni: { zamah: 0.4, njise: 0.17, korak: 0.95, skok: 0.05, nagib: -0.02 }, // gega se
+  specijalci: { zamah: 0.34, njise: 0.015, korak: 1.3, skok: 0.03, nagib: 0.05 }, // zbijeno, sitno
+  sef: { zamah: 0.45, njise: 0.1, korak: 0.8, skok: 0.05, nagib: -0.09 }, // stomak naprijed
+  komandir: { zamah: 0.42, njise: 0.09, korak: 0.6, skok: 0.1, nagib: 0 }, // teški koraci
 };
 
 /** Šta prikaz pamti o protivniku između kadrova. */
 interface Pamti {
-  kljuc: string; lik: Lik; vrsta: VrstaProtivnika;
+  kljuc: string; lik: Lik; vrsta: VrstaProtivnika; oprema: boolean;
   x: number; y: number; z: number; ugao: number; faza: number; skala: number;
   hp: number; kasni: number; ceka: number; bljesak: number; alfa: number;
   /** Pomak koji se gasi kad ga nešto vrati unazad (da ne skoči). */
@@ -46,7 +56,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vect
 const razlika = (a: number, b: number) => ((((a - b) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
 
 export class Protivnici {
-  private likovi: Map<string, Lik>;
+  readonly likovi: Map<string, Lik>;
   private stanja = new Map<number, Pamti>();
   private padovi: Pad[] = [];
   private kadar = 0;
@@ -56,7 +66,8 @@ export class Protivnici {
 
   constructor(private gomila: Gomila, private krugovi: Krugovi, private trake: Trake, private cestice: Cestice, private mostovi: [number, number][][]) {
     this.likovi = napraviProtivnike();
-    for (const [k, l] of this.likovi) gomila.dodaj(k, l.model);
+    for (const [k, l] of this.likovi) gomila.dodaj(k, l.model, true, 16, OBRIS);
+    for (const [k, m] of napraviOpremu()) gomila.dodaj(k, m, false, 16, OBRIS);
   }
 
   /** Gdje je protivnik nacrtan (i dok pada). */
@@ -77,6 +88,7 @@ export class Protivnici {
   private stavi(p: Pamti, y: number, nagib: number, valjanje: number, skala: number, boja: THREE.Color): void {
     _m.compose(_p.set(p.x, y, p.z), _q.setFromEuler(_e.set(nagib, p.ugao, valjanje, 'YXZ')), _s.setScalar(skala));
     this.gomila.postavi(p.kljuc, _m, this.pokret, boja);
+    if (p.oprema && p.lik.oprema !== 'nista') this.gomila.postavi(OPREMA[p.lik.oprema], _m.scale(_s.set(1, 1, p.lik.duzina)), this.pokret, boja);
   }
 
   crtaj(st: Stanje, t: number, dt: number, zum: number): void {
@@ -87,11 +99,12 @@ export class Protivnici {
       let a = this.stanja.get(p.id);
       if (!a) {
         const kljuc = kljucModela(p);
-        a = { kljuc, lik: this.likovi.get(kljuc)!, vrsta: p.vrsta, x: p.x, y: 0, z: p.z, ugao: p.ugao, faza: hsh(p.id) * 6, skala: 0, hp: p.hp, kasni: p.hp, ceka: 0, bljesak: 0, alfa: 0, dx: 0, dz: 0, spust: 0, iskra: hsh(p.id) * 0.2, kadar: 0 };
-        a.skala = a.lik.skala * (p.oprema ? 1.12 : 1);
+        a = { kljuc, lik: this.likovi.get(kljuc)!, vrsta: p.vrsta, oprema: p.oprema, x: p.x, y: 0, z: p.z, ugao: p.ugao, faza: hsh(p.id) * 6, skala: 0, hp: p.hp, kasni: p.hp, ceka: 0, bljesak: 0, alfa: 0, dx: 0, dz: 0, spust: 0, iskra: hsh(p.id) * 0.2, kadar: 0 };
+        a.skala = a.lik.skala * (p.oprema ? 1.15 : 1);
         this.stanja.set(p.id, a);
       }
       a.kadar = this.kadar;
+      if (pod.nevidljiv) a.kljuc = kljucModela(p); // otkriven se crta neprozirno
       // vraćen ili odgurnut: klizi umjesto da skoči
       const px = a.x - a.dx, pz = a.z - a.dz;
       if (Math.hypot(p.x - px, p.z - pz) > 2.5 + p.brzina * dt * 2) { a.dx = a.x - p.x; a.dz = a.z - p.z; }
@@ -112,14 +125,12 @@ export class Protivnici {
       k.bljesak = a.bljesak; k.led = led ? 1 : p.usporen > 0 ? 0.25 : 0;
       let nagib = 0, valjanje = 0, y = naMostu && !pod.leti ? MOST_Y : 0;
       if (hoda) {
-        const [zamah, njise] = HOD[p.vrsta] ?? [0.52, 0.05];
-        const f = p.s * 0.91 + hsh(p.id) * 6;
+        const h = HOD[p.vrsta] ?? OBICAN;
+        const f = p.s * 0.91 * h.korak + hsh(p.id) * 6;
         k.faza = stoji ? (led ? hsh(p.id) * 6 : t * 2.2 + p.id) : f;
-        if (!stoji) { k.zamah = zamah * (p.ubrzan ? 1.25 : 1); y += Math.abs(Math.cos(f)) * 0.07 * a.skala; valjanje = Math.sin(f) * njise; nagib = p.ubrzan ? 0.16 : 0.04; }
+        if (!stoji) { k.zamah = h.zamah * (p.ubrzan ? 1.25 : 1); y += Math.abs(Math.cos(f)) * h.skok * a.skala; valjanje = Math.sin(f) * h.njise; nagib = p.ubrzan ? 0.24 : h.nagib; }
         else if (p.jede > 0) k.rukaD = -1.9 + Math.sin(t * 9 + p.id) * 0.45;
         else if (!led) { valjanje = Math.sin(t * 7 + p.id) * 0.09; nagib = Math.cos(t * 5 + p.id) * 0.06; }
-        if (p.vrsta === 'saobracajac') k.rukaD = p.ubrzan ? -2.5 + Math.sin(t * 14) * 0.5 : -0.5;
-        if (p.vrsta === 'komandir') k.rukaD = -1.5;
       } else if (pod.leti) {
         y = a.lik.visina + Math.sin(t * 2 + p.id) * 0.4 - a.spust;
         nagib = 0.14; valjanje = Math.sin(t * 1.4 + p.id) * 0.06;

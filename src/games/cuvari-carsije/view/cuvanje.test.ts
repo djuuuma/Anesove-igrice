@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { citajGrafiku, pisiGrafiku } from './cuvanje';
+import { citajGrafiku, citajTempo, pisiGrafiku, pisiTempo } from './cuvanje';
 
 /** Mali localStorage za test (Node ga nema). */
 function skladiste(pokvareno = false) {
@@ -41,5 +41,17 @@ describe('kvalitet grafike', () => {
     expect(citajGrafiku()).toBeNull();
     pisiGrafiku('niska');
     expect(citajGrafiku()).toBe('niska');
+  });
+});
+
+describe('tempo', () => {
+  it('pamti se na uređaju; oštećen zapis je obično ×1', () => {
+    const s = skladiste();
+    vi.stubGlobal('localStorage', s.api);
+    expect(citajTempo()).toEqual({ brzina: 1, sam: false });
+    pisiTempo({ brzina: 3, sam: true });
+    expect(citajTempo()).toEqual({ brzina: 3, sam: true });
+    s.m.set('cuvari-carsije.tempo', '{');
+    expect(citajTempo()).toEqual({ brzina: 1, sam: false });
   });
 });

@@ -1,12 +1,13 @@
 import { it } from 'vitest';
 import { PROTIVNICI } from '../data/protivnici';
-import { MAPE } from '../maps';
+import { ucitajSveMape } from '../maps';
 import { STRATEGIJE, odigraj } from './bot';
 import { tornjeviPrviPut } from './napredak';
 import type { Tezina } from './types';
 
 const proc = (globalThis as unknown as { process: { env: Record<string, string | undefined>; stdout: { write(s: string): void } } }).process;
 const env = proc.env;
+const MAPE = await ucitajSveMape();
 
 // Izvještaj za balans: BALANS=1 npx vitest run balans.izvjestaj
 it.skipIf(!env.BALANS)('izvještaj', () => {

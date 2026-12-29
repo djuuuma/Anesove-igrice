@@ -16,7 +16,8 @@ const poslovi = lista.length ? lista : ['bascarsija:dan:6', 'bascarsija:noc:30',
     const [width, height] = ekran.split('x').map(Number);
     const p = await b.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
     p.on('pageerror', (e) => console.log('GRESKA', posao, e.message));
-    p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader|fallback/i.test(m.text())) console.log(m.type(), posao, m.text().slice(0, 1500)); });
+    p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader|fallback|ERR_FAILED/i.test(m.text())) console.log(m.type(), posao, m.text().slice(0, 1500)); });
+    await p.route(/vercel-scripts/, (r) => r.abort());
     await p.addInitScript((g) => {
       localStorage.setItem('cuvari-carsije.napredak.gost', JSON.stringify({ verzija: 1, medalje: { bascarsija: ['lako'], ferhadija: ['lako'], obala: ['lako'] }, najvisiTalas: {} }));
       localStorage.setItem('cuvari-carsije.grafika', g);

@@ -230,7 +230,7 @@ export function zakrpi<M extends THREE.MeshStandardMaterial>(mat: M, vrsta: Vrst
           outgoingLight += diffuseColor.rgb * metalnessFactor * mix(uTlo * .3, uNebo * 1.1, smoothstep(-.35, .7, gy));
           float ru = pow(1. - clamp(dot(normal, vd), 0., 1.), 2.4);
           outgoingLight += uRub * ru * (.3 + .7 * clamp(goreN, 0., 1.)) * (.35 + .65 * vOsob.w);
-          outgoingLight += diffuseColor.rgb * uNoc * .16 * vOsob.w;
+          outgoingLight += diffuseColor.rgb * uNoc * .5 * vOsob.w; // likovi i tornjevi se vide i noću
           outgoingLight += vec3(.45, .75, 1.) * ru * vStanje.y * 1.4;
           outgoingLight = mix(outgoingLight, vec3(1.7, 1.55, 1.35), vStanje.x * .8);
         #endif

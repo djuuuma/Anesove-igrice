@@ -129,8 +129,8 @@ export function kaoGrupa(m: Model, sjenke = true): THREE.Group {
 /** Sloj koji vidi samo svjetlo: pojednostavljena tijela koja bacaju sjenku. */
 export const SLOJ_SJENKE = 1;
 
-/** Boja obrisa oko modela i siluete koja se vidi kroz kuće. */
-export interface Obris { ivica: string; kroz: string }
+/** Boja obrisa oko modela i (ako treba) siluete koja se vidi kroz kuće. */
+export interface Obris { ivica: string; kroz?: string }
 
 interface Stavka { model: Model; sjenka: boolean; obris?: Obris; mreze: THREE.InstancedMesh[]; m: Float32Array; boja: Float32Array; a: Float32Array; b: Float32Array; attr: THREE.InstancedBufferAttribute[]; n: number; kap: number }
 
@@ -181,9 +181,9 @@ export class Gomila {
         mreze.push(s);
       }
       if (ob) {
-        const do_ = model.sjenka || undefined, k = mreza(geo(model.n, do_), obris(ob.kroz, true));
-        k.renderOrder = 0.5;
-        mreze.push(mreza(geo(model.n, do_), obris(ob.ivica)), k);
+        const do_ = model.sjenka || undefined;
+        mreze.push(mreza(geo(model.n, do_), obris(ob.ivica)));
+        if (ob.kroz) { const k = mreza(geo(model.n, do_), obris(ob.kroz, true)); k.renderOrder = 0.5; mreze.push(k); }
       }
     }
     if (model.p) mreze.push(mreza(geo(model.p), Z.p));
