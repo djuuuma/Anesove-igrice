@@ -1,0 +1,3 @@
+#!/bin/sh
+# „git merge“ koji sam pravi commit ne poziva pre-commit, pa se verzija provjerava i ovdje.
+exec node scripts/check-version.mjs merge
