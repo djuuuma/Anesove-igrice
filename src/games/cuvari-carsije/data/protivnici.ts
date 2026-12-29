@@ -67,7 +67,7 @@ export const PROTIVNICI: Record<VrstaProtivnika, PodaciProtivnika> = {
     naPadu: [{ vrsta: 'dzip', broj: 2 }],
   },
   'veliki-pauk': {
-    naziv: 'Veliki pauk', hp: 300, brzina: 3, km: 200, zivoti: 50, oklop: 1, boss: true,
+    naziv: 'Veliki pauk', hp: 160, brzina: 3, km: 200, zivoti: 50, oklop: 1, boss: true,
     odnosi: { r: 45, svakih: 15, najvise: 3 }, naPadu: [{ vrsta: 'pauk', broj: 2 }],
   },
   /** Džip pratnje iz Ministrove kolone; iz svakog izađu 2 Specijalca. */

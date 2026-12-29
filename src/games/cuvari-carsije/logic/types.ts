@@ -206,6 +206,8 @@ export interface Talas {
   grupe: Grupa[];
   /** Množilac zdravlja (Slobodna igra poslije posljednjeg talasa). */
   hpMnozilac: number;
+  /** Ime tematskog talasa („Roj“), za najavu. */
+  naziv?: string;
 }
 
 export type Faza = 'priprema' | 'talas' | 'pobjeda' | 'poraz';
