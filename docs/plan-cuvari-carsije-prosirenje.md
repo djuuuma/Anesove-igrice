@@ -3,8 +3,9 @@
 Više mapa, tornjeva, protivnika i kratkih nivoa. Zahtjev vlasnika od 2026-12-29: „igrica je kratka i
 treba imati još puno nivoa, mapa, tornjeva, sadržaja općenito“.
 
-**Status (2026-12-29):** vlasnik je odgovorio na pitanja 2–5 (§12). Izdanja još nisu počela. Urađeno je
-mjerenje današnje igre (§1) i proba ruta za svih 15 novih mapa (§2). Osnovna pravila igre su u
+**Status (2026-12-29):** vlasnik je odgovorio na pitanja 2–5 (§12) i dao znak za početak. **Izdanje 1 („Temelj“)
+je gotovo na grani** i čeka spajanje; sljedeće je izdanje 2 („Stari grad“). Prije toga je urađeno mjerenje
+tadašnje igre (§1) i proba ruta za svih 15 novih mapa (§2). Osnovna pravila igre su u
 [`plan-cuvari-carsije.md`](plan-cuvari-carsije.md), izgled u
 [`plan-cuvari-carsije-izgled.md`](plan-cuvari-carsije-izgled.md).
 
@@ -110,7 +111,7 @@ zaustavi igrača. Ko je već pobijedio tri mape, poslije nadogradnje odmah ima S
 ## 3. Pravila mapa
 
 Svako pravilo je podatak mape, a ne poseban kod za jednu mapu, pa ga sljedeće mape i zadaci koriste ponovo.
-Umjesto jednog polja `pravilo` mapa dobija spisak:
+Mapa ima spisak `pravila`, a dio puta na koji se pravilo odnosi stoji uz sam put, kao mostovi:
 
 | Pravilo | Šta radi | Mape |
 |---|---|---|
@@ -225,7 +226,7 @@ ravnopravne. Vodeni top gasi vatru, a ne prska čuvare.
 - **Tematski talasi** razbijaju obrazac, otprilike svaki peti: „Smjena“ (samo patrole, mnogo), „Roj“ (samo
   dronovi), „Tajna služba“ (svi u civilu), „Parada“ (redom po jedan od svake vrste).
 - **Nov protivnik ili dodatak bar svakih 5 talasa** do 30. talasa. To provjerava test.
-- U kodu: `talas(n)` postaje `talas(mapa, n)`, a Slobodna igra ponavlja zadnjih 10 talasa te četvrti.
+- U kodu: `talas(n)` je postao `talas(cetvrt, n)`, a Slobodna igra ponavlja zadnjih 10 talasa te četvrti.
 
 ## 7. Zadaci: 54 kratka nivoa
 
@@ -261,8 +262,8 @@ Bez ovoga se 18 mapa i 12 tornjeva ne može koristiti na telefonu:
 - **Najava sljedećeg talasa:** iznad „Pusti ih!“ sličice ko dolazi i ima li dodataka.
 - **×3 i „Sam pusti talase“.** Teško traje oko 30 minuta na ×2, pa je ovo najveća ušteda vremena. Sam
   pusti stane pred bossom i kad se izgubi fildžan.
-- **Sposobnosti:** najviše 6 dugmadi odjednom; iste vrste su već spojene, a ostale se otvore dodirom na „+“.
-- **Priručnik** dobija filter po četvrti i ne otkriva protivnike koje igrač još nije sreo.
+- **Sposobnosti** (izdanje 2)**:** najviše 6 dugmadi odjednom; iste vrste su već spojene, a ostale se otvore dodirom na „+“.
+- **Priručnik** (izdanje 2) dobija filter po četvrti i ne otkriva protivnike koje igrač još nije sreo.
 
 ## 9. Napredak, baza i rang-lista
 
@@ -284,7 +285,7 @@ Svako izdanje je jedna ili više grana `igra/cuvari-carsije-<naziv>` i poslije n
 
 | # | Izdanje | Sadržaj | Veličina |
 |---|---|---|---|
-| 1 | **Temelj** (`-temelj`) | mape se učitavaju jedna po jedna, pravila mapa kao podaci, talasi po četvrti, meni po četvrtima, traka tornjeva, najava talasa, ×3 i „Sam pusti talase“ | srednje |
+| 1 | **Temelj** (`-temelj`), **gotovo** | mape se učitavaju jedna po jedna, pravila mapa kao podaci, talasi po četvrti, meni po četvrtima, traka tornjeva, najava talasa, ×3 i „Sam pusti talase“ | srednje |
 | 2 | **Stari grad** (`-stari-grad`) | mape 4–6; Kazandžija i Harmonikaš; „U civilu“ i „S termosicom“; Veliki pauk | veliko |
 | 3 | **Zadaci** (`-zadaci`) | 18 zadataka za mape 1–6, migracija, pečati, značke; Šahisti | srednje |
 | 4 | **Mahale** (`-mahale`) | mape 7–9; Kafedžija i Mačke; Motociklista, Vodič sa psom, Inspektor; Načelnik; 9 zadataka | veliko |
@@ -301,10 +302,10 @@ svoj commit (npr. po jedan za mapu, toranj, protivnika), kako traži `CLAUDE.md`
 
 ## 11. Tehnika i granice
 
-- **Učitavanje.** Tri mape su sada 54 KB (gzip) u paketu igre od 136 KB. Još 15 bi dodalo oko 270 KB, pa svaka
-  mapa postaje poseban paket koji se učita kad se izabere. Meni i `napredak.ts` čitaju samo mali
-  `maps/popis.ts` (id, naziv, četvrt, pravila, sličica), koji pravi ista skripta. PWA i dalje sačuva sve mape
-  za igru bez interneta.
+- **Učitavanje (urađeno).** Tri mape su bile 54 KB (gzip) u paketu igre od 138 KB, a još 15 bi dodalo oko 270 KB.
+  Zato je svaka mapa poseban paket, a paket igre je sada 86 KB. Meni i `napredak.ts` čitaju samo mali
+  `maps/popis.ts` (id, naziv, četvrt, pravila), koji pravi ista skripta. Meni učita tri mape izabrane četvrti i
+  od njih nacrta sličice. PWA i dalje sačuva sve mape za igru bez interneta.
 - **Crtanje.** Ostaje granica od 300 poziva i 500.000 trouglova po kadru. Najteža scena je sada 459.000, pa
   novi modeli moraju biti lakši ili se na mapi uprošćava grad. Mjeri `scripts/cuvari-carsije/slikaj.cjs`.
 - **Prvo pravi telefon.** Proba novog izgleda na telefonu još nije urađena (`TODO.md`). Mora biti prije

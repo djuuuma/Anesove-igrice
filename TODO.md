@@ -21,7 +21,7 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 ## Veliki zadaci
 
 - [ ] **Čuvari čaršije:** veliko proširenje u sedam izdanja: 18 mapa, 12 tornjeva, novi protivnici i 54 kratka
-  zadatka ([`docs/plan-cuvari-carsije-prosirenje.md`](docs/plan-cuvari-carsije-prosirenje.md)). Sljedeće je izdanje 1 („Temelj“).
+  zadatka ([`docs/plan-cuvari-carsije-prosirenje.md`](docs/plan-cuvari-carsije-prosirenje.md)). Izdanje 1 („Temelj“) je gotovo; sljedeće je izdanje 2 („Stari grad“).
 
 ## Sitni zadaci
 
