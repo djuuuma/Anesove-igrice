@@ -16,6 +16,7 @@ Trenutna verzija: **1.4.2** — šta je mijenjano po verzijama piše u [CHANGELO
 | Ludi spust (u izradi) | [`src/games/ludi-spust/`](src/games/ludi-spust/) | `/ludi-spust` |
 | Šalter | [`src/games/salter/`](src/games/salter/) | `/salter` |
 | Sudoku | [`src/games/sudoku/`](src/games/sudoku/) | `/sudoku` |
+| Klikeri | [`src/games/klikeri/`](src/games/klikeri/) | `/klikeri` |
 
 Svaka igra živi u svom folderu `src/games/<ime-igre>/` (njen `index.ts` izvozi `GameModule`)
 i dodaje se u spisak u [`src/games/registry.ts`](src/games/registry.ts). Bilješke o kodu igre su

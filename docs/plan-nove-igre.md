@@ -2,8 +2,8 @@
 
 Zahtjev vlasnika: pet novih igara, svaka s detaljnim planom i slikom dizajna; moraju biti brze i lijepe.
 
-**Status (2026-12-29):** pet prijedloga na uvid. Svaki ima plan, sliku i igrivi prijedlog u jednom fajlu. U aplikaciji
-nije napravljeno ništa, a baza nije mijenjana. Dalje se ide kad vlasnik izabere.
+**Status (2026-12-29):** vlasnik je izabrao **Klikere** i ta igra je napravljena ([plan](plan-klikeri.md)). Ostala četiri
+prijedloga ostaju ideje: svaki ima plan, sliku i igrivi prijedlog u jednom fajlu, a u aplikaciji ih nema.
 
 ## 1. Poređenje
 
@@ -62,7 +62,7 @@ baterija. To se provjerava u prvom koraku svake igre, prije ulaganja u sadržaj.
 
 - Radi bez interneta i kao gost, uspravno, od 360 × 640 naviše, uz `prefers-reduced-motion`.
 - Traka aplikacije od 52 px ostaje iznad igre, kao kod svih ostalih; na slikama se vidi.
-- Migracija uzima sljedeći slobodan broj u trenutku pripreme (sada je zadnja `0052`). Skriveni nalozi se preskaču u
+- Migracija uzima sljedeći slobodan broj u trenutku pripreme (zadnja zauzeta je `0054`). Skriveni nalozi se preskaču u
   svakoj novoj rang-listi.
 - Mala scena na početnoj i uvod pri ulasku su odvojena mala promjena `igra/zajednicko-<igra>-pocetna`, jer diraju
   `src/launcher/`.

@@ -78,7 +78,7 @@ await kao(id.G, 'select public.dostignuca_javi($1::jsonb)', [JSON.stringify({ 's
 const mjere = async (uid) =>
   JSON.stringify((await db.query(
     `select m.id, m.vrijednost from public._dostignuca_sve_mjere($1, public._dostignuca_pocetak($1)) m
-     where m.id not like 'sudoku.%' order by m.id`, [uid])).rows);
+     join public.dostignuca_spisak s on s.id = m.id and s.redoslijed < 36 order by m.id`, [uid])).rows);
 const otkljucano = async (uid) =>
   JSON.stringify((await db.query('select * from public.dostignuca where user_id = $1 order by id, stepen', [uid])).rows);
 const mjerePrije = await mjere(id.G);
