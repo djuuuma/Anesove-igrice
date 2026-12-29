@@ -15,7 +15,7 @@ export type Tacka = [number, number];
  * Posebno pravilo mape; mapa ih može imati više (prošireni plan §3). Dio puta na koji se pravilo
  * odnosi stoji uz `Put`, kao `mostovi`, pa isto pravilo mogu koristiti i druge mape.
  */
-export type PraviloMape = 'dva-ulaza' | 'rijeka';
+export type PraviloMape = 'dva-ulaza' | 'rijeka' | 'natkriveno' | 'racvanje' | 'tijesno';
 
 export interface Put {
   opis: string;
@@ -25,6 +25,10 @@ export interface Put {
   jezgro: [number, number];
   /** Dijelovi puta na mostu, kao udaljenost od početka [od, do] (m). */
   mostovi: [number, number][];
+  /** Dijelovi puta ispod krova [od, do] (m), pravilo „Natkriveno“. */
+  natkriveno?: [number, number][];
+  /** Krak račve [od, do] (m): dio koji ovaj put ne dijeli s drugim, pravilo „Račvanje“. */
+  racva?: [number, number];
 }
 
 export interface Zgrada {

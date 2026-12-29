@@ -11,7 +11,7 @@ import { SPOSOBNOSTI, type Dodatni, type Korak, type KodSposobnosti, type Oblik,
 import { PROTIVNICI } from '../data/protivnici';
 import { talas as talasBroj } from '../data/talasi';
 import { PRODAJA, TEZINE_PODACI, TORNJEVI, cijena } from '../data/tornjevi';
-import { izaberiMete, mozeGadjatiD } from './mete';
+import { izaberiMete, mozeGadjatiD, zaklonjen } from './mete';
 import { polozaj, stazeMape } from './put';
 import { sljedeciKorak, statTornja } from './statistika';
 import {
@@ -423,7 +423,7 @@ function glavni(st: Stanje, tw: Toranj, s: Statistika, f: number, mn: number, ev
     // izbliza: meta, ili svi u luku ispred
     const pogodjeni = s.luk > 0
       ? st.protivnici.filter((p) => {
-        if (p.hp <= 0 || Math.hypot(p.x - tw.x, p.z - tw.z) > s.domet || !mozeGadjatiD(s, p)) return false;
+        if (p.hp <= 0 || Math.hypot(p.x - tw.x, p.z - tw.z) > s.domet || !mozeGadjatiD(s, p) || zaklonjen(st, p, tw.x, tw.z)) return false;
         const a = Math.atan2(p.x - tw.x, p.z - tw.z);
         return Math.abs(((a - tw.ugao + Math.PI * 3) % (Math.PI * 2)) - Math.PI) <= s.luk;
       })
@@ -459,7 +459,7 @@ function dodatni(st: Stanje, tw: Toranj, s: Statistika, f: number, mn: number, e
     tw.dodatni[k] = t;
     if (t > 0) continue;
     if (k === 'prska') {
-      const u = st.protivnici.filter((p) => p.hp > 0 && Math.hypot(p.x - tw.x, p.z - tw.z) <= d.domet && pogadja(d.zrak, p));
+      const u = st.protivnici.filter((p) => p.hp > 0 && Math.hypot(p.x - tw.x, p.z - tw.z) <= d.domet && pogadja(d.zrak, p) && !zaklonjen(st, p, tw.x, tw.z));
       if (!u.length) continue;
       ev.push({ t: 'krug', x: tw.x, z: tw.z, r: d.domet, oblik: 'voda' });
       for (const p of u) primijeni(st, p, d.udar, tw, mn, ev);
@@ -641,7 +641,7 @@ export function korak(st: Stanje): Dogadjaj[] {
         const x2 = pr.x + pr.dx * korakM, z2 = pr.z + pr.dz * korakM;
         for (const p of st.protivnici) {
           if (p.hp <= 0 || pr.pogodjeni.includes(p.id) || !pogadja(pr.zrak, p)) continue;
-          if (udaljenostDoDuzi(p.x, p.z, pr.x, pr.z, x2, z2) > POGODAK_R) continue;
+          if (udaljenostDoDuzi(p.x, p.z, pr.x, pr.z, x2, z2) > POGODAK_R || (tw && zaklonjen(st, p, tw.x, tw.z))) continue;
           pr.pogodjeni.push(p.id);
           if (pr.udar.rasprsni && tw) {
             // Somun-bomba: raspadne se u ćevape na sve strane

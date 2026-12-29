@@ -17,11 +17,15 @@
 //     folder, i kad ne prođu provjere. Igru ne dira.
 //
 // Šta u mape.json znači koje polje:
+//   putevi     tačke kroz koje put ide (hvataju se za najbliže čvorove ulica); vidljivi dio je od druge
+//              do predzadnje, ili od i do tačaka iz `jezgro`
+//   prolazi    kratke veze [[x, y], [x, y]] koje OSM ne vodi kao ulicu (npr. nekoliko stepenika)
 //   osm        iz kojih se sačuvanih fajlova čita (bez toga samo <id>-osm.json)
 //   rijeka     širina rijeke u metrima (bez toga 24)
 //   razmak     dva kraka istog puta ne smiju biti bliži od ovoliko metara, da kuće među njima ostanu
 //   cuvaj      znamenite zgrade [{ime, vrsta}] koje put ne smije ukloniti: pomjere se i malo smanje, kao
-//              bogomolje; `vrsta` kaže prikazu kako da ih nacrta
+//              bogomolje; `vrsta` kaže prikazu kako da ih nacrta (bez nje je obična kuća). Da uz veliku
+//              zgradu ostane mjesta za tornjeve: `najvise` (najveća veličina, npr. 0.6) i `pomak` [x, y] u metrima
 //   natkriveno put ispod ovih zgrada (ime iz OSM) je „Natkriveno“; zgradu crta prikaz, iznad puta
 //
 // Mape se ne mijenjaju ručno. Podaci: © OpenStreetMap contributors (ODbL).
@@ -186,6 +190,12 @@ function napravi(m) {
       if (i) { const a = key(g[i - 1]); const [x1, y1] = nodes.get(a), [x2, y2] = nodes.get(id); const w = Math.hypot(x2 - x1, y2 - y1) * k; (adj.get(a) || adj.set(a, []).get(a)).push([id, w]); (adj.get(id) || adj.set(id, []).get(id)).push([a, w]); }
     }
   }
+  // prolazi iz mape.json: spoje dva čvora koja OSM ne spaja ulicom (npr. nekoliko stepenika na ulazu)
+  for (const [a, b] of m.prolazi ?? []) {
+    const [ka, kb] = [a, b].map(([x, y]) => [...nodes.entries()].reduce((n, [k, q]) => { const d = Math.hypot(q[0] - x, q[1] - y); return d < n[1] ? [k, d] : n; }, [null, 5])[0]);
+    if (!ka || !kb) throw new Error(`${m.id}: prolaz ${JSON.stringify([a, b])} nije kod ulice`);
+    const w = Math.hypot(nodes.get(ka)[0] - nodes.get(kb)[0], nodes.get(ka)[1] - nodes.get(kb)[1]); adj.get(ka).push([kb, w]); adj.get(kb).push([ka, w]);
+  }
   const nearestNode = ([x, y]) => { let b, bd = 1e9; for (const [k, [nx, ny]] of nodes) { if (!adj.has(k)) continue; const dd = Math.hypot(nx - x, ny - y); if (dd < bd) { bd = dd; b = k; } } if (bd > 25) throw new Error(`${m.id}: tačka [${x}, ${y}] je ${Math.round(bd)} m od najbliže ulice`); return b; };
 
   // putevi: najkraći put kroz zadane tačke, zaglađen, s jezgrom (vidljivi dio)
@@ -201,7 +211,8 @@ function napravi(m) {
     // razmjesti tačke ravnomjerno svaka KORAK_PUTA m: ivice puta se ne prelamaju, prikaz je čist
     const dense = ravnomjerno(zaobli(rdp(route, 1.5), ZAOBLJENJE), KORAK_PUTA);
     const near = (wp) => { let bi = 0, bd = 1e9; dense.forEach(([x, y], i) => { const dd = Math.hypot(x - wp[0], y - wp[1]); if (dd < bd) { bd = dd; bi = i; } }); return bi; };
-    return { pts: dense, i0: near(pc.tacke[1]), i1: near(pc.tacke[pc.tacke.length - 2]), opis: pc.opis };
+    const [od, do_] = pc.jezgro ?? [pc.tacke[1], pc.tacke[pc.tacke.length - 2]];
+    return { pts: dense, i0: near(od), i1: near(do_), opis: pc.opis };
   });
 
   // okretanje za uspravan ekran: vidljivi dijelovi što krupnije, početak gore
@@ -302,11 +313,12 @@ function napravi(m) {
     const p = b.p.map(G); if (p.length > 3 && p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1]) p.pop();
     const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cz = p.reduce((s, q) => s + q[1], 0) / p.length;
     if (p.length < 3 || !inV(cx, cz, 75)) continue;
-    if (!blizuPuta(p)) { bogomolje.set(b, p); continue; }
+    const { najvise = 1, pomak: [px, py] = [0, 0] } = b.cuvaj ?? {}, ox = px * best.c - py * best.s, oz = -(px * best.s + py * best.c);
+    if (!blizuPuta(p) && najvise === 1) { bogomolje.set(b, p); continue; }
     const pomaci = []; for (let dz = -8; dz <= 8; dz += 2) for (let dx = -8; dx <= 8; dx += 2) pomaci.push([dx, dz]);
     pomaci.sort((a, c) => Math.hypot(...a) - Math.hypot(...c));
     let fit = null;
-    for (let f = 1; f >= 0.4 && !fit; f -= 0.04) for (const [dx, dz] of pomaci) { const q = p.map(([x, z]) => [cx + dx + (x - cx) * f, cz + dz + (z - cz) * f]); if (!blizuPuta(q)) { fit = q; break; } }
+    for (let f = najvise; f >= 0.4 && !fit; f -= 0.04) for (const [dx, dz] of pomaci) { const q = p.map(([x, z]) => [cx + ox + dx + (x - cx) * f, cz + oz + dz + (z - cz) * f]); if (!blizuPuta(q)) { fit = q; break; } }
     if (fit) bogomolje.set(b, fit);
   }
   const bogP = [...bogomolje.values()], sacuvane = new Set();
