@@ -58,6 +58,7 @@ radnju (do 1,1 s):
 | Block Escape | brda, tabla s vratima, balon | vrata zasvijetle, balon se digne |
 | Čuvari čaršije | Sebilj pred zalazak, krovovi | golubovi odlete i vrate se |
 | Ludi spust | planine, Pahuljko na sankama | skok uz prašinu snijega |
+| Sudoku | tabla od devet bijelih kutija, žuto polje | zadnji broj padne na mjesto, kutija zasvijetli |
 
 - **Živa polica:** dok niko ne dira ekran, svake 4,5 s jedna vidljiva pločica odigra svoju radnju.
   Poslije dodira pauza od 4 s; ne radi ni dok je kartica u pozadini.
@@ -75,6 +76,7 @@ radnju (do 1,1 s):
 | Block Escape | drvene kocke doklize | balon odnese nebo, za njim oblaci |
 | Čuvari čaršije | bakarne pločice se utisnu | otvori se rezbarena kapija |
 | Ludi spust | slova pod snijegom dokližu | val snijega odnese sliku |
+| Sudoku | bijela polja u kutijama po tri | devet kutija se raširi i redom ode |
 
 - **Dodir** bilo gdje preskače uvod. **Nazad** je isto unazad i brže (oko 330 ms), i kad se pritisne
   na pola puta. Isto radi i dugme na kartici izazova.

@@ -78,6 +78,16 @@ const crtaj: Record<OblikIskre, (g: CanvasRenderingContext2D, d: Dio) => void> =
     for (const y of [-0.85, -0.4, 0.05]) g.fillRect(-v * 0.68, v * y, v * 1.3, v * 0.17);
     g.fillRect(v * 0.1, v * 0.5, v * 0.55, v * 0.5);
   },
+  polje(g, { v, i }) {
+    g.beginPath();
+    g.roundRect(-v, -v, 2 * v, 2 * v, v * 0.45);
+    g.fill();
+    g.fillStyle = '#1a1c23';
+    g.font = `800 ${v * 1.7}px 'Baloo 2 Variable', 'Baloo 2', sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String((i % 9) + 1), 0, v * 0.14);
+  },
   snijeg(g, { v, i }) {
     if (i % 3) {
       g.beginPath();

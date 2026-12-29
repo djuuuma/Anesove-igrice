@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.3.1] – 2026-12-29
+
+- Baza za novu igru Sudoku (migracija 0052): napredak po nivou, rang-lista po zvjezdicama i tri nove značke
+  (ukupno 38). Upis samo preko funkcije `sudoku_sync`.
+- Početni ekran: sličica i uvod za Sudoku, s novim izlazom u devet kutija. Igra stiže u sljedećoj verziji.
+
 ## [1.3.0] – 2026-12-27
 
 - Ludi spust ima zvuk. Klizanje po ledu prati brzinu, skretanje i vjetar, u zraku led utihne, a svako sanjkalo

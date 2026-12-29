@@ -4,6 +4,7 @@
  */
 import { rombNiti } from '../romb';
 import { C } from '../scene/dijelovi';
+import { TABLA, uTabli } from '../scene/sudoku';
 import { OBLAK } from './block-escape';
 import type { Izlaz } from './tip';
 
@@ -235,5 +236,38 @@ function roletna(s: Slika): number {
   return 730;
 }
 
-const IZLAZI: Record<Izlaz, (s: Slika) => number> = { blokovi, krug, karta, uzlet, vrata, snijeg, roletna };
+const KUTIJA_ODLAZI = 180;
+/** Kad krene kutija `k` (0–8), red po red (po tome se slaže i zvuk). */
+export const kutijaOde = (k: number) => 290 + 270 * (k / 8) ** 0.85;
+
+/** Devet kutija s table se raširi preko cijelog ekrana, pa redom odu; ispod svake je igra. */
+function kutije(s: Slika): number {
+  const zid = dodaj(s.zastor, 'uvod-kutije', '<i></i>'.repeat(9));
+  const m = s.s / 104; // jedinica junaka na ekranu
+  const raz = Math.max(8, Math.min(s.W, s.H) * 0.022);
+  const [w, h] = [s.W / 3 - raz, s.H / 3 - raz];
+  const u = (TABLA.ugao * Math.PI) / 180;
+  [...zid.children].forEach((e, k) => {
+    const [kol, red] = [k % 3, Math.floor(k / 3)];
+    const [x, y] = [(kol + 0.5) * (s.W / 3), (red + 0.5) * (s.H / 3)];
+    (e as HTMLElement).style.cssText = `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`;
+    // Kreće tačno sa svog mjesta na nakrivljenoj tabli.
+    const [tx, ty] = uTabli(k).map((v) => v * TABLA.v);
+    const ox = s.x + (TABLA.x - 52 + tx * Math.cos(u) - ty * Math.sin(u)) * m - x;
+    const oy = s.y + (TABLA.y - 63 + tx * Math.sin(u) + ty * Math.cos(u)) * m - y;
+    const vel = TABLA.kut * TABLA.v * m;
+    s.idi(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 70, fill: 'both' });
+    s.idi(
+      e,
+      [{ transform: `translate(${ox}px,${oy}px) rotate(${TABLA.ugao}deg) scale(${vel / w},${vel / h})` }, { transform: 'translate(0,0) rotate(0) scale(1,1)' }],
+      { duration: 300, easing: 'cubic-bezier(.5,0,.15,1)', fill: 'both' },
+    );
+    s.idi(e, [{ transform: 'scale(1)' }, { transform: 'scale(0)' }], { duration: KUTIJA_ODLAZI, delay: kutijaOde(k), easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' });
+  });
+  // Dok kutije stižu do ivica, stara slika ispod njih nestane.
+  for (const e of [s.bg, s.prvi, s.junak, s.slova[0]?.closest('.ulaz-t')]) if (e) s.idi(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 80, delay: 200, fill: 'forwards' });
+  return kutijaOde(8) + KUTIJA_ODLAZI;
+}
+
+const IZLAZI: Record<Izlaz, (s: Slika) => number> = { blokovi, krug, karta, uzlet, vrata, snijeg, roletna, kutije };
 export const izadji = (kako: Izlaz, s: Slika): number => IZLAZI[kako](s);

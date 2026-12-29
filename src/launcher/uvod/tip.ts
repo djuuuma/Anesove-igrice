@@ -9,7 +9,7 @@ export type Nota =
   | { t: number; d: number; v: number; f: number; na?: number; w?: OscillatorType }
   | { t: number; d: number; v: number; sum: number; na?: number };
 
-export type OblikIskre = 'kocka' | 'slovo' | 'karta' | 'oblak' | 'zar' | 'snijeg' | 'papir';
+export type OblikIskre = 'kocka' | 'slovo' | 'karta' | 'oblak' | 'zar' | 'snijeg' | 'papir' | 'polje';
 
 export interface Iskre {
   oblik: OblikIskre;
@@ -22,9 +22,10 @@ export interface Iskre {
 
 /**
  * Kako se slika skloni: raspadne se u blokove, zatvori u krug, okrene kao karta, odleti s balonom,
- * otvori kao vrata, odnese je snijeg ili se digne kao roletna na šalteru.
+ * otvori kao vrata, odnese je snijeg, digne se kao roletna na šalteru ili postane devet kutija
+ * sudokua preko cijelog ekrana, pa odu jedna za drugom.
  */
-export type Izlaz = 'blokovi' | 'krug' | 'karta' | 'uzlet' | 'vrata' | 'snijeg' | 'roletna';
+export type Izlaz = 'blokovi' | 'krug' | 'karta' | 'uzlet' | 'vrata' | 'snijeg' | 'roletna' | 'kutije';
 
 export interface Uvod {
   /** Klasa naslova `uvod-<stil>` (uvod.css). */
@@ -38,6 +39,8 @@ export interface Uvod {
   /** Daleka i bliska slika preko cijelog ekrana: viewBox 0 0 1600 800 i 0 0 1600 200, sredina x = 800. */
   nebo: string;
   prvi: string;
+  /** false = bez zraka koje se vrte iza junaka (ravna slika u jednoj boji). */
+  zrake?: false;
   iskre: Iskre;
   /** Koliko poslije početka radnje junaka pada udar (iskre, talas, zvuk) i kad kreće izlaz. */
   udar: number;

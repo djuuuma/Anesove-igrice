@@ -5,6 +5,7 @@ import { salter } from './salter';
 import { sestoboj } from './sestoboj';
 import { slozi } from './slozi';
 import { soliter } from './soliter';
+import { sudoku } from './sudoku';
 import type { Uvod } from './tip';
 
 export type { Uvod };
@@ -18,6 +19,7 @@ const UVODI: Readonly<Record<string, Uvod>> = {
   'cuvari-carsije': cuvariCarsije,
   'ludi-spust': ludiSpust,
   salter,
+  sudoku,
 };
 
 /** Uvod igre; igra koja ga još nema dobije ime na pločicama i krug, bez svojih slika. */

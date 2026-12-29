@@ -81,6 +81,18 @@
 .uvod-otisak i:nth-child(3n + 2) { color: #a5302c; }
 .uvod-otisak i::after { content: ''; position: absolute; inset: 9%; border: 2px solid currentColor; border-radius: 12%; opacity: 0.6; }
 
+/* Naslov je red sudokua: bijela polja u kutijama po tri, zadnje je žuto kao izabrano. */
+.uvod-polja div { gap: 1.5px; }
+.uvod-polja i { background: #fff; color: #1a1c23; box-shadow: 0 3px 0 #17397a; }
+.uvod-polja i:nth-child(3n + 1) { border-radius: 24% 0 0 24%; }
+.uvod-polja i:nth-child(3n) { border-radius: 0 24% 24% 0; }
+.uvod-polja i:nth-child(3n + 1):not(:first-child) { margin-left: 6px; }
+.uvod-polja i:last-child { background: #ffd23e; }
+/* Kutije s pločice se sklone pred većim kutijama uvoda, a talas je i sam kutija. */
+.uvod-nebo ~ .ulaz-scena .r-su-iza { animation: uvod-iza 0.3s both; }
+@keyframes uvod-iza { to { opacity: 0; } }
+.ulaz:has(.uvod-polja) .uvod-prsten { border-radius: 17%; }
+
 /* ---- Izlazi (uvod/izlazi.ts) --------------------------------------------- */
 .uvod-zid { position: absolute; inset: 0; }
 .uvod-zid i { position: absolute; border-width: 6px; will-change: transform; }
@@ -111,5 +123,12 @@
     repeating-linear-gradient(#d2a873 0 3px, #a9753f 3px 20px, #7c4f27 20px 25px, #2c180b 25px 28px);
 }
 .uvod-roletna::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: linear-gradient(#e0b984, #8a5a2e 35%, #55331a); }
+/* Kutija sudokua preko trećine ekrana: linije dijele devet polja, a srednja ima žuto polje. */
+.uvod-kutije i {
+  position: absolute; border-radius: 22px; will-change: transform;
+  background: linear-gradient(#c3d0ea, #c3d0ea) 33.4% 0 / 2px 100% no-repeat, linear-gradient(#c3d0ea, #c3d0ea) 66.6% 0 / 2px 100% no-repeat,
+    linear-gradient(#c3d0ea, #c3d0ea) 0 33.4% / 100% 2px no-repeat, linear-gradient(#c3d0ea, #c3d0ea) 0 66.6% / 100% 2px no-repeat, #fff;
+}
+.uvod-kutije i:nth-child(5)::after { content: ''; position: absolute; inset: 33.4%; background: #ffd23e; border-radius: 6px; }
 .uvod-val { position: absolute; top: -30px; bottom: -30px; right: calc(100% - 60px); width: 240px; }
 .uvod-val svg { width: 100%; height: 100%; overflow: visible; }

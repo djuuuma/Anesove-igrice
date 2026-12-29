@@ -1,6 +1,6 @@
 /**
  * Značke (dostignuća), nivo i avatar — čista logika, bez mreže (plan: docs/plan-dostignuca.md).
- * Pravila znački (pragovi, izvor) su u bazi (0047, Šalter 0051); ovdje su bodovi, nivoi, tekst zajedničkih i
+ * Pravila znački (pragovi, izvor) su u bazi (0047, Šalter 0051, Sudoku 0052); ovdje su bodovi, nivoi, tekst zajedničkih i
  * tajnih znački, stanje značke za prikaz i red vrijednosti koje javljaju igre.
  * Bodovi i nivoi moraju biti isti kao u migraciji 0047 (`_dostignuca_bodovi_stepena`,
  * `_dostignuca_nivo`, `_dostignuca_okvir`).

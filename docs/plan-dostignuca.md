@@ -14,10 +14,10 @@ zbir bodova daje **nivo** igrača s domaćim imenom i okvirom avatara.
 
 Ukratko:
 
-- **35 znački**: 20 sa stepenima, 10 podviga i 5 tajnih (§6). Najviše 2 075 bodova, nivo 19.
-- **Svi kreću od nule** od dana objave. Izuzetak su Block Escape, Čuvari čaršije i Ludi spust,
-  kod kojih se priznaje dosadašnji napredak (§2).
-- **20 znački računa baza** iz podataka koje već ima, a **15 javljaju same igre** (§8).
+- **38 znački**: 22 sa stepenima, 11 podviga i 5 tajnih (§6). Najviše 2 270 bodova, nivo 20.
+- **Svi kreću od nule** od dana objave. Izuzetak su Block Escape, Čuvari čaršije, Ludi spust i
+  Sudoku, kod kojih se priznaje dosadašnji napredak (§2).
+- **23 značke računa baza** iz podataka koje već ima, a **15 javljaju same igre** (§8).
 - **Objava je jedna**, kad su gotovi baza, launcher i svih šest igara (§12).
 
 ## 1. Odluke (2026-12-19)
@@ -45,9 +45,9 @@ Ukratko:
 - **Početak:** svaka značka broji samo ono što se desilo poslije trenutka objave
   (`dostignuca_postavke.pocetak`, upisuje ga migracija `…_dostignuca_on.sql`, §9). Prije toga
   sistem je isključen i ništa ne broji.
-- **Izuzetak (O13):** značke Block Escapea i Čuvara čaršije čitaju cijeli napredak iz
-  `block_escape_progress` i `cuvari_carsije_progress`, bez obzira na vrijeme. Igrač koji je već
-  na nivou 49 dobije bronzu za „20 nivoa“ pri prvoj provjeri poslije objave. Isto važi za
+- **Izuzetak (O13):** značke Block Escapea, Čuvara čaršije i Sudokua čitaju cijeli napredak iz
+  `block_escape_progress`, `cuvari_carsije_progress` i `sudoku_napredak`, bez obzira na vrijeme.
+  Igrač koji je već na nivou 49 dobije bronzu za „20 nivoa“ pri prvoj provjeri poslije objave. Isto važi za
   **Ludi spust**: napredak je na telefonu, a igra javlja ukupne brojeve (nivoi, zvjezdice, sanke)
   pri pokretanju i poslije svakog nivoa, pa se i stari napredak broji od prve partije poslije objave.
 - **Proba prije objave:** dok je sistem isključen (`pocetak` null), provjera ipak radi za
@@ -139,7 +139,7 @@ seta. **Stepen se vidi po obliku, ne samo po boji:**
 - **„Zabadanje“:** pri otvaranju profila nove značke (novije od „viđeno“) dolete u svoje mjesto:
   povećane, nagnute i svijetle, pa sjednu uz mali val oko sebe (dugme ▶ u mockupu).
 
-## 6. Spisak (35)
+## 6. Spisak (38)
 
 ID = `<games.id>.<ime>` (`zajednicko.` i `tajno.` za ostale) i **nikad se ne mijenja** nakon
 objave; ime, opis i pragovi se smiju mijenjati (otključano ostaje). **Izvor:** *baza* = računa
@@ -225,6 +225,17 @@ rezultate, pa ne ulazi u „Svestrani“, „Vjeran“ ni „Zaigran“. Peta zn
 | `salter.konsenzus` | Konsenzus | podvig: Predsjedništvo saglasno | igra |
 | `salter.penzija` | Penzija | podvig: rješenje o penziji poslije drugog mandata | igra |
 
+### Sudoku (`sudoku`) — cijeli napredak se broji
+
+Dodano migracijom `0052_sudoku.sql`. Baza računa vrijednosti iz `sudoku_napredak`. Sudoku ne ulazi u
+„Svestrani“.
+
+| ID | Ime | Uslov | Izvor |
+|---|---|---|---|
+| `sudoku.nivoi` | Kutija po kutija | 5 / 10 / 20 riješenih nivoa | baza |
+| `sudoku.zvjezdice` | Zvjezdani red | 20 / 40 / 60 zvjezdica | baza |
+| `sudoku.podvig` | Bez gumice | podvig: nivo 20 s 3 zvjezdice (bez greške i savjeta) | baza |
+
 ### Sve igre
 
 | ID | Ime | Uslov | Izvor |
@@ -257,9 +268,9 @@ partija“ u statistici.
 | 5 / 6 / 7 | 140 / 200 / 270 | Stalni gost | bronzani |
 | 8 / 9 / 10 | 350 / 440 / 540 | Domaćin | srebrni |
 | 11 / 12 / 13 | 650 / 770 / 900 | Gazda | zlatni |
-| 14 … 19 | 1040 / 1190 / 1350 / 1520 / 1700 / 1890 | Legenda mahale | zlatni sa sjajem |
+| 14 … 20 | 1040 / 1190 / 1350 / 1520 / 1700 / 1890 / 2090 | Legenda mahale | zlatni sa sjajem |
 
-Sa 2 075 bodova (sve značke) danas se dolazi do nivoa 19. Nove igre donose nove značke, pa i
+Sa 2 270 bodova (sve značke) danas se dolazi do nivoa 20. Nove igre donose nove značke, pa i
 više nivoa. Formula i imena su u `src/lib/dostignuca.ts` (Vitest), a baza vraća samo bodove.
 
 **Avatar:** ikonica (10, uključujući slovo imena) + boja (8: plava, ljubičasta, petrolej,
@@ -270,12 +281,13 @@ profilu → donji list s ikonicama, bojama i okvirima (telefon 3); zaključani o
 
 ## 8. Kako se otkrivaju
 
-### Baza (20 znački)
+### Baza (23 značke)
 
 Sva pravila su u bazi: tabela `dostignuca_spisak` (ID, igra, pragovi, izvor, granica, tajna,
 smjer „više/manje je bolje“) i funkcija `_dostignuca_mjere(uid)` koja za igrača izračuna trenutnu
 vrijednost svake mjere iz postojećih tabela (`scores`, `duels`, `grupe`,
 `block_escape_progress`, `cuvari_carsije_progress`), uz filter „od početka“ gdje vrijedi (§2).
+Sudoku ima svoju funkciju `_sudoku_mjere(uid)` (0052), a `_dostignuca_sve_mjere` spaja sve.
 `dostignuca_provjeri()` uporedi vrijednosti s pragovima, upiše nove stepene i vrati ih.
 
 Launcher je zove:

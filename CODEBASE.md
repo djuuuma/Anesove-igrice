@@ -148,7 +148,7 @@ path + query + hash (`launcher/returnPath.ts`), and Login returns there after si
   wait for it). `rekordi.ts` prefetches personal bests on click.
   - `uvod/<igra>.ts` = one `Uvod` per game (`tip.ts`: letter style and keyframes, `nebo`/`prvi` SVG layers, sparks,
     sounds, timing, `izlaz`), registered in `uvod/index.ts` (a game without one gets plain tiles + iris). `uvod/izlazi.ts`
-    = the seven ways the picture leaves, `iskre.ts` = canvas sparks, `zvuk.ts` = Web Audio, `uvod.css` = looks.
+    = the eight ways the picture leaves, `iskre.ts` = canvas sparks, `zvuk.ts` = Web Audio, `uvod.css` = looks.
 - **Celebration:** `useSlavlje.ts` (steps `slavi-traka` → `slavi` → `stiglo` → `slavi-kraj` on `<main>`), sky in
   `nebo.ts` (canvas: fireworks at night, pigeons by day). Once, when the remembered challenge was unfulfilled and the
   fresh one is fulfilled.
@@ -270,7 +270,7 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
 - **Badges** (`0047_dostignuca.sql`): `profiles` gets `avatar`, `avatar_boja`, `okvir` (0–4, null =
   best unlocked). Tables (RLS on, no client access): `dostignuca_postavke(pocetak, igre)` (start
   time; null = system off, then only hidden accounts are counted, for testing), `dostignuca_spisak`
-  (35 badges, five of them added by 0051: thresholds, `izvor` baza|igra, `manje`, `granica`, `tajna`), `dostignuca(user_id, id,
+  (38 badges, five of them added by 0051 and three by 0052: thresholds, `izvor` baza|igra, `manje`, `granica`, `tajna`), `dostignuca(user_id, id,
   stepen, achieved_at)`, `dostignuca_mjere_igre` (game-reported best values),
   `dostignuca_javljanja` (rate limit). RPCs (authenticated): `dostignuca_provjeri()` → jsonb
   `{novo, bodovi, ukljuceno}`, `dostignuca_javi(p_mjere jsonb)` (≤ 20 keys, 0..granica, 20 calls/min,
@@ -295,10 +295,18 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   `{sacuvano, izdanje, updated_at}`, or on conflict `sacuvano: false` plus `verzija` and `zapis` from the account; accepts
   when there is no row, `p_osnova` = `izdanje` or the same device wrote last, never a lower `v`; error `invalid_zapis`.
   Five badges in `dostignuca_spisak` (`izvor` igra); no row in `games`. Test: `scripts/sql-tests/salter.mjs`.
+- **Sudoku** (`0052_sudoku.sql`): `sudoku_napredak` (PK user+`nivo` 1–20, `zvjezdice` 1–3, best `ms` ≤ 24 h; read own rows,
+  write only through the RPC). `sudoku_sync(p_rezultati)` (`[{nivo, zvjezdice, ms}]`, ≤ 100, all or nothing, `[]` = just read)
+  merges best stars and best time separately and returns my merged progress; errors `invalid_rezultati`,
+  `too_many_rezultati`. `get_sudoku_leaderboard(p_limit)` → (rank, user_id, username, zvjezdice, ms, achieved_at) by total
+  stars, then number of solved levels, then total time (fewer levels would otherwise mean a shorter time);
+  `get_my_sudoku()` = my total stars. Three badges (`izvor` baza) from private `_sudoku_mjere(uid)`, which
+  `_dostignuca_sve_mjere` (re-created here) adds to the 0047 values: after re-running 0047, run 0052 again. Test:
+  `scripts/sql-tests/sudoku.mjs`.
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
-  can hold a number, e.g. 0039 = Ludi spust). 0041–0051 are taken (weekly lists, stats, admin,
-  Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge, daily goal, Šalter; 0045–0046
-  are described in the games' CODEBASE.md), so the next free one is **0052**. Keep `scoreUtils.ts` limits in sync.
+  can hold a number, e.g. 0039 = Ludi spust). 0041–0052 are taken (weekly lists, stats, admin,
+  Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge, daily goal, Šalter, Sudoku; 0045–0046
+  are described in the games' CODEBASE.md), so the next free one is **0053**. Keep `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
   password first).
 - **Admin** (`0043_admin.sql`): table `admini(user_id)` (RLS on, no client access; seeded with

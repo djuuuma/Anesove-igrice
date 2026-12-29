@@ -6,6 +6,7 @@ import { salter } from './salter';
 import { sestoboj } from './sestoboj';
 import { slozi } from './slozi';
 import { soliter } from './soliter';
+import { sudoku } from './sudoku';
 import type { ScenaIgre } from './tip';
 
 export type { ScenaIgre };
@@ -19,6 +20,7 @@ const SCENE: Readonly<Record<string, ScenaIgre>> = {
   'cuvari-carsije': cuvariCarsije,
   'ludi-spust': ludiSpust,
   salter,
+  sudoku,
 };
 
 /** Scena igre; igra koja je još nema dobije svoj logo na svojim bojama. */

@@ -139,7 +139,7 @@ function napravi(igra: Igra, li: HTMLElement | null, nazad: boolean, onNazad: ()
         <svg class="ulaz-scena" viewBox="0 0 165 112">${s.pozadina}
         <linearGradient id="ulaz-tlo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.b}" stop-opacity="0"/><stop offset=".05" stop-color="${s.b}"/></linearGradient>
         <rect x="-400" y="98" width="1000" height="600" fill="url(#ulaz-tlo)"/></svg>
-        ${predstava ? '<div class="uvod-zrake"></div>' : ''}</div>
+        ${predstava && uvod.zrake !== false ? '<div class="uvod-zrake"></div>' : ''}</div>
       <div class="uvod-prvi" aria-hidden="true">${predstava ? `<svg viewBox="0 0 1600 200" preserveAspectRatio="xMidYMax slice">${uvod.prvi}</svg>` : ''}</div>
       <svg class="junak" viewBox="0 0 104 126" aria-hidden="true">${s.junak}</svg>
       <div class="ulaz-t">${nazad ? '' : naslov(uvod, s.redovi ?? [igra.name])}<span>Učitavam…</span></div>
@@ -229,11 +229,13 @@ function pocniUvod(u: Ulaz): void {
   const { el, prvi, slova, idi, x, y } = u.slika;
   u.zvuk = zvukUvoda();
   idi(el.querySelector('.uvod-nebo')!, [{ opacity: 0, transform: 'translateY(5%) scale(1.08)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: 60, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' });
-  const zrake = el.querySelector<HTMLElement>('.uvod-zrake')!;
-  zrake.style.left = `${x}px`;
-  zrake.style.top = `${y}px`;
-  idi(zrake, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 240, fill: 'both' });
-  idi(zrake, [{ transform: 'translate(-50%,-50%) rotate(0)' }, { transform: 'translate(-50%,-50%) rotate(360deg)' }], { duration: 26_000, iterations: Infinity });
+  const zrake = el.querySelector<HTMLElement>('.uvod-zrake');
+  if (zrake) {
+    zrake.style.left = `${x}px`;
+    zrake.style.top = `${y}px`;
+    idi(zrake, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 240, fill: 'both' });
+    idi(zrake, [{ transform: 'translate(-50%,-50%) rotate(0)' }, { transform: 'translate(-50%,-50%) rotate(360deg)' }], { duration: 26_000, iterations: Infinity });
+  }
   idi(prvi, [{ transform: 'translateY(104%)' }, { transform: 'none' }], { duration: 560, delay: 190, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'both' });
   // Razmaci između slova se smanjuju, da se naslov slije u jedan pokret.
   const n = slova.length;

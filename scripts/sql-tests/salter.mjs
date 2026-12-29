@@ -152,7 +152,7 @@ console.log('značke');
 const spisak = (await db.query(`select id, izvor, pragovi, granica, tajna from public.dostignuca_spisak where id like 'salter.%' order by redoslijed`)).rows;
 const line = spisak.map((s) => `${s.id.slice(7)}:${s.pragovi.join('/')}≤${s.granica}${s.tajna ? '*' : ''}`).join(' ');
 ok(line === 'mjesta:1/3/6≤6 pecati:6/12/18≤36 konsenzus:1≤1 penzija:1≤1 garaza:1≤1*' && spisak.every((s) => s.izvor === 'igra'), line);
-ok((await db.query('select count(*)::integer as n, count(distinct redoslijed)::integer as r from public.dostignuca_spisak')).rows.every((x) => x.n === 35 && x.r === 35), 'spisak ima 35 znački, redoslijed bez duplikata');
+ok((await db.query('select count(*)::integer as n, count(distinct redoslijed)::integer as r from public.dostignuca_spisak')).rows.every((x) => x.n >= 35 && x.r === x.n), 'spisak ima bar 35 znački (kasnije igre dodaju svoje), redoslijed bez duplikata');
 await db.exec('update public.dostignuca_postavke set pocetak = now()');
 const javi = (m) => kao(A, 'select public.dostignuca_javi($1::jsonb) as o', [JSON.stringify(m)]);
 ok(/invalid_mjere/.test((await javi({ 'salter.mjesta': 7 })).error ?? ''), 'više od 6 mjesta je odbijeno');
