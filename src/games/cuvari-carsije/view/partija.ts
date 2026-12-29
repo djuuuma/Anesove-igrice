@@ -42,6 +42,8 @@ import { NAJMANJI, NAJVECI, PUN } from './zum';
 /** Ovi se ne najavljuju: prvi talasi imaju svoju poruku, a džip izlazi iz kolone. */
 const BEZ_NAJAVE: VrstaProtivnika[] = ['parking', 'patrola', 'dzip'];
 const NAZIV_METE: Record<Meta, string> = { prvi: 'Prvi', zadnji: 'Zadnji', najjaci: 'Najjači', najblizi: 'Najbliži' };
+/** Toliko tornjeva stane u traku; ako ih je više, traka se pomjera prstom. */
+const MJESTA_U_TRACI = 5;
 const ODBIJENA_SPOSOBNOST = { nema: 'Nema te sposobnosti', 'puni-se': 'Još se puni', 'nije-talas': 'Radi samo dok traje talas', 'nema-protivnika': 'Nema koga' } as const;
 /** 4808 → „4.808“ (ne oslanja se na jezik preglednika). */
 const fmt = (n: number) => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -144,7 +146,7 @@ export class Partija {
         <div class="cc-panel" data-panel hidden></div>
       </div>
       <footer class="cc-dno">
-        <div class="cc-slotovi">${VRSTE_TORNJEVA.map((v) => `<button class="cc-slot" data-vrsta="${v}" style="--boja:${BOJA_TORNJA[v]}"><img alt=""><b>${TORNJEVI[v].naziv.replace(' s oklagijom', '')}</b><i></i></button>`).join('')}</div>
+        <div class="cc-slotovi${VRSTE_TORNJEVA.length > MJESTA_U_TRACI ? ' cc-klizi' : ''}">${VRSTE_TORNJEVA.map((v) => `<button class="cc-slot" data-vrsta="${v}" style="--boja:${BOJA_TORNJA[v]}"><img alt=""><b>${TORNJEVI[v].naziv.replace(' s oklagijom', '')}</b><i></i></button>`).join('')}</div>
         <div class="cc-akcije"><button class="cc-brzina" data-brzina aria-label="Brzina igre">×1</button><button class="cc-pusti" data-pusti>Pusti ih!</button></div>
       </footer>
       <div class="cc-prozor" data-prozor hidden></div>`;
@@ -447,6 +449,12 @@ export class Partija {
     this.el.querySelectorAll<HTMLButtonElement>('.cc-slot').forEach((b) => {
       b.addEventListener('pointerdown', (e) => this.slotDolje(e, b.dataset.vrsta as VrstaTornja));
     });
+    const traka = this.q('.cc-slotovi');
+    traka.addEventListener('wheel', (e) => {
+      if (traka.scrollWidth <= traka.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      traka.scrollLeft += e.deltaY; // točkić miša pomjera traku
+      e.preventDefault();
+    }, { passive: false });
     new Geste(this.scena, {
       dodir: (x, y) => this.dodir(x, y),
       lebdi: (x, y) => { if (this.izabrana) this.pomjeriDuha(x, y); },
@@ -497,15 +505,22 @@ export class Partija {
   private vucem = false;
   /** Gdje je prst dok se toranj vuče s trake. */
   private prst: { x: number; y: number } | null = null;
+  /**
+   * Prst na traci tornjeva: dodir bira toranj (ili odustaje od već izabranog), prevlačenje ga nosi na
+   * mapu. Kad je traka duža od ekrana, pokret ulijevo ili udesno pomjera traku: tada preglednik
+   * preuzme prst (`pointercancel`) i ništa se ne izabere.
+   */
   private slotDolje(e: PointerEvent, v: VrstaTornja): void {
     if (this.st.faza === 'pobjeda' || this.st.faza === 'poraz') return;
     const vec = this.izabrana === v;
-    this.izaberi(v);
     const x0 = e.clientX, y0 = e.clientY;
     let pomaknut = false;
     const pomak = (m: PointerEvent) => {
-      if (Math.hypot(m.clientX - x0, m.clientY - y0) > 10) pomaknut = true;
-      if (!pomaknut) return;
+      if (!pomaknut) {
+        if (Math.hypot(m.clientX - x0, m.clientY - y0) <= 10) return;
+        pomaknut = true;
+        this.izaberi(v);
+      }
       this.vucem = true;
       this.prst = { x: m.clientX, y: m.clientY };
       this.pomjeriDuha(m.clientX, m.clientY);
@@ -520,7 +535,7 @@ export class Partija {
         const r = this.scena.renderer.domElement.getBoundingClientRect();
         const naMapi = u.clientX >= r.left && u.clientX <= r.right && u.clientY >= r.top && u.clientY <= r.bottom;
         if (naMapi && u.type === 'pointerup') this.spusti(u.clientX, u.clientY); else this.odustani();
-      } else if (vec) this.odustani();
+      } else if (u.type === 'pointerup') { if (vec) this.odustani(); else this.izaberi(v); }
     };
     window.addEventListener('pointermove', pomak);
     window.addEventListener('pointerup', gore);

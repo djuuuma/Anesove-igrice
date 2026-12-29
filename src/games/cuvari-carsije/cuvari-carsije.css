@@ -217,6 +217,10 @@
 
 .cc-dno { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px 8px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(var(--cc-orah2), var(--cc-orah3)); border-top: 2px solid var(--cc-bakar); }
 .cc-slotovi { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; max-width: 560px; width: 100%; margin: 0 auto; }
+/* više od pet tornjeva: vidi se pet i po kartica, da je jasno da ih ima još; prst ustranu pomjera traku, a prema gore nosi toranj */
+.cc-slotovi.cc-klizi { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 5 * 5px) / 5.5); overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.cc-slotovi.cc-klizi::-webkit-scrollbar { display: none; }
+.cc-klizi .cc-slot { touch-action: pan-x; }
 .cc-slot { position: relative; height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 4px; background: rgba(0, 0, 0, 0.28) !important; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(194, 123, 69, 0.35); overflow: hidden; touch-action: none; }
 .cc-slot::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--boja, #c27b45) 45%, transparent), transparent 68%); pointer-events: none; }
 .cc-slot::after { content: ''; position: absolute; inset: auto 10px 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--boja, #c27b45); pointer-events: none; }
