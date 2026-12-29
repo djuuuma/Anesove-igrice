@@ -82,8 +82,11 @@ export class Majstori {
       k.faza = t * 1.8 + a.faza; k.rukaL = Math.sin(t * 1.7 + a.faza) * 0.1;
       // ruka se zabaci pa izbaci naprijed
       k.rukaD = a.zamah > 0 ? -2.6 * Math.sin(Math.PI * Math.min(1, u * 1.15)) : Math.sin(t * 2.1 + a.faza) * 0.12;
+      // Harmonikaš drži harmoniku objema rukama, pa se samo njiše u ritmu
+      const svira = tw.vrsta === 'harmonikas';
+      if (svira) { k.rukaL = Math.sin(t * 5 + a.faza) * 0.14; k.rukaD = -k.rukaL; }
       const skok = tw.vrsta === 'nana' ? zam * 0.55 : tw.vrsta === 'cevabdzija' ? zam * 0.05 : zam * 0.12;
-      _r.compose(_p.set(0, skok, 0), _q.setFromEuler(_e.set(tw.vrsta === 'nana' ? zam * 0.22 : 0, a.ugao, omama ? Math.sin(t * 30) * 0.06 : 0, 'YXZ')), _s.setScalar(1));
+      _r.compose(_p.set(0, skok, 0), _q.setFromEuler(_e.set(tw.vrsta === 'nana' ? zam * 0.22 : 0, a.ugao, omama ? Math.sin(t * 30) * 0.06 : svira ? Math.sin(t * 2.5 + a.faza) * 0.07 : 0, 'YXZ')), _s.setScalar(1));
       _m.multiplyMatrices(_g, a.model.okretM).multiply(_r);
       this.gomila.postavi(`T:${kljuc}:t`, _m, k, this.svjetlina);
     } else _m.copy(_g);

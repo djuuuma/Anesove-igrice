@@ -87,10 +87,10 @@ function cekic(r: THREE.Group, velik: boolean): void {
   if (velik) mesh(RB(0.1, 0.2, 0.2, 0.02), gold(), 0, -0.5, 0.38 * k, r);
 }
 
-/** Harmonika na prsima: dva kućišta, mijeh s naborima, dirke i dugmad; ruke su joj sa strane. */
-function harmonika(c: Covjek): void {
-  const h = new THREE.Group(); h.position.set(0, 1.0, 0.36); c.add(h);
-  const crvena = M('#d8262c', { roughness: 0.3 }), bijela = M('#f7f3ea', { roughness: 0.4 });
+/** Harmonika na prsima: dva kućišta, mijeh s naborima, dirke i dugmad; ruke su joj sa strane. `rok` je električna, ljubičasta s munjom. */
+function harmonika(c: Covjek, rok: boolean): void {
+  const h = new THREE.Group(); h.position.set(0, 1.0, 0.38); h.scale.setScalar(1.15); c.add(h);
+  const crvena = rok ? M('#7a2fe0', { roughness: 0.25, emissive: '#4a1aa0', emissiveIntensity: 0.5 }) : M('#e02a30', { roughness: 0.3 }), bijela = M('#f7f3ea', { roughness: 0.4 });
   for (const sx of [-1, 1]) {
     const k = new THREE.Group(); k.position.set(sx * 0.3, 0, -0.02); k.rotation.y = -sx * 0.3; h.add(k);
     mesh(RB(0.17, 0.52, 0.27, 0.04), crvena, 0, 0, 0, k);
@@ -104,6 +104,10 @@ function harmonika(c: Covjek): void {
   for (let i = 0; i < 7; i++) {
     const u = (i - 3) / 3, r = mesh(RB(0.052, 0.46, 0.22, 0.012), i % 2 ? M('#2a1a24') : M('#f0c24a', { roughness: 0.5 }), u * 0.2, 0, 0.05 * (1 - u * u), h);
     r.rotation.y = -u * 0.25;
+  }
+  if (rok) {
+    const k = new THREE.Shape(); k.moveTo(0.02, 0.2); k.lineTo(-0.11, -0.03); k.lineTo(-0.01, -0.03); k.lineTo(-0.05, -0.2); k.lineTo(0.12, 0.05); k.lineTo(0.02, 0.05); k.closePath();
+    const m = mesh(new THREE.ShapeGeometry(k), M('#ffe14a', { emissive: '#ffb800', emissiveIntensity: 0.8, side: THREE.DoubleSide }), 0, 0, 0.18, h); m.scale.setScalar(1.1);
   }
   c.userData.arms.forEach((r, i) => { r.rotation.x = -0.95; r.rotation.z = (i ? 1 : -1) * 0.34; });
 }
@@ -426,15 +430,72 @@ const TW: Record<VrstaTornja, (a: number, b: number) => Sirovi> = {
     majstor.userData.arms[0].add(uRuci((r) => (a >= 3 ? tacna(r, 0, -0.7, 0.04, 0.29) : b >= 3 ? tacna(r, 0, -0.62, 0.04, 0.21) : cekic(r, b >= 1))));
     return { g, turn, covjek: majstor, tacni: a >= 4 ? 8 : 0 };
   },
-  harmonikas() {
+  harmonikas(a, b) {
     const g = new THREE.Group(), s = new THREE.Group(); g.add(s); s.scale.setScalar(4.2);
     // bina s ćilimom
     mesh(valjak(0.72, 0.76, 0.12, 24), MT(T.plank, { color: '#b9835a' }), 0, 0.06, 0, s);
     mesh(new THREE.BoxGeometry(1.0, 0.02, 0.7), [M('#5a2f7a'), M('#5a2f7a'), MT(T.kilim, { roughness: 0.95 }), M('#5a2f7a'), M('#5a2f7a'), M('#5a2f7a')], 0, 0.13, 0.05, s);
     const turn = new THREE.Group(); turn.position.y = 0.13; s.add(turn);
-    const covjek = person({ jacket: '#6a3fa0', pants: '#26222e', hat: 'sesir', hatColor: '#3a2456', mustache: true, hair: '#1d1712' });
+    const covjek = person({ jacket: '#f6f1e6', pants: '#26222e', vest: '#5b2f8f', hairCap: true, mustache: true, hair: '#1d1712' });
     turn.add(covjek);
-    harmonika(covjek);
+    harmonika(covjek, b >= 3);
+    // mali šešir nakrivo, da se vidi lice
+    const sesir = new THREE.Group(); sesir.position.set(0.03, 0.2, -0.03); sesir.rotation.set(-0.16, 0, -0.14); covjek.userData.head.add(sesir);
+    const filc = M('#2b1d3c', { roughness: 0.85 });
+    mesh(valjak(0.37, 0.37, 0.03, 24), filc, 0, 0, 0, sesir);
+    mesh(valjak(0.2, 0.25, 0.22, 20), filc, 0, 0.12, 0, sesir);
+    mesh(valjak(0.253, 0.258, 0.06, 20), M(b >= 3 ? '#f0c040' : '#d8262c'), 0, 0.045, 0, sesir);
+    const crno = M('#26242c', { roughness: 0.5 }), ruza = M('#e0304a', { roughness: 0.6 }), list = M('#4f8f3a', { roughness: 0.8 });
+    const cvijet = (u: THREE.Object3D, x: number, y: number, z: number, r = 0.07) => { mesh(kugla(r, 10, 7), ruza, x, y, z, u); sitno(mesh(kugla(r * 0.55, 8, 5), M('#ff7a8c'), x, y + r * 0.5, z + r * 0.4, u)); };
+    // A: Tužna pjesma (vaza s ružama), Dert (sto s maramicama i fildžanom), Rasplakani (dva fenjera), Sevdalinka (luk od ruža)
+    if (a >= 1) {
+      mesh(valjak(0.075, 0.055, 0.3, 14), M('#4f8fd0', { roughness: 0.3 }), 0.62, 0.27, 0.3, s);
+      for (const [x, y, z] of [[0, 0.5, 0], [-0.09, 0.44, 0.04], [0.1, 0.45, 0.03], [0.02, 0.42, 0.1]]) { mesh(valjak(0.01, 0.01, 0.2, 5), list, 0.62 + x * 0.6, y, 0.3 + z * 0.6, s); cvijet(s, 0.62 + x, y + 0.12, 0.3 + z); }
+    }
+    if (a >= 2) {
+      const drvo = M('#7a4a28', { roughness: 0.7 });
+      mesh(valjak(0.24, 0.24, 0.035, 22), drvo, -0.6, 0.46, 0.3, s); mesh(valjak(0.035, 0.05, 0.34, 8), drvo, -0.6, 0.29, 0.3, s);
+      mesh(RB(0.17, 0.1, 0.12, 0.02), M('#7fc4e8', { roughness: 0.5 }), -0.65, 0.53, 0.25, s);
+      const m = mesh(kupa(0.07, 0.13, 5), M('#ffffff', { roughness: 0.9 }), -0.65, 0.63, 0.25, s); m.rotation.set(Math.PI, 0.4, 0.15);
+      mesh(valjak(0.05, 0.035, 0.07, 12), M('#f4f1e8', { roughness: 0.3 }), -0.5, 0.51, 0.38, s);
+      for (const [x, z] of [[-0.48, 0.62], [-0.3, 0.7]]) sitno(mesh(kugla(0.045, 7, 5), M('#ffffff', { roughness: 0.9 }), x, 0.15, z, s)).scale.y = 0.6;
+    }
+    if (a >= 3) for (const x of [-0.6, 0.6]) {
+      mesh(valjak(0.022, 0.03, 1.25, 8), crno, x, 0.72, -0.42, s);
+      mesh(valjak(0.1, 0.075, 0.2, 6), fenjerMat(), x, 1.42, -0.42, s);
+      mesh(kupa(0.14, 0.12, 6), crno, x, 1.58, -0.42, s);
+    }
+    if (a >= 4) {
+      const luk = mesh(new THREE.TorusGeometry(0.68, 0.035, 6, 24, Math.PI), list, 0, 1.55, -0.42, s); luk.castShadow = true;
+      for (let k = 0; k <= 10; k++) { const u = (k / 10) * Math.PI; cvijet(s, Math.cos(u) * 0.68, 1.55 + Math.sin(u) * 0.68, -0.38, k === 5 ? 0.15 : 0.1); }
+    }
+    // B: Pojačalo, Dugi ton (truba gramofona), Rif (električna harmonika s munjom), Koncert (kula zvučnika i reflektori)
+    const zvucnik = (x: number, y: number, z: number, w: number, h: number) => {
+      const k = new THREE.Group(); k.position.set(x, y + h / 2, z); k.rotation.y = -Math.sign(x) * 0.25; s.add(k);
+      mesh(RB(w, h, w * 0.8, 0.03), crno, 0, 0, 0, k);
+      for (const [dy, r] of [[-h * 0.17, w * 0.36], [h * 0.27, w * 0.2]]) {
+        mesh(valjak(r, r, 0.03, 20), M('#8d8a99', { roughness: 0.4 }), 0, dy, w * 0.4, k).rotation.x = Math.PI / 2;
+        mesh(kugla(r * 0.62, 12, 6), M('#b57bff', { emissive: '#7a3fd0', emissiveIntensity: 0.6 }), 0, dy, w * 0.41, k).scale.z = 0.3;
+      }
+    };
+    if (b >= 1) zvucnik(-0.62, 0.12, -0.2, 0.36, b >= 4 ? 0.62 : 0.5);
+    if (b >= 2) {
+      // truba okrenuta naprijed
+      const t = new THREE.Group(); t.position.set(0.6, 0.12, -0.25); s.add(t);
+      mesh(RB(0.3, 0.2, 0.3, 0.03), M('#7a4a28', { roughness: 0.7 }), 0, 0.1, 0, t);
+      mesh(valjak(0.03, 0.04, 0.7, 8), gold(), 0, 0.5, -0.08, t);
+      const l = mesh(valjak(0.3, 0.04, 0.5, 18, 1, true), M('#f0c040', { metalness: 0.3, roughness: 0.3, side: THREE.DoubleSide }), 0, 0.98, 0.12, t); l.rotation.x = 1.05;
+    }
+    if (b >= 4) {
+      zvucnik(-0.62, 0.75, -0.24, 0.34, 0.5); zvucnik(0.64, 0.12, -0.55, 0.34, 0.62); zvucnik(0.64, 0.75, -0.55, 0.32, 0.5);
+      for (const x of [-0.74, 0.74]) mesh(valjak(0.03, 0.035, 2.3, 8), M('#8d8a99', { metalness: 0.4, roughness: 0.4 }), x, 1.2, -0.62, s);
+      mesh(RB(1.6, 0.07, 0.07, 0.02), M('#8d8a99', { metalness: 0.4, roughness: 0.4 }), 0, 2.34, -0.62, s);
+      ['#ff5a6a', '#ffd45a', '#7fe0ff', '#b57bff'].forEach((c, k) => {
+        const r = new THREE.Group(); r.position.set(-0.54 + k * 0.36, 2.24, -0.56); r.rotation.x = -0.4; s.add(r);
+        mesh(valjak(0.075, 0.1, 0.16, 12), crno, 0, 0, 0, r).rotation.x = Math.PI / 2;
+        mesh(valjak(0.085, 0.085, 0.02, 12), M(c, { emissive: c, emissiveIntensity: 1.3 }), 0, 0, 0.09, r).rotation.x = Math.PI / 2;
+      });
+    }
     return { g, turn, covjek };
   },
 };
