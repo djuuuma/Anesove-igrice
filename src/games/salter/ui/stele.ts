@@ -11,7 +11,7 @@ const X = [50, 150, 250, 350] as const;
 
 /** Stablo naslikano na tapetu: iz jednog debla četiri grane, svaka kroz svoje četiri slike. */
 const STABLO = `<svg class="sa-stablo-crtez" viewBox="0 0 400 440" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round">${[['#3a2210', 1], ['#6d4622', 0.62], ['#9a6a38', 0.2]].map(([boja, m]) => `<g stroke="${boja}"><path d="M200 470C196 430 204 410 200 392" stroke-width="${46 * Number(m)}"/>${X.map((x, n) => `<path d="M200 ${404 - Math.abs(1.5 - n) * 6}C${200 + (x - 200) * 0.5} ${392 - Math.abs(1.5 - n) * 4} ${x} ${388} ${x} 330C${x + (n % 2 ? 9 : -9)} 260 ${x + (n % 2 ? -8 : 8)} 180 ${x} 40" stroke-width="${17 * Number(m)}"/>`).join('')}</g>`).join('')}</g>
-<g fill="#5d7348">${X.flatMap((x, n) => [74, 112, 158, 204, 250, 298, 352].map((y, i) => { const s = (i + n) % 2 ? 1 : -1; return `<path d="M${x} ${y}q${s * 14}-15 ${s * 33}-9q${s * -9} 16-${s * 33} 9Z"/>`; })).join('').replaceAll('--', '')}</g></svg>`;
+<g fill="#5d7348">${X.flatMap((x, n) => [74, 112, 158, 204, 250, 298, 352].map((y, i) => { const s = (i + n) % 2 ? 1 : -1; return `<path d="M${x} ${y}q${s * 14}-15 ${s * 33}-9q${s * -9} 16 ${s * -33} 9Z"/>`; })).join('')}</g></svg>`;
 
 interface Ram {
   el: HTMLButtonElement;

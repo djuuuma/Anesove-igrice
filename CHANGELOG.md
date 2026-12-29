@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.2] – 2026-12-29
+
+- Šalter: lišće na stablu u fascikli „Štele“ se crta cijelo. Lišće s lijeve strane grana bilo je dopola i punilo
+  konzolu greškama.
+
 ## [1.4.1] – 2026-12-29
 
 - Početni ekran: i prvi povratak iz igre se sada smanji u sličicu. Prije se poslije otvaranja aplikacije na početnom
