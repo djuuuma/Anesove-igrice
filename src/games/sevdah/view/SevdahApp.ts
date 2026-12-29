@@ -7,8 +7,9 @@ import { razvij, type Izvedba } from '../logic/pjesma';
 import { Uskladjivanje } from '../logic/uskladjivanje';
 import { uskladiNapredak } from '../net/napredak';
 import { PJESME } from '../pjesme';
-import { sacuvajBoju, sacuvajNapredak, ucitajBoju, ucitajNapredak } from '../sacuvano';
+import { sacuvajNapredak, sacuvajSlusalice, sacuvajUgodno, ucitajNapredak, ucitajSlusalice, ucitajUgodno } from '../sacuvano';
 import { Izvodjac } from '../zvuk/izvodjac';
+import { Mikrofon } from '../zvuk/mikrofon';
 import { damast, NASLOV, TEKST } from './izgled';
 import { Kraj } from './Kraj';
 import { Pjevanje } from './Pjevanje';
@@ -23,6 +24,7 @@ export class SevdahApp {
   private readonly el = document.createElement('div');
   private readonly podloga = document.createElement('canvas');
   private readonly izvodjac: Izvodjac;
+  private readonly mikrofon = new Mikrofon();
   private readonly nalog: Uskladjivanje | null;
   private readonly izvedbe = PJESME.map(razvij);
   private readonly gleda: ResizeObserver;
@@ -57,6 +59,7 @@ export class SevdahApp {
     window.removeEventListener('online', this.uskladi);
     this.gleda.disconnect();
     this.ekran?.unisti();
+    this.mikrofon.zatvori();
     this.izvodjac.unisti();
     this.el.remove();
   }
@@ -94,9 +97,11 @@ export class SevdahApp {
 
   private pjevaj = (iz: Izvedba) => {
     this.otvori(new Pjevanje({
-      iz, izvodjac: this.izvodjac, boja: ucitajBoju(this.ctx.playerId), najbolje: this.napredak[iz.pjesma.id]?.merak ?? 0,
-      promijeniBoju: (b) => sacuvajBoju(this.ctx.playerId, b),
-      gotovo: (merak, ms) => this.gotovo(iz, merak, ms),
+      pjesma: iz.pjesma, izvodjac: this.izvodjac, mikrofon: this.mikrofon, najbolje: this.napredak[iz.pjesma.id]?.merak ?? 0,
+      slusalice: ucitajSlusalice(this.ctx.playerId), ugodno: ucitajUgodno(this.ctx.playerId),
+      promijeniSlusalice: (da) => sacuvajSlusalice(this.ctx.playerId, da),
+      promijeniUgodno: (p) => sacuvajUgodno(this.ctx.playerId, p),
+      gotovo: (otpjevano, merak, ms) => this.gotovo(otpjevano, merak, ms),
       pjesme: this.pjesme,
     }));
   };

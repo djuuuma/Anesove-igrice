@@ -64,7 +64,7 @@ describe.each(PJESME.map((p) => [p.ime, p] as const))('%s', (_, p) => {
     expect(iz.traje).toBeGreaterThan(20);
     expect(iz.traje).toBeLessThan(95);
   });
-  it('prst ima vremena za svaki ton', () => {
+  it('za svaki ton ima vremena', () => {
     for (const f of iz.fraze) for (const n of f.note) expect(n.d).toBeGreaterThan(0.12);
   });
   it('svaki stih ima dovoljno daha i tekst', () => {

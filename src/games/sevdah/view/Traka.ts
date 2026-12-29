@@ -1,6 +1,6 @@
 /**
- * Traka melodije. Unaprijed se crta u komade visine pola ekrana, u tri sloja: `a` svila ispred prsta, `b` ono iza
- * prsta (pusta traka na koju se dodaje vez) i `c` cijela izvezena traka. Kadar samo slaže komade, iz `c` prepiše
+ * Traka melodije. Unaprijed se crta u komade visine pola ekrana, u tri sloja: `a` svila ispred crte na kojoj
+ * se pjeva, `b` ono iza nje (pusta traka na koju se dodaje vez) i `c` cijela izvezena traka. Kadar samo slaže komade, iz `c` prepiše
  * komadić koji je tačno otpjevan i doda listiće i ruže koji upravo niču.
  *
  * Visina na ekranu je srazmjerna vremenu, pa svaki komadić pjesme zauzima tačno određene redove piksela.
@@ -15,7 +15,7 @@ type Sloj = 'a' | 'b' | 'c';
 interface Tacka { t: number; x: number; nx: number; ny: number }
 interface Ukras { t: number; x: number; ugao: number; ruza: number }
 interface Natpis { t: number; do: number; x: number; lijevo: boolean; tekst: string }
-export interface Prst { x: number; tacnost: number }
+export interface Loptica { x: number; tacnost: number }
 
 const MARGINA = 40, RASTE = 0.28;
 /** Veličina slova sloga koji se upravo pjeva i ostalih; natpis stoji malo iznad početka sloga. */
@@ -53,8 +53,6 @@ export class Traka {
   }
 
   x(p: number) { return this.w / 2 + (p - (this.iz.najnize + this.iz.najvise) / 2) * this.korakTona; }
-  /** Za koliko polutonova prst odstupa. */
-  polutonova(px: number) { return px / this.korakTona; }
   /** Trenutak pjesme u kojem je njen početak na visini `y`. */
   trenutakZa(y: number) { return (y - this.crta) / this.brzina; }
 
@@ -220,12 +218,15 @@ export class Traka {
   }
 
   // ---------- kadar ----------
-  /** `prst` null = nije na ekranu; `cilj` je visina trake na crti (prsten koji pokazuje gdje staviti prst). */
-  crtaj(t: number, uToku: boolean, prst: Prst | null, cilj: number | null) {
+  /**
+   * `glas` null = ne čuje se; `cilj` je visina trake na crti (prsten koji pokazuje gdje treba biti glas). Vez niče do
+   * trenutka `ocijenjeno`, koji za `t` kasni koliko i mikrofon.
+   */
+  crtaj(t: number, uToku: boolean, glas: Loptica | null, cilj: number | null, ocijenjeno = t) {
     const { g: x, k, w, h, crta } = this;
-    for (; (this.otpjevano + 1) * KORAK <= t; this.otpjevano++) if (this.procvjetalo((this.otpjevano + 0.5) * KORAK)) this.izvezi(this.otpjevano * KORAK);
-    for (let u = this.ukrasi[this.sljedeciUkras]; u && u.t + KORAK <= t; u = this.ukrasi[++this.sljedeciUkras]) if (this.procvjetalo(u.t)) this.nicu.push(u);
-    this.nicu = this.nicu.filter((u) => { const gotov = t - u.t - KORAK >= RASTE; if (gotov) this.utisniUkras(u); return !gotov; });
+    for (; (this.otpjevano + 1) * KORAK <= ocijenjeno; this.otpjevano++) if (this.procvjetalo((this.otpjevano + 0.5) * KORAK)) this.izvezi(this.otpjevano * KORAK);
+    for (let u = this.ukrasi[this.sljedeciUkras]; u && u.t + KORAK <= ocijenjeno; u = this.ukrasi[++this.sljedeciUkras]) if (this.procvjetalo(u.t)) this.nicu.push(u);
+    this.nicu = this.nicu.filter((u) => { const gotov = ocijenjeno - u.t - KORAK >= RASTE; if (gotov) this.utisniUkras(u); return !gotov; });
 
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, this.el.width, this.el.height);
@@ -247,7 +248,7 @@ export class Traka {
 
     x.setTransform(k, 0, 0, k, 0, 0);
     const y = (v: number) => crta - (v - t) * this.brzina;
-    for (const u of this.nicu) this.ukras(x, u, y(u.t), t - u.t - KORAK);
+    for (const u of this.nicu) this.ukras(x, u, y(u.t), ocijenjeno - u.t - KORAK);
     x.textBaseline = 'middle';
     for (const n of this.natpisi) {
       const yn = y(n.t + POCETAK);
@@ -259,10 +260,10 @@ export class Traka {
       x.fillStyle = sad ? BOJE.zlato : uToku && t >= n.do ? 'rgba(255, 233, 218, .45)' : BOJE.krem;
       x.fillText(n.tekst, n.x, yn);
     }
-    if (uToku) this.nacrtajPrst(x, t, prst, cilj);
+    if (uToku) this.nacrtajGlas(x, t, glas, cilj);
   }
 
-  private nacrtajPrst(x: Platno, t: number, prst: Prst | null, cilj: number | null) {
+  private nacrtajGlas(x: Platno, t: number, glas: Loptica | null, cilj: number | null) {
     const { w, crta } = this;
     x.strokeStyle = 'rgba(255, 233, 218, .22)';
     x.lineWidth = 2;
@@ -272,19 +273,19 @@ export class Traka {
     x.lineTo(w - 16, crta);
     x.stroke();
     x.setLineDash([]);
-    if (prst) {
-      const dobro = prst.tacnost > 0.3;
+    if (glas) {
+      const dobro = glas.tacnost > 0.3;
       if (dobro && !this.mirno) {
         const z = (t * 2.2 + 99) % 1;
         x.strokeStyle = `rgba(255, 198, 92, ${0.7 * (1 - z)})`;
         x.lineWidth = 4;
         x.beginPath();
-        x.arc(prst.x, crta, 20 + z * 26, 0, Math.PI * 2);
+        x.arc(glas.x, crta, 20 + z * 26, 0, Math.PI * 2);
         x.stroke();
       }
-      krug(x, prst.x + 2, crta + 4, 21, 'rgba(70, 6, 26, .4)');
-      krug(x, prst.x, crta, 21, dobro ? BOJE.safran : '#e8748c');
-      krug(x, prst.x, crta, 9, BOJE.svila);
+      krug(x, glas.x + 2, crta + 4, 21, 'rgba(70, 6, 26, .4)');
+      krug(x, glas.x, crta, 21, dobro ? BOJE.safran : '#e8748c');
+      krug(x, glas.x, crta, 9, BOJE.svila);
     } else if (cilj !== null) {
       x.strokeStyle = BOJE.safran;
       x.lineWidth = 3.5;

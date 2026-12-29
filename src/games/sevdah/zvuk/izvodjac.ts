@@ -5,7 +5,7 @@
 import type { Fraza, Izvedba } from '../logic/pjesma';
 import { pratnja, uvodDoba, type Trzaj } from './pratnja';
 import { Sat } from './sat';
-import { smjena, type Boja, type Izbor } from './smjena';
+import { smjena, type Boja } from './smjena';
 
 /** Formanti (Hz) po samoglasniku; „r“ je slogotvorno, kao u „crna“. */
 const FORMANTI: Readonly<Record<string, readonly [number, number, number]>> = {
@@ -126,8 +126,8 @@ export class Instrumenti {
     });
   }
 
-  /** Otpjevaj visinu `p` (null = tišina) na zadatom slogu. */
-  pjevaj(p: number | null, slog: string, kad = this.ac.currentTime) {
+  /** Otpjevaj visinu `p` (null = tišina) na zadatom slogu; `koliko` 0–1 je glasnoća. */
+  pjevaj(p: number | null, slog: string, koliko = 1, kad = this.ac.currentTime) {
     const g = this.glasovi;
     if (p === null) {
       g.jacina.gain.setTargetAtTime(0, kad, 0.05);
@@ -147,7 +147,7 @@ export class Instrumenti {
     }
     g.o1.frequency.setTargetAtTime(hz(p), kad, 0.025);
     g.o2.frequency.setTargetAtTime(hz(p), kad, 0.025);
-    g.jacina.gain.setTargetAtTime(this.boja === 'violina' ? 0.34 : 0.55, kad, 0.06);
+    g.jacina.gain.setTargetAtTime((this.boja === 'violina' ? 0.34 : 0.55) * koliko, kad, 0.06);
   }
 }
 
@@ -176,7 +176,8 @@ export class Izvodjac {
     try {
       // iPhone inače utiša Web Audio kad je zvono isključeno
       const sesija = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-      if (sesija) sesija.type = 'playback';
+      // (kad sluša i mikrofon, vrsta je već postavljena)
+      if (sesija && sesija.type !== 'play-and-record') sesija.type = 'playback';
       this.ac ??= new AudioContext({ latencyHint: 'interactive' });
       if (!this.zvuci) await Promise.race([this.ac.resume(), new Promise((r) => setTimeout(r, 1000))]);
       this.instrumenti ??= new Instrumenti(this.ac);
@@ -188,13 +189,13 @@ export class Izvodjac {
   }
 
   /** Kreni od trenutka `od` u pjesmi; prije njega ide uvod od jednog takta. */
-  async kreni(iz: Izvedba, izbor: Izbor, od = 0) {
+  async kreni(iz: Izvedba, od = 0) {
     this.stani();
     clearTimeout(this.odmor);
     await this.probudi();
     this.trzaji = pratnja(iz);
     this.fraze = iz.fraze;
-    this.boje = smjena(iz, izbor);
+    this.boje = smjena(iz);
     const pocetak = od - uvodDoba(iz) * iz.doba;
     if (this.instrumenti && this.zvuci) {
       this.instrumenti.odaberi(this.bojaU(od));
@@ -214,8 +215,8 @@ export class Izvodjac {
     return this.boje[i]!;
   }
 
-  /** Jednom po kadru: zakaži žice koje dolaze i otpjevaj visinu prsta. */
-  kadar(p: number | null, slog: string) {
+  /** Jednom po kadru: zakaži žice koje dolaze i otpjevaj melodiju (null = samo saz). */
+  kadar(p: number | null, slog: string, koliko = 1) {
     if (!this.instrumenti || !this.zvuci) return;
     const do_ = this.ac!.currentTime - this.nula + UNAPRIJED;
     for (; this.sljedeci < this.trzaji.length && this.trzaji[this.sljedeci]!.t < do_; this.sljedeci++) {
@@ -225,7 +226,7 @@ export class Izvodjac {
     }
     const boja = this.bojaU(this.vrijeme());
     if (boja !== this.instrumenti.boja) this.instrumenti.odaberi(boja);
-    this.instrumenti.pjevaj(p, slog);
+    this.instrumenti.pjevaj(p, slog, koliko);
   }
 
   /** Tišina. Kad i jeka utihne, zvučni sistem se uspava, da u pauzi i na spisku ne troši bateriju. */

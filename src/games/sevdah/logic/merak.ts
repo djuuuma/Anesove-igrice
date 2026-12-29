@@ -1,13 +1,8 @@
-/** Tačnost pjevanja. Računa se po vremenu, a ne po kadru, pa je isti prst jednako vrijedan na 60 i 120 Hz. */
+/** Tačnost pjevanja. Računa se po vremenu, a ne po kadru, pa isti glas vrijedi jednako na 60 i 120 Hz. */
 
-/** Koliko piksela od sredine trake je potpuno čisto i gdje više ne vrijedi ništa. */
-export const CISTO = 20;
-export const PROMASAJ = 52;
 /** Dužina jednog komadića pjesme za koji se pamti tačnost (s) i od koje tačnosti procvjeta vez. */
 export const KORAK = 0.08;
 export const PRAG_VEZA = 0.6;
-
-export const tacnost = (odstupanje: number) => 1 - Math.max(0, Math.min(1, (Math.abs(odstupanje) - CISTO) / (PROMASAJ - CISTO)));
 
 export class Merak {
   private readonly zbir: Float64Array;
@@ -19,7 +14,7 @@ export class Merak {
     this.trajanje = new Float64Array(n);
   }
 
-  /** `q` je tačnost 0–1 (0 i kad prst nije na ekranu), `dt` vrijeme od prošlog kadra. Rijedak kadar pokrije više komadića. */
+  /** `q` je tačnost 0–1 (0 i kad se glas ne čuje), `dt` vrijeme od prošlog kadra. Rijedak kadar pokrije više komadića. */
   dodaj(t: number, q: number, dt: number) {
     for (let a = Math.max(0, t - dt); a < t - 1e-9;) {
       const i = Math.floor(a / KORAK + 1e-9), b = Math.min(t, (i + 1) * KORAK);
