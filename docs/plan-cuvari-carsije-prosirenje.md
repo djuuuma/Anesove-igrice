@@ -3,7 +3,7 @@
 Više mapa, tornjeva, protivnika i kratkih nivoa. Zahtjev vlasnika od 2026-12-29: „igrica je kratka i
 treba imati još puno nivoa, mapa, tornjeva, sadržaja općenito“.
 
-**Status (2026-12-29):** prijedlog, čeka odluke iz §12. U igri još ništa nije mijenjano. Urađeno je
+**Status (2026-12-29):** vlasnik je odgovorio na pitanja 2–5 (§12). Izdanja još nisu počela. Urađeno je
 mjerenje današnje igre (§1) i proba ruta za svih 15 novih mapa (§2). Osnovna pravila igre su u
 [`plan-cuvari-carsije.md`](plan-cuvari-carsije.md), izgled u
 [`plan-cuvari-carsije-izgled.md`](plan-cuvari-carsije-izgled.md).
@@ -326,13 +326,15 @@ svoj commit (npr. po jedan za mapu, toranj, protivnika), kako traži `CLAUDE.md`
 
 ## 12. Odluke
 
-| # | Pitanje | Prijedlog |
+Vlasnik je 2026-12-29 potvrdio odgovore 2–5. Na prvo pitanje nije posebno odgovorio, pa važi prijedlog.
+
+| # | Pitanje | Odgovor |
 |---|---|---|
-| 1 | Je li ovo pravi obim (18 mapa, 12 tornjeva, 54 zadatka)? | **Da**, po izdanjima; poslije izdanja 3 pogledati kako se igra, pa potvrditi ostatak |
+| 1 | Je li ovo pravi obim (18 mapa, 12 tornjeva, 54 zadatka)? | Prijedlog: **da**, po izdanjima; poslije izdanja 3 pogledati kako se igra, pa potvrditi ostatak |
 | 2 | Smije li čaršija van Sarajeva (Travnik, Jajce, Mostar)? | **Da**, kao posljednja četvrt |
 | 3 | Vrijedi li pečat na rang-listi isto kao medalja? | **Da**, najjednostavnije je za objasniti |
 | 4 | Jesu li novi protivnici u redu (vodeni top, pas, inspektor)? | **Da**, uz pravila iz §5 |
-| 5 | Trajno jačanje tornjeva kroz igranje (kao u BTD)? | **Ne za sada:** kvari balans i poređenje na rang-listi |
+| 5 | Trajno jačanje tornjeva kroz igranje (kao u BTD)? | **Ne još:** kvari balans i poređenje na rang-listi |
 
 ## 13. Nije u ovom planu
 
