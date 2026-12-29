@@ -7,8 +7,8 @@ const izvedba = (id: string) => razvij(PJESME.find((p) => p.id === id)!);
 
 describe('glas i violina naizmjenično', () => {
   it('stih po stih, a dah usred stiha ništa ne mijenja', () => {
-    expect(smjena(izvedba('niz-miljacku'))).toEqual(['glas', 'violina', 'glas', 'violina']);
-    expect(smjena(izvedba('kolika-je-jahorina'))).toEqual(['glas', 'glas', 'violina', 'violina', 'glas', 'glas', 'violina', 'violina']);
+    expect(smjena(izvedba('twinkle-twinkle'))).toEqual(['glas', 'violina', 'glas', 'violina', 'glas', 'violina']);
+    expect(smjena(izvedba('auld-lang-syne'))).toEqual(['glas', 'glas', 'violina', 'violina', 'glas', 'glas', 'violina', 'violina']);
   });
 
   it('u svakoj pjesmi se čuju oba, počinje glas, a smjena je uvijek na dahu', () => {

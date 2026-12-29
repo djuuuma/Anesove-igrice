@@ -7,11 +7,15 @@
 /** Slog, trajanje u dobama i tonovi. Više tonova dijeli trajanje („C5:3 B4“ = omjer 3 : 1), „~“ treperi, „-“ je dah. */
 export type Slog = readonly [tekst: string, doba: number, tonovi: string];
 
+/** Žanrovi redom kako stoje na spisku. */
+export const ZANROVI = { slavlje: 'Za slavlje', svijet: 'Znaju ih svi', djeca: 'Za najmlađe' } as const;
+
 export interface Pjesma {
   /** Ne mijenjati: na njega je vezan upisani merak. */
   id: string;
   ime: string;
-  /** Npr. „sevdalinka“. */
+  zanr: keyof typeof ZANROVI;
+  /** Npr. „narodna iz Italije“. */
   vrsta: string;
   /** Jedna rečenica o pjesmi, pred pjevanje. */
   prica: string;

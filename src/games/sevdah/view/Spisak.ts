@@ -1,7 +1,7 @@
 /** Izbor pjesme: svaka je jedan peškir, izvezen onoliko koliko je do sada najbolje otpjevana. */
 import { citajVez, uPostotku } from '../logic/merak';
 import { ukupno, type Napredak } from '../logic/napredak';
-import type { Izvedba } from '../logic/pjesma';
+import { ZANROVI, type Izvedba } from '../logic/pjesma';
 import { broj, cist } from './izgled';
 import { peskir } from './vez';
 
@@ -12,8 +12,8 @@ export class Spisak {
 
   constructor(private readonly izvedbe: readonly Izvedba[], izabrana: (iz: Izvedba) => void) {
     this.el.className = 'sv-spisak';
-    this.el.innerHTML = '<h2>Šta ćemo pjevati?</h2><p class="sv-zbir"></p><ul></ul>';
-    const ul = this.el.querySelector('ul')!;
+    this.el.innerHTML = '<h2>Šta ćemo pjevati?</h2><p class="sv-zbir"></p>';
+    for (const [zanr, ime] of Object.entries(ZANROVI)) this.el.insertAdjacentHTML('beforeend', `<h3 id="sv-${zanr}">${ime}</h3><ul aria-labelledby="sv-${zanr}"></ul>`);
     for (const iz of izvedbe) {
       const li = document.createElement('li'), dugme = document.createElement('button'), platno = document.createElement('canvas');
       dugme.type = 'button';
@@ -22,7 +22,7 @@ export class Spisak {
       dugme.append(platno);
       dugme.addEventListener('click', () => izabrana(iz));
       li.append(dugme);
-      ul.append(li);
+      this.el.querySelector(`ul[aria-labelledby="sv-${iz.pjesma.zanr}"]`)!.append(li);
       this.redovi.push({ iz, dugme, platno });
     }
   }

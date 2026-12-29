@@ -58,6 +58,8 @@ export class Pjevanje {
   private glas = new Glas();
   private slusalac!: Slusalac;
   private bezGlasa = 0;
+  /** Previsoka pjesma se svira oktavu niže; pjevaču se oktava ionako ne računa. */
+  private oktava = 0;
 
   constructor(private readonly u: UlazPjevanja) {
     this.el.className = 'sv-pjevanje';
@@ -75,6 +77,7 @@ export class Pjevanje {
   private namjesti() {
     const { pjesma, ugodno } = this.u, zapis = razvij(pjesma), pomak = ugodno === null ? 0 : pomakZaGlas(zapis, ugodno);
     this.iz = pomak ? razvij({ ...pjesma, ton: (pjesma.ton ?? 0) + pomak }) : zapis;
+    this.oktava = this.iz.najvise > 8 ? -12 : 0;
     this.merak = new Merak(this.iz.traje);
     this.slusalac = new Slusalac(this.iz.fraze);
     this.traka?.el.remove();
@@ -261,8 +264,8 @@ export class Pjevanje {
     if (f && (this.sam || slusalice)) {
       let slog = f.slogovi[0];
       for (const s of f.slogovi) if (s.t <= t) slog = s;
-      izvodjac.kadar(visina(f, t), slog ? `${slog.t} ${slog.tekst}` : '', this.sam ? 1 : TIHO);
-    } else if (!this.sam && t < Math.min(this.uvodOd + INTONACIJA, this.od - 0.6)) izvodjac.kadar(this.cilj(this.od), 'a', 0.7);
+      izvodjac.kadar(visina(f, t) + this.oktava, slog ? `${slog.t} ${slog.tekst}` : '', this.sam ? 1 : TIHO);
+    } else if (!this.sam && t < Math.min(this.uvodOd + INTONACIJA, this.od - 0.6)) izvodjac.kadar((this.cilj(this.od) ?? 0) + this.oktava, 'a', 0.7);
     else izvodjac.kadar(null, '');
   }
 

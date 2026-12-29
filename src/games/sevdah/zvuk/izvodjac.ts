@@ -18,8 +18,11 @@ const UNAPRIJED = 0.6;
 const PRIJE_FRAZE = 0.15;
 
 export const hz = (p: number) => 440 * 2 ** (p / 12);
-/** Samoglasnik koji se drži: u „cvije-“ je to „e“. */
-export const samoglasnik = (slog: string) => /[aeiou](?=[^aeiou]*$)/i.exec(slog)?.[0].toLowerCase() ?? 'r';
+/** Samoglasnik koji se drži: u „cvije-“ je to „e“, u „schö-“ „o“, a u „-ly“ „i“. */
+export function samoglasnik(slog: string): string {
+  const s = /[aeiouy](?=[^aeiouy]*$)/.exec(slog.normalize('NFD').toLowerCase())?.[0] ?? 'r';
+  return s === 'y' ? 'i' : s;
+}
 
 interface Zica { b: AudioBuffer; brzina: number }
 interface Glas { o1: OscillatorNode; o2: OscillatorNode; vib: GainNode; filteri: BiquadFilterNode[]; pojas: GainNode[]; dno: GainNode; jacina: GainNode; izlaz: GainNode }

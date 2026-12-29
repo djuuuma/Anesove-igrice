@@ -10,7 +10,7 @@
   font: 700 18px/1.3 'Alegreya Sevdah', system-ui, sans-serif; font-variant-numeric: lining-nums; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .sv [hidden] { display: none !important; }
-.sv h2, .sv p, .sv ul, .sv fieldset { margin: 0; padding: 0; border: 0; }
+.sv h2, .sv h3, .sv p, .sv ul, .sv fieldset { margin: 0; padding: 0; border: 0; }
 .sv h2 { font: 400 44px/1.02 'Sevdah Naslov', serif; letter-spacing: -.01em; text-wrap: balance; outline: none; }
 .sv button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .sv button:focus-visible, .sv input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
@@ -25,7 +25,9 @@
 .sv-spisak { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px max(18px, calc(50% - 240px)) max(26px, env(safe-area-inset-bottom)); }
 .sv-zbir { padding: 8px 0 18px !important; }
 .sv-zbir b { font: 400 24px/1 'Sevdah Naslov', serif; color: #ffc65c; }
+.sv-spisak h3 { padding: 0 0 12px; font: 400 27px/1.1 'Sevdah Naslov', serif; color: #ffc65c; }
 .sv-spisak ul { list-style: none; display: grid; gap: 16px; }
+.sv-spisak ul:not(:last-child) { padding-bottom: 30px; }
 /* peškir: lanena traka s resama na oba kraja */
 .sv .sv-peskir {
   position: relative; width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 12px 22px 8px; text-align: left; color: #7a1230;

@@ -1,8 +1,9 @@
 import type { Pjesma } from '../logic/pjesma';
-import { djevojcicaRuzu, dvaCvijeta, jahorina, karaMustafa, kisaIde, majkaMaru, nemaTakveLule, sarajevoRano, udaraloUTamburu, uOmera } from './kuhac';
-import { nizMiljacku } from './niz-miljacku';
+import { auldLangSyne, bellaCiao, cucaracha, frereJacques, korobuska, myBonnie, odaRadosti, rodjendan, rowYourBoat, twinkle } from './poznate';
 
-/** Redom kako se nude, od lakših ka težim: teške su brze, a ne ukrašene. Objavljenoj pjesmi se `id` ne mijenja. */
+/** Redom kako se nude: po žanrovima (`ZANROVI`), a u žanru od lakših ka težim. Objavljenoj pjesmi se `id` ne mijenja. */
 export const PJESME: readonly Pjesma[] = [
-  djevojcicaRuzu, sarajevoRano, jahorina, uOmera, karaMustafa, kisaIde, nemaTakveLule, nizMiljacku, majkaMaru, dvaCvijeta, udaraloUTamburu,
+  rodjendan, odaRadosti, auldLangSyne,
+  bellaCiao, myBonnie, cucaracha, korobuska,
+  twinkle, frereJacques, rowYourBoat,
 ];
