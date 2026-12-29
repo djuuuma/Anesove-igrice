@@ -101,7 +101,7 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   - **Prepared sets (`0053_slagalica_brzina.sql`):** `slagalica_kompleti(id, slova, rijeci)` holds ready letters plus the words the
     computer may pick for them (`{"9": ["…"], …}`, from `_slagalica_rijeci`), so a round reads one row instead of searching the
     dictionary (524 → 2 ms). RLS on, no policies, no client grants: it would reveal the computer's word. An empty table or
-    unknown letters fall back to a live search. Fill: `select public._slagalica_napuni(500)` ten times; after a dictionary
+    unknown letters fall back to a live search. The live DB has 5,000 sets. Fill: `select public._slagalica_napuni(500)` ten times; after a dictionary
     change `truncate public.slagalica_kompleti` first and fill again. Test: `scripts/sql-tests/slagalica.mjs` (Postgres 17).
   - Scoring: letters + 6 for the longer word (tie → host) + 3/6 if winner = / > computer; the loser
     gets their own letters. Play 60 s. `logic/slagalica.ts` mirrors all of this (`scoreRijec`,

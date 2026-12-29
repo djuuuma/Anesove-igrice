@@ -313,7 +313,7 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
   can hold a number, e.g. 0039 = Ludi spust). 0041–0053 are taken (weekly lists, stats, admin,
   Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge, daily goal, Šalter, Sudoku, Slagalica speed; 0045–0046
-  are described in the games' CODEBASE.md), so the next free one is **0054** (0053 is written but not yet applied to the live DB). Keep `scoreUtils.ts` limits in sync.
+  are described in the games' CODEBASE.md), 0054 is held by unmerged Klikeri work, so the next free one is **0055**. Keep `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
   password first).
 - **Admin** (`0043_admin.sql`): table `admini(user_id)` (RLS on, no client access; seeded with

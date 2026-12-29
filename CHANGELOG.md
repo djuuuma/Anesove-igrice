@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.14] – 2026-12-29
+
+- Šestoboj: Slagalica je brža i igračima. Migracija 0053 je na živoj bazi, s 5.000 spremljenih kompleta slova, pa kraj runde
+  „riječ“ više ne čeka pretragu rječnika.
+
 ## [1.4.13] – 2026-12-29
 
 - Plan „100 puta brže“: upisani rezultati na pravom kodu (6 od 6 ciljeva) i šta nije dostignuto; „Šta je novo“ za igrače.

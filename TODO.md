@@ -22,9 +22,8 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Sitni zadaci
 
-- [ ] **Šestoboj:** primijeniti migraciju 0053 na živu bazu i napuniti komplete slova (`_slagalica_napuni(500)`, 10 puta;
-  [`docs/plan-100x.md`](docs/plan-100x.md), korak 1).
-- [ ] **Block Escape:** mapa stalno troši procesor zbog animacija u SVG-u (isti plan, korak 5).
+- [ ] **Block Escape:** mapa stalno troši procesor zbog animacija u SVG-u
+  ([`docs/plan-100x.md`](docs/plan-100x.md), korak 5).
 - [ ] **Čuvari čaršije:** isprobati novi izgled na pravom telefonu (brzina i grijanje u kasnim talasima); po potrebi
   smanjiti Visoku grafiku ([`docs/plan-cuvari-carsije-izgled.md`](docs/plan-cuvari-carsije-izgled.md) §2).
 - [ ] **Čuvari čaršije:** tende na vjetru, prigušeno svjetlo kad dođe boss i trzaj pogođenog protivnika (isti plan, §5).

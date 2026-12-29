@@ -1,9 +1,9 @@
 # Plan: igrice 100 puta brže
 
-**Status (2026-12-29):** svi koraci su napravljeni i benchmark na pravom kodu ispisuje **„Cilj 100x: 6 od 6“**. Dvije stvari
-još nisu gotove:
+**Status (2026-12-29):** svi koraci su napravljeni i benchmark na pravom kodu ispisuje **„Cilj 100x: 6 od 6“**.
 
-- **Migracija 0053 nije primijenjena na živu bazu**, pa Slagalica igračima još radi po starom. Broj ispod je iz lokalne baze.
+- **Migracija 0053 je na živoj bazi od 2026-12-29**, s 5.000 kompleta slova (3,5 MB). Tamo izbor riječi računara sad traje
+  u prosjeku 0,06 ms, a najviše 5,6 ms (1.000 pokušaja).
 - **Učitavanje je brže, ali četiri od pet ciljeva iz §4 nisu dostignuta.**
 
 Ukratko:
@@ -60,7 +60,7 @@ već ne crtaju ništa.
 
 Redoslijed je po koristi za igrače. Svaki korak je zaseban commit; verzija je uz naslov.
 
-### Korak 1: Slagalica, riječ računara (1.4.4, migracija 0053 još nije na živoj bazi)
+### Korak 1: Slagalica, riječ računara (1.4.4, migracija 0053)
 
 **Uzrok:** u `_slagalica_fits` (0007) Postgres 17 „razlije“ pomoćni upit, pa slova iste runde ponovo prebroji za svaku od
 19.677 riječi. Na živoj bazi to traje 690–766 ms, u svakoj rundi „riječ“ dvoboja i grupe.
@@ -145,7 +145,8 @@ koda igara, uz mnogo više rada za nekoliko desetina sekunde. Poslije prve posje
 
 - **Pravi telefon.** Sporost je oponašana u Chromiumu; bateriju i grijanje treba potvrditi na uređaju (za Šalter postoji
   `/salter?brzina`).
-- **Živa baza poslije migracije 0053.** Provjeriti prosjek `duel_submit` (prije: 205 ms, najviše 1,8 s).
+- **Prave partije Slagalice poslije migracije 0053.** Funkcije su izmjerene na živoj bazi, ali cijeli poziv `duel_submit`
+  (prije: prosjek 205 ms, najviše 1,8 s) treba pogledati kad se odigra nekoliko dvoboja.
 - **Šestoboj poslije prijave.** Kod mu se sad učitava pri otvaranju. Ekran za gosta je isti kao prije i njegove klase se ne
   sudaraju sa stilovima launchera, ali cijeli dvoboj nije odigran na ovoj verziji.
 - **Prvi poziv za slova** na živoj bazi u novoj vezi traje oko 1 s, a uzrok nije utvrđen. Korak 1b ga vjerovatno zaobilazi;
