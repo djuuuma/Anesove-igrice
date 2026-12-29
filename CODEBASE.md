@@ -108,6 +108,7 @@ src/
     cuvari-carsije/         3D tower defense on real Sarajevo streets (slug `cuvari-carsije`, DB 0040)
     ludi-spust/             3D sledding game (three.js), 50 levels in 5 worlds, all sound synthesized (DB 0039)
     salter/                 3D incremental game about Bosnian bureaucracy, career only, no leaderboard (slug `salter`, DB 0051)
+    sudoku/                 classic sudoku, 20 levels, own leaderboard by stars (slug `sudoku`, DB 0052)
 ```
 
 ## Routes (`src/main.tsx`)
@@ -336,6 +337,7 @@ them such as `logic/…` and `view/…` are relative to the game folder; `src/�
 | Čuvari čaršije | `cuvari-carsije` | [`src/games/cuvari-carsije/CODEBASE.md`](src/games/cuvari-carsije/CODEBASE.md) |
 | Ludi spust | `ludi-spust` | [`src/games/ludi-spust/CODEBASE.md`](src/games/ludi-spust/CODEBASE.md) |
 | Šalter | `salter` | [`src/games/salter/CODEBASE.md`](src/games/salter/CODEBASE.md) |
+| Sudoku | `sudoku` | [`src/games/sudoku/CODEBASE.md`](src/games/sudoku/CODEBASE.md) |
 
 ## Conventions / gotchas
 

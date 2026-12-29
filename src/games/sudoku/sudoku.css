@@ -1,0 +1,114 @@
+/* Sudoku, dizajn „Boja“ (mockups/sudoku-smjerovi.html): svaka težina ima svoju boju ekrana (--su-k) i
+   igračevih brojeva na bijelom (--su-m), iz view/izgled.ts. Izgled je isti u svijetloj i tamnoj temi. */
+@font-face {
+  font-family: 'Rubik Sudoku';
+  src: url('./font/rubik-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+.su {
+  height: 100%; container-type: size; overflow: hidden; color: #fff;
+  font: 500 17px/1.35 'Rubik Sudoku', system-ui, sans-serif;
+  user-select: none; -webkit-user-select: none;
+}
+.su [hidden] { display: none !important; }
+.su button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.su button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.su h2, .su p { margin: 0; }
+.su-sirina { width: 100%; max-width: 560px; }
+.su-crta { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.su-zv { display: inline-flex; gap: 2px; }
+.su-zv svg { width: 12px; height: 11.5px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; opacity: .55; }
+.su-zv .su-puna { fill: currentColor; opacity: 1; }
+.su .su-glavno { width: 100%; max-width: 400px; min-height: 56px; border-radius: 14px; background: #fff; color: var(--su-k); font-size: 20px; font-weight: 600; }
+.su .su-link { min-height: 44px; padding: 0 14px; text-decoration: underline; text-underline-offset: 4px; }
+.su-glavno:active, .su-nivo:active, .su-brojevi button:active, .su-alati button:active { transform: scale(.96); }
+
+/* ---------- spisak nivoa ---------- */
+.su-nivoi { height: 100%; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; background: #33264f; }
+.su-grupa, .su-dno { background: var(--su-k); padding: clamp(8px, 1.6cqh, 18px) max(20px, env(safe-area-inset-right)) clamp(8px, 1.6cqh, 18px) max(20px, env(safe-area-inset-left)); display: flex; justify-content: center; align-items: center; }
+.su-grupa { flex: 1 0 auto; }
+.su-grupa h2 { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; font-size: 19px; font-weight: 600; }
+.su-grupa h2 span { font-size: 15px; font-weight: 400; }
+.su-pet { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; }
+.su .su-nivo { height: clamp(50px, 9cqh, 78px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border-radius: 12px; font-size: 25px; font-weight: 600; line-height: 1; }
+.su-nivo > * { pointer-events: none; } /* dodir uvijek pogodi dugme, i kad se zvjezdice pod prstom promijene */
+.su .su-rijesen { background: #fff; color: var(--su-m); }
+.su .su-otvoren { background: rgba(255, 255, 255, .22); }
+.su .su-zakljucan { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .32); color: rgba(255, 255, 255, .7); font-weight: 500; }
+.su .su-sljedeci { background: #ffd23e; color: #1a1c23; }
+.su-dno { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.su-dno .su-sirina { display: grid; justify-items: center; gap: 6px; }
+.su-poruka { min-height: 1.35em; font-size: 15px; text-align: center; }
+.su-sve { display: grid; justify-items: center; gap: 2px; min-height: 56px; }
+.su-sve b { font-size: 21px; font-weight: 600; }
+
+/* ---------- partija ---------- */
+.su-igra {
+  height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); justify-items: center; background: var(--su-k);
+  padding: 0 max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.su-zag { height: 54px; display: grid; grid-template-columns: 84px 1fr 84px; align-items: center; text-align: center; }
+.su-zag h2 { font-size: 21px; font-weight: 600; line-height: 1.15; }
+.su-zag h2 span { display: block; font-size: 15px; font-weight: 400; }
+.su .su-kvadrat { width: 44px; height: 44px; margin-left: -8px; display: grid; place-items: center; }
+.su .su-sat { min-height: 44px; justify-self: end; display: flex; align-items: center; gap: 2px; font-size: 18px; font-variant-numeric: tabular-nums; }
+.su-sat .su-crta { width: 22px; height: 22px; }
+
+.su-tabla {
+  width: min(100%, 560px, 100cqh - 236px); aspect-ratio: 1; margin-top: clamp(0px, 14cqh - 88px, 24px); container-type: inline-size;
+  display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 7px;
+  --su-linija: color-mix(in srgb, var(--su-m) 20%, #fff); --su-uz: color-mix(in srgb, var(--su-m) 12%, #fff); --su-isti: color-mix(in srgb, var(--su-m) 32%, #fff);
+}
+.su-kutija { display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 1px; border-radius: 11px; background: var(--su-linija); }
+.su .su-polje { position: relative; display: grid; place-items: center; background: #fff; color: #1a1c23; font-size: 7.3cqw; font-weight: 600; line-height: 1; transition: background-color .14s; }
+.su-polje:nth-child(1) { border-top-left-radius: 11px; }
+.su-polje:nth-child(3) { border-top-right-radius: 11px; }
+.su-polje:nth-child(7) { border-bottom-left-radius: 11px; }
+.su-polje:nth-child(9) { border-bottom-right-radius: 11px; }
+.su .su-polje:focus-visible { outline: none; }
+.su .su-uz { background: var(--su-uz); }
+.su .su-isti, .su .su-obrazac { background: var(--su-isti); }
+.su .su-moj { color: var(--su-m); font-weight: 500; }
+.su .su-izabrano { background: #ffd23e; }
+.su .su-greska { background: #d8262c; color: #fff; }
+.su .su-greska.su-izabrano { box-shadow: inset 0 0 0 .9cqw #7a0c12; }
+.su-biljeske { position: absolute; inset: 7%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; font-size: 3cqw; font-weight: 500; color: #454b5a; }
+.su-biljeske i { font-style: normal; }
+
+.su-dolje { position: relative; display: flex; flex-direction: column; justify-content: space-evenly; }
+.su-alati { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.su-alati button { min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 12px; font-size: 15px; transition: opacity .14s; }
+.su-alati .icon { width: 25px; height: 25px; }
+.su-alati button:disabled { opacity: .45; cursor: default; }
+.su .su-alati [aria-pressed='true'] { background: #fff; color: var(--su-k); }
+.su-brojevi { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
+.su .su-brojevi button { height: clamp(52px, 8.4cqh, 70px); border-radius: 10px; background: #fff; color: var(--su-m); font-size: 32px; font-weight: 500; line-height: 1; transition: opacity .2s, font-size .14s; }
+.su .su-brojevi button:disabled { opacity: .22; cursor: default; }
+.su .su-igra.su-biljezi .su-brojevi button { font-size: 20px; }
+
+/* ploča ispod table: uputa, savjet, pauza, kraj */
+.su-ploca { display: none; }
+.su-igra[data-ploca] :is(.su-alati, .su-brojevi) { display: none; }
+.su-igra[data-ploca] .su-ploca { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: clamp(4px, 1cqh, 10px); text-align: center; }
+.su-tekst { display: grid; justify-items: center; gap: 4px; max-width: 400px; font-size: 18px; font-weight: 400; text-wrap: balance; }
+.su-tekst b { font-size: 28px; font-weight: 600; line-height: 1.1; }
+.su-tekst .su-zv { gap: 7px; }
+.su-tekst .su-zv svg { width: 34px; height: 32.5px; }
+.su-dodatak { font-size: 15px; }
+.su .su-igra[data-ploca='savjet'] .su-izabrano { background: #ffd23e; box-shadow: none; }
+.su .su-igra[data-ploca='savjet'] .su-izabrano.su-greska { color: #d8262c; }
+.su-igra[data-ploca='kraj'] .su-sat .su-crta { visibility: hidden; }
+.su .su-igra[data-ploca='pauza'] .su-polje { background: #fff; box-shadow: none; }
+.su-igra[data-ploca='pauza'] .su-polje > span { visibility: hidden; }
+
+/* nizak ekran: kraj i savjet stanu ispod table */
+@container (max-height: 640px) {
+  .su-tekst { font-size: 16px; line-height: 1.25; gap: 2px; }
+  .su-tekst b { font-size: 23px; }
+  .su-tekst .su-zv svg { width: 24px; height: 23px; }
+  .su-igra .su-glavno { min-height: 48px; }
+  .su-igra .su-link { min-height: 36px; }
+  .su-igra[data-ploca='kraj'] .su-link, .su-igra[data-ploca='kraj'] .su-dodatak { display: none; }
+}

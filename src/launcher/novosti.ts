@@ -13,6 +13,15 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.4.0',
+    date: '2026-12-29',
+    items: [
+      'Nova igra: Sudoku! 20 nivoa od lakog do majstorskog, a svaka težina ima svoju boju.',
+      'Zapeo si? Savjet ti objasni zašto broj ide baš tu.',
+      'Skupljaj zvjezdice za rang-listu i tri nove značke.',
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-12-27',
     items: [

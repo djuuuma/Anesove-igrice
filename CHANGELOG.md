@@ -17,6 +17,15 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.0] – 2026-12-29
+
+- Nova igra **Sudoku** (`/sudoku`): 20 nivoa od lakog do majstorskog. Svaka težina ima svoju boju, a svaki nivo jedno
+  rješenje do kojeg se dolazi bez pogađanja.
+- Bilješke koje se same brišu, neograničeno poništavanje i savjet koji prvo objasni zašto broj ide baš tu.
+- Tri zvjezdice za nivo bez greške i savjeta; uvijek su otvorena prva tri neriješena nivoa. Započeti nivo se nastavlja.
+- Napredak je na nalogu, uz rang-listu po zvjezdicama i tri značke: „Kutija po kutija“, „Zvjezdani red“ i „Bez gumice“.
+- Nivoe pravi i provjerava skripta `scripts/build_sudoku.mjs`.
+
 ## [1.3.1] – 2026-12-29
 
 - Baza za novu igru Sudoku (migracija 0052): napredak po nivou, rang-lista po zvjezdicama i tri nove značke
