@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { talas } from '../data/talasi';
+import { TEZINE_PODACI } from '../data/tornjevi';
 import { ucitajMapu } from '../maps';
 import type { Mapa } from '../maps/types';
-import { DT, dodajProtivnika, korak, novaIgra, pustiTalas } from './igra';
+import { DT, dodajProtivnika, korak, novaIgra, pustiTalas, upotrijebi } from './igra';
 import { POD_KROVOM_R, izaberiMete, zaklonjen } from './mete';
 import { podKrovom, polozaj, stazeMape } from './put';
 import type { Dogadjaj, Protivnik, Stanje, Toranj, VrstaProtivnika, VrstaTornja } from './types';
@@ -86,5 +87,42 @@ describe('pravilo „Natkriveno“', () => {
     };
     expect(pogodjen(B)).toBe(true);
     expect(pogodjen(M)).toBe(false);
+  });
+});
+
+describe('pravilo „Račvanje“', () => {
+  const uDrveniji = async () => ucitajMapu('drvenija');
+
+  it('protivnici idu naizmjenično jednim pa drugim krakom, a boss dužim', async () => {
+    const m = await uDrveniji(), st = novaIgra(m, 'lako', { seed: 3 }), putevi = new Map<number, number>();
+    const staze = stazeMape(m), duzi = staze[0].kraj - staze[0].pocetak >= staze[1].kraj - staze[1].pocetak ? 0 : 1;
+    st.zivoti = TEZINE_PODACI.lako.zivoti * 100;
+    st.talas = 19; // sljedeći, 20. talas ima bossa
+    pustiTalas(st);
+    let boss = -1;
+    for (let i = 0; i < 60 * 15; i++) for (const e of korak(st)) if (e.t === 'pojavio') {
+      const p = st.protivnici.find((q) => q.id === e.id)!;
+      putevi.set(p.put, (putevi.get(p.put) ?? 0) + 1);
+      if (p.vrsta === 'komandir') boss = p.put;
+    }
+    expect(boss).toBe(duzi);
+    expect(Math.abs(putevi.get(0)! - putevi.get(1)!)).toBeLessThanOrEqual(3);
+  });
+
+  it('van račve su oba puta na istom mjestu, a u njoj su razmaknuti', async () => {
+    const m = await uDrveniji(), [a, b] = stazeMape(m), [ra, rb] = m.putevi.map((p) => p.racva!);
+    const razmak = (sa: number, sb: number) => { const p = polozaj(a, sa), q = polozaj(b, sb); return Math.hypot(p.x - q.x, p.z - q.z); };
+    for (const s of [a.pocetak, ra[0] - 5]) expect(razmak(s, s)).toBeLessThan(1);
+    for (const doKraja of [0, a.kraj - ra[1] - 5]) expect(razmak(a.kraj - doKraja, b.kraj - doKraja)).toBeLessThan(1);
+    expect(razmak((ra[0] + ra[1]) / 2, (rb[0] + rb[1]) / 2)).toBeGreaterThan(40);
+  });
+
+  it('sofra na zajedničkom dijelu hrani one s oba puta', async () => {
+    const m = await uDrveniji(), st = uTalasu(m), s = m.putevi[0].jezgro[0] + 40;
+    const q = polozaj(stazeMape(m)[0], s), par = [0, 1].map((put) => dodajProtivnika(st, 'patrola', put, s));
+    Object.assign(toranj(st, 'nana', 0, [2, 4]), { x: q.x, z: q.z });
+    expect(upotrijebi(st, 'sofra').ok).toBe(true);
+    korak(st);
+    expect(par.map((p) => p.jede > 0)).toEqual([true, true]);
   });
 });

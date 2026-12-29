@@ -561,7 +561,9 @@ export function korak(st: Stanje): Dogadjaj[] {
       if (z.kod === 'sofra') {
         for (const p of st.protivnici) {
           const pod = PROTIVNICI[p.vrsta];
-          if (p.put === z.put && !pod.boss && !pod.leti && p.jeo !== z.id && Math.abs(p.s - z.s) <= z.r) { p.jede = SPOSOBNOSTI.sofra.jede; p.jeo = z.id; }
+          // na mapi s dva puta sofra stoji na jednom, ali služi i one koji istim mjestom idu drugim putem
+          const doSofre = p.put === z.put ? Math.abs(p.s - z.s) : Math.hypot(p.x - z.x, p.z - z.z);
+          if (!pod.boss && !pod.leti && p.jeo !== z.id && doSofre <= z.r) { p.jede = SPOSOBNOSTI.sofra.jede; p.jeo = z.id; }
         }
         continue;
       }
