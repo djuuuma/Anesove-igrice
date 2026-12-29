@@ -1,11 +1,11 @@
 /**
  * Efekti: projektili po obliku (ćevap, somun, žar, pite, papuča, voda, mlaz, golub, pismo, paket, tacna, čekić),
  * iskre i prah pri pogotku, krug pogotka, plamen mangala, sposobnosti (kiša ćevapa, ljuta nana, sofra,
- * zima, poplava, jato, pazar, kazan), sitniš na mapi, dim iz dimnjaka, vatromet i iskakanje KM.
+ * zima, poplava, jato, pazar, kazan, sevdalinka, koncert), takt Harmonikaša, sitniš na mapi, dim iz dimnjaka, vatromet i iskakanje KM.
  * Projektile vodi logika; ovdje se samo crtaju.
  */
 import * as THREE from 'three';
-import type { KodSposobnosti, Oblik } from '../data/nadogradnje';
+import { type KodSposobnosti, type Oblik, SPOSOBNOSTI } from '../data/nadogradnje';
 import { polozaj, stazeMape } from '../logic/put';
 import type { Protivnik, Sitnis, Stanje, Toranj, VrstaStete, Zona } from '../logic/types';
 import type { Mapa } from '../maps/types';
@@ -143,7 +143,7 @@ export class Efekti {
   private pokret: Pokret = { ...MIRUJE };
   private zoneOd = new Map<number, number>();
   /** Efekti sposobnosti koji traju: sekunde od početka, ili -1. */
-  private zima = -1; private poplava = -1; private jato: { t: number; x: number; z: number } | null = null; private slavlje_ = -1;
+  private zima = -1; private poplava = -1; private sevdah = -1; private jato: { t: number; x: number; z: number } | null = null; private slavlje_ = -1;
   private dimT = 0;
   /** Kazani koji su pali: kratko stoje na mjestu, pa nestanu. */
   private pali: { x: number; z: number; t: number }[] = [];
@@ -180,8 +180,8 @@ export class Efekti {
   /** Oblačić s tekstom iznad tačke (npr. „Svi stoj!“). */
   oblacic(x: number, y: number, z: number, tekst: string): void { this.natpis('cc-km cc-oblacic', tekst, x, y, z, -0.6); }
 
-  /** Boja preko cijele mape (zima, poplava, razbijen fildžan). */
-  blic(klasa: 'zima' | 'poplava' | 'udar'): void {
+  /** Boja preko cijele mape (zima, poplava, muzika, razbijen fildžan). */
+  blic(klasa: 'zima' | 'poplava' | 'sevdah' | 'koncert' | 'udar'): void {
     const el = document.createElement('div');
     el.className = `cc-blic cc-blic-${klasa}`;
     this.sloj.append(el);
@@ -218,12 +218,22 @@ export class Efekti {
     this.krugovi_.push({ x, z, r, boja: oblik in BOJA_KRUGA ? BOJA_KRUGA[oblik as Oblik] : oblik, t: 0, traje });
     const c = this.c, voda = oblik === 'voda' || oblik === 'mlaz', n = this.nisko_ ? 3 : 9;
     if (!(oblik in BOJA_KRUGA)) return;
+    if (oblik === 'nota' || oblik === 'suze') { this.note(x, z, r, oblik === 'suze'); return; }
     if (oblik === 'cekic') { this.iskre(x, z, 1); return; }
     if (oblik === 'kazan') { this.pali.push({ x, z, t: 0 }); this.scena.zatresi(); this.puf(x, 0, z, true); this.iskre(x, z, 3); return; }
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.28 + x, v = r * 2.6;
       if (voda) c.dodaj({ x, y: 1.5, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 9, g: 30, traje: 0.55, r0: 0.7, r1: 0.4, boja: '#a8e6fa', slika: SLIKA.kap, okret: 0, a: 0.9, tlo: true });
       else c.dodaj({ x, y: 0.8, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 2, otpor: 4, traje: 0.5, r0: 0.9, r1: 2.2, boja: oblik === 'zar' ? '#ff9a4a' : '#eadfc8', slika: SLIKA.prah, a: 0.7, sjaj: oblik === 'zar' ? 0.7 : 0 });
+    }
+  }
+
+  /** Takt Harmonikaša: note lete od njega do ruba kruga; kad je „Dert“, umjesto njih padaju suze. */
+  private note(x: number, z: number, r: number, suze: boolean): void {
+    const c = this.c, n = Math.round((this.nisko_ ? 3 : 7) * Math.min(3, r / 18));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.28 + this.vrijeme * 2, v = r * (0.8 + c.r() * 0.35);
+      if (suze) { const d = r * Math.sqrt(c.r()); c.dodaj({ x: x + Math.sin(a) * d, y: 10 + c.r() * 5, z: z + Math.cos(a) * d, vy: -3, g: 20, traje: 0.9, r0: 0.85, r1: 0.7, boja: '#8fc8ff', slika: SLIKA.kap, okret: 0, a: 0.95, tlo: true }); } else c.dodaj({ x: x + Math.sin(a) * 3, y: 7, z: z + Math.cos(a) * 3, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 3 + c.r() * 3, otpor: 0.6, traje: 0.85, r0: 0.9, r1: 1.7, boja: ['#e3ccff', '#ffd76a', '#ff9ac2', '#ffffff'][i % 4], slika: SLIKA.nota, okret: (c.r() - 0.5) * 0.6, a: 1, sjaj: 0.15 });
     }
   }
 
@@ -251,7 +261,12 @@ export class Efekti {
     else if (kod === 'poplava') { this.poplava = 0; this.blic('poplava'); }
     else if (kod === 'jato') this.jato = { t: 0, x, z };
     else if (kod === 'sofra') this.puf(x, 0, z, true);
-    else if (kod === 'pazar' && tw) {
+    else if (kod === 'sevdalinka') { this.sevdah = 0; this.blic('sevdah'); }
+    else if (kod === 'koncert') {
+      this.blic('koncert'); this.scena.zatresi();
+      for (let i = 0; i < 4; i++) this.krugovi_.push({ x, z, r: SPOSOBNOSTI.koncert.r, boja: ['#ffffff', '#b57bff', '#ff7ac8', '#ffd45a'][i], t: -0.14 * i, traje: 0.75 });
+      for (let i = 0; i < (this.nisko_ ? 10 : 30); i++) this.konfeta(x, 12, z, 22);
+    } else if (kod === 'pazar' && tw) {
       this.km(tw.x, 10, tw.z, 1500);
       for (let i = 0; i < (this.nisko_ ? 16 : 44); i++) this.konfeta(tw.x, 8, tw.z, 26);
     }
@@ -380,7 +395,7 @@ export class Efekti {
     this.vrijeme += dt; this.iskreKadra = 0;
     const c = this.c, v = this.mapa.vidljivo, malo = this.nisko_ ? 0.35 : 1;
     this.krugovi_ = this.krugovi_.filter((k) => (k.t += dt) < k.traje);
-    for (const k of this.krugovi_) { const u = k.t / k.traje; this.krugovi.postavi(k.x, k.z, k.r * (0.3 + 0.7 * Math.sqrt(u)), k.boja, 1.1 * (1 - u), OBLIK.prsten, 0.45); }
+    for (const k of this.krugovi_) if (k.t >= 0) { const u = k.t / k.traje; this.krugovi.postavi(k.x, k.z, k.r * (0.3 + 0.7 * Math.sqrt(u)), k.boja, 1.1 * (1 - u), OBLIK.prsten, 0.45); }
 
     // pali kazan: spljošti se, zanjiše i nestane
     this.pali = this.pali.filter((k) => (k.t += dt) < 1.1);
@@ -399,6 +414,13 @@ export class Efekti {
       if (this.zima >= 5) this.zima = -1;
     }
     U.uSnijeg.value = snijeg;
+
+    // Sevdalinka: preko cijele mape se dižu note i srca
+    if (this.sevdah >= 0) {
+      this.sevdah += dt;
+      if (this.sevdah < 4.5 && dt > 0) for (let i = 0; i < 3 * malo; i++) c.dodaj({ x: v.minx + c.r() * (v.maxx - v.minx), y: 1 + c.r() * 3, z: v.minz + c.r() * (v.maxz - v.minz), vx: Math.sin(this.vrijeme * 2) * 2, vy: 5 + c.r() * 3, traje: 1.9, r0: 1.1, r1: 1.7, boja: ['#d9b8ff', '#ff8ab0', '#fff0ff', '#9fc4ff'][Math.floor(c.r() * 4)], slika: c.r() > 0.3 ? SLIKA.nota : SLIKA.srce, vokret: (c.r() - 0.5) * 0.8, a: 0.95 });
+      else if (this.sevdah >= 4.5) this.sevdah = -1;
+    }
 
     // poplava: talas ide putem unazad
     if (this.poplava >= 0) {
@@ -465,7 +487,7 @@ export class Efekti {
   /** Nova partija: počisti sve što traje. */
   ocisti(): void {
     for (const k of this.kmovi) k.el.remove();
-    this.kmovi = []; this.krugovi_ = []; this.pali = []; this.jato = null; this.zima = this.poplava = this.slavlje_ = -1;
+    this.kmovi = []; this.krugovi_ = []; this.pali = []; this.jato = null; this.zima = this.poplava = this.sevdah = this.slavlje_ = -1;
     this.zoneOd.clear(); this.luk.clear(); this.c.ocisti();
     U.uSnijeg.value = 0;
   }

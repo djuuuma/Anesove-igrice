@@ -6,11 +6,16 @@
  */
 import type { KodSposobnosti } from '../data/nadogradnje';
 
+/** Fraza koju svira Harmonikaš, nota po taktu (Hz). */
+const FRAZA = [440, 554, 587, 659, 587, 554, 466, 440, 587, 698, 659, 554, 587, 466, 440, 440];
+
 export class CcZvuk {
   private ctx: AudioContext | null = null;
   private sum: AudioBuffer | null = null;
   /** Posljednji put kad je svirao zvuk te vrste (da gomila ne pravi buku). */
   private zadnji = new Map<string, number>();
+  /** Dokle je stigla Harmonikaševa fraza. */
+  private nota = 0;
 
   constructor(private readonly ukljucen: boolean) {}
 
@@ -160,6 +165,14 @@ export class CcZvuk {
     this.ton(f, 150, 'triangle', 0.013);
     this.ton(f * 2.41, 110, 'sine', 0.007);
   }
+  /** Takt Harmonikaša: sljedeća nota tihe (naše) fraze; od „Pojačala“ kratak rok akord, a „Dert“ zajeca naniže. */
+  takt(rok: boolean, dert: boolean): void {
+    if (!this.smije('takt', 320)) return;
+    if (dert) { this.harmonika(294, 260, 0, 0.013); this.harmonika(277, 420, 230, 0.013); return; }
+    const f = FRAZA[this.nota++ % FRAZA.length];
+    this.harmonika(f, 340, 0, 0.012);
+    if (rok) for (const k of [0.25, 0.375]) this.ton(f * k, 190, 'sawtooth', 0.016);
+  }
   /** Kazan tresne na put: duboko bakreno zvono. */
   kazan(): void {
     this.puf(true);
@@ -175,6 +188,8 @@ export class CcZvuk {
     else if (kod === 'pazar') { this.pare(); this.ton(2637, 400, 'sine', 0.03, 120); }
     else if (kod === 'sofra') this.puf(true);
     else if (kod === 'kazan') this.ton(1100, 650, 'sine', 0.025, 60, 0.35);
+    else if (kod === 'sevdalinka') [[440, 420], [554, 420], [587, 700], [554, 300], [466, 300], [440, 900]].reduce((k, [f, ms]) => { this.harmonika(f, ms, k, 0.028); this.harmonika(f / 2, ms, k, 0.014); return k + ms * 0.92; }, 60);
+    else if (kod === 'koncert') for (const [k, f] of [[60, 110], [330, 110], [600, 147]]) { for (const m of [1, 1.5, 2, 4]) this.ton(f * m, k === 600 ? 800 : 230, 'sawtooth', 0.028, k); this.sum_(120, 180, 0.12, k, 0.7); }
     else this.ton(196, 260, 'sawtooth', 0.03, 60, 1.3);
   }
   /** Pobjeda: harmonika, vesela fraza u duru. */

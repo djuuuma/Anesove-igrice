@@ -225,6 +225,8 @@
 @keyframes cc-blic { from { opacity: 1; } to { opacity: 0; } }
 .cc-blic-zima { background: radial-gradient(circle, rgba(225, 244, 255, 0.35), rgba(225, 244, 255, 0.95)); }
 .cc-blic-poplava { background: linear-gradient(rgba(70, 150, 210, 0.15), rgba(70, 160, 220, 0.6)); }
+.cc-blic-sevdah { background: radial-gradient(circle, rgba(120, 90, 220, 0.12), rgba(110, 70, 210, 0.6)); }
+.cc-blic-koncert { background: radial-gradient(circle, rgba(255, 240, 255, 0.55), rgba(181, 123, 255, 0.3)); }
 .cc-blic-udar { background: radial-gradient(ellipse, transparent 45%, rgba(200, 30, 20, 0.6)); }
 
 .cc-dno { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px 8px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(var(--cc-orah2), var(--cc-orah3)); border-top: 2px solid var(--cc-bakar); }

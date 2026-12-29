@@ -254,7 +254,9 @@ export class Partija {
         this.poskoci(this.q('[data-zivoti]'), 'cc-udarac');
       } else if (e.t === 'napad') {
         this.majstori.napad(e.toranj);
-        if (this.st.tornjevi.find((t) => t.id === e.toranj)?.vrsta === 'kazandzija') this.o.zvuk.tacna();
+        const tw = this.st.tornjevi.find((t) => t.id === e.toranj);
+        if (tw?.vrsta === 'kazandzija') this.o.zvuk.tacna();
+        else if (tw?.vrsta === 'harmonikas') this.o.zvuk.takt(tw.grane[1] > 0, tw.grane[0] > 1 && tw.ciklus % 4 === 0);
       } else if (e.t === 'omama') {
         const k = this.st.protivnici.find((p) => p.id === e.od);
         if (k) { this.fx.oblacic(k.x, 14, k.z, 'Svi stoj!'); this.fx.krug(k.x, k.z, PROTIVNICI[k.vrsta].omamljuje?.r ?? 20, '#ffd45a', 0.8); }

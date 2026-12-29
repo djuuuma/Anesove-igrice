@@ -97,6 +97,12 @@ export class Majstori {
       _r.compose(_p.set(tw.x + Math.sin(f) * r, 19.5 + Math.sin(t * 2 + i) * 1.4, tw.z - 0.8 + Math.cos(f) * r), _q.setFromEuler(_e.set(0, f + Math.PI / 2, 0.3, 'YXZ')), _s.setScalar(2.2));
       this.gomila.postavi('golub', _r, k);
     }
+    // dok Harmonikaš svira, iznad harmonike se dižu note
+    if (tw.vrsta === 'harmonikas' && tw.punjenje > 0) for (let i = 0; i < 3; i++) {
+      const f = (t * 0.55 + i / 3) % 1, w = t * 1.6 + i * 2.1;
+      _r.compose(_p.set(tw.x + Math.sin(w) * (3 + f * 3), 8 + f * 9, tw.z + 1 + Math.cos(w) * 2), _q.setFromEuler(_e.set(0, Math.sin(t * 3 + i) * 0.5, 0, 'YXZ')), _s.setScalar(1.5 * Math.sin(Math.PI * Math.min(1, f * 1.15 + 0.05))));
+      this.gomila.postavi('pr:nota', _r);
+    }
     // „Krug od bakra“: tacne se vrte i kruže oko Kazandžije
     for (let i = 0; i < a.model.tacni; i++) {
       const f = -t * 2.6 + (i * Math.PI * 2) / a.model.tacni, r = 12.5 + Math.sin(t * 2.2 + i * Math.PI) * 2;
