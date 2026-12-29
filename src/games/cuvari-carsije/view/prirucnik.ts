@@ -1,29 +1,32 @@
 /**
  * Priručnik: svi tornjevi s nadogradnjama i sposobnostima, svi protivnici s osobinama i savjetom,
- * i kratka pravila igre. Sve brojke se čitaju iz podataka (`data/`), pa su uvijek tačne.
+ * i kratka pravila igre. Sve brojke se čitaju iz podataka (`data/`), pa su uvijek tačne. Protivnici i
+ * talasi do kojih igrač još nije došao se ne otkrivaju (`logic/susreti.ts`).
  * Otvara se iz menija i iz pauze. Sličice modela se crtaju malo-pomalo poslije otvaranja
  * (tekst je odmah tu) i pamte se dok je igra otvorena.
  */
 import type * as THREE from 'three';
 import { NADOGRADNJE, SPOSOBNOSTI, type Sposobnost } from '../data/nadogradnje';
 import { PROTIVNICI } from '../data/protivnici';
-import { prviTalasi } from '../data/talasi';
+import { prviTalasi, sastavTalasa } from '../data/talasi';
 import { PRODAJA, TEZINE_PODACI, TORNJEVI, cijena } from '../data/tornjevi';
-import { POCETNI_TORNJEVI, ZA_NOVU_CETVRT, trebaZaToranj } from '../logic/napredak';
+import { type Napredak, POCETNI_TORNJEVI, ZA_NOVU_CETVRT, trebaZaToranj } from '../logic/napredak';
 import { statistika } from '../logic/statistika';
-import { POPIS, opisMape } from '../maps';
-import { CETVRTI, type Cetvrt } from '../maps/cetvrti';
+import { otvoreneCetvrti, sreo, vidjenTalas } from '../logic/susreti';
+import { POPIS } from '../maps';
+import { CETVRTI, type Cetvrt, nazivCetvrti } from '../maps/cetvrti';
 import { TEZINE, VRSTE_PROTIVNIKA, VRSTE_TORNJEVA, type Tezina, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
+import { trenutniNapredak } from './cuvanje';
 import { type Lik, napraviProtivnike } from './likovi';
 import { Slikar } from './slicice';
 import { kaoGrupa } from './spoji';
-import { IKONE, NAZIV_TEZINE, OPIS_PROTIVNIKA, PRAVILA_MAPA, SAVJET_PROTIVNIKA, ULOGA_TORNJA } from './tekst';
+import { gdjeSeOtkljucava, IKONE, NAZIV_TEZINE, OPIS_PROTIVNIKA, PRAVILA_MAPA, SAVJET_PROTIVNIKA, ULOGA_TORNJA } from './tekst';
 import { toranjKaoGrupa } from './tornjevi';
 
 export interface PrirucnikOpcije {
   /** Cijene se pokazuju za ovu težinu. */
   tezina: Tezina;
-  /** Protivnici i njihovi prvi talasi su iz ove četvrti. */
+  /** Protivnici i talasi se prvo pokažu za ovu četvrt; kad ih je otvoreno više, igrač bira. */
   cetvrt: Cetvrt;
   /** Otključani tornjevi; ostali dobiju napomenu gdje se otključavaju. */
   dostupni?: VrstaTornja[];
@@ -80,9 +83,9 @@ function osobine(v: VrstaProtivnika): string[] {
   return o;
 }
 
-/** Toranj koji otključava pobjeda na mapi. */
 /** Pravila koja ima bar jedna mapa. */
 const PRAVILA = [...new Set(POPIS.flatMap((m) => m.pravila))];
+/** Toranj koji otključava pobjeda na mapi. */
 const trebaZaToranjNaMapi = (mapa: string) => VRSTE_TORNJEVA.find((v) => trebaZaToranj(v) === mapa);
 
 // ---------------- sličice ----------------
@@ -100,8 +103,11 @@ const kljucP = (v: VrstaProtivnika) => `p:${v}`;
 export class Prirucnik {
   readonly el: HTMLDivElement;
   private ugasen = false;
+  private readonly napredak: Napredak = trenutniNapredak();
+  private cetvrt: Cetvrt;
 
   constructor(roditelj: HTMLElement, private o: PrirucnikOpcije) {
+    this.cetvrt = o.cetvrt;
     this.el = document.createElement('div');
     this.el.className = 'cc-pk';
     this.el.innerHTML = `
@@ -122,12 +128,21 @@ export class Prirucnik {
     const s = this.el.querySelector<HTMLElement>('[data-sadrzaj]')!;
     s.innerHTML = tab === 'majstori' ? this.majstori() : tab === 'policija' ? this.policija() : this.pravila();
     s.scrollTop = 0;
-    s.querySelectorAll<HTMLImageElement>('img[data-slika]').forEach((i) => { const u = SLIKE.get(i.dataset.slika!); if (u) i.src = u; });
+    s.querySelectorAll<HTMLButtonElement>('[data-cetvrt]').forEach((b) => b.addEventListener('click', () => {
+      this.cetvrt = b.dataset.cetvrt as Cetvrt;
+      this.pokazi('policija');
+      this.el.querySelector<HTMLElement>(`[data-cetvrt="${this.cetvrt}"]`)?.focus({ preventScroll: true });
+    }));
+    // spisak talasa je dug, pa se napravi tek kad se otvori
+    s.querySelector<HTMLDetailsElement>('[data-talasi]')?.addEventListener('toggle', (e) => {
+      const l = (e.currentTarget as HTMLElement).querySelector('ol')!;
+      if (!l.childElementCount) l.innerHTML = this.talasi();
+    });
   }
 
-  private slika(kljuc: string, klasa = ''): string {
+  private slika(kljuc: string, klasa = '', opis = ''): string {
     const u = SLIKE.get(kljuc);
-    return `<img class="${klasa}" data-slika="${kljuc}" alt="" ${u ? `src="${u}"` : ''}>`;
+    return `<img class="${klasa}" data-slika="${kljuc}" alt="${opis}" ${u ? `src="${u}"` : ''}>`;
   }
 
   private majstori(): string {
@@ -136,7 +151,7 @@ export class Prirucnik {
     return uvod + VRSTE_TORNJEVA.map((v) => {
       const t = TORNJEVI[v], s = statistika(v, [0, 0]);
       const stat = s.meta > 0
-        ? [['Cijena', km(cijena(t.cijena, tz))], ['Domet', `${s.domet} m`], ['Napada', `svakih ${broj(s.interval)} s`], ['Šteta', `${broj(s.udar.steta)}${s.meta > 1 ? ` × ${s.meta} mete` : ''}`]]
+        ? [['Cijena', km(cijena(t.cijena, tz))], ['Domet', `${s.domet} m`], [s.takt ? 'Svira' : 'Napada', `svakih ${broj(s.interval)} s`], ['Šteta', `${broj(s.udar.steta)}${s.takt ? ' svima u krugu' : s.meta > 1 ? ` × ${s.meta} mete` : ''}`]]
         : [['Cijena', km(cijena(t.cijena, tz))], ['Zarada', `${km(s.zarada)} po talasu`]];
       const grane = NADOGRADNJE[v].map((g, i) => `
         <div class="cc-pk-grana">
@@ -147,8 +162,8 @@ export class Prirucnik {
             return `<li><div class="cc-pk-korak"><b>${j + 1}. ${k.naziv}</b><span>${km(cijena(k.cijena, tz))}</span></div><p>${k.opis}</p>${dugme}</li>`;
           }).join('')}</ol>
         </div>`).join('');
-      const m = trebaZaToranj(v), zakljucan = this.o.dostupni && !this.o.dostupni.includes(v);
-      const brava = zakljucan && m ? `<p class="cc-pk-zakljucan">${IKONE.brava}Otključava se pobjedom na mapi ${opisMape(m)?.naziv ?? m}</p>` : '';
+      const gdje = this.o.dostupni && !this.o.dostupni.includes(v) ? gdjeSeOtkljucava(v) : null;
+      const brava = gdje ? `<p class="cc-pk-zakljucan">${IKONE.brava}${gdje}</p>` : '';
       return `
         <section class="cc-pk-kartica">
           <header>${this.slika(kljucT(v, 0, 0), 'cc-pk-velika')}<div><h3>${t.naziv}</h3><p>${ULOGA_TORNJA[v]}</p></div></header>${brava}
@@ -159,11 +174,17 @@ export class Prirucnik {
   }
 
   private policija(): string {
-    const prvi = prviTalasi(this.o.cetvrt);
-    // samo oni koji u ovoj četvrti dolaze, redom kojim se pojavljuju
-    const redom = VRSTE_PROTIVNIKA.filter((v) => prvi[v]).sort((a, b) => prvi[a]! - prvi[b]! || (a === 'dzip' ? 1 : b === 'dzip' ? -1 : 0));
+    const n = this.napredak, prvi = prviTalasi(this.cetvrt), poznati = sreo(n), dokle = vidjenTalas(n, this.cetvrt, POPIS);
+    // samo oni koji u ovoj četvrti dolaze i koje je igrač sreo, redom kojim se pojavljuju
+    const svi = VRSTE_PROTIVNIKA.filter((v) => prvi[v]);
+    const redom = svi.filter((v) => poznati.has(v)).sort((a, b) => prvi[a]! - prvi[b]! || (a === 'dzip' ? 1 : b === 'dzip' ? -1 : 0));
+    const otvorene = CETVRTI.filter((c) => c.id === this.o.cetvrt || otvoreneCetvrti(n, POPIS).includes(c.id)), vise = otvorene.length > 1;
+    const filter = vise ? `<div class="cc-pk-filter" role="group" aria-label="Četvrt">${otvorene.map((c) => `<button data-cetvrt="${c.id}" aria-pressed="${c.id === this.cetvrt}">${c.naziv}</button>`).join('')}</div>` : '';
     const uvod = '<p class="cc-pk-napomena">Zdravlje je na početku igre; kroz talase raste. U kasnijim talasima dolaze i protivnici <b>u punoj opremi</b>, s čeličnim oklopom i plavim svjetlom: dvostruko zdravlje i dvostruko KM.</p>';
-    return uvod + redom.map((v) => {
+    const talasi = `<details class="cc-pk-kartica cc-pk-talasi" data-talasi><summary>Ko dolazi u kojem talasu${vise ? `: ${nazivCetvrti(this.cetvrt)}` : ''}${dokle > 1 ? ` (1–${dokle})` : ''}</summary><ol></ol></details>`;
+    const jos = svi.length - redom.length;
+    const skriveni = jos ? `<p class="cc-pk-jos"><b>?</b>${jos === 1 ? 'U kasnijim talasima se krije još jedan protivnik. Pojaviće se ovdje kad dođeš do njega.' : `U kasnijim talasima se krije još ${jos} protivnika. Pojaviće se ovdje kad dođeš do njih.`}</p>` : '';
+    return filter + uvod + talasi + redom.map((v) => {
       const p = PROTIVNICI[v];
       const stat = [
         ['Zdravlje', broj(p.hp)], ['Brzina', brzinaRijecima(p.brzina)], ['Nagrada', km(p.km)],
@@ -177,7 +198,20 @@ export class Prirucnik {
           ${os.length ? `<ul class="cc-pk-osobine">${os.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
           <p class="cc-pk-savjet"><b>Savjet:</b> ${SAVJET_PROTIVNIKA[v]}</p>
         </section>`;
-    }).join('');
+    }).join('') + skriveni;
+  }
+
+  /** Sastav svih viđenih talasa izabrane četvrti, od posljednjeg ka prvom. */
+  private talasi(): string {
+    const redovi: string[] = [];
+    for (let t = vidjenTalas(this.napredak, this.cetvrt, POPIS); t >= 1; t--) {
+      const dijelovi = sastavTalasa(this.cetvrt, t).map((d) => {
+        const ime = `${PROTIVNICI[d.vrsta].naziv}${d.oprema ? ' u punoj opremi' : ''}`;
+        return `<span class="${d.boss ? 'cc-n-boss' : d.oprema ? 'cc-n-oprema' : ''}" title="${ime}">${this.slika(kljucP(d.vrsta), '', ime)}<b>${d.broj}</b></span>`;
+      });
+      redovi.push(`<li><b>${t}.</b><div>${dijelovi.join('')}</div></li>`);
+    }
+    return redovi.join('');
   }
 
   private pravila(): string {
@@ -191,12 +225,12 @@ export class Prirucnik {
       dio('KM (novac)', '<p>KM dobiješ za svakog oborenog protivnika, kao bonus na kraju talasa (50 KM + broj talasa) i od Suvenirnica. Turisti ponekad ostave zlatni sitniš po mapi: dodirni ga da ga pokupiš.</p>'),
       dio('Nadogradnje', '<p>Svaki toranj ima dvije grane po 4 koraka. Obje grane mogu do 2, a 3. i 4. korak samo jedna grana (4/2 ili 2/4). Svaka nadogradnja se vidi i na tornju.</p>'),
       dio('Sposobnosti (dugmad)', '<p>Neki 4. koraci daju dugme gore desno na mapi. Dugme svijetli kad je spremno. Puni se samo dok traje talas, a radi dok ima protivnika. Pazarni dan se puni 5 talasa i radi bilo kad. Ako ih je više od šest, ostale otvara dugme +. Na tastaturi su tipke 1–9.</p>'),
-      dio('Vrste štete', '<p>Tornjevi udaraju bačenim stvarima, vatrom ili vodom. Neki protivnici su otporni na jednu vrstu, npr. Specijalci ne primaju udarce, pa miješaj tornjeve.</p>'),
+      dio('Vrste štete', '<p>Tornjevi udaraju bačenim stvarima, vatrom, vodom ili zvukom. Neki protivnici su otporni na jednu vrstu, npr. Specijalci ne primaju udarce, pa miješaj tornjeve. Harmonikašev zvuk pogodi sve u krugu odjednom.</p>'),
       dio('Težine', `<dl class="cc-pk-stat">${TEZINE.map((t) => {
         const p = TEZINE_PODACI[t], c = Math.round((p.cijene - 1) * 100);
         return `<div><dt>${NAZIV_TEZINE[t]}</dt><dd>${p.talasa} talasa · ${p.zivoti} fildžana${c ? ` · cijene ${c > 0 ? '+' : ''}${c} %` : ''}</dd></div>`;
       }).join('')}</dl>`),
-      dio('Medalje i otključavanje', `<p>Za pobjedu dobiješ medalju mape za tu težinu: bronzanu za Lako, srebrnu za Srednje i zlatnu za Teško. ${CETVRTI.length > 1 ? `U četvrti ${CETVRTI[0].naziv} pobjeda na mapi (bilo koja težina) otvara sljedeću mapu, a svaka nova četvrt se otvori kad u prethodnoj pobijediš na ${ZA_NOVU_CETVRT} mape.` : 'Pobjeda na mapi (bilo koja težina) otvara sljedeću mapu.'}</p><p>Na početku imaš ${POCETNI_TORNJEVI.map((v) => TORNJEVI[v].naziv).join(', ')}. ${POPIS.filter((m) => trebaZaToranjNaMapi(m.id)).map((m) => `Pobjeda na mapi ${m.naziv} otključava toranj ${TORNJEVI[trebaZaToranjNaMapi(m.id)!].naziv}`).join(', a ')}. Otključan toranj ima odmah sve nadogradnje.</p>`),
+      dio('Medalje i otključavanje', `<p>Za pobjedu dobiješ medalju mape za tu težinu: bronzanu za Lako, srebrnu za Srednje i zlatnu za Teško. ${CETVRTI.length > 1 ? `U četvrti ${CETVRTI[0].naziv} pobjeda na mapi (bilo koja težina) otvara sljedeću mapu, a svaka nova četvrt se otvori kad u prethodnoj pobijediš na ${ZA_NOVU_CETVRT} mape.` : 'Pobjeda na mapi (bilo koja težina) otvara sljedeću mapu.'}</p><p>Na početku imaš ${POCETNI_TORNJEVI.map((v) => TORNJEVI[v].naziv).join(', ')}. Ostale otključava prva pobjeda na mapi:</p><dl class="cc-pk-stat">${POPIS.filter((m) => trebaZaToranjNaMapi(m.id)).map((m) => `<div><dt>${m.naziv}</dt><dd>${TORNJEVI[trebaZaToranjNaMapi(m.id)!].naziv}</dd></div>`).join('')}</dl><p>Otključan toranj ima odmah sve nadogradnje.</p>`),
       dio('Posebna pravila mapa', PRAVILA.map((p) => `<p><b>${PRAVILA_MAPA[p].naziv}</b> (${POPIS.filter((m) => m.pravila.includes(p)).map((m) => m.naziv).join(', ')}): ${PRAVILA_MAPA[p].opis}</p>`).join('')),
       dio('Ako izgubiš ili izađeš', '<p>Igra se sama sačuva na početku svakog talasa. Ako izađeš, u meniju te čeka „Nastavi“. Poslije poraza jednom u partiji možeš nastaviti od posljednjeg talasa.</p>'),
     ].join('');
