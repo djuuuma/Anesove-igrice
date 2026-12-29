@@ -5,7 +5,7 @@ export const nizMiljacku: Pjesma = {
   id: 'niz-miljacku',
   ime: 'Niz Miljacku',
   vrsta: 'nova pjesma',
-  prica: 'Napisana za ovu igru. Kratka je i mirna, dobra za zagrijavanje.',
+  prica: 'Nova pjesma, u istom duhu: draga kasni, a magla pada niz Miljacku.',
   bpm: 76,
   takt: 4,
   stihovi: [
@@ -15,5 +15,5 @@ export const nizMiljacku: Pjesma = {
     [['a-', 1, 'A4'], ['ko', 1, 'B4'], ['ne-', 2, 'C5 B4 A4 B4'], ['će,', 1, 'G#4'], ['zo-', 1, 'A4'], ['ra', 1, 'G#4'], ['pro-', 1.5, 'F4 G#4 F4'], ['šla.', 3.5, 'E4~']],
   ],
   akordi: 'Am:7 E:2 Am:3 Am:2 Dm:2 Am:3 Dm:2 E:3 Am:4 Dm:1 Am:2 E:2 Am:3 Am:4 E:1 Am:1 E:1 Dm:2 E:3',
-  izvor: 'Tekst i napjev su napisani za ovu igru.',
+  izvor: 'Tekst i napjev su napisani za ovu igru, pa ovo nije stara sevdalinka.',
 };

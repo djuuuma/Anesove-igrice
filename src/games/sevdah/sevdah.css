@@ -51,6 +51,7 @@
 .sv-panel { position: absolute; inset: auto 0 0; padding: 18px max(20px, calc(50% - 220px)) max(20px, env(safe-area-inset-bottom)); display: grid; gap: 12px; background: #8c1535; }
 .sv-panel p { font-size: 19px; line-height: 1.28; text-wrap: pretty; }
 .sv-panel .sv-uputa { color: #ffc65c; }
+.sv-panel .sv-izvor { font-size: 14px; color: #f0c4b8; }
 .sv-boja { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .sv-boja legend { float: left; padding: 0; margin-right: auto; }
 .sv-boja label { position: relative; cursor: pointer; }
@@ -71,6 +72,7 @@
   .sv h2 { font-size: 34px; }
   .sv-panel { gap: 8px; padding-top: 12px; }
   .sv-panel p { font-size: 17px; }
+  .sv-panel .sv-izvor { font-size: 13px; }
   .sv .sv-glavno, .sv .sv-drugo { min-height: 48px; font-size: 18px; }
   .sv-kraj { padding-top: 12px; }
   .sv-kraj h2 { font-size: 60px; }

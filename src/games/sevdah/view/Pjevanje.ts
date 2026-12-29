@@ -64,7 +64,7 @@ export class Pjevanje {
       <p class="sv-uputa">Drži prst na traci i prati je lijevo i desno. Digni ga kad pjesma uzme dah.</p>
       <fieldset class="sv-boja"><legend>Melodiju nosi</legend>${izbor('glas', 'Glas')}${izbor('violina', 'Violina')}</fieldset>
       ${izvodjac.ukljucen ? '' : '<button type="button" class="sv-drugo sv-zvuk">Zvuk je isključen. Uključi ga</button>'}
-      <button type="button" class="sv-glavno">Zapjevaj</button><div class="sv-dugmad"><button type="button" class="sv-drugo sv-slusaj">Poslušaj prvo</button><button type="button" class="sv-drugo sv-pjesme">Pjesme</button></div>`;
+      <button type="button" class="sv-glavno">Zapjevaj</button><div class="sv-dugmad"><button type="button" class="sv-drugo sv-slusaj">Poslušaj prvo</button><button type="button" class="sv-drugo sv-pjesme">Pjesme</button></div><p class="sv-izvor">${cist(p.izvor)}</p>`;
     this.panel.hidden = false;
     this.na('.sv-glavno', () => void this.kreni(false));
     this.na('.sv-slusaj', () => void this.kreni(true));
