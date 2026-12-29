@@ -502,7 +502,7 @@ function udaljenostDoDuzi(px: number, pz: number, ax: number, az: number, bx: nu
 }
 
 /** Koji toranj Veliki pauk sada može odnijeti: najbliži u dohvatu, ako poslije toga ostane dovoljno drugih. */
-function zaParking(st: Stanje, p: Protivnik, o: { r: number; najvise: number }): Toranj | undefined {
+export function zaParking(st: Stanje, p: Protivnik, o: { r: number; najvise: number }): Toranj | undefined {
   const odneseno = st.tornjevi.filter((t) => t.odnesen).length;
   if (odneseno >= Math.min(o.najvise, Math.floor(st.tornjevi.length / 2))) return undefined;
   let naj: Toranj | undefined, dn = o.r;

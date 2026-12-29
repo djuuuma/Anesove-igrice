@@ -95,6 +95,9 @@ export class Protivnici {
     return p ? { x: p.x, y: visinaMete(p.vrsta), z: p.z } : null;
   }
 
+  /** Mjesto, smjer i veličina nacrtanog modela (za ono što vozi na sebi). */
+  poza(id: number): { x: number; y: number; z: number; ugao: number; skala: number } | null { return this.stanja.get(id) ?? null; }
+
   /** Protivnik je oboren: padne prije nego nestane. */
   pao(id: number): void {
     const p = this.stanja.get(id);

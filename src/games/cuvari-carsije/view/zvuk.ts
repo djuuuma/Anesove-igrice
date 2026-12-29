@@ -128,6 +128,13 @@ export class CcZvuk {
       this.ton(900, 420, 'triangle', 0.035, i * 840 + 420, 0.69);
     }
   }
+  /** Veliki pauk diže toranj: „bip-bip“ i vitlo. */
+  odnio(): void {
+    if (!this.smije('odnio', 600)) return;
+    for (const k of [0, 240, 480]) this.ton(988, 130, 'square', 0.03, k);
+    this.ton(90, 900, 'sawtooth', 0.045, 60, 2.6);
+    this.sum_(700, 420, 0.05, 100, 1.4, 2);
+  }
   /** Protivnik nestao: „puf“ (veći za vozila i bossa). */
   puf(veliki = false): void {
     if (!this.smije(veliki ? 'puf+' : 'puf', veliki ? 80 : 55)) return;
