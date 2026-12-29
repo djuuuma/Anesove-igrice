@@ -1,36 +1,30 @@
-# Plan: nova igra „Sevdah“ (`sevdah`)
+# Plan: igra „Sevdah“ (`sevdah`)
 
-Pjevaš prstom. Melodija teče niz ekran kao svilena traka, a gdje držiš prst, tamo je tvoj glas. Pratiš li je dobro, traka
-procvjeta u vez od ruža; skreneš li, glas falša i komšije zatvaraju prozore.
+Pjevaš u mikrofon. Melodija teče niz ekran kao svilena traka, a loptica je tvoj glas: ulijevo je dublje, udesno više. Pogodiš
+li visinu, traka procvjeta u vez od ruža; falšaš li, komšije zatvaraju prozore.
 
-![Sevdah: početak pjesme, pjevanje i izvezena pjesma](../mockups/sevdah.jpg)
+**Status (2026-12-29):** verzija 1.7.0 je izašla s pjevanjem **prstom** i s jedanaest starih pjesama. Vlasnik je htio pravo
+pjevanje i pjesme koje se znaju, pa je oboje zamijenjeno: igra sluša glas, a pjesama je 16, po žanrovima. Ostalo je da se proba
+na telefonu (§11). Bilješke o kodu: [`src/games/sevdah/CODEBASE.md`](../src/games/sevdah/CODEBASE.md).
 
-Igrivi prijedlog (jedan fajl, radi na telefonu i bez interneta, **uključi zvuk**):
-[`mockups/sevdah.html`](../mockups/sevdah.html).
-
-**Status (2026-12-29):** igra je u aplikaciji od verzije 1.7.0: jedanaest pjesama, rang-lista i značke. Ostalo je da je neko
-posluša na telefonu (§12). Bilješke o kodu:
-[`src/games/sevdah/CODEBASE.md`](../src/games/sevdah/CODEBASE.md). Slika i prijedlog iznad su stariji od igre: u njima je samo
-„Niz Miljacku“.
+Prvi igrivi prijedlog ([`mockups/sevdah.html`](../mockups/sevdah.html), [slika](../mockups/sevdah.jpg)) je stariji od igre: u
+njemu se još vodi prstom.
 
 ## 1. Ideja i šta je naše
 
-- Muzičke igre su obično udaranje po dugmadima u ritmu. Sevdalinka se tako ne može igrati: ona je **razvučena, klizi i
-  treperi**. Zato se ovdje ne udara, nego se glas vodi.
-- **Ti si pjevač, a ne publika.** Glas pravi telefon, ali visinu određuje tvoj prst. Greška se čuje, a ne samo piše.
-- **Ukras je dio pjesme.** Treperenje je na traci talas; ko ga isprati, dobije ružu na tom mjestu.
+- **Ti si pjevač.** Igra ne traži brze prste, nego glas. Ne traži ni školovan glas: pjesma se pomjeri prema tebi.
+- **Greška se vidi odmah:** loptica skrene s trake, a vez na tom mjestu izostane.
 - Na kraju ostane slika: cijela pjesma kao izvezeni redovi, po jedan za svaki stih, s rupama tamo gdje si promašio.
-- Sevdalinka je od 4. decembra 2024. na
-  [UNESCO-voj listi nematerijalne baštine](https://ich.unesco.org/en/RL/sevdalinka-traditional-urban-folk-song-01872?RL=01872).
 
 ## 2. Pravila
 
-1. „Zapjevaj“ pokrene pratnju: jedan ili više taktova uvoda, pa prvi stih.
-2. Traka teče odozgo. Na isprekidanoj crti držiš prst i pomjeraš ga lijevo (niže) i desno (više). Prst može biti bilo gdje po
-   visini ekrana, važan je samo pravac lijevo–desno.
-3. Do 20 px od sredine trake glas je potpuno čist. Dalje sve više falša, a na 52 px ne vrijedi ništa.
-4. Između stihova je **dah**: digneš prst. Ko ga ne digne, ne gubi ništa: glas svejedno utihne.
-5. **Merak** je prosjek tačnosti kroz cijelu pjesmu, u postocima.
+1. Prvi put igra traži da zapjevaš „aaa“ onako kako ti je najlakše. Prema tom tonu pomjeri svaku pjesmu, najviše za pola oktave.
+   Može se ponoviti pred svakom pjesmom.
+2. „Zapjevaj“ pokrene saz. U uvodu čuješ prvi ton, pa kreneš s trakom. Riječi stoje uz nju.
+3. Do 0,7 polutonova od melodije glas je potpuno čist. Dalje vrijedi sve manje, a na 2,2 polutona ništa.
+4. **Oktava se ne gleda:** dubok i visok glas pjevaju istu pjesmu.
+5. Između stihova je **dah**. Tu se ništa ne ocjenjuje.
+6. **Merak** je prosjek tačnosti kroz cijelu pjesmu, u postocima. Gdje se ne pjeva, vrijedi nulu.
 
 | Merak | Šta piše na kraju |
 |---:|---|
@@ -39,99 +33,74 @@ posluša na telefonu (§12). Bilješke o kodu:
 | 50–74 | Može za svadbu, poslije ponoći. |
 | ispod 50 | Komšije zatvaraju prozore. |
 
-„Poslušaj prvo“ otpjeva pjesmu umjesto tebe, dok prst sam ide po traci.
+„Poslušaj prvo“ otpjeva pjesmu umjesto tebe. Igra ocjenjuje samo visinu, a riječi ne prepoznaje.
 
-## 3. Pjesme i prava
+## 3. Mikrofon
 
-Jedanaest pjesama, od 25 do 64 sekunde. Deset je pravih, sve iz jedne zbirke: **Franjo Š. Kuhač, „Južno-slovjenske narodne
-popievke“** (Zagreb 1879–1881). Kuhač je umro 1911, pa je zbirka zbog starosti slobodna. Slike stranica su na
-[archive.org](https://archive.org/details/junoslovjenskena00kuha).
+- **Snimak ne ide nikud.** Zadnjih 40 ms stoji u memoriji samo dok se iz njih ne izračuna visina. Ništa se ne čuva ni ne šalje.
+- U pauzi je mikrofon utišan, a na spisku pjesama i kad se aplikacija sakrije je zatvoren.
+- **Preko zvučnika** uz tebe svira samo saz. Melodija se ne čuje, jer bi je mikrofon ocijenio umjesto tebe.
+- **U slušalicama** se tiho čuje i melodija, pa je lakše.
+- **Kašnjenje** (od 30 do 380 ms, zavisno od telefona i slušalica) igra nalazi sama dok pjevaš.
+- Koliko je soba bučna mjeri se u uvodu. Ako te 4 sekunde ne čuje, igra to kaže.
+- Bez dozvole za mikrofon pjesme se mogu samo slušati, a na ekranu piše kako da se dozvoli.
 
-| Pjesma na ekranu, od lakše | Odakle je | Knjiga i broj |
-|---|---|---|
-| Djevojčica ružu brala | Hercegovina | III, 844 |
-| Sarajevo rano zatvoreno | Bosna | II, 764 |
-| Kolika je Jahorina planina | Sarajevo | III, 820 |
-| U Omera više Sarajeva | Sarajevo | IV, 1508 |
-| Bolan mi leži Kara Mustafa | Bihać | III, 864 |
-| Kiša ide i pomalo snijega | Kozarac | III, 811 |
-| Nema takve lule | Banja Luka | III, 861 |
-| Niz Miljacku | **nova**, napisana za igru | — |
-| Majka Maru preko gore zvala | Kreševo | III, 830 |
-| Dva su cvijeta | Travnik | II, 729 |
-| Udaralo u tamburu đače | Bosna | II, 619 |
+## 4. Pjesme i prava
 
-- **Sevdalinka ili narodna.** U zbirci uz pjesmu stoji samo odakle je. Potvrdu da je sevdalinka našao sam samo za
-  [„Kolika je Jahorina planina“](https://en.wikipedia.org/wiki/List_of_Bosnia_and_Herzegovina_folk_songs), pa jedino uz nju
-  tako i piše. Uz ostale piše „narodna iz …“.
-- **Kako su note provjerene.** Prepisane su sa slika stranica, pa upoređene dvaput: program je na slikama sam tražio glave
-  nota, a sve redove sa sumnjivim mjestima pregledao sam uvećane, s ucrtanim tonovima. Nijedna visina tona nije bila
-  pogrešna. Trajanja, predznake i tekst je provjerilo samo čitanje, i test da svaka pjesma ima pune taktove.
-- **Šta je drugačije od zapisa** piše na vrhu `pjesme/kuhac.ts`: dah uzet od zadnjeg tona, visina prilagođena glasu, sporiji
-  „Udaralo u tamburu“, današnji pravopis i pojednostavljena pratnja.
-- **Najpoznatijih nema** („Kad ja pođoh na Bembašu“, „Moj dilbere“, „Kraj tanana šadrvana“): nisu u ovoj zbirci, a note po
-  sjećanju ne pišem. Moguć sljedeći izvor je Ludvík Kuba, „Pjesme i napjevi iz Bosne i Hercegovine“ (Glasnik Zemaljskog muzeja,
-  1906–1910). Kuba je umro 1956, pa bi uz rok od 70 godina njegovi zapisi bili slobodni od 1. januara 2027. To su podaci iz
-  pretrage i nisu pravno mišljenje; prije korištenja ih treba potvrditi.
-- **Tuđi snimci i aranžmani se ne koriste.** Pratnju svaki put svira telefon.
-- **Neko ko zna sevdah treba da presluša svaku pjesmu.** To prije izdavanja nije urađeno.
+| Žanr | Pjesme |
+|---|---|
+| Naše i komšijske | Kad ja pođoh na Bembašu, Šano dušo, Ajde Jano |
+| Za slavlje | Sretan rođendan, Jingle Bells, Oda radosti, Auld Lang Syne |
+| Znaju ih svi | Bella ciao, Kalinka, Oči čornije, My Bonnie, La Cucaracha, Korobuška |
+| Za najmlađe | Twinkle, Twinkle, Little Star; Frère Jacques; Row, Row, Row Your Boat |
 
-## 4. Bodovi i rang-lista
+- **Zašto nema današnjih hitova.** Njihove note i riječi su zaštićene, a igra i njen kod su javni. Trebala bi dozvola autora ili
+  izdavača. Zato su ovdje narodne pjesme i one kojima je autorsko pravo davno isteklo. To je moja procjena, a ne pravno mišljenje.
+- **Izvori.** Deset pjesama je iz notnih zapisa u člancima engleske Wikipedije (`pjesme/poznate.ts`). Šest je iz
+  [zbirke Johna Chambersa](https://trillian.mit.edu/~jc/music/abc/) (`pjesme/zbirka.ts`). Izvor piše i pred svakom pjesmom.
+- **Provjera.** Skripta je visinu i početak svakog tona uporedila sa zapisom. Sva odstupanja su navedena na vrhu ta dva fajla.
+- **Note i riječi po sjećanju se ne pišu.** Zapis ipak može biti drugačiji od verzije koju neko zna.
+- Izostavljene su „Hava nagila“ (riječi iz 1918. s političkom pozadinom), „Drunken Sailor“ (zapis nije pjevana melodija),
+  „Amazing Grace“ (crkvena) i „If You're Happy and You Know It“ (nejasna prava).
+- **Jedanaest starih pjesama** (Kuhačeva zbirka i „Niz Miljacku“) je izbačeno, jer ih niko ne zna. Ostale su u historiji gita.
 
-- Rekord igre je **zbir meraka svih pjesama** (u desetinkama postotka, najviše 11 × 1000). Tako se isplati naučiti i težu.
-- Svaka pjesma na izboru pokazuje tvoj najbolji merak.
+## 5. Bodovi i rang-lista
+
+- Rekord igre je **zbir meraka svih pjesama** (u desetinkama postotka, najviše 16 × 1000). Tako se isplati naučiti i težu.
 - Server odbija više od 1000 po pjesmi. Da li je pjesma stvarno otpjevana ne može znati, kao ni kod ostalih igara za jednog.
+- Rezultati iz 1.7.0 su pjevani prstom i na izbačenim pjesmama. Nisu brisani.
 
-## 5. Ekrani
+## 6. Ekrani
 
-1. **Pjesme:** jedanaest peškira jedan ispod drugog, od lakše pjesme. Neotpjevana ima samo nacrt veza, a
-   otpjevana je izvezena onako kako si je otpjevao.
-2. **Prije pjesme:** traka se već vidi, ispod ime, jedna rečenica, izbor „Glas i violina“, „Glas“ ili „Violina“, „Zapjevaj“, „Poslušaj prvo“ i
-   izvor pjesme.
-3. **Pjevanje:** gore ime i merak, uz traku veliki slogovi. Trenutni slog je žut.
-4. **Kraj:** merak, presuda, izvezena pjesma sa stihovima, „Još jednom“ i „Pjesme“.
+1. **Pjesme:** peškiri po žanrovima. Neotpjevana ima samo nacrt veza, a otpjevana je izvezena onako kako si je otpjevao.
+2. **Prije pjesme:** ime, jedna rečenica, izbor „Preko zvučnika“ ili „Imam slušalice“, „Zapjevaj“, „Poslušaj prvo“ i izvor pjesme.
+3. **„Aaa“:** crta se puni dok držiš ton.
+4. **Pjevanje:** gore ime i merak, uz traku veliki slogovi. Trenutni slog je žut.
+5. **Kraj:** merak, presuda, izvezena pjesma sa stihovima, „Još jednom“ i „Pjesme“.
 
-## 6. Izgled
+## 7. Izgled
 
 - **Stil:** damast i vez. Podloga je tamnocrvena `#8C1535` s krupnim ružama u dva bliska tona, traka boje kajsije i krema,
   vez zelen `#22806D`, ruže roze, bijele i žute `#FFB02E`.
-- **Slova:** Yeseva One za stihove i naslove, Alegreya Sans za ostalo (obje OFL), podskup 32,3 KB.
-- **Šta se pomjera:** traka teče, listići i ruže niknu iza prsta. Pozadina stoji.
-- **Smanjeno kretanje:** ruže se pojave bez odskoka i nema prstena oko prsta; traka mora teći, jer je to igra.
-- **Bez boje:** tačnost se čuje i vidi po cvjetanju, pa boja nije jedini znak.
+- **Slova:** Yeseva One za stihove i naslove, Alegreya Sans za ostalo (obje OFL), podskup 24,4 KB.
+- **Šta se pomjera:** traka teče, listići i ruže niknu iza glasa. Pozadina stoji.
+- **Smanjeno kretanje:** ruže se pojave bez odskoka i nema prstena oko loptice; traka mora teći, jer je to igra.
+- **Bez boje:** tačnost se vidi po položaju loptice i cvjetanju, pa boja nije jedini znak.
 
-## 7. Brzina i grijanje
+## 8. Brzina i zvuk
 
-| | Cilj | Izmjereno u igri* |
-|---|---:|---:|
-| Kod igre sa svim pjesmama (gzip, bez slova) | ≤ 18 KB | 17,1 KB |
-| Slova | ≤ 33 KB | 32,3 KB |
-| Skripta po kadru, pjevanje | ≤ 5 ms (95 %) | 2,2 ms sredina, 4,0 ms 95 % |
-| Kadrova na ekranima bez pjevanja | 0 | 0 |
+| | Izmjereno* |
+|---|---:|
+| Kod igre sa svim pjesmama (gzip, bez slova) | 22,5 KB |
+| Skripta po kadru dok sluša i crta | 2,5 ms sredina, 4,9 ms 95 % |
+| Kadrova na ekranima bez pjevanja | 0 |
 
-\* Chromium na procesoru usporenom 6 puta, ekran 390 × 844 @2: 37–41 kadar u sekundi, a u prijedlogu oko 27. Bez usporavanja je
-60. Pravi telefon i grijanje **nisu mjereni**.
+\* Chromium na procesoru usporenom 6 puta, ekran 390 × 844 @2. Pravi telefon i grijanje **nisu mjereni**.
 
-- Ovo je jedina od četiri igre koja crta stalno, ali samo dok pjesma traje.
-- Traka se unaprijed nacrta u komade visine pola ekrana. Kadar samo pomjeri nekoliko slika i docrta vez oko prsta.
-- U pauzi i na spisku zvučni sistem spava.
+- Sve je pravi Web Audio, bez fajlova: saz (trzana žica, Karplus-Strong), bas, glas s tri formanta, violina i kratka jeka.
+- Melodiju, kad se čuje, nose **glas i violina naizmjenično**, stih po stih (odluka vlasnika).
+- U svih 16 pjesama na mirnim tonovima oboje odstupaju najviše 2 centa, a najglasniji trenutak je 0,88 od 1.
 - **Slika prati zvuk, a ne obrnuto:** položaj se čita sa sata zvučnog sistema, pa se ne može razići.
-- Žice se izračunaju jednom po tonu; glas su dva oscilatora i tri filtera.
-
-## 8. Zvuk
-
-Sve pravi Web Audio, bez fajlova: saz (trzana žica, algoritam Karplus-Strong), bas na prvoj i trećoj dobi, glas s tri
-formanta i blagim treperenjem, i kratka jeka.
-
-**Melodiju nose glas i violina naizmjenično**, stih po stih (odluka vlasnika, 2026-12-29). Smjena je uvijek na dahu, pa stihovi
-otpjevani u jednom dahu ostaju kod istog. Pred pjesmom se može izabrati i samo jedno.
-
-Izmjereno za svaku od 11 pjesama: na mirnim tonovima i glas i violina odstupaju **najviše 2 centa** (cent je stoti dio
-polutona), a najglasniji trenutak je 0,87 od 1, pa nema krčanja. Glas i violina su jednako glasni (razlika
-do 2 dB), a smjena ne pucketa. **Kako zvuči uhu nisam mogao provjeriti:** to moraš poslušati
-ti.
-
-Ako su efekti isključeni u Postavkama, pred pjesmom stoji „Zvuk je isključen. Uključi ga“. Igra radi i bez zvuka.
 
 ## 9. Baza i značke
 
@@ -144,42 +113,30 @@ Migracija `0055_sevdah.sql` (na živoj bazi od 2026-12-29): red `sevdah` u `publ
 | `sevdah.merak` | bodovi sa svih pjesama | 3000 / 6500 / 9500 |
 | `sevdah.bez-daha` | podvig: 98 % meraka u jednoj pjesmi | 1 |
 
-## 10. Struktura koda
+## 10. Provjera
 
-Opis fajlova je u [`src/games/sevdah/CODEBASE.md`](../src/games/sevdah/CODEBASE.md).
-
-## 11. Provjera
-
-- **Vitest:** zbir doba u svakoj pjesmi je cio broj taktova, slogovi se poklapaju s tekstom, svaka pjesma ima izvor, visine
-  stanu u širinu ekrana, tačan prst daje 100 %, a pomak od 40 px ispod 50 %.
-- **Zvuk (skripta):** odstupanje tona ispod 15 centi i najglasniji trenutak ispod 0,95 za svaku pjesmu.
+- **Vitest:** puni taktovi, slogovi se poklapaju s tekstom, svaka pjesma ima izvor i žanr, visina glasa iz uzorka, oktave,
+  kašnjenje i ocjena.
 - **SQL (PGlite):** granice, spajanje napretka, skriveni nalozi.
-- **Chromium:** cijela pjesma dodirom na 360 × 640, 390 × 844 i 430 × 932; izlazak iz aplikacije usred stiha.
-- **Telefon:** kašnjenje zvuka iza prsta, posebno s Bluetooth slušalicama; 60 kadrova; pet pjesama zaredom bez grijanja.
+- **Umjetni pjevači u Chromiumu**, cijela pjesma u stvarnom vremenu. „Kalinka“: tačan 99 %, običan (malo luta i kasni) 97 %,
+  slab 76 %, jedan ton cijelu pjesmu 10 %, tišina 0 %. Običan je na još devet pjesama dobio 95–98 %.
+- **Ostalo u Chromiumu:** zabranjen i zauzet mikrofon, stari preglednik, pauza, sakrivena aplikacija (i dok se čeka dozvola),
+  slušalice, ekrani 360 × 640, 390 × 844, 430 × 932, 844 × 390 i 1280 × 800.
 
-**Urađeno na igri (2026-12-29):** Vitest i PGlite prolaze. Skripta je u stvarnom vremenu, dodirom, otpjevala tri cijele pjesme
-(najbržu, najsporiju i onu s promjenom takta): tačan prst 100 % na sve tri veličine, pomaknut za 40 px 38 %. Provjereni su i
-izlazak iz aplikacije, strelica nazad, isključen zvuk, smanjeno kretanje, rad bez interneta i zvuk svih pjesama.
-**Nije urađeno:** ništa na pravom telefonu, ni slušanje.
+**Nije urađeno:** pravi glas, pravi telefon i slušanje uhom.
 
-## 12. Koraci
+## 11. Koraci
 
-1. ~~Pjesme, logika, zvuk, izgled, čuvanje, migracija s testom, početna.~~ Napravljeno.
-2. ~~Migracija 0055 i izdavanje (1.7.0).~~ Urađeno 2026-12-29.
-3. Poslušati na telefonu, zatim ispraviti šta smeta.
-4. Kasnije: još pjesama, prvo one najpoznatije (§3).
+1. ~~Igra s pjevanjem prstom, migracija 0055, izdanje 1.7.0.~~
+2. ~~Pjevanje u mikrofon i poznate pjesme po žanrovima.~~ Na grani.
+3. Probati na iPhoneu i Androidu: da li te čuje preko zvučnika, kako radi s Bluetooth slušalicama, da li je ocjena pravedna.
+4. Prema tome namjestiti pragove iz §2 (`CIST_GLAS`, `FALS` u `logic/sluh.ts`).
+5. Kasnije: još pjesama, duet, snimak za dijeljenje.
 
-## 13. Rizici
+## 12. Rizici
 
-- **Glas.** Strojni glas se možda neće svidjeti svakome, pa igrač može izabrati samo violinu. Pravila ostaju ista.
-- **Prava i tačnost pjesama** (§3). Napjev je tačan prema zapisu iz 1879–1881, ali se danas možda pjeva drugačije.
-- **Kašnjenje na slušalicama.** Glas zaostaje za prstom; ocjena zato gleda prst, a ne zvuk.
+- **Zvučnik i mikrofon zajedno.** Telefon oduzima saz iz snimka, ali ne svaki jednako dobro. Ako smeta, slušalice pomažu.
+- **Bluetooth slušalice** često same pređu u lošiji zvuk čim se uključi mikrofon.
+- **Glasan prostor.** Muzika ili drugi glasovi u sobi se ocjenjuju kao tvoji.
+- **Ime igre.** Sevdalinka je sada samo jedna od 16 pjesama. Ime se može promijeniti, a slug `sevdah` ostaje.
 - **Šala i poštovanje.** Šali se s pjevačem, nikad s pjesmom.
-
-## 14. Odgovori i otvoreno
-
-- Glas ili violina: malo jedno, malo drugo (§8).
-- Obaveznih pjesama nema.
-- Otvoreno: znaš li nekoga ko pjeva ili svira sevdah, da presluša pjesme?
-
-**Nije u prvoj verziji:** pjevanje u mikrofon, duet, snimak za dijeljenje, druge vrste pjesama.
