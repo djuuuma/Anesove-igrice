@@ -158,6 +158,7 @@ export class Izvodjac {
   private sljedeci = 0;
   private nula = 0;
   private zakazani = new Set<AudioScheduledSourceNode>();
+  private odmor = 0;
 
   constructor(public ukljucen: boolean) {}
 
@@ -186,6 +187,7 @@ export class Izvodjac {
   /** Kreni od trenutka `od` u pjesmi; prije njega ide uvod od jednog takta. */
   async kreni(iz: Izvedba, boja: Boja, od = 0) {
     this.stani();
+    clearTimeout(this.odmor);
     await this.probudi();
     this.trzaji = pratnja(iz);
     const pocetak = od - uvodDoba(iz) * iz.doba;
@@ -212,7 +214,10 @@ export class Izvodjac {
     this.instrumenti.pjevaj(p, slog);
   }
 
+  /** Tišina. Kad i jeka utihne, zvučni sistem se uspava, da u pauzi i na spisku ne troši bateriju. */
   stani() {
+    clearTimeout(this.odmor);
+    if (this.zvuci) this.odmor = window.setTimeout(() => void this.ac?.suspend().catch(() => {}), 1500);
     this.instrumenti?.pjevaj(null, '');
     for (const s of this.zakazani) { try { s.stop(); } catch { /* još nije krenuo */ } }
     this.zakazani.clear();
@@ -222,6 +227,7 @@ export class Izvodjac {
 
   unisti() {
     this.stani();
+    clearTimeout(this.odmor);
     const sesija = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
     if (sesija) sesija.type = 'auto';
     void this.ac?.close().catch(() => {});
