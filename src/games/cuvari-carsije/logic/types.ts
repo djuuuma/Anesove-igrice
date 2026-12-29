@@ -19,8 +19,8 @@ export type VrstaProtivnika = (typeof VRSTE_PROTIVNIKA)[number];
 export const SLUZBE = ['KS', 'FUP', 'RS', 'BD', 'GR'] as const;
 export type Sluzba = (typeof SLUZBE)[number];
 
-export const VRSTE_TORNJEVA = ['cevabdzija', 'nana', 'golubar', 'sebilj', 'suvenirnica'] as const;
-/** Tornjevi prve verzije (plan §6, ★). */
+/** Tornjevi redom kao u traci: novi idu na kraj, da igrač poznate nađe na istom mjestu (plan §6). */
+export const VRSTE_TORNJEVA = ['cevabdzija', 'nana', 'golubar', 'sebilj', 'suvenirnica', 'kazandzija', 'harmonikas'] as const;
 export type VrstaTornja = (typeof VRSTE_TORNJEVA)[number];
 
 export const METE = ['prvi', 'zadnji', 'najjaci', 'najblizi'] as const;
@@ -81,6 +81,10 @@ export interface Protivnik {
   bezOklopa: boolean;
   /** Nevidljiv, ali u dometu Golubijeg oka (računa se svaki korak). */
   otkriven: boolean;
+  /** Do ovog koraka talasa (`st.tik`) ga ništa ne može ponovo zadržati (zakivanje), da ne stoji zauvijek. */
+  slobodanDo?: number;
+  /** Do ovog koraka talasa ga ne štiti štit ni odbijanje udaraca (Harmonikašev „Rif“). */
+  bezStitaDo?: number;
 }
 
 export interface Toranj {
@@ -101,9 +105,9 @@ export interface Toranj {
   pobijedio: number;
   /** Nivoi nadogradnji na granama A i B (0–4, najviše 4/2 ili 2/4). */
   grane: [number, number];
-  /** Punjenje dodatnih napada (papuča, pite, prskalica, pismo, paket, mangal), u sekundama. */
+  /** Punjenje dodatnih napada (papuča, pite, prskalica, pismo, paket, mangal, tacne), u sekundama. */
   dodatni: Partial<Record<DodatniNapad, number>>;
-  /** Koja je pita sljedeća (Tri pite). */
+  /** Koja je pita sljedeća (Tri pite), ili koji je takt po redu (Harmonikaš). */
   ciklus: number;
   /** Do sposobnosti 4. koraka: sekunde (ili talasi za Pazarni dan); 0 = spremna. */
   sposobnost: number;
@@ -111,7 +115,7 @@ export interface Toranj {
   kasa: number;
 }
 
-export type DodatniNapad = 'papuca' | 'pite' | 'prska' | 'pismo' | 'paket' | 'mangal';
+export type DodatniNapad = 'papuca' | 'pite' | 'prska' | 'pismo' | 'paket' | 'mangal' | 'tacne';
 
 export interface Projektil {
   id: number;
@@ -139,6 +143,8 @@ export interface Projektil {
   /** Kroz koliko još protivnika prolazi (pravi projektili). */
   probija: number;
   pogodjeni: number[];
+  /** Koliko se još puta odbije od pogođenog ka sljedećem (tacna). */
+  skokova?: number;
 }
 
 /** Sitniš koji turisti ostave po mapi (Suvenirnica A3); ostaje dok se ne pokupi dodirom. */

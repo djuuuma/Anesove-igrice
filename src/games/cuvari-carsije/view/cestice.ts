@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { hsh, tex } from './kit';
 import { U } from './materijal';
 
-export const SLIKA = { dim: 0, iskra: 1, kap: 2, pero: 3, prah: 4, zvijezda: 5, list: 6, pahulja: 7, plamen: 8, srce: 9 } as const;
+export const SLIKA = { dim: 0, iskra: 1, kap: 2, pero: 3, prah: 4, zvijezda: 5, list: 6, pahulja: 7, plamen: 8, srce: 9, nota: 10 } as const;
 
 export interface Cestica {
   x: number; y: number; z: number;
@@ -44,6 +44,7 @@ const slike = () => tex(256, 256, (g) => {
   polje(7, () => { krug(0, 0, 22, 0.9, 0.25); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3; for (let k = 0; k < 3; k++) { const a = (k * Math.PI) / 3; g.beginPath(); g.moveTo(Math.cos(a) * 24, Math.sin(a) * 24); g.lineTo(-Math.cos(a) * 24, -Math.sin(a) * 24); g.stroke(); } });
   polje(8, () => { const s = g.createRadialGradient(0, 10, 2, 0, 4, 28); s.addColorStop(0, '#fff'); s.addColorStop(0.45, 'rgba(255,255,255,.75)'); s.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s; g.beginPath(); g.moveTo(0, -30); g.bezierCurveTo(9, -12, 22, 0, 19, 13); g.bezierCurveTo(17, 27, -17, 27, -19, 13); g.bezierCurveTo(-22, 0, -7, -8, 0, -30); g.fill(); });
   polje(9, () => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, 22); g.bezierCurveTo(-32, 0, -20, -24, 0, -9); g.bezierCurveTo(20, -24, 32, 0, 0, 22); g.fill(); });
+  polje(10, () => { g.fillStyle = '#fff'; for (const x of [-13, 13]) { g.save(); g.translate(x, 17 - x * 0.2); g.rotate(-0.35); g.beginPath(); g.ellipse(0, 0, 10, 7.4, 0, 0, 7); g.fill(); g.restore(); } g.fillRect(-6, -20, 4.5, 38); g.fillRect(19.5, -26, 4.5, 40); g.beginPath(); g.moveTo(-6, -20); g.lineTo(24, -27); g.lineTo(24, -16); g.lineTo(-6, -9); g.fill(); });
 }, false);
 
 const NAJVISE = 900;
