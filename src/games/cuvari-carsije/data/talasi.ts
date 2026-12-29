@@ -88,8 +88,8 @@ const STARI_UVOD: Grupa[][] = [
 /** Tematski talasi; ime se vidi u najavi. */
 const TEME: Record<number, { naziv: string; grupe: Grupa[] }> = {
   5: { naziv: 'Smjena', grupe: [g('patrola', 20, 0.8)] },
-  10: { naziv: 'Roj', grupe: roj(6, 16, 4.5) },
-  15: { naziv: 'Parada', grupe: [...parada(['parking', 'patrola', 'saobracajac', 'dron', 'dezurni', 'sipa'], 6, 0.7), g('pauk', 2, 4, 26)] },
+  10: { naziv: 'Roj', grupe: roj(7, 18, 4.5) },
+  15: { naziv: 'Parada', grupe: [...parada(['parking', 'patrola', 'saobracajac', 'dron', 'dezurni', 'sipa'], 6, 0.7), g('parking', 24, 0.8, 6), g('pauk', 1, 4, 26)] },
   25: { naziv: 'Tajna služba', grupe: [d('patrola', 24, 0.7, 0, CIVIL), g('sipa', 20, 0.8, 3), d('dezurni', 8, 1.6, 6, CIVIL), d('parking', 40, 0.35, 10, CIVIL), d('specijalci', 5, 2, 14, CIVIL)] },
   33: { naziv: 'Smjena', grupe: [g('patrola', 50, 0.6), d('patrola', 65, 0.45, 4, OPREMA), d('patrola', 15, 1.2, 12, TERMOS)] },
   35: { naziv: 'Roj', grupe: [...roj(10, 15, 3), g('helikopter', 2, 10, 10)] },
@@ -99,7 +99,7 @@ const TEME: Record<number, { naziv: string; grupe: Grupa[] }> = {
 
 /** Komandir na sredini, a zadnji talas svake težine (Lako 30, Srednje 40, Teško 50) je Veliki pauk. */
 const STARI_BOSS: Record<number, Grupa> = {
-  20: g('komandir', 1, 1, 10),
+  20: g('komandir', 1, 1, 14),
   30: g('veliki-pauk', 1, 1, 8),
   40: g('veliki-pauk', 1, 1, 8, true),
   50: d('veliki-pauk', 2, 16, 8, { oprema: true }),
@@ -110,7 +110,7 @@ function stariGrad(n: number): Grupa[] {
   if (n <= STARI_UVOD.length) return STARI_UVOD[n - 1];
   const od = (prvi: number, svakih: number, broj = 1) => (n < prvi ? 0 : broj + Math.floor((n - prvi) / svakih));
   const gusto = Math.max(0.16, 0.5 - n * 0.007), opr = n >= 34;
-  const gr: Grupa[] = [g('parking', n % 3 ? 40 + Math.floor(n * 1.8) : 20 + n, gusto), g('patrola', 8 + Math.floor(n * 0.7), Math.max(0.3, 0.9 - n * 0.012), 3, n >= 38)];
+  const gr: Grupa[] = [g('parking', n % 3 ? 48 + Math.floor(n * 1.9) : 26 + n, gusto), g('patrola', 5 + Math.floor(n * 0.7), Math.max(0.3, 0.9 - n * 0.012), 3, n >= 38)];
   if (n % 3 === 0) {
     // pješaci
     gr.push(
@@ -122,7 +122,7 @@ function stariGrad(n: number): Grupa[] {
     gr.push(g('pauk', od(16, 5), 3, 8, opr), d('marica', od(24, 4), 5, 14, n >= 31 ? TERMOS : {}), g('dezurni', od(11, 3, 3), 1.3, 10), g('sef', od(19, 6), 5, 20));
   } else {
     // zrak i civili
-    gr.push(...roj(2 + Math.floor(n / 12), 7, 5, 5), g('sipa', od(14, 2, 4), 0.9, 8), g('helikopter', od(29, 6), 6, 16), d('saobracajac', od(22, 2, 6), 0.9, 12, CIVIL), g('specijalci', od(17, 4, 3), 1.3, 18, opr));
+    gr.push(...roj(2 + Math.floor(n / 12), 7, 5, 5), g('sipa', od(14, 3, 3), 0.9, 8), g('helikopter', od(29, 6), 6, 16), d('saobracajac', od(22, 2, 6), 0.9, 12, CIVIL), g('specijalci', od(17, 4, 3), 1.3, 18, opr));
   }
   const boss = STARI_BOSS[n], ima = gr.filter((x) => x.broj > 0);
   // u talasu s bossom pratnja je manja
