@@ -182,7 +182,8 @@ export class Gomila {
       }
       if (ob) {
         const do_ = model.sjenka || undefined;
-        mreze.push(mreza(geo(model.n, do_), obris(ob.ivica)));
+        // obris poslije siluete: inače bi se silueta šrafirala i preko obrisa susjednog lika
+        const iv = mreza(geo(model.n, do_), obris(ob.ivica)); iv.renderOrder = 0.7; mreze.push(iv);
         if (ob.kroz) { const k = mreza(geo(model.n, do_), obris(ob.kroz, true)); k.renderOrder = 0.5; mreze.push(k); }
       }
     }
