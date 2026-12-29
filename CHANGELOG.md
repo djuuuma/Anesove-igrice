@@ -17,6 +17,13 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.5.2] – 2026-12-29
+
+- Način rada (igrač ne primijeti ništa): zadatak se commita u malim završenim cjelinama i spaja u `development` s
+  `git merge --no-ff`, pa svi commiti ostaju u historiji. Verziju dobija commit spajanja, a `--squash` hook odbija.
+- Na granama `claude/*` (cloud sesije) verzija se ne mijenja, kao ni na `igra/*`.
+- Commit iz cloud sesije dobija vlasnika kao koautora (hook `commit-msg`).
+
 ## [1.5.1] – 2026-12-29
 
 - Spojeno sve iz 1.4.3–1.4.14 (benchmark i „100 puta brže“) s Klikerima iz 1.5.0. Obje strane su rađene od 1.4.2, pa te

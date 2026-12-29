@@ -1,11 +1,14 @@
-// Provjera prije svakog commita (poziva je .githooks/pre-commit):
-// - grane igra/*: verzija i CHANGELOG.md se ne smiju mijenjati (upisuju se pri spajanju);
+// Provjera prije svakog commita (.githooks/pre-commit) i spajanja (.githooks/pre-merge-commit):
+// - grane zadataka igra/* i claude/* (cloud sesije): verzija i CHANGELOG.md se ne smiju mijenjati
+//   (upisuju se pri spajanju), pa na njima može biti koliko god malih commita;
+// - zadatak ulazi u development s „git merge --no-ff“: svi njegovi commiti ostaju u historiji, a
+//   verziju dobija commit spajanja. „git merge --squash“ se odbija jer ih sabije u jedan;
 // - main: direktan commit nije dozvoljen;
 // - development i ostale grane: svaki commit mora povećati verziju u package.json za tačno
 //   jedan korak (patch, minor ili major) i upisati tu verziju u CHANGELOG.md;
 //   izuzetak je commit koji mijenja samo TODO.md (spisak zadataka): on ostaje bez nove verzije.
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 function git(...args) {
   try {
@@ -28,12 +31,27 @@ const parse = (v) => {
   return m ? m.slice(1).map(Number) : null;
 };
 
-// Prvi commit u repozitoriju ili spajanje grana (merge) — ne provjeravamo.
+// Prvi commit u repozitoriju — ne provjeravamo.
+if (!git('rev-parse', '--verify', 'HEAD')) process.exit(0);
+
 const gitDir = git('rev-parse', '--git-dir')?.trim();
-if (!git('rev-parse', '--verify', 'HEAD') || (gitDir && existsSync(`${gitDir}/MERGE_HEAD`))) process.exit(0);
+const branch = git('rev-parse', '--abbrev-ref', 'HEAD')?.trim();
+
+// Spajanje: provjerava se samo zadatak koji ulazi u development. Grana koja preuzima development
+// i development koji sustiže već objavljeno stanje (git pull) prolaze bez nove verzije.
+// Dok „git merge“ sam pravi commit, MERGE_HEAD još ne postoji, pa se grana čita iz GITHEAD_<sha>.
+const mergeHeads = existsSync(`${gitDir}/MERGE_HEAD`)
+  ? readFileSync(`${gitDir}/MERGE_HEAD`, 'utf8').split('\n').filter(Boolean)
+  : Object.keys(process.env).filter((k) => k.startsWith('GITHEAD_')).map((k) => k.slice('GITHEAD_'.length));
+if (mergeHeads.length || process.argv[2] === 'merge') {
+  const objavljeno = (sha) =>
+    ['main', 'origin/main', 'origin/development'].some(
+      (ref) => git('merge-base', '--is-ancestor', sha, ref) !== null,
+    );
+  if (branch !== 'development' || mergeHeads.every(objavljeno)) process.exit(0);
+}
 
 // Na main se ne commita direktno: radi se na grani development, a main dobija promjene spajanjem.
-const branch = git('rev-parse', '--abbrev-ref', 'HEAD')?.trim();
 if (branch === 'main') {
   console.error('\n✖ Commit odbijen: na granu main se ne commita direktno.');
   console.error('  Prebaci se na development (git switch development), commitaj tamo,');
@@ -44,9 +62,9 @@ if (branch === 'main') {
 // Commit koji tek uvodi evidenciju (CHANGELOG.md još ne postoji u HEAD) — dozvoljen bez povećanja.
 if (git('cat-file', '-e', 'HEAD:CHANGELOG.md') === null) process.exit(0);
 
-// Grana jednog zadatka: verzija se određuje tek pri spajanju u development (merge --squash),
+// Grana jednog zadatka: verzija se određuje tek pri spajanju u development (merge --no-ff),
 // inače bi paralelne grane uzele isti broj. Ostatak package.json (paketi) smije se mijenjati.
-if (branch?.startsWith('igra/')) {
+if (/^(igra|claude)\//.test(branch ?? '')) {
   const versions = (rev) =>
     ['package.json', 'package-lock.json'].map((file) => {
       const json = JSON.parse(git('show', `${rev}:${file}`) ?? '{}');
@@ -62,6 +80,14 @@ if (branch?.startsWith('igra/')) {
   }
   console.log(`✔ ${branch}: verzija se upisuje pri spajanju u development`);
   process.exit(0);
+}
+
+// Squash bi od svih commita zadatka napravio jedan.
+if (branch === 'development' && existsSync(`${gitDir}/SQUASH_MSG`)) {
+  console.error('\n✖ Commit odbijen: zadatak se ne spaja sa --squash, jer od svih commita ostane jedan.');
+  console.error('  Vrati se na čisto (git reset --hard, dok nema drugih necommitanih promjena) i spoji s:');
+  console.error('  git merge --no-ff --no-commit <grana>   (vidi README → Grane)\n');
+  process.exit(1);
 }
 
 // Commit koji mijenja samo TODO.md (npr. nova stavka na spisku zadataka) ne dobija novu verziju.

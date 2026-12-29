@@ -29,11 +29,13 @@ npm test         # vitest run — tests are src/**/*.test.ts (pure logic only, n
 npm run build    # tsc -b && vite build
 ```
 
-`npm install` sets `core.hooksPath=.githooks` → pre-commit runs `scripts/check-version.mjs`:
-on `igra/*` the version and CHANGELOG must stay unchanged; on `main` no direct commits; elsewhere
-version +1 step, lockfile in sync, CHANGELOG entry — except a commit that changes only `TODO.md`
-(no new version; may go straight to `development`). The hook file must stay executable in git
-(mode 100755), or git silently skips it on Linux/macOS.
+`npm install` sets `core.hooksPath=.githooks` → pre-commit and pre-merge-commit run
+`scripts/check-version.mjs`: on `igra/*` and `claude/*` the version and CHANGELOG must stay
+unchanged; on `main` no direct commits; elsewhere version +1 step, lockfile in sync, CHANGELOG
+entry — except a commit that changes only `TODO.md` (no new version; may go straight to
+`development`). A task merged into `development` is checked too; `--squash` there is refused.
+commit-msg adds the owner as `Co-authored-by` when the author is Claude (cloud sessions). Hook
+files must stay executable in git (mode 100755), or git silently skips them on Linux/macOS.
 
 ## Layout
 
@@ -45,7 +47,7 @@ vercel.json                 SPA rewrite to index.html; sw.js no-cache; /assets i
 TODO.md                     task list (Veliki / Sitni zadaci); a task's line is deleted in its merge commit
 supabase/migrations/        0001_init.sql (base schema) + numbered migrations, applied in order to the live DB
 supabase/functions/         Edge Functions (Deno), deployed by hand: admin-lozinka (README → „Admin ekran“)
-scripts/check-version.mjs   pre-commit rules
+scripts/check-version.mjs   pre-commit and pre-merge-commit rules
 scripts/build_*.mjs|.py     content builders per game (Slagalica words, Parovi, Asocijacije, Kviz,
                             Block Escape levels, Čuvari čaršije maps) — see that game's notes
 scripts/sql-tests/*.mjs     PGlite tests of migrations (run each in a folder with
@@ -363,8 +365,9 @@ them such as `logic/…` and `view/…` are relative to the game folder; `src/�
 - Theme: add colors as CSS variables for both themes; canvas reads theme via `canvasTheme()`.
 - Mobile: safe-area insets, portrait, no zoom, `overscroll-behavior: none`.
 - Version shown in Settings comes from `package.json` via `__APP_VERSION__`.
-- Each task has its own `igra/<game>-<task>` branch + worktree and does not touch the version. It
-  is squash-merged into `development` as one commit with version bump + CHANGELOG + README
+- Each task has its own `igra/<game>-<task>` branch + worktree (cloud session: `claude/*`), is
+  committed in small finished steps and does not touch the version. It is merged into
+  `development` with `--no-ff`; the merge commit carries the version bump + CHANGELOG + README
   "Trenutna verzija" (+ `novosti.ts` if players notice). Rules: `CLAUDE.md`; commands: README →
   „Grane“. Push to `main` = production release, only when asked.
 - Files are LF in the working copy (git warns about CRLF conversion; harmless).
