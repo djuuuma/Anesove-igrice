@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { POPIS } from '../maps';
 import {
-  bodovi, brojMedalja, dostupniTornjevi, izRedova, mapaOtkljucana, noviNapredak, procitajNapredak,
-  spojiNapredak, tornjeviPrviPut, trebaZaMapu, uRedove, upisiPobjedu, upisiTalas,
+  bodovi, brava, brojMedalja, dostupniTornjevi, izRedova, mapaOtkljucana, medaljeCetvrti, noviNapredak, procitajNapredak,
+  spojiNapredak, tornjeviPrviPut, uRedove, upisiPobjedu, upisiTalas,
 } from './napredak';
 import { medaljaRijec, opisBodova } from './bodovi';
 
@@ -11,8 +11,32 @@ describe('napredak (plan §8–9)', () => {
     const n = noviNapredak();
     expect(POPIS.map((m) => mapaOtkljucana(n, m.id))).toEqual([true, false, false]);
     expect(dostupniTornjevi(n)).toEqual(['cevabdzija', 'nana', 'golubar']);
-    expect(trebaZaMapu('ferhadija')).toBe('bascarsija');
-    expect(trebaZaMapu('bascarsija')).toBeNull();
+    expect(brava(n, 'ferhadija')).toEqual({ mapa: 'bascarsija' });
+    expect(brava(n, 'bascarsija')).toBeNull();
+    expect(() => brava(n, 'nema')).toThrow();
+  });
+
+  it('nova četvrt se otvori cijela kad se u prethodnoj pobijedi na dvije mape', () => {
+    // spisak s još dvije četvrti: ovako će izgledati kad stignu nove mape
+    const popis = [
+      ...POPIS, ...['x1', 'x2', 'x3'].map((id) => ({ id, cetvrt: 'druga' })), ...['y1', 'y2', 'y3'].map((id) => ({ id, cetvrt: 'treca' })),
+    ];
+    const otvorene = (n: Parameters<typeof brava>[0]) => popis.filter((m) => mapaOtkljucana(n, m.id, popis)).map((m) => m.id);
+    let n = upisiPobjedu(noviNapredak(), 'bascarsija', 'lako', popis).napredak;
+    expect(brava(n, 'x2', popis)).toEqual({ cetvrt: 'carsija', ima: 1, treba: 2 });
+    // druga pobjeda otvara i sljedeću mapu Čaršije i cijelu novu četvrt; Obala se smije preskočiti
+    const r = upisiPobjedu(n, 'ferhadija', 'lako', popis);
+    expect(r.novo.mape).toEqual(['obala', 'x1', 'x2', 'x3']);
+    n = upisiPobjedu(r.napredak, 'x3', 'tesko', popis).napredak;
+    // dvije medalje na istoj mapi su i dalje jedna pobijeđena mapa
+    n = upisiPobjedu(n, 'x3', 'lako', popis).napredak;
+    expect(brava(n, 'y1', popis)).toEqual({ cetvrt: 'druga', ima: 1, treba: 2 });
+    n = upisiPobjedu(n, 'x1', 'lako', popis).napredak;
+    expect(otvorene(n)).toEqual(popis.map((m) => m.id));
+    expect(medaljeCetvrti(n, 'druga', popis)).toEqual({ ima: 3, ukupno: 9 });
+    expect(medaljeCetvrti(n, 'carsija')).toEqual({ ima: 2, ukupno: 9 });
+    // u novu četvrt se može doći bez pobjede na Obali, a tornjeve daju samo Baščaršija i Ferhadija
+    expect(tornjeviPrviPut('x2', popis)).toHaveLength(5);
   });
 
   it('pobjeda na bilo kojoj težini otvara sljedeću mapu i toranj', () => {

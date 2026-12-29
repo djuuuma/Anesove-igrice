@@ -38,6 +38,9 @@ export const PRAVILA_MAPA: Record<PraviloMape, { naziv: string; kratko: string; 
 /** Pravila mape u jednom redu, za karticu. */
 export const opisPravila = (pravila: readonly PraviloMape[]) => pravila.map((p) => PRAVILA_MAPA[p].kratko).join(' · ') || 'jedan put kroz staru čaršiju';
 
+/** „a, b i c“ */
+export const nabroj = (x: readonly string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} i ${x[x.length - 1]}` : x.join(''));
+
 /** Uloga tornja u jednom redu (priručnik, plan §6). */
 export const ULOGA_TORNJA: Record<VrstaTornja, string> = {
   cevabdzija: 'Osnovni bacač ćevapa. Udarac; gađa zemlju i zrak.',

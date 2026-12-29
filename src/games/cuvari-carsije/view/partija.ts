@@ -17,6 +17,7 @@ import { dozvoljeno, statTornja } from '../logic/statistika';
 import { METE, VRSTE_TORNJEVA, type Dogadjaj, type Meta, type Stanje, type Tezina, type Toranj, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
 import { prviTalasi } from '../data/talasi';
 import { opisMape } from '../maps';
+import { nazivCetvrti } from '../maps/cetvrti';
 import type { Mapa } from '../maps/types';
 import type { Grafika, SacuvanaPartija } from './cuvanje';
 import { Cestice } from './cestice';
@@ -32,7 +33,7 @@ import { Ptice } from './ptice';
 import { Scena, dobaZaTalas } from './scena';
 import { type Slicice, slicice } from './slicice';
 import { Gomila } from './spoji';
-import { IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, SAVJET_PROTIVNIKA } from './tekst';
+import { IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, SAVJET_PROTIVNIKA, nabroj } from './tekst';
 import { BOJA_TORNJA, materijaliDuha, toranjKaoGrupa } from './tornjevi';
 import { Trake } from './trake';
 import type { CcZvuk } from './zvuk';
@@ -754,15 +755,17 @@ export class Partija {
       // novi tornjevi se mogu koristiti odmah, i u Slobodnoj igri
       st.dostupni = VRSTE_TORNJEVA.filter((v) => st.dostupni.includes(v) || novo.tornjevi.includes(v));
       this.osvjeziHud(true);
-      const naziv = (id: string) => opisMape(id)?.naziv ?? id;
+      const mape = novo.mape.map((id) => opisMape(id)!);
       const otkljucano = [
-        ...novo.mape.map((m) => `mapa <b>${naziv(m)}</b>`),
+        ...mape.filter((m) => m.cetvrt === this.o.mapa.cetvrt).map((m) => `mapa <b>${m.naziv}</b>`),
+        // nova četvrt se otvori cijela, pa se ne nabrajaju njene mape
+        ...new Set(mape.filter((m) => m.cetvrt !== this.o.mapa.cetvrt).map((m) => `četvrt <b>${nazivCetvrti(m.cetvrt)}</b>`)),
         ...novo.tornjevi.map((v) => `toranj <b>${TORNJEVI[v].naziv}</b>`),
       ];
       this.prozor(`<div class="cc-medalja cc-medalja-${st.tezina}" aria-hidden="true"></div>
         <h3>Pobjeda!</h3><p>Čaršija je odbranjena: preživjeli ste svih ${st.brojTalasa} talasa na težini ${NAZIV_TEZINE[st.tezina]}.</p>
         ${novo.medalja ? `<p class="cc-novo">Nova medalja: ${this.o.mapa.naziv}, ${NAZIV_TEZINE[st.tezina]}</p>` : ''}
-        ${otkljucano.length ? `<p class="cc-novo">Otključano: ${otkljucano.join(' i ')}</p>` : ''}
+        ${otkljucano.length ? `<p class="cc-novo">Otključano: ${nabroj(otkljucano)}</p>` : ''}
         <div class="cc-dugmad"><button class="cc-glavno" data-a="slobodno">Slobodna igra</button><button data-a="meni">Izbor mape</button></div>`, {
         slobodno: () => { nastaviSlobodno(this.st); this.zatvoriProzor(); this.javi('Slobodna igra: talasi su sve jači'); },
         meni: () => this.o.uMeni(),

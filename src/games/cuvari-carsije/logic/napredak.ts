@@ -25,16 +25,34 @@ export const noviNapredak = (): Napredak => ({ verzija: 1, medalje: {}, najvisiT
 
 export const pobijedjena = (n: Napredak, mapa: string) => (n.medalje[mapa]?.length ?? 0) > 0;
 
-/** Sljedeća mapa se otvara kad se prethodna pobijedi na bilo kojoj težini. */
-export function mapaOtkljucana(n: Napredak, mapa: string): boolean {
-  const i = POPIS.findIndex((m) => m.id === mapa);
-  return i === 0 || (i > 0 && pobijedjena(n, POPIS[i - 1].id));
+/** Mape redom otključavanja; testovi daju i svoj spisak, s više četvrti. */
+type Popis = readonly { id: string; cetvrt: string }[];
+
+/** Nova četvrt se otvori kad se u prethodnoj pobijedi na bar ovoliko mapa. */
+export const ZA_NOVU_CETVRT = 2;
+
+/** Šta još treba da se mapa otvori: pobjeda na jednoj mapi, ili na nekoliko mapa prethodne četvrti. */
+export type Brava = { mapa: string } | { cetvrt: string; ima: number; treba: number };
+
+/**
+ * Zašto je mapa zaključana (null = otvorena je). U prvoj četvrti se mape otvaraju jedna po jedna,
+ * a svaka sljedeća četvrt odjednom, pa jedna teška mapa ne zaustavi igrača (prošireni plan §2).
+ */
+export function brava(n: Napredak, mapa: string, popis: Popis = POPIS): Brava | null {
+  const i = popis.findIndex((m) => m.id === mapa);
+  if (i < 0) throw new Error(`nema mape ${mapa}`);
+  const cetvrti = [...new Set(popis.map((m) => m.cetvrt))], c = cetvrti.indexOf(popis[i].cetvrt);
+  if (c === 0) return i === 0 || pobijedjena(n, popis[i - 1].id) ? null : { mapa: popis[i - 1].id };
+  const ima = popis.filter((m) => m.cetvrt === cetvrti[c - 1] && pobijedjena(n, m.id)).length;
+  return ima >= ZA_NOVU_CETVRT ? null : { cetvrt: cetvrti[c - 1], ima, treba: ZA_NOVU_CETVRT };
 }
 
-/** Koju mapu treba pobijediti da se otvori ova (ili null ako je otvorena od početka). */
-export function trebaZaMapu(mapa: string): string | null {
-  const i = POPIS.findIndex((m) => m.id === mapa);
-  return i > 0 ? POPIS[i - 1].id : null;
+export const mapaOtkljucana = (n: Napredak, mapa: string, popis: Popis = POPIS) => brava(n, mapa, popis) === null;
+
+/** Osvojene i sve medalje jedne četvrti (po jedna za svaku težinu na svakoj mapi). */
+export function medaljeCetvrti(n: Napredak, cetvrt: string, popis: Popis = POPIS): { ima: number; ukupno: number } {
+  const mape = popis.filter((m) => m.cetvrt === cetvrt);
+  return { ima: mape.reduce((s, m) => s + (n.medalje[m.id]?.length ?? 0), 0), ukupno: mape.length * TEZINE.length };
 }
 
 /** Na kojoj se mapi otključava toranj (null ako je otključan od početka). */
@@ -47,10 +65,19 @@ export function dostupniTornjevi(n: Napredak): VrstaTornja[] {
   return VRSTE_TORNJEVA.filter((v) => { const m = trebaZaToranj(v); return m === null || pobijedjena(n, m); });
 }
 
-/** Najmanje tornjeva s kojima igrač prvi put dođe na mapu (pobijedio je samo mape prije nje). */
-export function tornjeviPrviPut(mapa: string): VrstaTornja[] {
-  const n = noviNapredak();
-  for (const m of POPIS) { if (m.id === mapa) break; n.medalje[m.id] = ['lako']; }
+/**
+ * Najmanje tornjeva s kojima igrač prvi put dođe na mapu: u prvoj četvrti je pobijedio sve mape prije
+ * nje, a u kasnijim po dvije iz svake prethodne, i to one koje ne otključavaju toranj ako takvih ima.
+ */
+export function tornjeviPrviPut(mapa: string, popis: Popis = POPIS): VrstaTornja[] {
+  const n = noviNapredak(), prva = popis[0].cetvrt, cilj = popis.find((m) => m.id === mapa)!.cetvrt;
+  for (const c of new Set(popis.map((m) => m.cetvrt))) {
+    const mape = popis.filter((m) => m.cetvrt === c).map((m) => m.id);
+    const pobijedjene = c === cilj ? (c === prva ? mape.slice(0, mape.indexOf(mapa)) : [])
+      : (c === prva ? mape : [...mape].sort((a, b) => Number(a in OTKLJUCAVA) - Number(b in OTKLJUCAVA))).slice(0, ZA_NOVU_CETVRT);
+    for (const id of pobijedjene) n.medalje[id] = ['lako'];
+    if (c === cilj) break;
+  }
   return dostupniTornjevi(n);
 }
 
@@ -63,14 +90,14 @@ export interface Novo {
 }
 
 /** Upiši pobjedu; vraća novi napredak i šta se upravo otključalo. Ne mijenja ulaz. */
-export function upisiPobjedu(n: Napredak, mapa: string, tezina: Tezina): { napredak: Napredak; novo: Novo } {
+export function upisiPobjedu(n: Napredak, mapa: string, tezina: Tezina, popis: Popis = POPIS): { napredak: Napredak; novo: Novo } {
   const imala = n.medalje[mapa] ?? [];
   const medalja = !imala.includes(tezina);
   const napredak: Napredak = {
     ...n,
     medalje: { ...n.medalje, [mapa]: medalja ? TEZINE.filter((t) => t === tezina || imala.includes(t)) : imala },
   };
-  const mape = POPIS.filter((m) => !mapaOtkljucana(n, m.id) && mapaOtkljucana(napredak, m.id)).map((m) => m.id);
+  const mape = popis.filter((m) => !mapaOtkljucana(n, m.id, popis) && mapaOtkljucana(napredak, m.id, popis)).map((m) => m.id);
   const prije = dostupniTornjevi(n);
   const tornjevi = dostupniTornjevi(napredak).filter((v) => !prije.includes(v));
   return { napredak, novo: { medalja, mape, tornjevi } };

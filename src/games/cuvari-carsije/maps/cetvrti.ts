@@ -7,3 +7,5 @@ export const CETVRTI = [
 ] as const;
 
 export type Cetvrt = (typeof CETVRTI)[number]['id'];
+
+export const nazivCetvrti = (id: string): string => CETVRTI.find((c) => c.id === id)?.naziv ?? id;

@@ -27,12 +27,15 @@
 .cc-meni { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 22px 16px 28px; max-width: 520px; width: 100%; margin: 0 auto; }
 .cc-meni h1 { font-size: 2rem; text-align: center; color: #f3c58c; }
 .cc-meni h2 { font-size: 1.05rem; margin-top: 8px; }
+/* broj medalja uz naziv četvrti */
+.cc-meni h2 small { margin-left: 8px; font-size: 0.85rem; font-weight: 700; opacity: 0.8; }
 .cc-uvod { text-align: center; opacity: 0.85; }
 .cc-mape, .cc-tezine { display: grid; gap: 8px; }
 .cc-tezine { grid-template-columns: repeat(3, 1fr); }
 .cc-izbor { min-height: 56px; padding: 8px 12px; border-radius: 14px; text-align: left; display: flex; flex-direction: column; justify-content: center; background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgba(194, 123, 69, 0.4); }
 .cc-izbor b { font-size: 1.05rem; }
 .cc-izbor small { opacity: 0.8; font-size: 0.8rem; }
+.cc-izbor small strong { color: #f3c58c; }
 .cc-mapa-izbor { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 7px 12px 7px 7px; }
 .cc-mapa-izbor img { flex: none; width: 104px; height: 65px; object-fit: cover; border-radius: 10px; background: #8d8172; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35); }
 .cc-mapa-izbor:disabled img { filter: grayscale(1) brightness(0.6); }
@@ -47,10 +50,13 @@
 .cc-grad-ruta { fill: none; stroke: #e0a160; stroke-width: 2; stroke-dasharray: 4 5; opacity: 0.8; }
 .cc-grad-tacka { cursor: pointer; }
 .cc-grad-tacka circle { fill: #b8743f; stroke: #f4e8d2; stroke-width: 2; }
+.cc-grad .cc-grad-tacka .cc-grad-dodir { fill: transparent; stroke: none; }
+.cc-grad-tacka:focus { outline: none; }
+.cc-grad-tacka:focus-visible circle:not(.cc-grad-dodir) { stroke: #ffdc9c; stroke-width: 4; }
 .cc-grad-tacka text { fill: #2b1407; font-weight: 800; font-size: 13px; text-anchor: middle; }
 .cc-grad-tacka .cc-grad-ime { fill: #f4e8d2; font-size: 10px; font-weight: 700; paint-order: stroke; stroke: #2a1b12; stroke-width: 3px; }
 .cc-grad-tacka.cc-izabrana circle { fill: #f0c07c; stroke-width: 3; }
-.cc-grad-tacka.cc-zakljucana { cursor: default; }
+.cc-grad-tacka.cc-zakljucana.cc-izabrana circle + circle { stroke: #f0c07c; }
 .cc-grad-tacka.cc-zakljucana circle { fill: #5a4636; stroke: #8a7360; }
 .cc-grad-tacka.cc-zakljucana g { color: #cdb89f; }
 .cc-grad-tacka.cc-zakljucana .cc-grad-ime { fill: #a8957f; }
