@@ -3,7 +3,7 @@
 Tower defense in Sarajevo on real OSM streets (BTD5/BTD6-inspired, 3D view with three.js).
 Plan, rules, decisions and build steps: `docs/plan-cuvari-carsije.md` (Bosnian). Done so far:
 steps 2–8 (first version: 3 maps, 5 towers). Expansion (18 maps, 12 towers, short challenges; release 1
-„Temelj“ done, its §10 lists the rest): `docs/plan-cuvari-carsije-prosirenje.md`; `scripts/data/cuvari-carsije/prijedlog-ruta.json` holds its
+„Temelj“ done, release 2 „Stari grad“ written: 3 maps, Kazandžija and Harmonikaš, two add-ons, boss Veliki pauk, own waves; §10 lists the rest): `docs/plan-cuvari-carsije-prosirenje.md`; `scripts/data/cuvari-carsije/prijedlog-ruta.json` holds its
 trial routes and is read by no script. Registered in `registry.ts` for everyone.
 DB: migration `0040_cuvari_carsije.sql` (table `cuvari_carsije_progress`, RPCs
 `cuvari_carsije_sync`, `get_cuvari_carsije_leaderboard`, `get_my_cuvari_carsije_bodovi`); PGlite
@@ -26,52 +26,76 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
 - `cuvari-carsije.css` — all classes prefixed `cc-`; imported by `view/App.ts`, so it is lazy too.
 
 - `maps/` — **generated** by `scripts/build_cuvari_carsije_mape.mjs` from
-  `scripts/data/cuvari-carsije/mape.json` + saved OSM data; never edit `popis.ts`, `bascarsija.ts`,
-  `ferhadija.ts`, `obala.ts` by hand.
+  `scripts/data/cuvari-carsije/mape.json` + saved OSM data; never edit `popis.ts` or a map file by hand
+  (hand-written are only `cetvrti.ts`, `types.ts`, `tlo.ts`, `index.ts`). The script's header explains every
+  option: `osm` (several saved areas for one map), `cuvaj` (keep a real building near the path; optional `vrsta`,
+  `najvise` scale, `pomak`), `natkriveno` (path under a named building), `prolazi` (walkway missing in OSM),
+  `razmak`, `rijeka`, `jezgro`. `--proba rute.json folder` tries routes without touching the game. It refuses a map
+  that breaks a check (size, war memorials, hidden path, room for towers, each rule's own limits).
   - `popis.ts`: `POPIS` — one small row per map in unlock order (id, name, district, rules, `ucitaj()`).
     **Menu, progress and guide read only this; each map is its own lazy chunk** (still precached for offline).
   - `cetvrti.ts` (hand-written): `CETVRTI` — districts of three maps. Adding one = entry here, `cetvrt` in
     `mape.json`, its wave list in `data/talasi.ts`, its spot in `CETVRTI_NA_KARTI` (`App.ts`); TypeScript asks for the last two.
   - `types.ts`: `Mapa` (metres; x right, z toward the player), `Put` (`tacke` every 2 m,
-    `jezgro` = visible stretch, `mostovi`), buildings, streets, river, free-ground grid; `pravila` = list of
+    `jezgro` = visible stretch, `mostovi`, `natkriveno`, `racva`), buildings (`vrsta` = drawn specially), streets, river, free-ground grid; `pravila` = list of
     special rules (texts in `PRAVILA_MAPA`, `tekst.ts`). A rule about part of the path stores it on `Put`, like `mostovi`.
+  - Rules so far: `dva-ulaza`, `rijeka`, `tijesno` (few tower spots; only a label), `racvanje` (two paths that share
+    start and end; the shared stretch is in both, so „same place“ across paths must compare x/z, not `s`),
+    `natkriveno` (ground enemies under the roof are hit only from ≤ 18 m).
   - `tlo.ts`: `doPuta`, `naEkranu`, `mozeToranj` (tower radius `TORANJ_R` = 6 m).
   - `index.ts`: `POPIS`, `opisMape(id)`, `ucitajMapu(id)` (cached; a failed load can be retried), `ucitajSveMape()` for tests.
 - `data/` (numbers are first guesses, tuned by the balance bot in step 6):
   - `protivnici.ts`: `PROTIVNICI` — hp, speed (m/s), KM, lives, traits (flying, invisible,
-    armour, damage multipliers, regen, heal, spawns, on-death children, tower stun).
-  - `tornjevi.ts`: `TORNJEVI` (base towers), `TEZINE_PODACI`, `cijena`, `PRODAJA`.
+    armour, damage multipliers, regen, heal, spawns, on-death children, tower stun, `odnosi` = takes towers away).
+    Add-ons („dodaci“, `DODACI` in `types.ts`): `oprema`, `civil` (invisible like SIPA), `termosica` (regains
+    `OBNOVA_TERMOSICE` of its health per second). Any enemy can carry any mix; they are optional fields of `Grupa` and
+    `Protivnik` and pass to everything it spawns or leaves behind.
+  - `tornjevi.ts`: `TORNJEVI` (base towers; `VRSTE_TORNJEVA` in `types.ts` sets their order in the bar), `TEZINE_PODACI`, `cijena`, `PRODAJA`.
   - `nadogradnje.ts`: `NADOGRADNJE` (2 branches × 4 steps per tower; each step = name, text,
     price, `izmjene: Partial<Statistika>`), `Udar` (what a hit does: damage, splash, burn,
     slow, stun, freeze, push back, mark, ground, armour melt…), `Statistika`, `Dodatni`
-    (extra attacks: papuča, pite, prska, pismo, paket, mangal), `SPOSOBNOSTI` numbers.
+    (extra attacks: papuča, pite, prska, pismo, paket, mangal, tacne), `SPOSOBNOSTI` numbers.
+    Kazandžija: pierce, `skokova` (tray bounces to the nearest enemy it has not hit), `suprotno` (second tray the other
+    way), `zakuj` (nails down, then `PREDAH` s free). Harmonikaš: `takt` (every beat hits all in range, damage type
+    `zvuk`; no target choice), `dert` (every 4th beat they sit and cry), `bezStita` (Specijalci lose the shield).
   - `talasi.ts`: `talas(cetvrt, n)` — one wave list (1–50) per district in `SPISKOVI`, 51+ = 41–50 with more
-    hp; cached, don't mutate. `prviTalasi(cetvrt)` (first wave of each enemy, computed), `sastavTalasa` (preview),
+    hp; cached, don't mutate. `prviTalasi(cetvrt)` / `prviDodaci(cetvrt)` (first wave of each enemy / add-on, computed), `sastavTalasa` (preview),
     `talasSBossom`. Čaršija: 1–10 hand-written, 11–50 composed; **its waves are frozen** (checksum in `igra.test.ts`).
+    Stari grad: 1–9 hand-written, then on-foot / vehicle / air waves in turn, `TEME` = themed waves with a name
+    (`Talas.naziv`; text in `OPIS_TEME`), and Veliki pauk in the last wave of every difficulty (30, 40, 50).
+    `talasi.stari-grad.test.ts` guards: no wave has more health than Čaršija's, something new every 5 waves up to 30.
 - `logic/` (pure, tested, no DOM; deterministic — randomness only via `st.rng` / `lib/rng.ts`):
   - `types.ts`: `Stanje` (mutable game state), `Protivnik`, `Toranj`, `Projektil`, `Dogadjaj`.
   - `put.ts`: `stazeMape(m)` (cached per map; spawn 15 m before the visible stretch, leak 15 m
-    after), `polozaj(staza, s)`.
+    after), `polozaj(staza, s)`, `podKrovom(staza, s)`, `doKrova(staze, x, z)`.
   - `statistika.ts`: `statistika(vrsta, [a, b])` (steps applied A1…Aa then B1…Bb, later
     overwrites; `udariGrana` fixes cross-branch `Udar` combos; cached — don't mutate),
     `statTornja`, `dozvoljeno` (4/2 rule), `sljedeciKorak`. **Logic reads stats only from here.**
   - `mete.ts`: `mozeGadjati(D)` (flying needs `zrak` or grounded; camo needs `vidi` or revealed),
     `izaberiMete(st, t, n, dohvat?)` (prvi/zadnji/najjači/najbliži; ties → id).
+    **Every attack that starts at a tower must respect „Natkriveno“**: `izaberiMete` does it by itself; area hits
+    around the tower and straight projectiles ask `zaklonjen(st, p, x, z)`. Ability buttons and splash work under the roof.
   - `igra.ts`: `novaIgra`, `postaviToranj`, `prodajToranj` (+ kasa), `promijeniMetu`,
     `nadogradi`, `cijenaNadogradnje`, `sposobnosti` (button list), `upotrijebi` (ability →
     events), `pokupiSitnis`, `isprazniKasu`, `pustiTalas`, `nastaviSlobodno`, `korak` (one
     1/60 s step → events), `doKrajaTalasa`, `dodajProtivnika`, `nanesiStetu`, `brzinaSada`,
+    `platiParking` / `zaParking` (Veliki pauk: every 15 s the nearest tower within 45 m gets `Toranj.odnesen`; at most 3 and
+    never more than half; a paid-for tower is safe until the wave ends; all return at wave end). **A taken tower must do
+    nothing**: new code that walks `st.tornjevi` has to skip `odnesen`; upgrading it is allowed, selling is not.
     `sacuvaj`/`ucitaj` (snapshot only between waves, incl. upgrades, kasa, ability charge and
     coins; towers reset reload at wave end so a loaded game plays exactly like an uninterrupted one).
   - `napredak.ts`: player progress (plan §8–9), pure: `Napredak` {medalje per map: won
     difficulties, najvisiTalas per map}; `brava` (what still locks a map: in the first district the previous map,
     later districts open whole after 2 wins in the previous one), `mapaOtkljucana`, `medaljeCetvrti`,
-    `dostupniTornjevi` (`POCETNI_TORNJEVI` + `OTKLJUCAVA[mapa]` for won maps), `tornjeviPrviPut`
+    `dostupniTornjevi` (`POCETNI_TORNJEVI` + `OTKLJUCAVA[mapa]` for won maps; the map may be missing from `POPIS`, then
+    the tower just stays locked), `tornjeviPrviPut`
     (minimal set on first visit; used by the balance test), `upisiPobjedu` → {napredak, novo:
     medalja/mape/tornjevi}, `upisiTalas`, `bodovi` (medals × 1000 + best wave),
     `procitajNapredak` (sanitizes stored JSON), `spojiNapredak` (union of medals, bigger wave),
     `uRedove`/`izRedova` (DB rows `{map_id, lako, srednje, tesko, talas}`; unknown maps from a
     newer version are dropped on read but stay in the DB). Never mutates its input.
+  - `susreti.ts`: what the guide may reveal, computed from progress (nothing extra is stored): `vidjenTalas(n, cetvrt)`
+    (best survived wave + 1), `sreo(n)` / `sreoDodatke(n)` (enemies / add-ons met on any map), `otvoreneCetvrti`.
   - `tempo.ts`: `Tempo` {brzina 1–3, sam}, `zastoStaje` (auto-start stops before a boss wave and after a leak).
   - `bodovi.ts`: `MAX_TALAS` (999, DB limit), `medaljaRijec` („2 medalje“, „5 medalja“),
     `opisBodova`. Kept tiny because the launcher bundle imports it.
@@ -79,7 +103,8 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     game through the normal commands (build order `Potez[]`: new tower or upgrade the i-th placed
     tower to [a, b]; spot = most path covered; buys between waves and every 3 s in a wave; uses
     abilities on bosses/crowds) → `RezultatBota` (win, wave, lives, lives lost per enemy, bosses
-    that leaked with hp left). `STRATEGIJE`: pocetnik, mjesavina (average player), jaka.
+    that leaked with hp left). `STRATEGIJE`: pocetnik, mjesavina (average player), jaka, kazandzija and harmonikas
+    (Mješavina with the new tower in place of old ones, to see what it is worth).
   - Step order in `korak`: spawn (on two-entrance maps alternating; bosses always take the path
     with the longest visible stretch) → statuses (burn, slow, stun, freeze, mark…) and enemy
     abilities → ability zones (kiša, ljuta nana, sofra) → movement/leaks (→ `poraz`) → Golubar
@@ -87,18 +112,22 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     (homing, or straight with pierce; somun bursts into ćevapi) → wave end (bonus 50 + n,
     Suvenirnica income or kasa, coins (they stay until tapped), Pazarni dan charge, `pobjeda` after the last wave).
   - Tests: `igra.test.ts` (core), `nadogradnje.test.ts` (every upgrade and ability),
-    `balans.test.ts` (Mješavina wins Lako on every map; on Teško Početnik loses and Mješavina
-    can't win with more than half the lives; ~20 s). `balans.izvjestaj.test.ts` is skipped unless
+    `dodaci.test.ts` and `veliki-pauk.test.ts` (add-ons and the boss, also against the new towers), `kazandzija.test.ts` and `harmonikas.test.ts` (the same for the two new towers; **a new tower gets its own test file**),
+    `pravila.test.ts` (map rules), `natkriveno.majstori.test.ts` (the roof rule for the new towers), `balans.novi.test.ts`
+    (a new tower is useful, but not enough alone without upgrades), `balans.test.ts` (Čaršija) and `balans.stari-grad.test.ts` (one file per district,
+    so they run in parallel: Mješavina wins Lako on every map with the `tornjeviPrviPut` set; on Teško Početnik loses and
+    Mješavina can't win with more than half the lives; ~25 s). `balans.izvjestaj.test.ts` is skipped unless
     `BALANS=1`: prints every strategy × difficulty × map (`STRAT=`, `TEZINE=`, `TRAG=1` per wave,
     `PROT="komandir.hp=150"` tries enemy numbers without editing data).
 - `view/` (three.js; reads `Stanje`, never changes rules; look, budgets and decisions:
   `docs/plan-cuvari-carsije-izgled.md`). Everything is drawn in code: no image or model files. Budget per
   frame: ≤ 300 draw calls, ≤ 500k triangles; `scripts/cuvari-carsije/slikaj.cjs` takes screenshots and
-  prints both; `postroj.cjs` lines up every enemy type on the path.
+  prints both; `postroj.cjs` lines up every enemy type on the path (`mapa:grafika:civil+termosica` = with add-ons).
+  **`guzva.cjs` finds the heaviest moment**: a bot plays the waves and the scene is drawn where the enemies need most
+  triangles. Run it after adding a model or changing waves. Worst in waves 30–50 (2026-12-29): 471k, Obala wave 48.
   Each frame `Partija.crtaj` calls `pocni()` on `Gomila`/`Krugovi`/`Trake`, the drawing classes push
   instances with `postavi(...)`, then `zavrsi()` uploads them.
-  - `App.ts`: `CuvariApp` — menu: SVG city map (pins, padlocks; maps while there is one district, districts with
-    medal counts once there are more), the three map cards of the chosen district with 3 medals, unlock hints and
+  - `App.ts`: `CuvariApp` — menu: SVG city map (a pin per district with medal count or padlock), the three map cards of the chosen district with 3 medals, unlock hints and
     „Započeto“ (thumbnails are drawn when the map chunk arrives), difficulty, „Nastavi“ for the map's saved game („Nova partija“ asks first),
     „Priručnik“, „Grafika: Visoka / Niska“ (toggle, saved per device); then a `Partija` with
     callbacks that write progress, the saved game and the graphics choice.
@@ -113,26 +142,30 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
   - `zvuk.ts`: `CcZvuk` — Web Audio synth, no files; off when `ctx.soundOn` is false. Whistle
     (wave start, Komandir's stun), siren (boss appears), accordion (win, loss), tram bell
     (wave survived), „puf“ (enemy gone; throttled), fildžan clink (leak), wood knock (place),
-    coins, upgrade, „no“, ability sounds per `KodSposobnosti`.
+    coins, upgrade, „no“, ability sounds per `KodSposobnosti`, tray clang, and one quiet accordion note per Harmonikaš
+    beat (`takt`: next note of our own phrase `FRAZA`, throttled so many towers don't pile up).
   - `cuvanje.ts`: localStorage per player (`cuvari-carsije.napredak.<id|gost>`,
     `cuvari-carsije.partija.<mapa>.<id|gost>` = `SacuvanaPartija` {snimak, povratak, poraz});
     validates on read (`procitajPartiju` from `savedRun.ts`), falls back to memory if storage fails. Graphics quality is per device:
     `citajGrafiku()` / `pisiGrafiku()` (`cuvari-carsije.grafika` = `visoka` | `niska`, missing = auto), and so are
     speed and auto-start (`citajTempo`, `cuvari-carsije.tempo`); tested in `cuvanje.test.ts`.
+    `trenutniNapredak()` = the progress last read or written (the guide reads it).
   - `prirucnik.ts`: `Prirucnik` — guide overlay (tabs: towers with both branches, prices for
     the chosen difficulty and exact ability numbers; enemies with traits from `PROTIVNICI`,
-    first wave and a hint; rules). Opened from the menu and from pause (Esc closes it).
+    first wave and a hint, plus „Ko dolazi u kojem talasu“ — **only enemies and waves the player has reached** (`susreti.ts`)
+    and how many are still hidden; district filter only when more than one is open; rules). Opened from the menu and from pause (Esc closes it).
     Thumbnails are rendered a few per tick with a temporary renderer and cached for the session.
   - `partija.ts`: `Partija` — game screen. rAF loop runs `korak` in fixed 1/60 s steps
     (×1/×2/×3, max 18 per frame), turns `Dogadjaj`s into effects, syncs tower models and the enemy
     crowd, HUD (updated only on change), next-wave preview (`najavaTalasa`), auto-start countdown (`odbrojavaj`), tower
     bar (tap-then-tap or drag; with more than `MJESTA_U_TRACI` towers a sideways swipe scrolls it), ghost + green
     free-ground overlay (map slides when dragging near the edge while zoomed), snap to a free spot within 4 m, tower panel (target, sell, two upgrade
-    branches with padlocks, kasa), ability buttons (top right, keys 1–7), zoom buttons (keys + − 0 and arrows), tap coins, enemy
+    branches with padlocks, kasa), ability buttons (top right, at most 6: `dugmad.ts` shows 5 and a „+“ that turns to
+    the next group and glows when a hidden one is ready; keys 1–9 work for all), zoom buttons (keys + − 0 and arrows), tap coins, enemy
     status tints, tower model rebuilt when its upgrades change, pause,
     win/lose dialogs (one "continue from last wave" per game via `sacuvaj` before each wave;
     the snapshot also goes to `o.sacuvaj` → device; win dialog shows the medal and unlocks;
-    locked towers show a padlock; first appearance of a new enemy type shows its tip),
+    locked towers show a padlock and a tap says where they unlock (`gdjeSeOtkljucava`); first appearance of a new enemy type shows its tip),
     sounds through `o.zvuk`, auto-pause on `visibilitychange`. Pause has „Grafika: Visoka / Niska“
     (`postaviGrafiku`: scene + `fx.nisko` + `o.sacuvajGrafiku`). On the dev server the instance is `window.ccPartija`.
     **Drawing:** in pause the loop stops after `PAUZA_SMIRI` (1 s). Anything that can change the picture then
@@ -156,28 +189,40 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     `KANAL`); joints `DIO` (legs, arms, cap, wheels, rotors, wings) are animated in the vertex shader
     from 8 floats per instance (`Pokret`). `SMIRI` slightly mutes the city so towers stand out;
     `obris(boja, kroz)` = constant-pixel outline, or the hatched silhouette of the part hidden
-    behind houses (drawn after the city, before the models: `renderOrder` in `Gomila`). `atlas.ts`: one texture atlas for all model images.
+    behind houses (drawn after the city, before the models: `renderOrder` in `Gomila`). `atlas.ts`: one texture atlas for all
+    model images, kept for the whole session (1024 × 1280, 91 % used by every tower upgrade and enemy): draw each image once per session, never per game.
   - `spoji.ts`: `spoji` (merge a model into one opaque + one transparent geometry), `kaoGrupa` (as plain
     meshes), `Gomila` (one `InstancedMesh` per model, optional simplified shadow mesh on layer
-    `SLOJ_SJENKE` and outline).
+    `SLOJ_SJENKE` and outline). `spoji({ sitno })` = parts smaller than that cast no shadow.
   - `podloga.ts`: painted ground (2048 px) and light map (1024 px) from map data; `slicicaMape` for the
-    menu. `grad.ts`: `napraviGrad` — houses, roofs, landmarks, path, hills around the map; returns
-    `Grad` (chimneys, textures to dispose, `krosnje`). `voda.ts` river material, `drvece.ts` leaf-card
+    menu. `grad.ts`: `napraviGrad` — houses, roofs, path, hills around the map; returns
+    `Grad` (chimneys, textures to dispose, `krosnje`, `krovovi`). `oblici.ts`: triangle buffers, polygons, hip roof.
+    `znamenitosti.ts`: mosques, churches, Vijećnica and sahat-kula (`SVOJ_MODEL` = no ordinary walls/roof), bezistan
+    over the covered path, signpost at a fork. `Krov` = the bezistan roof that fades while someone is under it or a
+    nearby tower is placed/selected (`Partija.krovovi`; it is drawn after particles while faded). `izaZgrada(m)` = path
+    stretches hidden by tall buildings; there `Protivnici` uses the `~iza` copy of the model with a hatched silhouette. `voda.ts` river material, `drvece.ts` leaf-card
     trees; `Krosnje.osvjezi` shrinks crowns that would hide a tower.
   - `likovi.ts`: enemy variants (`napraviProtivnike`, key from `kljucModela(p)`; revealed SIPA has its own opaque
     model), `HODA`, `napraviOpremu` (full-gear armour drawn over the model with the same matrix, picked by
-    `Lik.oprema`). **Every enemy type must be recognisable at ~30 px from above**: its own main colour
+    `Lik.oprema`); in a crowd the same functions with `DETALJ_GUZVE`. **Every enemy type must be recognisable at ~30 px from above**: its own main colour
     (`BOJA_PROTIVNIKA`, distances checked in `likovi.test.ts`), hat + one oversized prop, size and gait (`HOD`);
     check with `scripts/cuvari-carsije/postroj.cjs`. `Osoba.poza` fixes an arm (it is then not animated).
     `protivnici.ts`: `Protivnici` — dark outline (towers have a light one), walk tied to distance, wheels, hit flash, ice/fire/water
     particles, falls, and health bars (`trake.ts`: damaged enemies, always for hp ≥ 16 and bosses;
-    gold border = boss, blue = full gear).
+    gold border = boss, blue = full gear). When full models of all enemies would need more than 110k triangles it draws the
+    lighter copies (`~lako`, about 40 %) until they need less than 80k; the look on a phone is the same.
+    `znakovi.ts`: signs of the add-ons (sunglasses, thermos) and where each enemy wears them (`ZNAKOVI`; a new enemy needs
+    its row); an unrevealed enemy `u civilu` gets a see-through copy (`providan`, made on first use).
+    `parking.ts`: `Parking` — tower flying to the boss's platform and riding on it, „P · 150 KM“ sign on its spot, warning
+    ring 3 s before the next one.
   - `tornjevi.ts`: tower models (`napraviToranj(vrsta, grane)`: static + turning part; every upgrade
     step adds a prop and a gold stud on the plinth; cached by `kljucTornja` = `vrsta:a:b`),
     `BOJA_TORNJA` (colour of the ring, plinth and shop card), `VISINA_BACANJA`. The plinth radius
-    equals `TORANJ_R`; models are drawn larger than life on purpose.
-    `majstori.ts`: `Majstori` — turning, throwing arm, placement bounce, upgrade flash, smoke, rings.
-  - `fx.ts`: `Efekti` — projectiles and trails, hits, abilities (`sposobnost`), coins, stun stars,
+    equals `TORANJ_R`; models are drawn larger than life on purpose. **Keep a tower ≤ ~6,000 triangles fully upgraded**
+    (in-game detail `DETALJ_IGRE`): Kazandžija 3,345–5,854, Harmonikaš 2,899–4,809.
+    `majstori.ts`: `Majstori` — turning, throwing arm, placement bounce, upgrade flash, smoke, rings, circling trays,
+    Harmonikaš swaying with notes above him.
+  - `fx.ts`: `Efekti` — projectiles and trails, hits, abilities (`sposobnost`), Harmonikaš's beat (`note`), coins, stun stars,
     chimney smoke, victory fireworks, merged „+KM“ pop-ups (DOM) and screen flashes.
     `cestice.ts`: one particle pool, one draw call (900; 260 on low). `krugovi.ts`: ground rings and
     blobs, one draw call. `ptice.ts`: pigeons on the square that take off.

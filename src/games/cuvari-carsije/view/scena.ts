@@ -193,6 +193,8 @@ export class Scena {
     c.position.copy(this.sun.position); c.lookAt(this.centar); c.updateMatrixWorld();
     const kutija = new THREE.Box3(), inv = c.matrixWorldInverse.copy(c.matrixWorld).invert();
     for (const x of [v.minx - 6, v.maxx + 6]) for (const z of [v.minz - 8, v.maxz + 6]) for (const y of [0, 20]) kutija.expandByPoint(V(x, y, z).applyMatrix4(inv));
+    // zbog perspektive se pri vrhu ekrana vidi i dio grada pored mape; bez njega se sjena kuća tamo prekine
+    for (const x of [v.minx - 22, v.maxx + 22]) kutija.expandByPoint(V(x, 0, v.minz - 10).applyMatrix4(inv));
     c.left = kutija.min.x; c.right = kutija.max.x; c.bottom = kutija.min.y; c.top = kutija.max.y; c.near = 1; c.far = Math.max(420, -kutija.min.z + 60);
     c.updateProjectionMatrix();
   }

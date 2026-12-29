@@ -10,8 +10,11 @@ import { TEZINE, VRSTE_TORNJEVA, type Tezina, type VrstaTornja } from './types';
 /** Tornjevi otključani od početka. */
 export const POCETNI_TORNJEVI: readonly VrstaTornja[] = ['cevabdzija', 'nana', 'golubar'];
 
-/** Prva pobjeda na mapi (bilo koja težina) otključava ovaj toranj. */
-export const OTKLJUCAVA: Readonly<Record<string, VrstaTornja>> = { bascarsija: 'sebilj', ferhadija: 'suvenirnica' };
+/**
+ * Prva pobjeda na mapi (bilo koja težina) otključava ovaj toranj. Mapa ne mora još postojati: dok je
+ * nema u spisku mapa, ne može se pobijediti, pa toranj ostaje zaključan.
+ */
+export const OTKLJUCAVA: Readonly<Record<string, VrstaTornja>> = { bascarsija: 'sebilj', ferhadija: 'suvenirnica', obala: 'kazandzija', bezistan: 'harmonikas' };
 
 export interface Napredak {
   verzija: 1;

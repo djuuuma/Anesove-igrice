@@ -4,7 +4,8 @@ Više mapa, tornjeva, protivnika i kratkih nivoa. Zahtjev vlasnika od 2026-12-29
 treba imati još puno nivoa, mapa, tornjeva, sadržaja općenito“.
 
 **Status (2026-12-29):** vlasnik je odgovorio na pitanja 2–5 (§12) i dao znak za početak. **Izdanje 1 („Temelj“)
-je u verziji 1.6.0**; sljedeće je izdanje 2 („Stari grad“). Prije toga je urađeno mjerenje
+je u verziji 1.6.0**. **Izdanje 2 („Stari grad“) je u verziji 1.8.0**: tri mape, Kazandžija i Harmonikaš,
+dodaci „U civilu“ i „S termosicom“, Veliki pauk i svoji talasi (kako tačno rade piše u `CODEBASE.md` igre). Prije toga je urađeno mjerenje
 tadašnje igre (§1) i proba ruta za svih 15 novih mapa (§2). Osnovna pravila igre su u
 [`plan-cuvari-carsije.md`](plan-cuvari-carsije.md), izgled u
 [`plan-cuvari-carsije-izgled.md`](plan-cuvari-carsije-izgled.md).
@@ -64,9 +65,9 @@ sam oblik puta težak, prije posebnih pravila.
 | 2 | Ferhadija | 252 + 136 m, 30 | 40 | dva ulaza |
 | 3 | Obala Miljacke | 425 m, 28 | 40 | dva mosta; kasnije i mjesta na vodi |
 | | **2 · Stari grad** | | | |
-| 4 | Bezistan | 448 m, 32 | 50 | natkriven dio puta |
-| 5 | Vijećnica | 495 m, 19 | 40 | malo mjesta, mjesta na vodi |
-| 6 | Drvenija | 385 m, 39 | pobjeda | put se račva i opet spoji |
+| 4 | Bezistan (urađeno) | 328 m, 29 | 50 | natkriven dio puta |
+| 5 | Vijećnica (urađeno, bez mjesta na vodi) | 476 m, 18 | 40 | malo mjesta, mjesta na vodi |
+| 6 | Drvenija (urađeno) | 330 / 325 m, 33 | 33 | put se račva i opet spoji |
 | | **3 · Mahale** | | | |
 | 7 | Bistrik | 359 m, 33 | pobjeda | uzbrdo sporije, nizbrdo brže |
 | 8 | Logavina | 348 m, 36 | 27 | magla u svakom 4. talasu |

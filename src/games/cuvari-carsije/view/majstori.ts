@@ -82,8 +82,11 @@ export class Majstori {
       k.faza = t * 1.8 + a.faza; k.rukaL = Math.sin(t * 1.7 + a.faza) * 0.1;
       // ruka se zabaci pa izbaci naprijed
       k.rukaD = a.zamah > 0 ? -2.6 * Math.sin(Math.PI * Math.min(1, u * 1.15)) : Math.sin(t * 2.1 + a.faza) * 0.12;
+      // Harmonikaš drži harmoniku objema rukama, pa se samo njiše u ritmu
+      const svira = tw.vrsta === 'harmonikas';
+      if (svira) { k.rukaL = Math.sin(t * 5 + a.faza) * 0.14; k.rukaD = -k.rukaL; }
       const skok = tw.vrsta === 'nana' ? zam * 0.55 : tw.vrsta === 'cevabdzija' ? zam * 0.05 : zam * 0.12;
-      _r.compose(_p.set(0, skok, 0), _q.setFromEuler(_e.set(tw.vrsta === 'nana' ? zam * 0.22 : 0, a.ugao, omama ? Math.sin(t * 30) * 0.06 : 0, 'YXZ')), _s.setScalar(1));
+      _r.compose(_p.set(0, skok, 0), _q.setFromEuler(_e.set(tw.vrsta === 'nana' ? zam * 0.22 : 0, a.ugao, omama ? Math.sin(t * 30) * 0.06 : svira ? Math.sin(t * 2.5 + a.faza) * 0.07 : 0, 'YXZ')), _s.setScalar(1));
       _m.multiplyMatrices(_g, a.model.okretM).multiply(_r);
       this.gomila.postavi(`T:${kljuc}:t`, _m, k, this.svjetlina);
     } else _m.copy(_g);
@@ -93,6 +96,18 @@ export class Majstori {
       Object.assign(k, MIRUJE); k.faza = t * 15 + i * 1.7; k.zamah = Math.sin(t * 0.8 + i * 1.3) > 0.55 ? 0.12 : 0.75;
       _r.compose(_p.set(tw.x + Math.sin(f) * r, 19.5 + Math.sin(t * 2 + i) * 1.4, tw.z - 0.8 + Math.cos(f) * r), _q.setFromEuler(_e.set(0, f + Math.PI / 2, 0.3, 'YXZ')), _s.setScalar(2.2));
       this.gomila.postavi('golub', _r, k);
+    }
+    // dok Harmonikaš svira, iznad harmonike se dižu note
+    if (tw.vrsta === 'harmonikas' && tw.punjenje > 0) for (let i = 0; i < 3; i++) {
+      const f = (t * 0.55 + i / 3) % 1, w = t * 1.6 + i * 2.1;
+      _r.compose(_p.set(tw.x + Math.sin(w) * (3 + f * 3), 8 + f * 9, tw.z + 1 + Math.cos(w) * 2), _q.setFromEuler(_e.set(0, Math.sin(t * 3 + i) * 0.5, 0, 'YXZ')), _s.setScalar(1.5 * Math.sin(Math.PI * Math.min(1, f * 1.15 + 0.05))));
+      this.gomila.postavi('pr:nota', _r);
+    }
+    // „Krug od bakra“: tacne se vrte i kruže oko Kazandžije
+    for (let i = 0; i < a.model.tacni; i++) {
+      const f = -t * 2.6 + (i * Math.PI * 2) / a.model.tacni, r = 12.5 + Math.sin(t * 2.2 + i * Math.PI) * 2;
+      _r.compose(_p.set(tw.x + Math.sin(f) * r, 4.6 + Math.sin(t * 3 + i * 2) * 0.7, tw.z + Math.cos(f) * r), _q.setFromEuler(_e.set(0.22, t * 13 + i, 0, 'YXZ')), _s.setScalar(1.25));
+      this.gomila.postavi('pr:tacna', _r);
     }
     if (this.nisko) this.krugovi.postavi(tw.x + 1, tw.z + 0.8, S * 6.2, '#1c1420', 0.5, OBLIK.sjenka, 0.3);
     // para i dim

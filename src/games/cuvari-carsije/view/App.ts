@@ -28,19 +28,14 @@ import { Prirucnik } from './prirucnik';
 import { IKONE, NAZIV_TEZINE, opisPravila } from './tekst';
 import { CcZvuk } from './zvuk';
 
-/**
- * Mjesta na stilizovanoj karti (viewBox 320 × 150). Dok postoji samo jedna četvrt, na karti su njene
- * mape; kad ih je više, na karti su četvrti, a mape izabrane četvrti su u spisku ispod.
- */
-const MAPE_NA_KARTI: Record<string, [number, number]> = { bascarsija: [258, 56], ferhadija: [178, 62], obala: [118, 104] };
-const CETVRTI_NA_KARTI: Record<Cetvrt, [number, number]> = { carsija: [196, 66] };
-const VISE_CETVRTI = CETVRTI.length > 1;
+/** Mjesta četvrti na stilizovanoj karti (viewBox 320 × 150); mape izabrane četvrti su u spisku ispod nje. */
+const CETVRTI_NA_KARTI: Record<Cetvrt, [number, number]> = { carsija: [178, 72], 'stari-grad': [262, 60] };
 
 const mapeCetvrti = (id: Cetvrt) => POPIS.filter((m) => m.cetvrt === id);
 
-interface Tacka { id: string; mjesto: [number, number]; naziv: string; otvorena: boolean; izabrana: boolean; podnatpis?: string }
+interface Tacka { id: Cetvrt; mjesto: [number, number]; naziv: string; otvorena: boolean; izabrana: boolean; medalje: string }
 
-/** Karta grada s tačkama (mape ili četvrti) spojenim redom otključavanja. */
+/** Karta grada s četvrtima spojenim redom otključavanja. */
 function karta(tacke: Tacka[]): string {
   return `
     <svg class="cc-grad" viewBox="0 0 320 150" role="group" aria-label="Karta grada">
@@ -49,9 +44,9 @@ function karta(tacke: Tacka[]): string {
       <polyline class="cc-grad-ruta" points="${tacke.map((t) => t.mjesto.join(',')).join(' ')}"/>
       ${tacke.map((t, i) => `
         <g class="cc-grad-tacka${t.otvorena ? '' : ' cc-zakljucana'}${t.izabrana ? ' cc-izabrana' : ''}" data-tacka="${t.id}" transform="translate(${t.mjesto.join(' ')})"
-          role="button" tabindex="0" aria-pressed="${t.izabrana}" aria-label="${t.naziv}${t.podnatpis ? `, medalje ${t.podnatpis}` : ''}${t.otvorena ? '' : ', zaključano'}">
+          role="button" tabindex="0" aria-pressed="${t.izabrana}" aria-label="${t.naziv}, medalje ${t.medalje}${t.otvorena ? '' : ', zaključano'}">
           <circle class="cc-grad-dodir" r="22"/><circle r="13"/>${t.otvorena ? `<text y="5">${i + 1}</text>` : `<g transform="translate(-7 -8) scale(0.7)">${IKONE.brava.replace(/<\/?svg[^>]*>/g, '')}</g>`}
-          <text class="cc-grad-ime" y="-19">${t.naziv}</text>${t.podnatpis ? `<text class="cc-grad-ime" y="25">${t.podnatpis}</text>` : ''}</g>`).join('')}
+          <text class="cc-grad-ime" y="-19">${t.naziv}</text><text class="cc-grad-ime" y="25">${t.medalje}</text></g>`).join('')}
     </svg>`;
 }
 
@@ -152,15 +147,13 @@ export class CuvariApp {
     if (!mapaOtkljucana(n, this.mapa.id)) this.mapa = this.pocetna(mape);
     const otvorena = (c: Cetvrt) => mapeCetvrti(c).some((m) => mapaOtkljucana(n, m.id));
     const brojMedalja = (c: Cetvrt) => { const { ima, ukupno } = medaljeCetvrti(n, c); return `${ima}/${ukupno}`; };
-    const tacke: Tacka[] = VISE_CETVRTI
-      ? CETVRTI.map((c) => ({ id: c.id, mjesto: CETVRTI_NA_KARTI[c.id], naziv: c.naziv, otvorena: otvorena(c.id), izabrana: c.id === this.cetvrt, podnatpis: brojMedalja(c.id) }))
-      : POPIS.map((m) => ({ id: m.id, mjesto: MAPE_NA_KARTI[m.id], naziv: m.naziv, otvorena: mapaOtkljucana(n, m.id), izabrana: m.id === this.mapa.id }));
+    const tacke = CETVRTI.map((c): Tacka => ({ id: c.id, mjesto: CETVRTI_NA_KARTI[c.id], naziv: c.naziv, otvorena: otvorena(c.id), izabrana: c.id === this.cetvrt, medalje: brojMedalja(c.id) }));
     this.root.innerHTML = `
       <div class="cc-meni">
         <h1>Čuvari čaršije</h1>
         <p class="cc-uvod">Policija je krenula na čaršiju. Postavi majstore uz put i ne daj nikome da prođe.</p>
         ${karta(tacke)}
-        <h2>${VISE_CETVRTI ? `${nazivCetvrti(this.cetvrt)}<small>${brojMedalja(this.cetvrt)} medalja</small>` : 'Mapa'}</h2>
+        <h2>${nazivCetvrti(this.cetvrt)}<small>${brojMedalja(this.cetvrt)} medalja</small></h2>
         <div class="cc-mape">${mape.map((m) => this.karticaMape(m)).join('')}</div>
         ${otvorena(this.cetvrt) ? this.izborPartije() : ''}
         <button class="cc-sporedno" data-prirucnik>Priručnik: majstori, policija i pravila</button>
@@ -177,7 +170,7 @@ export class CuvariApp {
     };
     this.root.querySelectorAll<HTMLButtonElement>('[data-mapa]').forEach((b) => b.addEventListener('click', () => izaberiMapu(b.dataset.mapa!)));
     this.root.querySelectorAll<SVGGElement>('[data-tacka]').forEach((g) => {
-      const id = g.dataset.tacka!, bira = () => (VISE_CETVRTI ? izaberiCetvrt(id as Cetvrt) : izaberiMapu(id));
+      const bira = () => izaberiCetvrt(g.dataset.tacka as Cetvrt);
       g.addEventListener('click', bira);
       g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bira(); } });
     });

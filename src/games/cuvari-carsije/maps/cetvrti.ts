@@ -4,6 +4,7 @@
  */
 export const CETVRTI = [
   { id: 'carsija', naziv: 'Čaršija' },
+  { id: 'stari-grad', naziv: 'Stari grad' },
 ] as const;
 
 export type Cetvrt = (typeof CETVRTI)[number]['id'];
