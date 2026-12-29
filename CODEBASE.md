@@ -118,6 +118,7 @@ src/
     salter/                 3D incremental game about Bosnian bureaucracy, career only, no leaderboard (slug `salter`, DB 0051)
     sudoku/                 classic sudoku, 20 levels, own leaderboard by stars (slug `sudoku`, DB 0052)
     klikeri/                marbles in a chalk circle: vs computer, 40 challenges, two players (slug `klikeri`, DB 0054)
+    sevdah/                 singing with a finger: real folk songs from Bosnia and Herzegovina, all sound synthesized (slug `sevdah`, DB 0055)
 ```
 
 ## Routes (`src/main.tsx`)
@@ -320,10 +321,16 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   `too_many_nivoi`. Badges `klikeri.pobjede`, `.zvjezdice` (baza, private `_klikeri_mjere`) and `.niz` (igra, `granica` 1).
   It re-creates `_dostignuca_sve_mjere` with everything in 0052: after re-running 0047 or 0052, run 0054 again. Test:
   `scripts/sql-tests/klikeri.mjs`.
+- **Sevdah** (`0055_sevdah.sql`; **not yet run on the live DB**): `games` row and `sevdah_napredak` (PK user+`pjesma`, `merak`
+  1–1000; read own rows, write only through the RPC). `sevdah_sync(p_pjesme)` (`[{pjesma, merak}]`, ≤ 100, all or nothing, `[]` =
+  just read) keeps the better merak and returns all of mine. The DB does not know the list of songs, so a new song needs no
+  migration. Errors `invalid_pjesme`, `too_many_pjesme`. Badges `sevdah.pjesme`, `.merak` (baza, private `_sevdah_mjere`) and
+  `.bez-daha` (igra, `granica` 1). It re-creates `_dostignuca_sve_mjere` with everything in 0054: after re-running 0047, 0052 or
+  0054, run 0055 again. Test: `scripts/sql-tests/sevdah.mjs`.
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
-  can hold a number, e.g. 0039 = Ludi spust). 0041–0054 are taken (weekly lists, stats, admin,
+  can hold a number, e.g. 0039 = Ludi spust). 0041–0055 are taken (weekly lists, stats, admin,
   Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge, daily goal, Šalter, Sudoku,
-  Slagalica speed, Klikeri; 0045–0046 are described in the games' CODEBASE.md), so the next free one is **0055**. Keep
+  Slagalica speed, Klikeri, Sevdah; 0045–0046 are described in the games' CODEBASE.md), so the next free one is **0056**. Keep
   `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
   password first).
@@ -356,6 +363,7 @@ them such as `logic/…` and `view/…` are relative to the game folder; `src/�
 | Šalter | `salter` | [`src/games/salter/CODEBASE.md`](src/games/salter/CODEBASE.md) |
 | Sudoku | `sudoku` | [`src/games/sudoku/CODEBASE.md`](src/games/sudoku/CODEBASE.md) |
 | Klikeri | `klikeri` | [`src/games/klikeri/CODEBASE.md`](src/games/klikeri/CODEBASE.md) |
+| Sevdah | `sevdah` | [`src/games/sevdah/CODEBASE.md`](src/games/sevdah/CODEBASE.md) |
 
 ## Conventions / gotchas
 
