@@ -8,8 +8,8 @@ procvjeta u vez od ruža; skreneš li, glas falša i komšije zatvaraju prozore.
 Igrivi prijedlog (jedan fajl, radi na telefonu i bez interneta, **uključi zvuk**):
 [`mockups/sevdah.html`](../mockups/sevdah.html).
 
-**Status (2026-12-29):** igra je napravljena na grani `claude/festive-rubin-cblvad`: jedanaest pjesama, rang-lista i značke.
-Ostalo je da je neko posluša (§12), da se pokrene migracija `0055_sevdah.sql` i da se grana spoji. Bilješke o kodu:
+**Status (2026-12-29):** igra je u aplikaciji od verzije 1.7.0: jedanaest pjesama, rang-lista i značke. Ostalo je da je neko
+posluša na telefonu (§12). Bilješke o kodu:
 [`src/games/sevdah/CODEBASE.md`](../src/games/sevdah/CODEBASE.md). Slika i prijedlog iznad su stariji od igre: u njima je samo
 „Niz Miljacku“.
 
@@ -74,7 +74,7 @@ popievke“** (Zagreb 1879–1881). Kuhač je umro 1911, pa je zbirka zbog staro
   1906–1910). Kuba je umro 1956, pa bi uz rok od 70 godina njegovi zapisi bili slobodni od 1. januara 2027. To su podaci iz
   pretrage i nisu pravno mišljenje; prije korištenja ih treba potvrditi.
 - **Tuđi snimci i aranžmani se ne koriste.** Pratnju svaki put svira telefon.
-- **Neko ko zna sevdah mora preslušati svaku pjesmu** prije izdavanja.
+- **Neko ko zna sevdah treba da presluša svaku pjesmu.** To prije izdavanja nije urađeno.
 
 ## 4. Bodovi i rang-lista
 
@@ -135,7 +135,7 @@ Ako su efekti isključeni u Postavkama, pred pjesmom stoji „Zvuk je isključen
 
 ## 9. Baza i značke
 
-Migracija `0055_sevdah.sql` (**još nije pokrenuta na živoj bazi**): red `sevdah` u `public.games`, tabela
+Migracija `0055_sevdah.sql` (na živoj bazi od 2026-12-29): red `sevdah` u `public.games`, tabela
 `sevdah_napredak(user_id, pjesma, merak)` i RPC `sevdah_sync` po uzoru na `klikeri_sync`. Nova pjesma ne traži migraciju.
 
 | ID | Broji | Pragovi |
@@ -165,8 +165,8 @@ izlazak iz aplikacije, strelica nazad, isključen zvuk, smanjeno kretanje, rad b
 ## 12. Koraci
 
 1. ~~Pjesme, logika, zvuk, izgled, čuvanje, migracija s testom, početna.~~ Napravljeno.
-2. Poslušati na telefonu, zatim ispraviti šta smeta.
-3. Pokrenuti migraciju 0055, spojiti u `development` i izdati.
+2. ~~Migracija 0055 i izdavanje (1.7.0).~~ Urađeno 2026-12-29.
+3. Poslušati na telefonu, zatim ispraviti šta smeta.
 4. Kasnije: još pjesama, prvo one najpoznatije (§3).
 
 ## 13. Rizici
@@ -180,6 +180,6 @@ izlazak iz aplikacije, strelica nazad, isključen zvuk, smanjeno kretanje, rad b
 
 - Glas ili violina: malo jedno, malo drugo (§8).
 - Obaveznih pjesama nema.
-- Otvoreno: znaš li nekoga ko pjeva ili svira sevdah, da presluša prije izdavanja?
+- Otvoreno: znaš li nekoga ko pjeva ili svira sevdah, da presluša pjesme?
 
 **Nije u prvoj verziji:** pjevanje u mikrofon, duet, snimak za dijeljenje, druge vrste pjesama.

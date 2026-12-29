@@ -321,7 +321,7 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   `too_many_nivoi`. Badges `klikeri.pobjede`, `.zvjezdice` (baza, private `_klikeri_mjere`) and `.niz` (igra, `granica` 1).
   It re-creates `_dostignuca_sve_mjere` with everything in 0052: after re-running 0047 or 0052, run 0054 again. Test:
   `scripts/sql-tests/klikeri.mjs`.
-- **Sevdah** (`0055_sevdah.sql`; **not yet run on the live DB**): `games` row and `sevdah_napredak` (PK user+`pjesma`, `merak`
+- **Sevdah** (`0055_sevdah.sql`; on the live DB since 2026-12-29): `games` row and `sevdah_napredak` (PK user+`pjesma`, `merak`
   1–1000; read own rows, write only through the RPC). `sevdah_sync(p_pjesme)` (`[{pjesma, merak}]`, ≤ 100, all or nothing, `[]` =
   just read) keeps the better merak and returns all of mine. The DB does not know the list of songs, so a new song needs no
   migration. Errors `invalid_pjesme`, `too_many_pjesme`. Badges `sevdah.pjesme`, `.merak` (baza, private `_sevdah_mjere`) and
