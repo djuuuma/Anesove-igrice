@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { razvij, type Pjesma } from '../logic/pjesma';
 import { PJESME } from '../pjesme';
-import { pratnja, uvodDoba, zice } from './pratnja';
+import { samoglasnik } from './izvodjac';
+import { pratnja, uTaktu, uvodDoba, zice } from './pratnja';
 
 describe('pratnja', () => {
   it('gradi akorde u dubini saza', () => {
@@ -21,4 +22,15 @@ describe('pratnja', () => {
     const basovi = pratnja(razvij(p)).filter((x) => x.p === -24 && x.t < 7).map((x) => x.t);
     expect(basovi).toEqual([-5, -2, 1, 4]);
   });
+  it('prati promjenu takta', () => {
+    const p = { takt: 3, predtakt: 1, taktovi: [3, 2] };
+    expect([-2, -1, 0, 1, 2, 3, 4, 5, 6].map((b) => uTaktu(p, b).join('/'))).toEqual(['3/0', '3/1', '3/2', '3/0', '3/1', '3/2', '2/0', '2/1', '3/0']);
+  });
+  it('uvod traje bar dvije sekunde, a ne pola strofe', () => {
+    for (const p of PJESME) { const iz = razvij(p), s = uvodDoba(iz) * iz.doba; expect(s).toBeGreaterThan(2); expect(s).toBeLessThan(4.5); }
+  });
+});
+
+it('drži se samoglasnik na kojem slog završava', () => {
+  expect(['cvije-', 'đi-', 'l\'mo-', 'Tud\'', 'crn', 'U'].map(samoglasnik)).toEqual(['e', 'i', 'o', 'u', 'r', 'u']);
 });

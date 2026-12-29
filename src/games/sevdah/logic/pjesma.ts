@@ -19,11 +19,15 @@ export interface Pjesma {
   /** Doba u taktu i koliko ih je prije prvog punog takta. */
   takt: number;
   predtakt?: number;
+  /** Kad se takt mijenja: dužine taktova poslije predtakta, redom i u krug. `takt` tada važi za uvod. */
+  taktovi?: readonly number[];
+  /** Za koliko polutonova se pjeva više ili niže od zapisa, da napjev stane u glas. Note ostaju kako su zapisane. */
+  ton?: number;
   /** Slog koji se nastavlja u istoj riječi završava crticom. */
   stihovi: readonly (readonly Slog[])[];
   /** Akordi redom s trajanjem u dobama: „Am:4 E7:2 Am:2“. */
   akordi: string;
-  /** Odakle su napjev i tekst i zašto se smiju koristiti. */
+  /** Odakle su napjev i tekst. Piše i igraču, pred pjevanje. */
   izvor: string;
 }
 
@@ -61,12 +65,31 @@ function tonovi(zapis: string) {
   });
 }
 
+/**
+ * Strofe na isti napjev. Red napjeva su slogovi odvojeni uspravnom crtom: trajanje u dobama pa tonovi, ili „-“ za dah
+ * („1 A4 | 2/3 C5 B4 | .5 -“). Riječi se dijele crticom: „Dje-voj-či-ca“.
+ */
+export function strofe(napjev: readonly string[], ...tekst: readonly (readonly string[])[]): Slog[][] {
+  return tekst.flatMap((strofa) => {
+    if (strofa.length !== napjev.length) throw new Error(`strofa ima ${strofa.length} stihova, a napjev ${napjev.length}`);
+    return strofa.map((stih, i) => {
+      const slogovi = stih.replace(/-/g, '- ').split(' ').filter(Boolean);
+      const red = napjev[i]!.split('|').map((z): Slog => {
+        const [doba, ...note] = z.trim().split(' '), [a, b = 1] = doba!.split('/').map(Number), t = note.join(' ');
+        return [t === '-' ? '' : slogovi.shift() ?? '', a! / b, t];
+      });
+      if (slogovi.length || red.some(([s, , t]) => !s && t !== '-')) throw new Error(`slogovi i note se ne slažu: ${stih}`);
+      return red;
+    });
+  });
+}
+
 /** Stih kao običan tekst: slogovi s crticom se spoje. */
 export const tekstStiha = (stih: readonly Slog[]) =>
   stih.filter(([, , t]) => t !== '-').map(([s]) => (s.endsWith('-') ? s.slice(0, -1) : `${s} `)).join('').trim();
 
 export function razvij(pjesma: Pjesma): Izvedba {
-  const doba = 60 / pjesma.bpm;
+  const doba = 60 / pjesma.bpm, { ton = 0 } = pjesma;
   const fraze: Fraza[] = [], stihovi: Izvedba['stihovi'] = [];
   let b = 0, f: Fraza | null = null, prosla: Nota | null = null;
   for (const stih of pjesma.stihovi) {
@@ -82,7 +105,7 @@ export function razvij(pjesma: Pjesma): Izvedba {
       let s = t;
       for (const n of l) {
         const dn = (d * n.udio) / ukupno;
-        prosla = { s, d: dn, p: n.p, treperi: n.treperi, k: prosla ? Math.min(KLIZI, dn / 2, prosla.d / 2) : 0 };
+        prosla = { s, d: dn, p: n.p + ton, treperi: n.treperi, k: prosla ? Math.min(KLIZI, dn / 2, prosla.d / 2) : 0 };
         f.note.push(prosla);
         s += dn;
       }
@@ -92,11 +115,11 @@ export function razvij(pjesma: Pjesma): Izvedba {
   }
   let ba = 0;
   const akordi = pjesma.akordi.trim().split(/\s+/).map((z): Akord => {
-    const m = /^([A-G][#b]?)(m?)(7?):(\d+(?:\.\d+)?)$/.exec(z);
+    const m = /^([A-G][#b]?)(m?)(7?):(\d*\.?\d+)$/.exec(z);
     if (!m) throw new Error(`nepoznat akord: ${z}`);
     const od = ba * doba;
     ba += Number(m[4]);
-    return { od, do: ba * doba, ton: (visinaTona(`${m[1]}4`) + 24) % 12, mol: m[2] === 'm', septima: m[3] === '7' };
+    return { od, do: ba * doba, ton: (visinaTona(`${m[1]}4`) + ton + 24) % 12, mol: m[2] === 'm', septima: m[3] === '7' };
   });
   const p = fraze.flatMap((x) => x.note.map((n) => n.p));
   return { pjesma, doba, traje: fraze[fraze.length - 1]!.do, fraze, stihovi, akordi, najnize: Math.min(...p), najvise: Math.max(...p) };

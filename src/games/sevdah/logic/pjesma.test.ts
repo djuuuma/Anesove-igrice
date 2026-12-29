@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PJESME } from '../pjesme';
-import { frazaU, razvij, tekstStiha, visina, visinaTona, type Pjesma } from './pjesma';
+import { frazaU, razvij, strofe, tekstStiha, visina, visinaTona, type Pjesma } from './pjesma';
 
 const mala: Pjesma = {
   id: 'proba', ime: 'Proba', vrsta: '', prica: '', bpm: 60, takt: 2, izvor: '', akordi: 'Am:4 E7:2',
@@ -21,6 +21,21 @@ describe('zapis pjesme', () => {
     expect(iz.akordi).toEqual([{ od: 0, do: 4, ton: 0, mol: true, septima: false }, { od: 4, do: 6, ton: 7, mol: false, septima: true }]);
     expect(frazaU(iz, 4.5)).toBeNull();
   });
+  it('slaže strofe na isti napjev i javi kad slogova nema koliko i nota', () => {
+    const napjev = ['1 A4 | 2/4 C5:3 B4 | .5 -', '1 G4'];
+    expect(strofe(napjev, ['Oj đe-', 'vo'], ['Moj di-', 'ko'])).toEqual([
+      [['Oj', 1, 'A4'], ['đe-', 0.5, 'C5:3 B4'], ['', 0.5, '-']], [['vo', 1, 'G4']],
+      [['Moj', 1, 'A4'], ['di-', 0.5, 'C5:3 B4'], ['', 0.5, '-']], [['ko', 1, 'G4']],
+    ]);
+    expect(() => strofe(napjev, ['Oj', 'vo'])).toThrow();
+    expect(() => strofe(napjev, ['Oj đe-voj-', 'ko'])).toThrow();
+    expect(() => strofe(napjev, ['Oj đe-'])).toThrow();
+  });
+  it('pomak visine mijenja i glas i akorde', () => {
+    const a = razvij(mala), b = razvij({ ...mala, ton: -5 });
+    expect(b.fraze[0]!.note.map((n) => n.p)).toEqual(a.fraze[0]!.note.map((n) => n.p - 5));
+    expect(b.akordi.map((x) => x.ton)).toEqual([7, 2]);
+  });
   it('kriva pogodi svaki ton u sredini i nema skokova', () => {
     const f = razvij(mala).fraze[0]!;
     expect(visina(f, 0.5)).toBe(0);
@@ -35,8 +50,17 @@ describe.each(PJESME.map((p) => [p.ime, p] as const))('%s', (_, p) => {
     const dobe = p.stihovi.flat().reduce((z, [, d]) => z + d, 0);
     expect(iz.akordi[iz.akordi.length - 1]!.do / iz.doba).toBeCloseTo(dobe, 6);
   });
+  it('ima cijele taktove', () => {
+    const dobe = p.stihovi.flat().reduce((z, [, d]) => z + d, 0) - (p.predtakt ?? 0);
+    const krug = p.taktovi?.reduce((z, d) => z + d, 0) ?? p.takt, ostatak = (dobe + 1e-6) % krug;
+    // zadnjem taktu smije faliti samo onoliko koliko je uzeo predtakt
+    expect(Math.min(ostatak, Math.abs(ostatak - krug + (p.predtakt ?? 0)))).toBeLessThan(1e-4);
+  });
   it('staje na ekran i u minutu i po', () => {
     expect(iz.najvise - iz.najnize).toBeLessThanOrEqual(17);
+    // više od toga strojni glas pišti, niže ga zvučnik telefona ne čuje
+    expect(iz.najvise).toBeLessThanOrEqual(8);
+    expect(iz.najnize).toBeGreaterThanOrEqual(-8);
     expect(iz.traje).toBeGreaterThan(20);
     expect(iz.traje).toBeLessThan(95);
   });
@@ -47,6 +71,7 @@ describe.each(PJESME.map((p) => [p.ime, p] as const))('%s', (_, p) => {
     for (const s of p.stihovi) expect(tekstStiha(s).length).toBeGreaterThan(3);
     for (const f of iz.fraze) expect(f.do - f.od).toBeLessThan(14);
   });
+  it('na kraju ima najviše šest izvezenih redova', () => expect(p.stihovi.length).toBeLessThanOrEqual(6));
   it('navodi izvor', () => expect(p.izvor.length).toBeGreaterThan(20));
 });
 

@@ -17,7 +17,8 @@ const VIOLINA = [480, 1250, 2900] as const;
 const UNAPRIJED = 0.6;
 
 export const hz = (p: number) => 440 * 2 ** (p / 12);
-export const samoglasnik = (slog: string) => /[aeiou]/i.exec(slog)?.[0].toLowerCase() ?? 'r';
+/** Samoglasnik koji se drži: u „cvije-“ je to „e“. */
+export const samoglasnik = (slog: string) => /[aeiou](?=[^aeiou]*$)/i.exec(slog)?.[0].toLowerCase() ?? 'r';
 
 interface Zica { b: AudioBuffer; brzina: number }
 interface Glas { o1: OscillatorNode; o2: OscillatorNode; vib: GainNode; filteri: BiquadFilterNode[]; pojas: GainNode[]; dno: GainNode; jacina: GainNode; izlaz: GainNode }
@@ -136,7 +137,7 @@ export class Instrumenti {
       if (this.boja === 'glas') {
         FORMANTI[samoglasnik(slog)]!.forEach((f, i) => g.filteri[i]!.frequency.setTargetAtTime(f, kad, 0.035));
         // suglasnik: glas na trenutak popusti
-        if (this.slog && !/^[aeiou]/i.test(slog)) {
+        if (this.slog && !/^[\d. ]*[aeiou]/i.test(slog)) {
           g.izlaz.gain.setTargetAtTime(0.35, kad, 0.012);
           g.izlaz.gain.setTargetAtTime(1, kad + 0.045, 0.025);
         }
