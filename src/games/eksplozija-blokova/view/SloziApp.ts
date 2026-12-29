@@ -224,6 +224,9 @@ const STUCK_MS = 750;
 const FALL_MS = 950;
 const COUNT_MS = 900;
 const BUTTON_LOCK_MS = 600;
+/** Pojavljivanje nove trojke u ladici i nestajanje ladice na kraju igre. */
+const TRAY_APPEAR_MS = 320;
+const TRAY_GONE_MS = 450;
 /** Kod rekorda brojanje traje duže — rezultat se „utrkuje“ sa starim rekordom. */
 const RECORD_COUNT_MS = 2000;
 
@@ -286,8 +289,10 @@ export class SloziApp {
   private trayAnimT0 = 0;
   private shake: Shake | null = null;
 
+  /** Zakazani kadar; 0 = tabla miruje i ništa se ne crta (vidi `wake`). */
   private raf = 0;
   private ro: ResizeObserver;
+  private themeWatch: MutationObserver;
   private over: Over | null = null;
   private falling: Falling[] = [];
   private overTimers: number[] = [];
@@ -350,6 +355,9 @@ export class SloziApp {
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(this.root.querySelector('.slozi-stage')!);
 
+    this.themeWatch = new MutationObserver(this.wake);
+    this.themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
     document.addEventListener('visibilitychange', this.onVisibility);
 
     const played = this.playedChallenge();
@@ -365,13 +373,13 @@ export class SloziApp {
     }
     // Samo u razvoju: pristup iz konzole radi testiranja (window.__slozi.debugSetState(...)).
     if (import.meta.env.DEV) (window as unknown as { __slozi?: SloziApp }).__slozi = this;
-    this.raf = requestAnimationFrame(this.frame);
   }
 
   /** Samo za razvoj: postavi proizvoljno stanje partije. */
   debugSetState(patch: Partial<GameState>) {
     this.state = { ...this.state, ...patch };
     this.updateHud();
+    this.wake();
   }
 
   destroy() {
@@ -380,6 +388,7 @@ export class SloziApp {
     cancelAnimationFrame(this.raf);
     this.clearOverTimers();
     this.ro.disconnect();
+    this.themeWatch.disconnect();
     this.sound.destroy();
     this.root.remove();
   }
@@ -471,12 +480,14 @@ export class SloziApp {
     this.overlay.hidden = true;
     this.overlay.innerHTML = '';
     this.updateHud();
+    this.wake();
   }
 
   private applyMove(res: MoveResult, row: number, col: number, shape: Shape, placedColor: number) {
     const now = performance.now();
     const prev = this.state;
     this.state = res.state;
+    this.wake();
 
     // Animacija brisanja: kockice iskaču redom od mjesta postavljanja
     const centerR = row + shape.height / 2;
@@ -582,8 +593,9 @@ export class SloziApp {
         this.activeSince = null;
       }
       this.saveRun(); // iOS može ugasiti aplikaciju bez upozorenja
-    } else if (this.activeSince === null) {
-      this.activeSince = performance.now();
+    } else {
+      if (this.activeSince === null) this.activeSince = performance.now();
+      this.wake(); // telefon zna isprazniti platno dok je aplikacija u pozadini
     }
   };
 
@@ -594,6 +606,7 @@ export class SloziApp {
   private confirmNewGame() {
     if (this.ended || this.state.moves === 0) return;
     this.drag = null;
+    this.wake();
     const note = this.izazov
       ? 'Pokušaj se zaključuje s ovim bodovima. Izazov se igra jednom dnevno.'
       : this.ctx.playerId
@@ -665,6 +678,7 @@ export class SloziApp {
     const { score, isRecord } = this.finishRound();
     this.over = { t0: performance.now(), phase: 'stuck', fallT0: 0, score, isRecord, prevBest };
     this.drag = null;
+    this.wake();
     vibrate([30, 50, 30]);
     this.sound.stuck();
     this.overTimers.push(
@@ -710,6 +724,7 @@ export class SloziApp {
     const now = performance.now();
     ov.phase = 'fall';
     ov.fallT0 = now;
+    this.wake();
     for (let r = 0; r < BOARD_SIZE; r++) {
       for (let c = 0; c < BOARD_SIZE; c++) {
         const v = this.state.board[idx(r, c)];
@@ -997,6 +1012,7 @@ export class SloziApp {
       slotW,
       trayCell,
     };
+    this.wake();
   }
 
   // ---------- Unos ----------
@@ -1031,6 +1047,7 @@ export class SloziApp {
       target: null,
       clearing: new Set(),
     };
+    this.wake();
     this.updateTarget();
     vibrate(5);
     this.sound.pickUp();
@@ -1048,6 +1065,7 @@ export class SloziApp {
     const d = this.drag;
     if (!d || e.pointerId !== d.pointerId) return;
     this.drag = null;
+    this.wake();
     if (!d.target) {
       this.sound.dropBack();
       return;
@@ -1059,7 +1077,9 @@ export class SloziApp {
   };
 
   private onCancel = (e: PointerEvent) => {
-    if (this.drag && e.pointerId === this.drag.pointerId) this.drag = null;
+    if (!this.drag || e.pointerId !== this.drag.pointerId) return;
+    this.drag = null;
+    this.wake();
   };
 
   /** Gornji lijevi ugao komada koji se vuče, u pikselima. */
@@ -1182,9 +1202,30 @@ export class SloziApp {
 
   // ---------- Crtanje ----------
 
+  /**
+   * Zakaži crtanje. Kadrovi idu samo dok se nešto kreće (`moving`), a tabla koja miruje ne troši
+   * bateriju. Zato svaka promjena koja se vidi na platnu mora zvati `wake`.
+   */
+  private wake = () => {
+    if (!this.raf) this.raf = requestAnimationFrame(this.frame);
+  };
+
+  /** Ima li još nešto da se pomjeri poslije kadra nacrtanog u trenutku `now`. */
+  private moving(now: number): boolean {
+    const ov = this.over;
+    return (
+      !!(this.drag || this.shake || this.skinFx) ||
+      this.pops.length + this.particles.length + this.floats.length + this.falling.length > 0 ||
+      now - this.trayAnimT0 < TRAY_APPEAR_MS ||
+      // Kraj igre: trepere „ovi ne stanu“ dok ne krene padanje, pa komadi iz ladice nestanu
+      (!!ov && (!ov.fallT0 || now - ov.fallT0 < TRAY_GONE_MS)) ||
+      this.shownScore !== this.state.score
+    );
+  }
+
   private frame = (now: number) => {
-    this.raf = requestAnimationFrame(this.frame);
-    if (!this.layout) return;
+    this.raf = 0;
+    if (!this.layout) return; // platno još nema veličinu; `resize` će zakazati crtanje
 
     // Brojač bodova se "puni" prema stvarnom rezultatu
     const target = this.state.score;
@@ -1198,6 +1239,7 @@ export class SloziApp {
     }
 
     this.draw(now);
+    if (this.moving(now)) this.wake();
   };
 
   private draw(now: number) {
@@ -1334,7 +1376,7 @@ export class SloziApp {
   private drawTray(now: number) {
     const g = this.g;
     const L = this.layout;
-    const appear = Math.min(1, (now - this.trayAnimT0) / 320);
+    const appear = Math.min(1, (now - this.trayAnimT0) / TRAY_APPEAR_MS);
 
     this.state.tray.forEach((piece, i) => {
       if (!piece || this.drag?.trayIndex === i) return;
@@ -1362,7 +1404,7 @@ export class SloziApp {
           red = 0.4;
         }
         if (ov.fallT0) {
-          const f = Math.min(1, (now - ov.fallT0) / 450);
+          const f = Math.min(1, (now - ov.fallT0) / TRAY_GONE_MS);
           alpha = 1 - f;
           oy = f * f * L.trayCell * 3;
         }

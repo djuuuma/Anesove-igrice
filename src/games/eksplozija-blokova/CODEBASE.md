@@ -44,6 +44,9 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
     validation; returns null for old version/corrupt/finished). Bump `RUN_VERSION` if format changes.
   - Tests: `game.test.ts`, `run.test.ts`.
 - `view/SloziApp.ts` (~1000+ lines) — canvas renderer + DOM HUD/overlay:
+  - **Draws only while something moves:** `wake()` schedules a frame and `frame` asks for the next one only while `moving(now)`
+    is true, so an idle board costs nothing. Anything new that shows on the canvas must call `wake()`, and a new animation
+    must be added to `moving`.
   - HUD: Rekord, score, combo, "↻ Nova igra" button (confirm; current score is recorded as finished).
   - Pointer drag from tray to board with target preview & to-be-cleared highlight; pops,
     particles, float texts, screen shake, vibration (`navigator.vibrate`), reduced-motion aware.

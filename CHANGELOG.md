@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.6] – 2026-12-29
+
+- Block Blast više ne crta tablu 60 puta u sekundi dok igrač razmišlja: crta samo dok se nešto kreće (vučenje, brisanje,
+  nova ladica, kraj igre). Manje troši bateriju i manje grije telefon; izgled je isti.
+
 ## [1.4.5] – 2026-12-29
 
 - Block Blast: računanje nova tri komada je oko 100 puta brže, pa više nema sitnog zastoja kad se ladica napuni. Komadi
