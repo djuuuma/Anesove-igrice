@@ -1,0 +1,78 @@
+/* Sevdah: damast, svila i vez. Traku i cvjetove crta platno (view/Traka.ts, view/vez.ts), ovdje su ekrani oko njih. */
+@font-face { font-family: 'Sevdah Naslov'; src: url('./font/naslov-latin.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: 'Sevdah Naslov'; src: url('./font/naslov-latin-ext.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0100-017F; }
+@font-face { font-family: 'Alegreya Sevdah'; src: url('./font/alegreya-latin.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya Sevdah'; src: url('./font/alegreya-latin-ext.woff2') format('woff2'); font-weight: 700; font-display: swap; unicode-range: U+0100-017F; }
+
+.sv {
+  --krem: #ffe9da; --tamno: #4a0a1c;
+  position: relative; height: 100%; overflow: hidden; background: #8c1535; color: var(--krem);
+  font: 700 18px/1.3 'Alegreya Sevdah', system-ui, sans-serif; font-variant-numeric: lining-nums; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.sv [hidden] { display: none !important; }
+.sv h2, .sv p, .sv ul, .sv fieldset { margin: 0; padding: 0; border: 0; }
+.sv h2 { font: 400 44px/1.02 'Sevdah Naslov', serif; letter-spacing: -.01em; text-wrap: balance; outline: none; }
+.sv button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.sv button:focus-visible, .sv input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
+.sv-podloga, .sv-traka { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sv .sv-glavno, .sv .sv-drugo { width: 100%; min-height: 56px; padding: 0 16px; border-radius: 28px; font-size: 20px; }
+.sv .sv-glavno { background: #ffb02e; color: var(--tamno); }
+.sv .sv-drugo { background: #a93853; }
+.sv-glavno:active, .sv-drugo:active { transform: scale(.98); }
+.sv-dugmad { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- izbor pjesme ---------- */
+.sv-spisak { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px max(18px, calc(50% - 240px)) max(26px, env(safe-area-inset-bottom)); }
+.sv-zbir { padding: 8px 0 18px !important; }
+.sv-zbir b { font: 400 24px/1 'Sevdah Naslov', serif; color: #ffc65c; }
+.sv-spisak ul { list-style: none; display: grid; gap: 16px; }
+/* peškir: lanena traka s resama na oba kraja */
+.sv .sv-peskir {
+  position: relative; width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 12px 22px 8px; text-align: left; color: #7a1230;
+  background:
+    repeating-linear-gradient(0deg, #f3dcc6 0 2px, transparent 2px 5px) left / 8px 100% no-repeat,
+    repeating-linear-gradient(0deg, #f3dcc6 0 2px, transparent 2px 5px) right / 8px 100% no-repeat,
+    linear-gradient(#fbeedd, #f6e2cd) center / calc(100% - 16px) 100% no-repeat;
+  filter: drop-shadow(0 4px 0 rgba(70, 6, 26, .35));
+}
+.sv-peskir:active { transform: scale(.985); }
+.sv-peskir b { font: 400 25px/1.1 'Sevdah Naslov', serif; }
+.sv-peskir i { font: 400 22px/1.1 'Sevdah Naslov', serif; }
+.sv-peskir span { grid-column: 1 / -1; font-size: 16px; color: #8f4a3c; }
+.sv-peskir canvas { grid-column: 1 / -1; width: 100%; height: 58px; margin-top: 4px; }
+
+/* ---------- pjevanje ---------- */
+.sv-pjevanje { position: absolute; inset: 0; touch-action: none; }
+.sv-hud { position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; min-height: 60px; padding: 0 18px 0 10px; background: #7a102d; }
+.sv-hud button { width: 44px; height: 44px; display: grid; place-items: center; }
+.sv svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.sv-hud b { font: 400 21px/1.1 'Sevdah Naslov', serif; }
+.sv-hud span { font: 400 28px/1 'Sevdah Naslov', serif; font-variant-numeric: lining-nums; }
+.sv-panel { position: absolute; inset: auto 0 0; padding: 18px max(20px, calc(50% - 220px)) max(20px, env(safe-area-inset-bottom)); display: grid; gap: 12px; background: #8c1535; }
+.sv-panel p { font-size: 19px; line-height: 1.28; text-wrap: pretty; }
+.sv-panel .sv-uputa { color: #ffc65c; }
+.sv-boja { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sv-boja legend { float: left; padding: 0; margin-right: auto; }
+.sv-boja label { position: relative; cursor: pointer; }
+.sv-boja input { position: absolute; inset: 0; opacity: 0; margin: 0; }
+.sv-boja span { display: grid; place-items: center; min-height: 44px; padding: 0 18px; border-radius: 22px; }
+.sv-boja input:checked + span { background: var(--krem); color: #7a1230; }
+
+/* ---------- kraj ---------- */
+.sv-kraj { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 20px max(22px, calc(50% - 260px)) max(20px, env(safe-area-inset-bottom)); }
+.sv-kraj h2 { display: flex; align-items: baseline; gap: 12px; font-size: 80px; line-height: .95; white-space: nowrap; }
+.sv-kraj h2 span { font-size: 28px; }
+.sv-kraj p { margin-top: 8px; font-size: 20px; }
+.sv-kraj p span { color: #ffc65c; }
+.sv-slika { flex: 1; min-height: 0; position: relative; margin: 14px -22px; }
+.sv-slika canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+@media (max-height: 640px) {
+  .sv h2 { font-size: 34px; }
+  .sv-panel { gap: 8px; padding-top: 12px; }
+  .sv-panel p { font-size: 17px; }
+  .sv .sv-glavno, .sv .sv-drugo { min-height: 48px; font-size: 18px; }
+  .sv-kraj { padding-top: 12px; }
+  .sv-kraj h2 { font-size: 60px; }
+  .sv-kraj p { font-size: 18px; margin-top: 4px; }
+}
