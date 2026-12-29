@@ -47,6 +47,9 @@ export const NAZIV_TEZINE: Record<Tezina, string> = { lako: 'Lako', srednje: 'Sr
 export const PRAVILA_MAPA: Record<PraviloMape, { naziv: string; kratko: string; opis: string }> = {
   'dva-ulaza': { naziv: 'Dva ulaza', kratko: 'dva ulaza, jedan izlaz', opis: 'Policija dolazi s dvije strane, naizmjenično, a putevi se spoje prije izlaza. Boss uvijek ide dužim putem.' },
   rijeka: { naziv: 'Rijeka', kratko: 'put preko Miljacke, dva mosta', opis: 'Put prelazi rijeku mostovima. Na vodu toranj ne može, pa biraj obalu s koje domet pokriva i most.' },
+  natkriveno: { naziv: 'Natkriveno', kratko: 'put prolazi ispod krova', opis: 'Ispod krova policiju na zemlji gađaju samo majstori bliži od 18 m, pa im nađi mjesto uz sam zid. Letjelice idu iznad krova i gađaju se kao i inače, a dugmad sposobnosti rade i unutra.' },
+  racvanje: { naziv: 'Račvanje', kratko: 'put se račva i opet spoji', opis: 'Put se podijeli na dva kraka pa opet spoji, a policija ide naizmjenično jednim i drugim. Boss uvijek ide dužim krakom. Najvrednija su mjesta s kojih domet pokriva oba kraka.' },
+  tijesno: { naziv: 'Malo mjesta', kratko: 'malo mjesta za majstore', opis: 'Vode i velikih zgrada ima mnogo, a slobodnog tla malo. Bolje je nekoliko jakih majstora nego mnogo slabih.' },
 };
 
 /** Pravila mape u jednom redu, za karticu. */

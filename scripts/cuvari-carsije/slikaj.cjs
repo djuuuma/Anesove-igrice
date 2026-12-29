@@ -28,7 +28,12 @@ const poslovi = lista.length ? lista : ['bascarsija:dan:6', 'bascarsija:noc:30',
     await p.goto(`http://localhost:${PORT}/cuvari-carsije`);
     await p.waitForSelector('.cc-meni', { timeout: 60000 });
     await p.waitForTimeout(3000); // uvodna animacija launchera
-    await p.evaluate((m) => document.querySelector(`[data-mapa="${m}"]`).click(), mapa);
+    // mapa je u spisku svoje četvrti; ako nije u ovoj, otvori ostale redom
+    await p.evaluate((m) => {
+      const karta = () => document.querySelector(`[data-mapa="${m}"]`);
+      for (const c of [...document.querySelectorAll('[data-tacka]')].map((t) => t.dataset.tacka)) if (!karta()) document.querySelector(`[data-tacka="${c}"]`).dispatchEvent(new MouseEvent('click'));
+      karta().click();
+    }, mapa);
     await p.evaluate(() => document.querySelector('[data-igraj]').click());
     await p.waitForFunction(() => window.ccPartija, null, { timeout: 90000 });
     await p.evaluate(async ({ talas, doba, zum, vrste }) => {

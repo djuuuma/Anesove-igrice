@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CETVRTI } from './cetvrti';
 import { POPIS, opisMape, ucitajMapu, ucitajSveMape } from './index';
 import { TORANJ_R, doPuta, duzina, mozeToranj, naEkranu } from './tlo';
 import type { Mapa, Tacka } from './types';
@@ -28,8 +29,9 @@ function mjestaZaToranj(m: Mapa): number {
 const MAPE = await ucitajSveMape();
 
 describe('mape Čuvara čaršije', () => {
-  it('ima tri mape, redom Baščaršija, Ferhadija, Obala Miljacke', () => {
-    expect(POPIS.map((m) => m.id)).toEqual(['bascarsija', 'ferhadija', 'obala']);
+  it('svaka četvrt ima tri mape, redom otključavanja', () => {
+    expect(POPIS.map((m) => m.id)).toEqual(['bascarsija', 'ferhadija', 'obala', 'bezistan', 'vijecnica', 'drvenija']);
+    for (const c of CETVRTI) expect(POPIS.filter((m) => m.cetvrt === c.id)).toHaveLength(3);
     expect(opisMape('obala')?.naziv).toBe('Obala Miljacke');
     expect(opisMape('nema')).toBeUndefined();
   });

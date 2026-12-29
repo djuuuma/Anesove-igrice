@@ -64,9 +64,9 @@ sam oblik puta težak, prije posebnih pravila.
 | 2 | Ferhadija | 252 + 136 m, 30 | 40 | dva ulaza |
 | 3 | Obala Miljacke | 425 m, 28 | 40 | dva mosta; kasnije i mjesta na vodi |
 | | **2 · Stari grad** | | | |
-| 4 | Bezistan | 448 m, 32 | 50 | natkriven dio puta |
-| 5 | Vijećnica | 495 m, 19 | 40 | malo mjesta, mjesta na vodi |
-| 6 | Drvenija | 385 m, 39 | pobjeda | put se račva i opet spoji |
+| 4 | Bezistan (urađeno) | 328 m, 29 | 50 | natkriven dio puta |
+| 5 | Vijećnica (urađeno, bez mjesta na vodi) | 476 m, 18 | 40 | malo mjesta, mjesta na vodi |
+| 6 | Drvenija (urađeno) | 330 / 325 m, 33 | 33 | put se račva i opet spoji |
 | | **3 · Mahale** | | | |
 | 7 | Bistrik | 359 m, 33 | pobjeda | uzbrdo sporije, nizbrdo brže |
 | 8 | Logavina | 348 m, 36 | 27 | magla u svakom 4. talasu |
