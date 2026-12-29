@@ -7,6 +7,7 @@
  */
 import { KORAK } from '../logic/merak';
 import { visina, type Fraza, type Izvedba } from '../logic/pjesma';
+import { rasporediNatpise } from './natpisi';
 import { BOJE, izmedju, krug, listic, mirno, NASLOV, omjer, pecati, TEKST, utisni, type Pecat } from './izgled';
 
 type Platno = CanvasRenderingContext2D;
@@ -17,6 +18,8 @@ interface Natpis { t: number; do: number; x: number; lijevo: boolean; tekst: str
 export interface Prst { x: number; tacnost: number }
 
 const MARGINA = 40, RASTE = 0.28;
+/** Veličina slova sloga koji se upravo pjeva i ostalih; natpis stoji malo iznad početka sloga. */
+const SADA = 38, SLOVA = 31, POCETAK = 0.05;
 
 export class Traka {
   readonly el = document.createElement('canvas');
@@ -39,10 +42,14 @@ export class Traka {
   private sljedeciUkras = 0;
   private nicu: Ukras[] = [];
   private readonly mirno = mirno();
+  /** Dio ekrana koji traka pređe u sekundi: u brzoj pjesmi malo više, da slogovi ne stoje zbijeni. */
+  private readonly hod: number;
 
   constructor(private readonly iz: Izvedba, private readonly procvjetalo: (t: number) => boolean) {
     this.el.className = 'sv-traka';
     this.g = this.el.getContext('2d')!;
+    const d = iz.fraze.flatMap((f) => f.slogovi.map((s) => s.d)).sort((a, b) => a - b);
+    this.hod = izmedju(0.085 / d[d.length >> 1]!, 0.19, 0.24);
   }
 
   x(p: number) { return this.w / 2 + (p - (this.iz.najnize + this.iz.najvise) / 2) * this.korakTona; }
@@ -56,7 +63,7 @@ export class Traka {
     this.el.width = Math.round(w * this.k);
     this.el.height = Math.round(h * this.k);
     this.crta = Math.round(h * 0.68);
-    this.brzina = h * 0.19;
+    this.brzina = h * this.hod;
     this.korakTona = Math.min(25, (Math.min(w, 430) - 116) / (this.iz.najvise - this.iz.najnize + 0.6));
     this.sirina = Math.min(34, w * 0.09);
     this.hk = Math.ceil(h / 2);
@@ -78,10 +85,10 @@ export class Traka {
     return l;
   }
 
-  /** Listići dvaput u dobi, ruža na svakom slogu, a na dugom slogu tri; natpis uz početak tona gdje ima mjesta. */
+  /** Listići dvaput u dobi, ruža na svakom slogu, a na dugom slogu tri; natpis uz početak sloga. */
   private rasporedi() {
     const { iz } = this, korak = iz.doba / Math.max(2, Math.round(iz.doba / 0.27));
-    this.ukrasi = []; this.natpisi = []; this.dahovi = [];
+    this.ukrasi = []; this.dahovi = [];
     iz.fraze.forEach((f, k) => {
       for (let i = Math.ceil((f.od + 0.1) / korak); i * korak < f.do - 0.05; i++) {
         const s = i % 2 ? 1 : -1;
@@ -90,15 +97,20 @@ export class Traka {
       f.slogovi.forEach((s, i) => {
         const mjesta = s.d > 1.1 ? [[0.12, 0], [s.d * 0.5, 1], [s.d * 0.86, 2]] : [[Math.min(0.16, s.d / 2), i % 2]];
         for (const [d, r] of mjesta as [number, number][]) this.ukrasi.push({ t: s.t + d, x: this.x(visina(f, s.t + d)), ugao: 0, ruza: r });
-        let lijevo = 1e4, desno = -1e4;
-        for (let q = -0.13; q <= 0.25; q += 0.04) { const x = this.x(visina(f, izmedju(s.t + q, f.od, f.do))); lijevo = Math.min(lijevo, x); desno = Math.max(desno, x); }
-        const lj = (lijevo + desno) / 2 > this.w * 0.52, r = this.sirina * 0.8;
-        this.natpisi.push({ t: s.t, do: s.t + s.d, x: lj ? lijevo - r : desno + r, lijevo: lj, tekst: s.tekst });
       });
       const s = iz.fraze[k + 1];
       if (s && s.od - f.do > 0.35) this.dahovi.push({ t: (f.do + s.od) / 2, x: (this.x(visina(f, f.do)) + this.x(visina(s, s.od))) / 2 });
     });
     this.ukrasi.sort((a, b) => a.t - b.t || a.ruza - b.ruza);
+    this.g.font = `400 ${SADA}px ${NASLOV}`;
+    const slogovi = iz.fraze.flatMap((f) => f.slogovi);
+    const mjesta = rasporediNatpise(
+      slogovi.map((s) => ({ y: (s.t + POCETAK) * this.brzina, sirina: this.g.measureText(s.tekst).width })),
+      this.tacke.flat().map((p) => ({ x: p.x, y: p.t * this.brzina })),
+      this.sirina * 0.5 + 9,
+      this.w,
+    );
+    this.natpisi = slogovi.map((s, i) => ({ t: s.t, do: s.t + s.d, tekst: s.tekst, ...mjesta[i]! }));
   }
 
   // ---------- komadi ----------
@@ -238,11 +250,11 @@ export class Traka {
     for (const u of this.nicu) this.ukras(x, u, y(u.t), t - u.t - KORAK);
     x.textBaseline = 'middle';
     for (const n of this.natpisi) {
-      const yn = y(n.t + 0.05);
+      const yn = y(n.t + POCETAK);
       if (yn < -30) break;
       if (yn > h + 30) continue;
       const sad = uToku && t >= n.t && t < n.do;
-      x.font = `400 ${sad ? 38 : 31}px ${NASLOV}`;
+      x.font = `400 ${sad ? SADA : SLOVA}px ${NASLOV}`;
       x.textAlign = n.lijevo ? 'right' : 'left';
       x.fillStyle = sad ? BOJE.zlato : uToku && t >= n.do ? 'rgba(255, 233, 218, .45)' : BOJE.krem;
       x.fillText(n.tekst, n.x, yn);
