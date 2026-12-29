@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.7.1] – 2026-12-29
+
+- Čuvari čaršije: popravljeno da dodir na toranj u donjem dijelu ekrana na telefonu ponekad odmah proda toranj, kupi
+  nadogradnju ili promijeni koga gađa. Panel se otvarao pod prstom, pa je isti dodir pogodio dugme u njemu.
+
 ## [1.7.0] – 2026-12-29
 
 - Nova igra: Sevdah. Pjevaš prstom: melodija teče niz ekran kao svilena traka, a pjesma koju pogodiš procvjeta u vez.
