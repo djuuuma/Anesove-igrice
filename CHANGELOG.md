@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.1] – 2026-12-29
+
+- Početni ekran: i prvi povratak iz igre se sada smanji u sličicu. Prije se poslije otvaranja aplikacije na početnom
+  ekranu slika pri prvom povratku samo ugasila.
+
 ## [1.4.0] – 2026-12-29
 
 - Nova igra **Sudoku** (`/sudoku`): 20 nivoa od lakog do majstorskog. Svaka težina ima svoju boju, a svaki nivo jedno
