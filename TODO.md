@@ -22,6 +22,13 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Sitni zadaci
 
+- [ ] **Šestoboj:** Slagalica, riječ računara za 1–2 ms umjesto pola sekunde (migracija; [`docs/plan-100x.md`](docs/plan-100x.md), korak 1).
+- [ ] **Eksplozija Blokova:** crtati samo kad se nešto mijenja i brži generator komada (isti plan, koraci 2 i 3).
+- [ ] **Block Escape:** savjet u Web Workeru, da se ekran ne zaledi (isti plan, korak 4).
+- [ ] **Čuvari čaršije:** ne crtati u pauzi (isti plan, korak 5).
+- [ ] **Ludi spust:** ne crtati iza ploče na kraju (isti plan, korak 5).
+- [ ] **Zajedničko:** igre učitavati tek kad se otvore i prva slika odmah (isti plan, koraci 6a i 6b).
+- [ ] **Šalter:** ulazak bez zastoja od 1,5 s (isti plan, korak 6c).
 - [ ] **Čuvari čaršije:** isprobati novi izgled na pravom telefonu (brzina i grijanje u kasnim talasima); po potrebi
   smanjiti Visoku grafiku ([`docs/plan-cuvari-carsije-izgled.md`](docs/plan-cuvari-carsije-izgled.md) §2).
 - [ ] **Čuvari čaršije:** tende na vjetru, prigušeno svjetlo kad dođe boss i trzaj pogođenog protivnika (isti plan, §5).

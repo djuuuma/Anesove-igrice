@@ -47,6 +47,8 @@ scripts/build_*.mjs|.py     content builders per game (Slagalica words, Parovi, 
                             Block Escape levels, Čuvari čaršije maps) — see that game's notes
 scripts/sql-tests/*.mjs     PGlite tests of migrations (run each in a folder with
                             `npm i @electric-sql/pglite@0.5.16`: `node <test>.mjs <repo path>`)
+scripts/benchmark/          speed benchmark: `node scripts/benchmark/pokreni.mjs [logika] [baza] [preglednik]`;
+                            baseline and trial results in `docs/benchmark/`, goals in `docs/plan-100x.md`
 scripts/data/               game content sources (Slagalica words, parovi/asocijacije/kviz JSON, Čuvari maps)
 supabase/seed/              generated seed SQL (Slagalica words, parovi, asocijacije, kviz)
 public/                     icon.svg, icon-192/512.png, apple-touch-icon.png

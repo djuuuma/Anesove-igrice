@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.1] – 2026-12-29
+
+- Benchmark `node scripts/benchmark/pokreni.mjs`: mjeri logiku igara, bazu i preglednik i poredi ih s početnim stanjem.
+- Plan za 100 puta brže igrice ([`docs/plan-100x.md`](docs/plan-100x.md)), s izmjerenom probom za svaki od šest ciljeva.
+  U samim igrama i u bazi ništa nije promijenjeno.
+
 ## [1.4.0] – 2026-12-29
 
 - Nova igra **Sudoku** (`/sudoku`): 20 nivoa od lakog do majstorskog. Svaka težina ima svoju boju, a svaki nivo jedno

@@ -1,0 +1,343 @@
+--- a/src/games/block-escape/index.ts
++++ b/src/games/block-escape/index.ts
+@@ -1,6 +1,4 @@
+ import type { GameModule } from '../types';
+-import { BlockEscapeApp } from './view/BlockEscapeApp';
+-import './block-escape.css';
+ import logo from './logo.svg';
+ import { levelLeaderboard } from './net/leaderboard';
+ 
+@@ -34,7 +32,9 @@
+     },
+   ],
+   mount(container, ctx) {
+-    const app = new BlockEscapeApp(container, ctx);
+-    return () => app.destroy();
++    let app: { destroy(): void } | null = null, ugasena = false;
++    container.innerHTML = '<p style="text-align:center;padding:40px 16px;opacity:.7">Učitavam…</p>';
++    void import('./lijeno').then((m) => { if (ugasena) return; container.textContent = ''; app = new m.BlockEscapeApp(container, ctx); });
++    return () => { ugasena = true; app?.destroy(); };
+   },
+ };
+--- a/src/games/block-escape/lijeno.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/games/block-escape/lijeno.ts
+@@ -0,0 +1,2 @@
++import './block-escape.css';
++export { BlockEscapeApp } from './view/BlockEscapeApp';
+--- a/src/games/block-escape/logic/savjet.worker.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/games/block-escape/logic/savjet.worker.ts
+@@ -0,0 +1,10 @@
++import { RJESENJA } from '../levels/rjesenja';
++import { nextHint, type Savjet } from './savjet';
++import type { Level, Move, State } from './types';
++
++export interface Pitanje { level: Level; hash: string; moves: Move[]; state: State }
++self.onmessage = (e: MessageEvent<Pitanje>) => {
++  const { level, hash, moves, state } = e.data, r = RJESENJA[level.id];
++  const h: Savjet = r && r.hash === hash ? nextHint(level, r.moves, moves, state) : { t: 'nema' };
++  self.postMessage(h);
++};
+--- a/src/games/block-escape/view/GameView.ts
++++ b/src/games/block-escape/view/GameView.ts
+@@ -372,13 +372,16 @@
+     if (this.hinting || this.busy || this.drag || this.finished || this.paused || this.hints >= HINTS_PER_TRY) return;
+     this.hinting = true;
+     this.hud();
+-    const tools = await loadHints().catch(() => null);
++    const h = await new Promise<Savjet | null>((ok) => {
++      const w = new Worker(new URL('../logic/savjet.worker.ts', import.meta.url), { type: 'module' });
++      w.onmessage = (e) => { ok(e.data as Savjet); w.terminate(); };
++      w.onerror = () => { ok(null); w.terminate(); };
++      w.postMessage({ level: this.level, hash: this.o.entry.hash, moves: this.moves, state: this.state });
++    });
+     this.hinting = false;
+     if (this.finished || !this.el.isConnected) return;
+     this.hud();
+-    if (!tools) { this.say('Savjet se nije učitao. Provjeri internet i pokušaj ponovo.'); return; }
+-    const sol = tools.solutions[this.level.id];
+-    const h: Savjet = sol && sol.hash === this.o.entry.hash ? tools.nextHint(this.level, sol.moves, this.moves, this.state) : { t: 'nema' };
++    if (!h) { this.say('Savjet se nije učitao. Provjeri internet i pokušaj ponovo.'); return; }
+     if (h.t === 'nema') { this.say('Za ovu tablu savjet nije dostupan.'); return; }
+     if (h.t === 'potez') { this.showTip(h.move); return; }
+     // Odavde rješenje nije nađeno (npr. blok je izašao kroz pogrešna šarena vrata): nudi se povratak.
+--- a/src/games/cuvari-carsije/view/partija.ts
++++ b/src/games/cuvari-carsije/view/partija.ts
+@@ -173,6 +173,7 @@
+ 
+   // ---------------- petlja ----------------
+ 
++  private uPauzi = 0;
+   private petlja = (sad: number) => {
+     const stvarno = Math.max(0, (sad - this.zadnje) / 1000);
+     const dt = Math.min(0.1, stvarno);
+@@ -185,8 +186,12 @@
+     } else this.akum = 0;
+     const dtv = this.pauza ? 0 : dt * this.brzina;
+     this.tVis += dtv;
+-    this.crtaj(dtv, Math.min(1, stvarno));
+-    this.osvjeziHud();
++    // U pauzi slika stoji: dovoljno je nacrtati je još nekoliko puta (kamera se smiri).
++    this.uPauzi = this.pauza ? this.uPauzi + 1 : 0;
++    if (this.uPauzi < 30) {
++      this.crtaj(dtv, Math.min(1, stvarno));
++      this.osvjeziHud();
++    }
+     this.raf = requestAnimationFrame(this.petlja);
+   };
+ 
+--- a/src/games/eksplozija-blokova/index.ts
++++ b/src/games/eksplozija-blokova/index.ts
+@@ -1,7 +1,5 @@
+ import type { GameModule } from '../types';
+ import { hasSavedRun } from './savedRun';
+-import { SloziApp } from './view/SloziApp';
+-import './slozi.css';
+ import logo from './logo.svg';
+ 
+ export const eksplozijaBlokova: GameModule = {
+@@ -50,7 +48,9 @@
+     },
+   ],
+   mount(container, ctx) {
+-    const app = new SloziApp(container, ctx);
+-    return () => app.destroy();
++    let app: { destroy(): void } | null = null, ugasena = false;
++    container.innerHTML = '<p style="text-align:center;padding:40px 16px;opacity:.7">Učitavam…</p>';
++    void import('./lijeno').then((m) => { if (ugasena) return; container.textContent = ''; app = new m.SloziApp(container, ctx); });
++    return () => { ugasena = true; app?.destroy(); };
+   },
+ };
+--- a/src/games/eksplozija-blokova/lijeno.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/games/eksplozija-blokova/lijeno.ts
+@@ -0,0 +1,2 @@
++import './slozi.css';
++export { SloziApp } from './view/SloziApp';
+--- a/src/games/eksplozija-blokova/logic/brzi.mjs	1970-01-01 00:00:00.000000000 +0000
++++ b/src/games/eksplozija-blokova/logic/brzi.mjs
+@@ -0,0 +1,57 @@
++// Prototip: generator trojke za Block Blast na dva 32-bitna broja (redovi 0-3 i 4-7).
++export function napravi({SHAPES,getShape,difficultyAt,scaledWeight,COLOR_COUNT}){
++ const P8=new Uint8Array(256);for(let i=1;i<256;i++)P8[i]=P8[i>>1]+(i&1);
++ const pop=x=>P8[x&255]+P8[x>>>8&255]+P8[x>>>16&255]+P8[x>>>24];
++ const COL=c=>(0x01010101<<c)|0;
++ const POZ=new Map(); for(const s of SHAPES){const a=[];for(let r=0;r<=8-s.height;r++)for(let c=0;c<=8-s.width;c++){let lo=0,hi=0;for(const[x,y]of s.cells){const i=(r+x)*8+c+y;if(i<32)lo|=1<<i;else hi|=1<<(i-32);}a.push(lo,hi);}POZ.set(s.id,Int32Array.from(a));}
++ const PS=SHAPES.map(s=>POZ.get(s.id)), VEL=SHAPES.map(s=>s.cells.length);
++ const POKR=Array.from({length:64},()=>[]);PS.forEach((p,j)=>{for(let k=0;k<p.length;k+=2)for(let i=0;i<64;i++)if(i<32?p[k]>>>i&1:p[k+1]>>>(i-32)&1)POKR[i].push(p[k],p[k+1],j)});POKR.forEach((x,i)=>POKR[i]=Int32Array.from(x));
++ const prvi=(lo,hi)=>lo?31-Math.clz32(lo&-lo):63-Math.clz32(hi&-hi);
++ const MOZE=new Uint8Array(SHAPES.length);
++ const RASP=Math.max(...SHAPES.map(s=>Math.max(s.width,s.height)));
++ let L=0,H=0,N=0; // rezultat postavljanja
++ function stavi(lo,hi){ // lo/hi vec s komadom
++  let a=lo&hi;a&=a>>>16;a&=a>>>8;a&=255; let ml=0,mh=0,n=0;
++  if(a){ml=mh=Math.imul(a,0x01010101);n=P8[a];}
++  if((lo&255)===255){ml|=255;n++} if((lo>>>8&255)===255){ml|=0xff00;n++} if((lo>>>16&255)===255){ml|=0xff0000;n++} if((lo>>>24)===255){ml|=0xff000000;n++}
++  if((hi&255)===255){mh|=255;n++} if((hi>>>8&255)===255){mh|=0xff00;n++} if((hi>>>16&255)===255){mh|=0xff0000;n++} if((hi>>>24)===255){mh|=0xff000000;n++}
++  L=lo&~ml;H=hi&~mh;N=n; }
++ const bit=b=>{let lo=0,hi=0;for(let i=0;i<32;i++){if(b[i])lo|=1<<i;if(b[i+32])hi|=1<<i;}return[lo,hi]};
++ const stane=(lo,hi,p)=>{for(let k=0;k<p.length;k+=2)if(!(p[k]&lo)&&!(p[k+1]&hi))return true;return false};
++ const najvise=(lo,hi,p)=>{let b=0;for(let k=0;k<p.length;k+=2){if(p[k]&lo||p[k+1]&hi)continue;stavi(lo|p[k],hi|p[k+1]);if(N>b)b=N}return b};
++ function rjesivo(lo,hi,ids){ const n=ids.length; if(n===0)return true; if(n===1)return stane(lo,hi,POZ.get(ids[0]));
++  for(let i=0;i<n;i++){ if(ids.indexOf(ids[i])!==i)continue; const p=POZ.get(ids[i]),rest=ids.filter((_,j)=>j!==i);
++   for(let k=0;k<p.length;k+=2){if(p[k]&lo||p[k+1]&hi)continue;stavi(lo|p[k],hi|p[k+1]);const l=L,h=H; if(rjesivo(l,h,rest))return true;}} return false;}
++ // Cista tabla jednim komadom. Polja koja nisu u punoj liniji moraju nestati, pa se prvo odbace neobecavajuca mjesta.
++ function cisti(lo,hi,p){for(let k=0;k<p.length;k+=2){if(p[k]&lo||p[k+1]&hi)continue;stavi(lo|p[k],hi|p[k+1]);if(!(L|H))return true}return false}
++ function mozda(lo,hi){ if(!(lo|hi))return false; let ml=0,mh=0; const m=8-RASP;
++  for(let r=0;r<4;r++){if(P8[lo>>>8*r&255]>=m)ml|=255<<8*r;if(P8[hi>>>8*r&255]>=m)mh|=255<<8*r;}
++  for(let c=0;c<8;c++){const q=COL(c);if(pop(lo&q)+pop(hi&q)>=m){ml|=q;mh|=q}} return !(lo&~ml)&&!(hi&~mh); }
++ function kojiCiste(l,h){MOZE.fill(0);const f=prvi(l,h),r=f>>3,c=f&7;let a=0,b=0;if(r<4)a=(255<<8*r)&~l;else b=(255<<8*(r-4))&~h;probaj(l,h,a,b);const q=COL(c);probaj(l,h,q&~l,q&~h);}
++ function probaj(l,h,a,b){if(pop(a)+pop(b)>RASP)return;const x=POKR[prvi(a,b)];for(let k=0;k<x.length;k+=3){const u=x[k],v=x[k+1];if((u&a)!==a||(v&b)!==b||u&l||v&h||MOZE[x[k+2]])continue;stavi(l|u,h|v);if(!(L|H))MOZE[x[k+2]]=1;}}
++ function savrseni(lo,hi,limit=60){const nadj=[];if(!(lo|hi))return nadj;const n0=pop(lo)+pop(hi);
++  kojiCiste(lo,hi);SHAPES.forEach((s,i)=>{if(MOZE[i])nadj.push([s])});
++  const par=new Uint8Array(SHAPES.length*SHAPES.length);let prov=0; const kes=new Map();
++  for(let i=0;i<SHAPES.length;i++){const p=PS[i];for(let k=0;k<p.length;k+=2){if(p[k]&lo||p[k+1]&hi)continue;stavi(lo|p[k],hi|p[k+1]);const l=L,h=H;if(!mozda(l,h))continue;kojiCiste(l,h);
++   for(let j=0;j<SHAPES.length;j++){if(par[i*SHAPES.length+j])continue;if(++prov>2500)return nadj;if(!MOZE[j])continue;par[i*SHAPES.length+j]=1;nadj.push([SHAPES[i],SHAPES[j]]);if(nadj.length>=limit)return nadj;}}}
++  return nadj;}
++ // Prazna polja (el,eh) tacno popuniti s <=left komada; prvo prazno polje = prvo polje komada
++ const PRVO=SHAPES.map((s,i)=>{const t=new Int32Array(128).fill(0),ima=new Uint8Array(64),p=PS[i];for(let k=0;k<p.length;k+=2){const f=p[k]?31-Math.clz32(p[k]&-p[k]):63-Math.clz32(p[k+1]&-p[k+1]);t[2*f]=p[k];t[2*f+1]=p[k+1];ima[f]=1}return{t,ima}});
++ function poploci(el,eh,left,out){if(!(el|eh))return true;if(!left)return false;const f=el?31-Math.clz32(el&-el):63-Math.clz32(eh&-eh);const n=pop(el)+pop(eh);if(n>left*9)return false;
++  for(let i=0;i<SHAPES.length;i++){if(VEL[i]>n||!PRVO[i].ima[f])continue;const a=PRVO[i].t[2*f],b=PRVO[i].t[2*f+1];if(a&~el||b&~eh)continue;out.push(i);if(poploci(el&~a,eh&~b,left-1,out))return true;out.pop();}return false;}
++ function redom(lo,hi,xs){const ide=(l,h,rest)=>{if(rest.length===1){return pop(l)+pop(h)>0&&pop(l)+pop(h)+VEL[rest[0]]>=8&&cisti(l,h,PS[rest[0]])}const[s0,...m]=rest,p=PS[s0];for(let k=0;k<p.length;k+=2){if(p[k]&l||p[k+1]&h)continue;stavi(l|p[k],h|p[k+1]);const a=L,b=H;if((a|b)&&ide(a,b,m))return true}return false};
++  const perm=x=>x.length<=1?[[...x]]:x.flatMap((v,i)=>perm([...x.slice(0,i),...x.slice(i+1)]).map(r=>[v,...r]));return perm(xs).some(o=>ide(lo,hi,o));}
++ function slozeno(lo,hi){if(!(lo|hi))return null;const rows=[];for(let r=0;r<8;r++)if((r<4?lo>>>8*r:hi>>>8*(r-4))&255)rows.push(r);
++  for(let m=0;m<1<<rows.length;m++){let ml=0,mh=0;rows.forEach((r,k)=>{if(m&1<<k){if(r<4)ml|=255<<8*r;else mh|=255<<8*(r-4)}});let c=(lo&~ml)|(hi&~mh);c|=c>>>16;c|=c>>>8;c&=255;const q=Math.imul(c,0x01010101);ml|=q;mh|=q;const el=ml&~lo,eh=mh&~hi,n=pop(el)+pop(eh);if(!n||n>27)continue;const o=[];if(poploci(el,eh,3,o)&&redom(lo,hi,o))return o.map(i=>SHAPES[i]);}return null;}
++ const biraj=(rng,pool)=>{let t=0;for(const x of pool)t+=x.weight;let roll=rng.next()*t;for(const w of pool){roll-=w.weight;if(roll<0)return w.shape}return pool[pool.length-1].shape};
++ const komad=(rng,s)=>({shapeId:s.id,color:1+rng.int(COLOR_COUNT)});
++ const mijesaj=(x,rng)=>{for(let i=x.length-1;i>0;i--){const j=rng.int(i+1);[x[i],x[j]]=[x[j],x[i]]}return x};
++ const jest=(lo,hi,t)=>rjesivo(lo,hi,t.map(p=>p.shapeId));
++ return function(board,rng,moves=0){const[lo,hi]=bit(board);const fill=(pop(lo)+pop(hi))/64;const d=difficultyAt(moves,fill);const pool=SHAPES.map(shape=>({shape,weight:scaledWeight(shape,d)}));
++  if((lo|hi)&&fill<=.45&&rng.next()<.5){const r=savrseni(lo,hi);const t=slozeno(lo,hi);if(t)r.push(t);if(r.length){const pick=r[rng.int(r.length)];const tr=pick.map(s=>komad(rng,s));while(tr.length<3)tr.push(komad(rng,biraj(rng,pool)));mijesaj(tr,rng);if(jest(lo,hi,tr))return tr;}}
++  let pom=null;if(rng.next()<d.helpChance){const c=[];for(const w of pool){const n=najvise(lo,hi,POZ.get(w.shape.id));if(n>0)c.push({shape:w.shape,weight:w.weight*n})}pom=c.length?biraj(rng,c):null}
++  const bez=rng.next()<d.uncheckedChance;
++  for(let a=0;a<20;a++){const t=[];for(let i=0;i<3;i++)t.push(komad(rng,biraj(rng,pool)));if(pom)t[rng.int(3)]=komad(rng,pom);if(bez?t.some(p=>stane(lo,hi,POZ.get(p.shapeId))):jest(lo,hi,t))return t;}
++  const tr=[];let l=lo,h=hi;for(let k=0;k<3;k++){const f=pool.filter(w=>stane(l,h,POZ.get(w.shape.id)));const s=k===0&&pom?pom:biraj(rng,f.length?f:pool);tr.push(komad(rng,s));let best=-1,b=[];const p=POZ.get(s.id);for(let q=0;q<p.length;q+=2){if(p[q]&l||p[q+1]&h)continue;stavi(l|p[q],h|p[q+1]);if(N>best){best=N;b=[]}if(N===best)b.push([L,H])}if(b.length)[l,h]=b[rng.int(b.length)]}
++  return mijesaj(tr,rng);}
++}
+--- a/src/games/eksplozija-blokova/logic/game.ts
++++ b/src/games/eksplozija-blokova/logic/game.ts
+@@ -1,3 +1,5 @@
++// @ts-expect-error proba
++import { napravi } from './brzi.mjs';
+ import { Rng } from './rng';
+ import { SHAPES, getShape, type Shape } from './shapes';
+ import { difficultyAt, scaledWeight } from './difficulty';
+@@ -483,7 +485,12 @@
+  * Na početku partije često ubacuje i komad koji sigurno briše liniju.
+  * @param moves broj odigranih poteza (0 = početak partije)
+  */
++let brzi: ((b: Board, r: Rng, m: number) => Piece[]) | null = null;
+ export function generateTray(board: Board, rng: Rng, moves: number = 0): Piece[] {
++  brzi ??= napravi({ SHAPES, getShape, difficultyAt, scaledWeight, COLOR_COUNT });
++  return brzi!(board, rng, moves);
++}
++export function staraTrojka(board: Board, rng: Rng, moves: number = 0): Piece[] {
+   const d = difficultyAt(moves, boardFill(board));
+   const pool: Weighted[] = SHAPES.map((shape) => ({ shape, weight: scaledWeight(shape, d) }));
+   const randomTray = () => Array.from({ length: TRAY_SIZE }, () => makePiece(rng, pickWeighted(rng, pool)));
+--- a/src/games/eksplozija-blokova/view/SloziApp.ts
++++ b/src/games/eksplozija-blokova/view/SloziApp.ts
+@@ -1197,8 +1197,17 @@
+       this.scoreEl.textContent = String(this.shownScore);
+     }
+ 
++    // Tabla se crta samo dok se nešto kreće ili kad se stanje promijeni.
++    const zivo = !!(this.drag || this.over || this.shake || this.skinFx) || this.falling.length > 0 || this.pops.length > 0
++      || this.particles.length > 0 || this.floats.length > 0 || now - this.trayAnimT0 < 400 || this.shownScore !== target;
++    const kljuc = [this.state, this.layout, document.documentElement.dataset.theme, this.ended];
++    if (!zivo && !this.biloZivo && kljuc.every((k, i) => k === this.nacrtano[i])) return;
++    this.biloZivo = zivo;
++    this.nacrtano = kljuc;
+     this.draw(now);
+   };
++  private biloZivo = true;
++  private nacrtano: unknown[] = [];
+ 
+   private draw(now: number) {
+     const g = this.g;
+--- a/src/games/ludi-spust/view/LudiSpustApp.ts
++++ b/src/games/ludi-spust/view/LudiSpustApp.ts
+@@ -477,6 +477,7 @@
+     }
+   }
+ 
++  private podPlocom = 0;
+   private frame = (now: number): void => {
+     this.raf = requestAnimationFrame(this.frame);
+     const dt = Math.min(0.1, (now - this.last) / 1000);
+@@ -498,6 +499,9 @@
+       step(c, this.level, FIXED_DT, this.onEvent);
+       this.acc -= FIXED_DT;
+     }
++    // Ploča je otvorena i sve se smirilo: slika iza nje stoji.
++    this.podPlocom = this.hud.hasPanel ? this.podPlocom + dt : 0;
++    if (this.podPlocom > 2) return;
+     this.visuals(dt);
+     this.renderer.render(this.scene, this.cam.camera);
+ 
+--- a/src/games/sestoboj/index.ts
++++ b/src/games/sestoboj/index.ts
+@@ -2,13 +2,6 @@
+ import { supabase } from '../../lib/supabase';
+ import { MODES } from './logic/modovi';
+ import { NAMES } from './names';
+-import { SestobojApp } from './view/SestobojApp';
+-import './colorway.css';
+-import './sestoboj.css';
+-import './kviz.css';
+-import './skocko.css';
+-import './kraj.css';
+-import './grupa.css';
+ import logo from './logo.svg';
+ 
+ export const sestoboj: GameModule = {
+@@ -81,7 +74,9 @@
+     },
+   ],
+   mount(container, ctx) {
+-    const app = new SestobojApp(container, ctx, supabase);
+-    return () => app.destroy();
++    let app: { destroy(): void } | null = null, ugasena = false;
++    container.innerHTML = '<p style="text-align:center;padding:40px 16px;opacity:.7">Učitavam…</p>';
++    void import('./lijeno').then((m) => { if (ugasena) return; container.textContent = ''; app = new m.SestobojApp(container, ctx, supabase); });
++    return () => { ugasena = true; app?.destroy(); };
+   },
+ };
+--- a/src/games/sestoboj/lijeno.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/games/sestoboj/lijeno.ts
+@@ -0,0 +1,7 @@
++import './colorway.css';
++import './sestoboj.css';
++import './kviz.css';
++import './skocko.css';
++import './kraj.css';
++import './grupa.css';
++export { SestobojApp } from './view/SestobojApp';
+--- a/src/games/soliter/index.ts
++++ b/src/games/soliter/index.ts
+@@ -2,8 +2,6 @@
+ import type { GameModule } from '../types';
+ import { hasSavedRun } from './savedRun';
+ import { DNEVNI_MODOVI, MODES } from './view/modes';
+-import { SoliterApp } from './view/SoliterApp';
+-import './soliter.css';
+ import logo from './logo.svg';
+ 
+ export const soliter: GameModule = {
+@@ -57,7 +55,9 @@
+     },
+   ],
+   mount(container, ctx) {
+-    const app = new SoliterApp(container, ctx);
+-    return () => app.destroy();
++    let app: { destroy(): void } | null = null, ugasena = false;
++    container.innerHTML = '<p style="text-align:center;padding:40px 16px;opacity:.7">Učitavam…</p>';
++    void import('./lijeno').then((m) => { if (ugasena) return; container.textContent = ''; app = new m.SoliterApp(container, ctx); });
++    return () => { ugasena = true; app?.destroy(); };
+   },
+ };
+--- a/src/games/soliter/lijeno.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/games/soliter/lijeno.ts
+@@ -0,0 +1,2 @@
++import './soliter.css';
++export { SoliterApp } from './view/SoliterApp';
+--- a/src/games/sudoku/index.ts
++++ b/src/games/sudoku/index.ts
+@@ -1,8 +1,6 @@
+ import type { GameModule } from '../types';
+ import { rangLista } from './net/rang';
+ import { hasSavedRun } from './sacuvano';
+-import { SudokuApp } from './view/SudokuApp';
+-import './sudoku.css';
+ import logo from './logo.svg';
+ 
+ export const sudoku: GameModule = {
+@@ -42,7 +40,9 @@
+     },
+   ],
+   mount(container, ctx) {
+-    const app = new SudokuApp(container, ctx);
+-    return () => app.unisti();
++    let app: { unisti(): void } | null = null, ugasena = false;
++    container.innerHTML = '<p style="text-align:center;padding:40px 16px;opacity:.7">Učitavam…</p>';
++    void import('./lijeno').then((m) => { if (ugasena) return; container.textContent = ''; app = new m.SudokuApp(container, ctx); });
++    return () => { ugasena = true; app?.unisti(); };
+   },
+ };
+--- a/src/games/sudoku/lijeno.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/games/sudoku/lijeno.ts
+@@ -0,0 +1,2 @@
++import './sudoku.css';
++export { SudokuApp } from './view/SudokuApp';
+--- a/index.html
++++ b/index.html
+@@ -9,9 +9,9 @@
+     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+     <title>Anesove igrice</title>
+-  </head>
++  <style>body{margin:0;background:#1c1822}</style></head>
+   <body>
+-    <div id="root"></div>
++    <div id="root"><p style="margin:0;padding:18px 16px;font:700 20px system-ui;color:#f4eef8">Anesove igrice</p></div>
+     <script type="module" src="/src/main.tsx"></script>
+   </body>
+ </html>
