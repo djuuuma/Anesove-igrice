@@ -9,8 +9,11 @@
 /** Tačka u ravni tla [x, z] (m). */
 export type Tacka = [number, number];
 
-/** Pravilo mape (plan §7): obična, dva ulaza koji se spajaju, put preko rijeke. */
-export type PraviloMape = 'nema' | 'dva-ulaza' | 'rijeka';
+/**
+ * Posebno pravilo mape; mapa ih može imati više (prošireni plan §3). Dio puta na koji se pravilo
+ * odnosi stoji uz `Put`, kao `mostovi`, pa isto pravilo mogu koristiti i druge mape.
+ */
+export type PraviloMape = 'dva-ulaza' | 'rijeka';
 
 export interface Put {
   opis: string;
@@ -63,7 +66,7 @@ export interface SlobodnoTlo {
 export interface Mapa {
   id: string;
   naziv: string;
-  pravilo: PraviloMape;
+  pravila: PraviloMape[];
   /** Navod izvora podataka (ODbL); prikazuje se u igri. */
   izvor: string;
   sirinaPuta: number;

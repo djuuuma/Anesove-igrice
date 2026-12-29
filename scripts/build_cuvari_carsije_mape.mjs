@@ -361,8 +361,8 @@ function napravi(m) {
     if (inV(...p.tacke[p.tacke.length - 1])) greske.push(`put ${k + 1} završava na ekranu`);
     for (const [a, b] of p.mostovi) { const mid = (a + b) / 2; const c = cumLen(p.tacke); let i = 1; while (i < c.length - 1 && c[i] < mid) i++; const [x, z] = p.tacke[i]; if (!mostWays.some((w) => lineD(x, z, w) < 8)) greske.push(`put ${k + 1} prelazi rijeku bez mosta (${Math.round(mid)} m)`); }
   }
-  if (m.pravilo === 'rijeka' && putevi2.reduce((n, p) => n + p.mostovi.length, 0) < 2) greske.push('put mora bar dvaput preći rijeku');
-  if (m.pravilo === 'dva-ulaza') {
+  if (m.pravila.includes('rijeka') && putevi2.reduce((n, p) => n + p.mostovi.length, 0) < 2) greske.push('put mora bar dvaput preći rijeku');
+  if (m.pravila.includes('dva-ulaza')) {
     if (putevi2.length !== 2) greske.push('mapa s dva ulaza mora imati dva puta');
     else { const [a, b] = putevi2.map((p) => p.tacke[p.tacke.length - 1]); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 1) greske.push('dva ulaza moraju imati isti izlaz'); }
   }
@@ -372,7 +372,7 @@ function napravi(m) {
   if (mjesta.length < MIN_MJESTA) greske.push(`samo ${mjesta.length} mjesta za toranj uz put (treba ${MIN_MJESTA})`);
 
   const mapa = {
-    id: m.id, naziv: m.naziv, pravilo: m.pravilo, izvor: '© OpenStreetMap contributors (ODbL)',
+    id: m.id, naziv: m.naziv, pravila: m.pravila, izvor: '© OpenStreetMap contributors (ODbL)',
     sirinaPuta: PW, sirinaRijeke: RIJEKA_W, sjever: [f2(-best.s), f2(-best.c)],
     vidljivo: { minx: f2(V.minx), maxx: f2(V.maxx), minz: f2(V.minz), maxz: f2(V.maxz) },
     putevi: putevi2.map(({ tacke, jezgro, mostovi, opis }) => ({ opis, tacke, jezgro, mostovi })),
@@ -391,7 +391,7 @@ function tsIzvor(mapa) {
     "import type { Mapa } from './types';",
     '',
     'export const MAPA: Mapa = {',
-    `  id: ${j(mapa.id)}, naziv: ${j(mapa.naziv)}, pravilo: ${j(mapa.pravilo)}, izvor: ${j(mapa.izvor)},`,
+    `  id: ${j(mapa.id)}, naziv: ${j(mapa.naziv)}, pravila: ${j(mapa.pravila)}, izvor: ${j(mapa.izvor)},`,
     `  sirinaPuta: ${mapa.sirinaPuta}, sirinaRijeke: ${mapa.sirinaRijeke}, sjever: ${j(mapa.sjever)},`,
     `  vidljivo: ${j(mapa.vidljivo)},`,
     '  putevi: [',

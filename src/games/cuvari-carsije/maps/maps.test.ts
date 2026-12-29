@@ -90,7 +90,7 @@ describe('mape Čuvara čaršije', () => {
 
   it('Ferhadija: dva ulaza, isti izlaz', () => {
     const m = mapaPoId('ferhadija')!;
-    expect(m.pravilo).toBe('dva-ulaza');
+    expect(m.pravila).toEqual(['dva-ulaza']);
     expect(m.putevi).toHaveLength(2);
     const [a, b] = m.putevi.map((p) => p.tacke[p.tacke.length - 1]);
     expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeLessThan(1);
@@ -99,7 +99,7 @@ describe('mape Čuvara čaršije', () => {
 
   it('Obala Miljacke: put dvaput prelazi rijeku, oba puta mostom', () => {
     const m = mapaPoId('obala')!;
-    expect(m.pravilo).toBe('rijeka');
+    expect(m.pravila).toEqual(['rijeka']);
     expect(m.rijeka.length).toBeGreaterThan(0);
     const mostovi = m.putevi.flatMap((p) => p.mostovi);
     expect(mostovi.length).toBeGreaterThanOrEqual(2);

@@ -16,7 +16,7 @@ import { TEZINE, VRSTE_PROTIVNIKA, VRSTE_TORNJEVA, type Tezina, type VrstaProtiv
 import { type Lik, napraviProtivnike } from './likovi';
 import { Slikar } from './slicice';
 import { kaoGrupa } from './spoji';
-import { IKONE, NAZIV_TEZINE, OPIS_PROTIVNIKA, SAVJET_PROTIVNIKA, ULOGA_TORNJA } from './tekst';
+import { IKONE, NAZIV_TEZINE, OPIS_PROTIVNIKA, PRAVILA_MAPA, SAVJET_PROTIVNIKA, ULOGA_TORNJA } from './tekst';
 import { toranjKaoGrupa } from './tornjevi';
 
 export interface PrirucnikOpcije {
@@ -75,6 +75,8 @@ function osobine(v: VrstaProtivnika): string[] {
 }
 
 /** Toranj koji otključava pobjeda na mapi. */
+/** Pravila koja ima bar jedna mapa. */
+const PRAVILA = [...new Set(MAPE.flatMap((m) => m.pravila))];
 const trebaZaToranjNaMapi = (mapa: string) => VRSTE_TORNJEVA.find((v) => trebaZaToranj(v) === mapa);
 
 // ---------------- sličice ----------------
@@ -187,6 +189,7 @@ export class Prirucnik {
         return `<div><dt>${NAZIV_TEZINE[t]}</dt><dd>${p.talasa} talasa · ${p.zivoti} fildžana${c ? ` · cijene ${c > 0 ? '+' : ''}${c} %` : ''}</dd></div>`;
       }).join('')}</dl>`),
       dio('Medalje i otključavanje', `<p>Za pobjedu dobiješ medalju mape za tu težinu: bronzanu za Lako, srebrnu za Srednje i zlatnu za Teško. Pobjeda na mapi (bilo koja težina) otvara sljedeću mapu.</p><p>Na početku imaš ${POCETNI_TORNJEVI.map((v) => TORNJEVI[v].naziv).join(', ')}. ${MAPE.filter((m) => trebaZaToranjNaMapi(m.id)).map((m) => `Pobjeda na mapi ${m.naziv} otključava toranj ${TORNJEVI[trebaZaToranjNaMapi(m.id)!].naziv}`).join(', a ')}. Otključan toranj ima odmah sve nadogradnje.</p>`),
+      dio('Posebna pravila mapa', PRAVILA.map((p) => `<p><b>${PRAVILA_MAPA[p].naziv}</b> (${MAPE.filter((m) => m.pravila.includes(p)).map((m) => m.naziv).join(', ')}): ${PRAVILA_MAPA[p].opis}</p>`).join('')),
       dio('Ako izgubiš ili izađeš', '<p>Igra se sama sačuva na početku svakog talasa. Ako izađeš, u meniju te čeka „Nastavi“. Poslije poraza jednom u partiji možeš nastaviti od posljednjeg talasa.</p>'),
     ].join('');
   }

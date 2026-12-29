@@ -3,7 +3,7 @@
 import type { Mapa } from './types';
 
 export const MAPA: Mapa = {
-  id: "ferhadija", naziv: "Ferhadija", pravilo: "dva-ulaza", izvor: "© OpenStreetMap contributors (ODbL)",
+  id: "ferhadija", naziv: "Ferhadija", pravila: ["dva-ulaza"], izvor: "© OpenStreetMap contributors (ODbL)",
   sirinaPuta: 10, sirinaRijeke: 24, sjever: [0,-1],
   vidljivo: {"minx":-59.15,"maxx":59.15,"minz":-80.73,"maxz":80.73},
   putevi: [

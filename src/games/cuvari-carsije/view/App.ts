@@ -22,7 +22,7 @@ import { pripremiTeksture } from './kit';
 import { Partija } from './partija';
 import { slicicaMape } from './podloga';
 import { Prirucnik } from './prirucnik';
-import { IKONE, NAZIV_TEZINE, OPIS_PRAVILA } from './tekst';
+import { IKONE, NAZIV_TEZINE, opisPravila } from './tekst';
 import { CcZvuk } from './zvuk';
 
 /** Mjesta mapa na stilizovanoj karti (viewBox 320 × 150): Baščaršija istok, Ferhadija, obala. */
@@ -138,7 +138,7 @@ export class CuvariApp {
         <div class="cc-mape">${MAPE.map((m) => {
           const otv = mapaOtkljucana(n, m.id), toranj = OTKLJUCAVA[m.id];
           const opis = otv
-            ? `${OPIS_PRAVILA[m.pravilo]}${toranj && !dostupniTornjevi(n).includes(toranj) ? ` · pobjeda otključava: ${TORNJEVI[toranj].naziv}` : ''}`
+            ? `${opisPravila(m.pravila)}${toranj && !dostupniTornjevi(n).includes(toranj) ? ` · pobjeda otključava: ${TORNJEVI[toranj].naziv}` : ''}`
             : `Zaključano: prvo pobijedi na mapi ${naziv(trebaZaMapu(m.id))} (bilo koja težina)`;
           return `<button class="cc-izbor cc-mapa-izbor" data-mapa="${m.id}" aria-pressed="${m.id === this.mapa.id}" ${otv ? '' : 'disabled'}>
             <img src="${slicicaMape(m)}" alt="" width="104" height="65"><span class="cc-mapa-tekst"><span class="cc-mapa-red"><b>${otv ? '' : IKONE.brava}${m.naziv}</b>${medalje(n, m.id)}</span><small>${opis}</small></span></button>`;

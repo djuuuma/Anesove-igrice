@@ -4,7 +4,7 @@
     {
       "id": "bascarsija",
       "naziv": "Baščaršija",
-      "pravilo": "nema",
+      "pravila": [],
       "centar": [43.85972, 18.43122],
       "bbox": [43.856, 18.4255, 43.863, 18.436],
       "putevi": [
@@ -24,7 +24,7 @@
     {
       "id": "ferhadija",
       "naziv": "Ferhadija",
-      "pravilo": "dva-ulaza",
+      "pravila": ["dva-ulaza"],
       "spomenici": "dozvoljeno",
       "_spomenici": "Korisnik je 10. 12. 2026. izabrao Ferhadiju iako su blizu spomen-obilježje na Markalama i sarajevska ruža ispred Katedrale (plan §2).",
       "centar": [43.8592, 18.4255],
@@ -55,7 +55,7 @@
     {
       "id": "obala",
       "naziv": "Obala Miljacke",
-      "pravilo": "rijeka",
+      "pravila": ["rijeka"],
       "centar": [43.858, 18.431],
       "bbox": [43.8552, 18.425, 43.8612, 18.438],
       "putevi": [

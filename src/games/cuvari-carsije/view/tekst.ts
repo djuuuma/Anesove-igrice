@@ -29,11 +29,14 @@ export const IKONA_SPOSOBNOSTI: Record<KodSposobnosti, string> = {
 
 export const NAZIV_TEZINE: Record<Tezina, string> = { lako: 'Lako', srednje: 'Srednje', tesko: 'Teško' };
 
-export const OPIS_PRAVILA: Record<PraviloMape, string> = {
-  nema: 'jedan put kroz staru čaršiju',
-  'dva-ulaza': 'dva ulaza, jedan izlaz',
-  rijeka: 'put preko Miljacke, dva mosta',
+/** Pravila mapa: `kratko` na kartici mape, `opis` u Priručniku. */
+export const PRAVILA_MAPA: Record<PraviloMape, { naziv: string; kratko: string; opis: string }> = {
+  'dva-ulaza': { naziv: 'Dva ulaza', kratko: 'dva ulaza, jedan izlaz', opis: 'Policija dolazi s dvije strane, naizmjenično, a putevi se spoje prije izlaza. Boss uvijek ide dužim putem.' },
+  rijeka: { naziv: 'Rijeka', kratko: 'put preko Miljacke, dva mosta', opis: 'Put prelazi rijeku mostovima. Na vodu toranj ne može, pa biraj obalu s koje domet pokriva i most.' },
 };
+
+/** Pravila mape u jednom redu, za karticu. */
+export const opisPravila = (pravila: readonly PraviloMape[]) => pravila.map((p) => PRAVILA_MAPA[p].kratko).join(' · ') || 'jedan put kroz staru čaršiju';
 
 /** Uloga tornja u jednom redu (priručnik, plan §6). */
 export const ULOGA_TORNJA: Record<VrstaTornja, string> = {
