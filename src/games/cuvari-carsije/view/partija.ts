@@ -763,7 +763,7 @@ export class Partija {
     if (!tw) { this.zatvoriPanel(); return; }
     const pod = TORNJEVI[tw.vrsta], s = statTornja(tw), st = this.st;
     const prodaja = Math.round(tw.ulozeno * 0.7) + tw.kasa;
-    const mete = s.meta > 0
+    const mete = s.takt ? '<p class="cc-opis">Svira svima u krugu odjednom, pa ne bira koga gađa.</p>' : s.meta > 0
       ? `<div class="cc-mete" role="group" aria-label="Koga gađa">${METE.map((m) => `<button data-meta="${m}" aria-pressed="${tw.meta === m}">${NAZIV_METE[m]}</button>`).join('')}</div>`
       : `<p class="cc-opis">${s.kasa ? 'Zarada ide u kasu' : `Donosi ${fmt(s.zarada)} KM`} na kraju svakog talasa.</p>`;
     const kasa = s.kasa
