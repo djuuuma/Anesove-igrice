@@ -7,12 +7,12 @@
  */
 import type * as THREE from 'three';
 import { NADOGRADNJE, SPOSOBNOSTI, type Sposobnost } from '../data/nadogradnje';
-import { PROTIVNICI } from '../data/protivnici';
-import { prviTalasi, sastavTalasa } from '../data/talasi';
+import { CIJENA_PARKINGA, OBNOVA_TERMOSICE, PROTIVNICI } from '../data/protivnici';
+import { prviTalasi, sastavTalasa, talas } from '../data/talasi';
 import { PRODAJA, TEZINE_PODACI, TORNJEVI, cijena } from '../data/tornjevi';
 import { type Napredak, POCETNI_TORNJEVI, ZA_NOVU_CETVRT, trebaZaToranj } from '../logic/napredak';
 import { statistika } from '../logic/statistika';
-import { otvoreneCetvrti, sreo, vidjenTalas } from '../logic/susreti';
+import { otvoreneCetvrti, sreo, sreoDodatke, vidjenTalas } from '../logic/susreti';
 import { POPIS } from '../maps';
 import { CETVRTI, type Cetvrt, nazivCetvrti } from '../maps/cetvrti';
 import { TEZINE, VRSTE_PROTIVNIKA, VRSTE_TORNJEVA, type Tezina, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
@@ -20,7 +20,9 @@ import { trenutniNapredak } from './cuvanje';
 import { type Lik, napraviProtivnike } from './likovi';
 import { Slikar } from './slicice';
 import { kaoGrupa } from './spoji';
-import { gdjeSeOtkljucava, IKONE, NAZIV_TEZINE, OPIS_PROTIVNIKA, PRAVILA_MAPA, SAVJET_PROTIVNIKA, ULOGA_TORNJA, nabroj } from './tekst';
+import {
+  DODATAK, gdjeSeOtkljucava, IKONE, NAZIV_TEZINE, OPIS_PROTIVNIKA, OPIS_TEME, PRAVILA_MAPA, SAVJET_PROTIVNIKA, ULOGA_TORNJA, nabroj, saDodacima, znakDodataka,
+} from './tekst';
 import { toranjKaoGrupa } from './tornjevi';
 
 export interface PrirucnikOpcije {
@@ -79,6 +81,7 @@ function osobine(v: VrstaProtivnika): string[] {
   if (p.lijeci) o.push(`Liječi protivnike u ${p.lijeci.r} m oko sebe.`);
   if (p.izbacuje) o.push(`Usput izbacuje: ${naziv(p.izbacuje.vrsta)} svake ${broj(p.izbacuje.svakih)} s.`);
   if (p.omamljuje) o.push(`Svakih ${p.omamljuje.svakih} s omami tornjeve u ${p.omamljuje.r} m na ${p.omamljuje.trajanje} s.`);
+  if (p.odnosi) o.push(`Svakih ${p.odnosi.svakih} s odnese na parking najbliži toranj u ${p.odnosi.r} m, najviše ${p.odnosi.najvise} odjednom i nikad više od pola tvojih. Toranj se vrati kad platiš ${km(CIJENA_PARKINGA)} ili na kraju talasa.`);
   for (const n of p.naPadu ?? []) o.push(`Kad padne, izađu ${n.broj} × ${naziv(n.vrsta)}.`);
   return o;
 }
@@ -184,7 +187,7 @@ export class Prirucnik {
     const talasi = `<details class="cc-pk-kartica cc-pk-talasi" data-talasi><summary>Ko dolazi u kojem talasu${vise ? `: ${nazivCetvrti(this.cetvrt)}` : ''}${dokle > 1 ? ` (1–${dokle})` : ''}</summary><ol></ol></details>`;
     const jos = svi.length - redom.length;
     const skriveni = jos ? `<p class="cc-pk-jos"><b>?</b>${jos === 1 ? 'U kasnijim talasima se krije još jedan protivnik. Pojaviće se ovdje kad dođeš do njega.' : `U kasnijim talasima se krije još ${jos} protivnika. Pojaviće se ovdje kad dođeš do njih.`}</p>` : '';
-    return filter + uvod + talasi + redom.map((v) => {
+    return filter + uvod + this.dodaci() + talasi + redom.map((v) => {
       const p = PROTIVNICI[v];
       const stat = [
         ['Zdravlje', broj(p.hp)], ['Brzina', brzinaRijecima(p.brzina)], ['Nagrada', km(p.km)],
@@ -201,15 +204,30 @@ export class Prirucnik {
     }).join('') + skriveni;
   }
 
+  /** „U civilu“ i „S termosicom“, kad ih je igrač sreo. */
+  private dodaci(): string {
+    const poznati = sreoDodatke(this.napredak), d = (['civil', 'termosica'] as const).filter((k) => poznati.has(k));
+    if (!d.length) return '';
+    const opis: Record<(typeof d)[number], string> = {
+      civil: `Nosi sunčane naočale i proziran je. ${DODATAK.civil.opis}`,
+      termosica: `Nosi termosicu i svake sekunde vrati ${broj(OBNOVA_TERMOSICE * 100)} % svog zdravlja. Vatra i papuča to prekidaju na 3 s.`,
+    };
+    return `
+      <section class="cc-pk-kartica cc-pk-dodaci"><h3>Dodaci</h3><p>U Starom gradu svaki protivnik može imati i dodatak. Znak vidiš u najavi talasa i na protivniku.</p>
+        ${d.map((k) => `<div><i class="cc-novi-znak">${DODATAK[k].ikona}</i><p><b>${DODATAK[k].naziv.replace(/^./, (x) => x.toUpperCase())}</b>${opis[k]}</p></div>`).join('')}
+      </section>`;
+  }
+
   /** Sastav svih viđenih talasa izabrane četvrti, od posljednjeg ka prvom. */
   private talasi(): string {
     const redovi: string[] = [];
     for (let t = vidjenTalas(this.napredak, this.cetvrt, POPIS); t >= 1; t--) {
       const dijelovi = sastavTalasa(this.cetvrt, t).map((d) => {
-        const ime = `${PROTIVNICI[d.vrsta].naziv}${d.oprema ? ' u punoj opremi' : ''}`;
-        return `<span class="${d.boss ? 'cc-n-boss' : d.oprema ? 'cc-n-oprema' : ''}" title="${ime}">${this.slika(kljucP(d.vrsta), '', ime)}<b>${d.broj}</b></span>`;
+        const ime = saDodacima(PROTIVNICI[d.vrsta].naziv, d);
+        return `<span class="${d.boss ? 'cc-n-boss' : d.oprema ? 'cc-n-oprema' : ''}" title="${ime}">${this.slika(kljucP(d.vrsta), '', ime)}${znakDodataka(d)}<b>${d.broj}</b></span>`;
       });
-      redovi.push(`<li><b>${t}.</b><div>${dijelovi.join('')}</div></li>`);
+      const tema = talas(this.cetvrt, t).naziv;
+      redovi.push(`<li><b>${t}.</b><div>${tema ? `<p><b>${tema}</b>: ${OPIS_TEME[tema]}</p>` : ''}${dijelovi.join('')}</div></li>`);
     }
     return redovi.join('');
   }
@@ -219,7 +237,7 @@ export class Prirucnik {
     return [
       dio('Cilj', '<p>Policija ide putem kroz čaršiju. Postavi majstore uz put i ne daj nikome da prođe. Svaki protivnik koji prođe razbije nekoliko fildžana (životi). Kad se razbiju svi, partija je gotova.</p>'),
       dio('Tornjevi', '<p>Izaberi toranj u traci dole pa dodirni mjesto na mapi, ili ga prevuci na mapu. Zelena polja pokazuju gdje može stati. Dodirni postavljeni toranj da biraš koga gađa (Prvi, Zadnji, Najjači, Najbliži), da ga nadogradiš ili prodaš.</p>'),
-      dio('Talasi', '<p>„Pusti ih!“ pokreće sljedeći talas. Između talasa gradiš i nadograđuješ na miru, a možeš i dok talas traje. Iznad tornjeva piše ko dolazi u sljedećem talasu; plava ivica znači punu opremu.</p><p>×2 i ×3 ubrzavaju igru. Dugme s kružnom strelicom pušta talase samo, a stane pred bossom i kad neko prođe. Talasi su sve jači, a poslije posljednjeg slijedi slobodna igra bez kraja.</p>'),
+      dio('Talasi', '<p>„Pusti ih!“ pokreće sljedeći talas. Između talasa gradiš i nadograđuješ na miru, a možeš i dok talas traje. Iznad tornjeva piše ko dolazi u sljedećem talasu; plava ivica znači punu opremu. Neki talasi u Starom gradu imaju temu i ime, npr. „Smjena“.</p><p>×2 i ×3 ubrzavaju igru. Dugme s kružnom strelicom pušta talase samo, a stane pred bossom i kad neko prođe. Talasi su sve jači, a poslije posljednjeg slijedi slobodna igra bez kraja.</p>'),
       dio('Zum', '<p>Raširi dva prsta (ili okreni točkić miša) da približiš mapu, a jednim prstom je povuci. Dugmad + i − su dolje lijevo na mapi. Na tastaturi: +, −, strelice i 0 za cijelu mapu.</p>'),
       dio('Trake zdravlja', '<p>Traka iznad protivnika pokazuje koliko mu je zdravlja ostalo, a bijeli dio koliko je skinuo posljednji pogodak. Obični protivnici je dobiju kad ih pogodiš, jaki je imaju uvijek. Plava ivica (i čelični oklop na protivniku) znači punu opremu, a zlatna bossa.</p>'),
       dio('KM (novac)', '<p>KM dobiješ za svakog oborenog protivnika, kao bonus na kraju talasa (50 KM + broj talasa) i od Suvenirnica. Turisti ponekad ostave zlatni sitniš po mapi: dodirni ga da ga pokupiš.</p>'),
