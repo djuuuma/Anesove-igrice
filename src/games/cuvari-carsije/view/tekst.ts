@@ -1,6 +1,16 @@
 import type { KodSposobnosti } from '../data/nadogradnje';
+import { trebaZaToranj } from '../logic/napredak';
 import { DODACI, type Dodaci, type Dodatak, type Tezina, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
+import { POPIS } from '../maps/popis';
 import type { PraviloMape } from '../maps/types';
+
+/** Gdje se toranj otključava (null = ima ga od početka). Mapa možda još nije u igri. */
+export function gdjeSeOtkljucava(v: VrstaTornja, popis: readonly { id: string; naziv: string }[] = POPIS): string | null {
+  const id = trebaZaToranj(v);
+  if (!id) return null;
+  const m = popis.find((x) => x.id === id);
+  return m ? `Otključava se pobjedom na mapi ${m.naziv}` : 'Otključava se na novoj mapi koja uskoro stiže';
+}
 
 /** Ikonice okvira (smjer A „Sumrak na čaršiji“). */
 export const IKONE = {
@@ -21,7 +31,7 @@ const ik = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="non
 export const DODATAK: Record<Dodatak, { naziv: string; ikona: string; opis: string }> = {
   oprema: { naziv: 'u punoj opremi', ikona: '', opis: 'Dvaput više zdravlja i nagrade.' },
   civil: {
-    naziv: 'u civilu', opis: 'Nevidljiv je kao SIPA: treba ti toranj koji vidi nevidljive, npr. Golubar s „Golubijim okom“.',
+    naziv: 'u civilu', opis: 'Nevidljiv je kao SIPA: vide ga samo Golubar s „Golubijim okom“ i Harmonikaš s „Rasplakanima“.',
     ikona: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h20" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><rect x="2" y="8" width="9" height="8" rx="3.6"/><rect x="13" y="8" width="9" height="8" rx="3.6"/></g></svg>',
   },
   termosica: {
@@ -41,6 +51,9 @@ export const IKONA_SPOSOBNOSTI: Record<KodSposobnosti, string> = {
   poplava: ik('<path d="M2.5 9c2.4-2.6 4.7-2.6 7 0s4.7 2.6 7 0 4-2.2 5-1.2M2.5 15c2.4-2.6 4.7-2.6 7 0s4.7 2.6 7 0 4-2.2 5-1.2M4 20.5c2-1.6 4-1.6 6 0s4 1.6 6 0"/>'),
   jato: ik('<path d="M2.5 9.5c2.6-2 5-1.6 6 1.4 1-3 3.4-3.4 6-1.4M10.5 17c2.3-1.8 4.5-1.4 5.4 1.2.9-2.6 3-3 5.3-1.2M14.5 5c1.5-1.2 3-1 3.7.8.6-1.8 2-2 3.5-.8"/>'),
   pazar: ik('<circle cx="12" cy="12" r="9"/><path d="M8.5 8v8M8.5 12.5 12 8M10 11l2.5 5M14.5 16V8l1.7 4L18 8v8" stroke-width="1.7"/>'),
+  kazan: ik('<path d="M4.5 10h15l-1.6 6.5a4 4 0 0 1-3.9 3H10a4 4 0 0 1-3.9-3z" fill="currentColor"/><path d="M3 10h18M6.5 10a5.5 5 0 0 1 11 0M12 2v2.5"/>'),
+  sevdalinka: ik('<path d="M9 17V5l10-2v12"/><ellipse cx="6.4" cy="17.2" rx="2.7" ry="2.2" fill="currentColor"/><ellipse cx="16.4" cy="15.2" rx="2.7" ry="2.2" fill="currentColor"/><path d="M9 8.6l10-2"/>'),
+  koncert: ik('<rect x="3" y="4" width="8" height="16" rx="1.6"/><circle cx="7" cy="8.2" r="1.5" fill="currentColor"/><circle cx="7" cy="14.6" r="2.7"/><path d="M14.5 9.5a4 4 0 0 1 0 5M17.6 7a8 8 0 0 1 0 10"/>'),
 };
 
 export const NAZIV_TEZINE: Record<Tezina, string> = { lako: 'Lako', srednje: 'Srednje', tesko: 'Teško' };
@@ -67,6 +80,8 @@ export const ULOGA_TORNJA: Record<VrstaTornja, string> = {
   golubar: 'Golubovi s Baščaršije, više meta odjednom. Udarac; zrak i zemlja.',
   sebilj: 'Voda i kontrola: usporava, ledi i vraća. Voda; zemlja (zrak od „Mlaza“).',
   suvenirnica: 'Zarada od turista na kraju svakog talasa. Ne napada.',
+  kazandzija: 'Baca bakrene tacne koje prolaze kroz protivnike. Udarac; gađa zemlju i zrak.',
+  harmonikas: 'Muzika koju čuju svi u krugu, i oni iza štita. Zvuk; zemlja i zrak.',
 };
 
 /** Kratak opis protivnika (plan §5). */
@@ -93,7 +108,7 @@ export const SAVJET_PROTIVNIKA: Record<VrstaProtivnika, string> = {
   parking: 'Lepeza ćevapa ili Nanin široki zamah ih brzo počiste.',
   patrola: 'Običan protivnik: svaki toranj ga može srušiti.',
   saobracajac: 'Udari ga jako odmah, jer poslije prvog pogotka trči brže.',
-  sipa: 'Vidi ga samo Golubar s „Golubijim okom“, a on ga otkrije i ostalim tornjevima u svom dometu.',
+  sipa: 'Vide ga samo Golubar s „Golubijim okom“ i Harmonikaš s „Rasplakanima“, a oni ga otkriju i ostalim tornjevima u svom dometu.',
   dezurni: 'Vatra (Ćevabdžija „Vrelo s roštilja“) i papuča prekidaju obnavljanje na 3 s.',
   dron: 'Gađaju ga Ćevabdžija, Golubar i Sebilj s „Mlazom“. Sebilj s „Prizemljeno“ ga odmah obori.',
   specijalci: 'Koristi vodu (Sebilj, duplo jače) ili vatru (Ćevabdžija „Žar“).',

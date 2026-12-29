@@ -12,7 +12,7 @@ import { DIO, KANAL, zajednicki } from './materijal';
 import { type Model, type Zglob, kaoGrupa, spoji } from './spoji';
 
 /** Boja vrste: prsten na postolju, sjaj oko tornja i kartica u traci. */
-export const BOJA_TORNJA: Record<VrstaTornja, string> = { cevabdzija: '#ff8427', nana: '#ff4f74', golubar: '#4fb0ff', sebilj: '#2fdcb8', suvenirnica: '#ffd02e' };
+export const BOJA_TORNJA: Record<VrstaTornja, string> = { cevabdzija: '#ff8427', nana: '#ff4f74', golubar: '#4fb0ff', sebilj: '#2fdcb8', suvenirnica: '#ffd02e', kazandzija: '#a8e03c', harmonikas: '#b57bff' };
 
 /** Visina postolja i poluprečnik (m). Poluprečnik je tačno mjesto tornja, pa se dva susjedna samo dodirnu. */
 const POSTOLJE_H = 1.1, POSTOLJE_R = 6;
@@ -54,14 +54,64 @@ export function pigeon(fly = false): THREE.Group & { userData: { krila: Zglob[] 
   return g;
 }
 
-/** Model prije spajanja: `turn` se okreće prema meti, `covjek` je majstor u njemu, `golubova` leti oko tornja. */
-interface Sirovi { g: THREE.Group; turn: THREE.Object3D | null; covjek?: Covjek; zglobovi?: Zglob[]; golubova?: number }
+/** Model prije spajanja: `turn` se okreće prema meti, `covjek` je majstor u njemu, `golubova` leti, a `tacni` kruži oko tornja. */
+interface Sirovi { g: THREE.Group; turn: THREE.Object3D | null; covjek?: Covjek; zglobovi?: Zglob[]; golubova?: number; tacni?: number }
 
 /** Pod uglom `a` (oko osi Y) na udaljenosti `r`: [x, z]. */
 const ugao = (a: number, r: number): [number, number] => [Math.sin(a) * r, Math.cos(a) * r];
 const plamenMat = () => M('#ffb347', { emissive: '#ff6a1a', emissiveIntensity: 1.6, roughness: 1 });
 const fenjerMat = () => { const m = new THREE.MeshStandardMaterial({ color: '#ffe3a0', emissive: '#ffb347', emissiveIntensity: 1 }); m.userData.kanal = KANAL.fenjer; return m; };
+/** Bakar: tacne, kazani i džezve Kazandžije. */
+export const bakarMat = () => M('#e58d4c', { metalness: 0.35, roughness: 0.3 });
+const svijetliBakar = () => M('#ffc286', { metalness: 0.35, roughness: 0.25 });
 const zarMat = () => M('#2a1208', { emissive: '#ff4a12', emissiveIntensity: 1.8, roughness: 1 });
+
+/** Tacna okrenuta naprijed (prema +z): bakreni krug s rubom i ukucanom šarom; `nagib` je okrene prema nebu. */
+export function tacna(u: THREE.Object3D, x: number, y: number, z: number, r: number, nagib = 0): THREE.Group {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.x = -nagib; u.add(g);
+  mesh(valjak(r, r * 0.94, 0.035, 28), bakarMat(), 0, 0, 0, g).rotation.x = Math.PI / 2;
+  // rub male tacne je ravan: s te daljine se ne vidi, a trouglova je četiri puta manje
+  sitno(mesh(r > 0.25 ? obruc(r * 0.95, r * 0.075, 5, 24) : new THREE.RingGeometry(r * 0.87, r * 1.01, 14), svijetliBakar(), 0, 0, r > 0.25 ? 0.018 : 0.024, g));
+  sitno(mesh(new THREE.RingGeometry(r * 0.51, r * 0.61, 14), M('#9a5226', { roughness: 0.6 }), 0, 0, 0.022, g));
+  sitno(mesh(kugla(r * 0.22, 10, 6), svijetliBakar(), 0, 0, 0.012, g)).scale.z = 0.35;
+  return g;
+}
+
+/** Stvar koju lik drži: `f` je crta u prostoru ruke (šaka je na y = -0,48). */
+function uRuci(f: (r: THREE.Group) => void): THREE.Group { const r = new THREE.Group(); f(r); return r; }
+
+/** Čekić u šaci; od „Kovanog čekića“ veći, sa zlatnim obručem. */
+function cekic(r: THREE.Group, velik: boolean): void {
+  const k = velik ? 1.5 : 1;
+  mesh(valjak(0.022 * k, 0.026 * k, 0.5 * k, 8), M('#a8763f', { roughness: 0.6 }), 0, -0.5, 0.14 * k, r).rotation.x = Math.PI / 2;
+  mesh(RB(0.26 * k, 0.12 * k, 0.12 * k, 0.025), M('#646873', { metalness: 0.45, roughness: 0.35 }), 0, -0.5, 0.38 * k, r);
+  if (velik) mesh(RB(0.1, 0.2, 0.2, 0.02), gold(), 0, -0.5, 0.38 * k, r);
+}
+
+/** Harmonika na prsima: dva kućišta, mijeh s naborima, dirke i dugmad; ruke su joj sa strane. `rok` je električna, ljubičasta s munjom. */
+function harmonika(c: Covjek, rok: boolean): void {
+  const h = new THREE.Group(); h.position.set(0, 1.0, 0.38); h.scale.setScalar(1.15); c.add(h);
+  const crvena = rok ? M('#7a2fe0', { roughness: 0.25, emissive: '#4a1aa0', emissiveIntensity: 0.5 }) : M('#e02a30', { roughness: 0.3 }), bijela = M('#f7f3ea', { roughness: 0.4 });
+  for (const sx of [-1, 1]) {
+    const k = new THREE.Group(); k.position.set(sx * 0.3, 0, -0.02); k.rotation.y = -sx * 0.3; h.add(k);
+    mesh(RB(0.17, 0.52, 0.27, 0.04), crvena, 0, 0, 0, k);
+    sitno(mesh(RB(0.176, 0.05, 0.276, 0.01), gold(), 0, 0.2, 0, k)); sitno(mesh(RB(0.176, 0.05, 0.276, 0.01), gold(), 0, -0.2, 0, k));
+    if (sx > 0) {
+      mesh(new THREE.BoxGeometry(0.06, 0.46, 0.13), bijela, 0.09, 0, 0.12, k);
+      for (let i = 0; i < 5; i++) sitno(mesh(new THREE.BoxGeometry(0.05, 0.035, 0.07), M('#1d1d1f'), 0.1, -0.16 + i * 0.08, 0.17, k));
+    } else for (let i = 0; i < 8; i++) sitno(mesh(new THREE.BoxGeometry(0.032, 0.032, 0.02), bijela, -0.03 + (i % 2) * 0.06, -0.12 + Math.floor(i / 2) * 0.08, 0.14, k));
+  }
+  // mijeh: nabori u luku između kućišta
+  for (let i = 0; i < 7; i++) {
+    const u = (i - 3) / 3, r = mesh(new THREE.BoxGeometry(0.052, 0.46, 0.22), i % 2 ? M('#2a1a24') : M('#f0c24a', { roughness: 0.5 }), u * 0.2, 0, 0.05 * (1 - u * u), h);
+    r.rotation.y = -u * 0.25;
+  }
+  if (rok) {
+    const k = new THREE.Shape(); k.moveTo(0.02, 0.2); k.lineTo(-0.11, -0.03); k.lineTo(-0.01, -0.03); k.lineTo(-0.05, -0.2); k.lineTo(0.12, 0.05); k.lineTo(0.02, 0.05); k.closePath();
+    const m = mesh(new THREE.ShapeGeometry(k), M('#ffe14a', { emissive: '#ffb800', emissiveIntensity: 0.8, side: THREE.DoubleSide }), 0, 0, 0.18, h); m.scale.setScalar(1.1);
+  }
+  c.userData.arms.forEach((r, i) => { r.rotation.x = -0.95; r.rotation.z = (i ? 1 : -1) * 0.34; });
+}
 
 const TW: Record<VrstaTornja, (a: number, b: number) => Sirovi> = {
   cevabdzija(a, b) {
@@ -334,14 +384,129 @@ const TW: Record<VrstaTornja, (a: number, b: number) => Sirovi> = {
     }
     return { g, turn: null };
   },
+  kazandzija(a, b) {
+    const g = new THREE.Group(), s = new THREE.Group(); g.add(s); s.scale.setScalar(4.2);
+    const drvo = M('#8a5630', { roughness: 0.8 }), zeljezo = M('#646873', { metalness: 0.45, roughness: 0.38 });
+    // stalak s tacnama iza majstora
+    for (const x of [-0.64, 0.64]) mesh(valjak(0.032, 0.04, 1.72, 8), drvo, x, 0.86, -0.5, s);
+    mesh(RB(1.5, 0.07, 0.08, 0.02), drvo, 0, 1.66, -0.5, s);
+    const glavna = tacna(s, 0, 2.02, -0.46, 0.36, 0.35);
+    for (const x of [-0.42, 0.42]) tacna(s, x, 1.34, -0.44, 0.2, 0.35);
+    // A: Bakrena tacna, Odbija se, Dvije ruke (tacna i u lijevoj), Krug od bakra (kruže u `majstori.ts`)
+    if (a >= 1) { tacna(s, 0.76, 0.36, -0.12, 0.33, 0.45).rotation.y = -0.5; tacna(s, 0.7, 0.3, 0.12, 0.25, 0.5).rotation.y = -0.5; }
+    if (a >= 2) for (const k of [-2, -1, 1, 2]) tacna(s, k * 0.4, 2.05 - Math.abs(k) * 0.1, -0.5 - Math.abs(k) * 0.03, 0.2, 0.35).rotation.z = -k * 0.3;
+    if (a >= 4) { const o = mesh(obruc(0.42, 0.05, 8, 32), gold(), 0, 0, 0, glavna); for (let k = 0; k < 8; k++) { const [x, y] = ugao((k * Math.PI) / 4, 0.42); sitno(mesh(new THREE.OctahedronGeometry(0.085, 0), gold(), x, y, 0, o)); } }
+    // B: Kovani čekić (u ruci), Iskre (ognjište), Zakivanje (bure zakivaka), Kazan
+    if (b >= 2) {
+      mesh(RB(0.44, 0.26, 0.44, 0.04), M('#b7a58c', { roughness: 0.9 }), -0.66, 0.13, 0.12, s);
+      mesh(valjak(0.17, 0.17, 0.05, 16), zarMat(), -0.66, 0.27, 0.12, s);
+      for (let k = 0; k < 4; k++) { const [x, z] = ugao(k * 1.57 + 0.5, 0.1); mesh(kupa(0.07, 0.22 + (k % 2) * 0.08, 8), plamenMat(), -0.66 + x, 0.37, 0.12 + z, s).castShadow = false; }
+    }
+    if (b >= 3) {
+      mesh(valjak(0.17, 0.15, 0.32, 14), MT(T.plank, { color: '#c98f5a' }), 0.62, 0.16, 0.42, s);
+      for (const y of [0.07, 0.26]) sitno(mesh(valjak(0.172, 0.172, 0.035, 14, 1, true), zeljezo, 0.62, y, 0.42, s));
+      for (let k = 0; k < 7; k++) { const [x, z] = ugao(k * 1.047, k ? 0.1 : 0); mesh(new THREE.OctahedronGeometry(0.065, 0), svijetliBakar(), 0.62 + x, k ? 0.34 : 0.38, 0.42 + z, s); }
+    }
+    if (b >= 4) {
+      for (let k = 0; k < 3; k++) { const [x, z] = ugao(k * 2.09 + 0.5, 0.3); const n = mesh(valjak(0.025, 0.03, 0.62, 6), zeljezo, -0.66 + x, 0.31, 0.12 + z, s); n.rotation.set(-z * 0.5, 0, x * 0.5); }
+      mesh(kugla(0.4, 20, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), bakarMat(), -0.66, 0.86, 0.12, s);
+      mesh(valjak(0.37, 0.4, 0.17, 24), bakarMat(), -0.66, 0.94, 0.12, s);
+      mesh(obruc(0.38, 0.035, 8, 24), svijetliBakar(), -0.66, 1.03, 0.12, s).rotation.x = Math.PI / 2;
+      mesh(valjak(0.35, 0.35, 0.02, 20), M('#7a3d1c', { roughness: 0.7 }), -0.66, 1.02, 0.12, s);
+      for (let k = 0; k < 8; k++) { const [x, z] = ugao((k * Math.PI) / 4, 0.4); sitno(mesh(new THREE.OctahedronGeometry(0.04, 0), gold(), -0.66 + x, 0.89, 0.12 + z, s)); }
+    }
+    const turn = new THREE.Group(); s.add(turn);
+    // panj, nakovanj i kazan koji se kuje
+    mesh(valjak(0.21, 0.24, 0.36, 16), MT(T.plank, { color: '#d9a673' }), 0, 0.18, 0.46, turn);
+    mesh(RB(0.36, 0.1, 0.2, 0.03), zeljezo, 0, 0.41, 0.46, turn);
+    mesh(kugla(0.13, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), bakarMat(), 0, 0.46, 0.46, turn);
+    const majstor = person({ jacket: '#6f9a2c', pants: '#4a3a30', apron: '#9a5a2e', hairCap: true, mustache: true, hair: '#2a1f17', hold: uRuci((r) => (b >= 3 ? cekic(r, true) : tacna(r, 0, a >= 1 ? -0.7 : -0.62, 0.04, a >= 1 ? 0.29 : 0.21))) });
+    majstor.position.z = -0.08; turn.add(majstor);
+    // fes s kićankom
+    const fes = new THREE.Group(); fes.position.y = 0.3; fes.rotation.x = -0.12; majstor.userData.head.add(fes);
+    mesh(valjak(0.19, 0.245, 0.25, 20), M('#b3262e', { roughness: 0.85 }), 0, 0, 0, fes);
+    mesh(valjak(0.012, 0.012, 0.2, 5), M('#1d1d1f'), 0.17, 0.08, 0.08, fes).rotation.z = 0.5;
+    mesh(kugla(0.04, 8, 6), M('#1d1d1f'), 0.22, -0.02, 0.08, fes);
+    majstor.userData.arms[1].rotation.x = -0.7; majstor.userData.arms[0].rotation.x = -0.9;
+    majstor.userData.arms[0].add(uRuci((r) => (a >= 3 ? tacna(r, 0, -0.7, 0.04, 0.29) : b >= 3 ? tacna(r, 0, -0.62, 0.04, 0.21) : cekic(r, b >= 1))));
+    return { g, turn, covjek: majstor, tacni: a >= 4 ? 8 : 0 };
+  },
+  harmonikas(a, b) {
+    const g = new THREE.Group(), s = new THREE.Group(); g.add(s); s.scale.setScalar(4.2);
+    // bina s ćilimom
+    mesh(valjak(0.72, 0.76, 0.12, 24), MT(T.plank, { color: '#b9835a' }), 0, 0.06, 0, s);
+    mesh(new THREE.BoxGeometry(1.0, 0.02, 0.7), [M('#5a2f7a'), M('#5a2f7a'), MT(T.kilim, { roughness: 0.95 }), M('#5a2f7a'), M('#5a2f7a'), M('#5a2f7a')], 0, 0.13, 0.05, s);
+    const turn = new THREE.Group(); turn.position.y = 0.13; s.add(turn);
+    const covjek = person({ jacket: '#f6f1e6', pants: '#26222e', vest: '#5b2f8f', hairCap: true, mustache: true, hair: '#1d1712' });
+    turn.add(covjek);
+    harmonika(covjek, b >= 3);
+    // mali šešir nakrivo, da se vidi lice
+    const sesir = new THREE.Group(); sesir.position.set(0.03, 0.2, -0.03); sesir.rotation.set(-0.16, 0, -0.14); covjek.userData.head.add(sesir);
+    const filc = M('#2b1d3c', { roughness: 0.85 });
+    mesh(valjak(0.37, 0.37, 0.03, 24), filc, 0, 0, 0, sesir);
+    mesh(valjak(0.2, 0.25, 0.22, 20), filc, 0, 0.12, 0, sesir);
+    mesh(valjak(0.253, 0.258, 0.06, 20), M(b >= 3 ? '#f0c040' : '#d8262c'), 0, 0.045, 0, sesir);
+    const crno = M('#26242c', { roughness: 0.5 }), ruza = M('#e0304a', { roughness: 0.6 }), list = M('#4f8f3a', { roughness: 0.8 });
+    const cvijet = (u: THREE.Object3D, x: number, y: number, z: number, r = 0.07) => { mesh(new THREE.IcosahedronGeometry(r * 1.08, 0), ruza, x, y, z, u); sitno(mesh(new THREE.OctahedronGeometry(r * 0.6, 0), M('#ff7a8c'), x, y + r * 0.45, z + r * 0.5, u)); };
+    // A: Tužna pjesma (vaza s ružama), Dert (sto s maramicama i fildžanom), Rasplakani (dva fenjera), Sevdalinka (luk od ruža)
+    if (a >= 1) {
+      mesh(valjak(0.075, 0.055, 0.3, 14), M('#4f8fd0', { roughness: 0.3 }), 0.62, 0.27, 0.3, s);
+      for (const [x, y, z] of [[0, 0.5, 0], [-0.09, 0.44, 0.04], [0.1, 0.45, 0.03], [0.02, 0.42, 0.1]]) { mesh(valjak(0.01, 0.01, 0.2, 5), list, 0.62 + x * 0.6, y, 0.3 + z * 0.6, s); cvijet(s, 0.62 + x, y + 0.12, 0.3 + z); }
+    }
+    if (a >= 2) {
+      const drvo = M('#7a4a28', { roughness: 0.7 });
+      mesh(valjak(0.24, 0.24, 0.035, 22), drvo, -0.6, 0.46, 0.3, s); mesh(valjak(0.035, 0.05, 0.34, 8), drvo, -0.6, 0.29, 0.3, s);
+      mesh(RB(0.17, 0.1, 0.12, 0.02), M('#7fc4e8', { roughness: 0.5 }), -0.65, 0.53, 0.25, s);
+      const m = mesh(kupa(0.07, 0.13, 5), M('#ffffff', { roughness: 0.9 }), -0.65, 0.63, 0.25, s); m.rotation.set(Math.PI, 0.4, 0.15);
+      mesh(valjak(0.05, 0.035, 0.07, 12), M('#f4f1e8', { roughness: 0.3 }), -0.5, 0.51, 0.38, s);
+      for (const [x, z] of [[-0.48, 0.62], [-0.3, 0.7]]) sitno(mesh(kugla(0.045, 7, 5), M('#ffffff', { roughness: 0.9 }), x, 0.15, z, s)).scale.y = 0.6;
+    }
+    if (a >= 3) for (const x of [-0.6, 0.6]) {
+      mesh(valjak(0.022, 0.03, 1.25, 8), crno, x, 0.72, -0.42, s);
+      mesh(valjak(0.1, 0.075, 0.2, 6), fenjerMat(), x, 1.42, -0.42, s);
+      mesh(kupa(0.14, 0.12, 6), crno, x, 1.58, -0.42, s);
+    }
+    if (a >= 4) {
+      const luk = mesh(new THREE.TorusGeometry(0.68, 0.035, 4, 14, Math.PI), list, 0, 1.55, -0.42, s); luk.castShadow = true;
+      for (let k = 0; k <= 10; k++) { const u = (k / 10) * Math.PI; cvijet(s, Math.cos(u) * 0.68, 1.55 + Math.sin(u) * 0.68, -0.38, k === 5 ? 0.15 : 0.1); }
+    }
+    // B: Pojačalo, Dugi ton (truba gramofona), Rif (električna harmonika s munjom), Koncert (kula zvučnika i reflektori)
+    const zvucnik = (x: number, y: number, z: number, w: number, h: number) => {
+      const k = new THREE.Group(); k.position.set(x, y + h / 2, z); k.rotation.y = -Math.sign(x) * 0.25; s.add(k);
+      mesh(new THREE.BoxGeometry(w, h, w * 0.8), crno, 0, 0, 0, k);
+      for (const [dy, r] of [[-h * 0.17, w * 0.36], [h * 0.27, w * 0.2]]) {
+        sitno(mesh(new THREE.CircleGeometry(r, 14), M('#8d8a99', { roughness: 0.4 }), 0, dy, w * 0.41, k));
+        sitno(mesh(kupa(r * 0.62, r * 0.3, 8), M('#b57bff', { emissive: '#7a3fd0', emissiveIntensity: 0.6 }), 0, dy, w * 0.44, k)).rotation.x = Math.PI / 2;
+      }
+    };
+    if (b >= 1) zvucnik(-0.62, 0.12, -0.2, 0.36, b >= 4 ? 0.62 : 0.5);
+    if (b >= 2) {
+      // truba okrenuta naprijed
+      const t = new THREE.Group(); t.position.set(0.6, 0.12, -0.25); s.add(t);
+      mesh(RB(0.3, 0.2, 0.3, 0.03), M('#7a4a28', { roughness: 0.7 }), 0, 0.1, 0, t);
+      mesh(valjak(0.03, 0.04, 0.7, 8), gold(), 0, 0.5, -0.08, t);
+      const l = mesh(valjak(0.3, 0.04, 0.5, 18, 1, true), M('#f0c040', { metalness: 0.3, roughness: 0.3, side: THREE.DoubleSide }), 0, 0.98, 0.12, t); l.rotation.x = 1.05;
+    }
+    if (b >= 4) {
+      zvucnik(-0.62, 0.75, -0.24, 0.34, 0.5); zvucnik(0.64, 0.12, -0.55, 0.34, 0.62); zvucnik(0.64, 0.75, -0.55, 0.32, 0.5);
+      for (const x of [-0.74, 0.74]) mesh(valjak(0.03, 0.035, 2.3, 8), M('#8d8a99', { metalness: 0.4, roughness: 0.4 }), x, 1.2, -0.62, s);
+      mesh(RB(1.6, 0.07, 0.07, 0.02), M('#8d8a99', { metalness: 0.4, roughness: 0.4 }), 0, 2.34, -0.62, s);
+      ['#ff5a6a', '#ffd45a', '#7fe0ff', '#b57bff'].forEach((c, k) => {
+        const r = new THREE.Group(); r.position.set(-0.54 + k * 0.36, 2.24, -0.56); r.rotation.x = -0.4; s.add(r);
+        mesh(valjak(0.075, 0.1, 0.16, 12), crno, 0, 0, 0, r).rotation.x = Math.PI / 2;
+        mesh(valjak(0.085, 0.085, 0.02, 12), M(c, { emissive: c, emissiveIntensity: 1.3 }), 0, 0, 0.09, r).rotation.x = Math.PI / 2;
+      });
+    }
+    return { g, turn, covjek };
+  },
 };
 
 /** Veličina modela na mapi: likovi su namjerno dvostruko veći od policije, da se tornjevi vide na prvi pogled. */
-const SKALA: Record<VrstaTornja, number> = { cevabdzija: 1.66, nana: 1.68, golubar: 1.7, suvenirnica: 1.62, sebilj: 1.5 };
+const SKALA: Record<VrstaTornja, number> = { cevabdzija: 1.66, nana: 1.68, golubar: 1.7, suvenirnica: 1.62, sebilj: 1.5, kazandzija: 1.66, harmonikas: 1.66 };
 /** Visina stare ploče u modelu: stvari na tornju stoje na njoj (jedinice modela). */
-const PLOCA: Record<VrstaTornja, number> = { cevabdzija: 0.5, nana: 0.33, golubar: 0.45, suvenirnica: 0.45, sebilj: 0 };
+const PLOCA: Record<VrstaTornja, number> = { cevabdzija: 0.5, nana: 0.33, golubar: 0.45, suvenirnica: 0.45, sebilj: 0, kazandzija: 0, harmonikas: 0 };
 /** Visina s koje toranj baca (m). */
-export const VISINA_BACANJA: Record<VrstaTornja, number> = { cevabdzija: 9.5, nana: 7, golubar: 16, sebilj: 11.8, suvenirnica: 0 };
+export const VISINA_BACANJA: Record<VrstaTornja, number> = { cevabdzija: 9.5, nana: 7, golubar: 16, sebilj: 11.8, suvenirnica: 0, kazandzija: 8, harmonikas: 0 };
 
 /** Podjela modela u igri (sličice imaju puni model). */
 const DETALJ_IGRE = 0.55;
@@ -352,8 +517,9 @@ export interface ModelTornja {
   okret: Model | null;
   okretM: THREE.Matrix4 | null;
   skala: number;
-  /** Koliko golubova kruži oko tornja. */
+  /** Koliko golubova i koliko bakrenih tacni kruži oko tornja. */
   golubova: number;
+  tacni: number;
 }
 
 const kes = new Map<string, ModelTornja>();
@@ -374,7 +540,7 @@ export function napraviToranj(vrsta: VrstaTornja, grane: readonly [number, numbe
         stat: spoji(sve, { preskoci: new Set(s.turn ? [s.turn] : []) }),
         okret: s.turn ? spoji(s.turn, { zglobovi: s.covjek ? zgloboviCovjeka(s.covjek) : [] }) : null,
         okretM: s.turn ? s.turn.matrixWorld.clone() : null,
-        skala: S, golubova: s.golubova ?? 0,
+        skala: S, golubova: s.golubova ?? 0, tacni: s.tacni ?? 0,
       };
     });
     kes.set(kljuc, k);
@@ -382,7 +548,7 @@ export function napraviToranj(vrsta: VrstaTornja, grane: readonly [number, numbe
   return k;
 }
 
-/** Toranj kao obične mreže (duh pri postavljanju, sličice). `ziv` = i golubovi koji kruže. */
+/** Toranj kao obične mreže (duh pri postavljanju, sličice). `ziv` = i golubovi i tacne koji kruže. */
 export function toranjKaoGrupa(vrsta: VrstaTornja, grane: readonly [number, number] = [0, 0], detalj = DETALJ_IGRE, ziv = false): THREE.Group {
   const m = napraviToranj(vrsta, grane, detalj), g = new THREE.Group();
   g.add(kaoGrupa(m.stat));
@@ -390,6 +556,9 @@ export function toranjKaoGrupa(vrsta: VrstaTornja, grane: readonly [number, numb
   if (ziv) for (let i = 0; i < m.golubova; i++) {
     const u = (i * Math.PI * 2) / m.golubova, p = kaoGrupa(golubModel());
     p.position.set(Math.sin(u) * 6, 12, -0.6 + Math.cos(u) * 6); p.rotation.y = u + Math.PI / 2; p.scale.setScalar(1.6); g.add(p);
+  }
+  if (ziv) for (let i = 0; i < m.tacni; i++) {
+    const [x, z] = ugao((i * Math.PI * 2) / m.tacni, 5.6), t = tacna(g, x, 4.2, z, 0.3, Math.PI / 2 - 0.3); t.scale.setScalar(4.2);
   }
   g.scale.setScalar(m.skala);
   return g;
