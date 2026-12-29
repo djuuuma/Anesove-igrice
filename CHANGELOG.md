@@ -17,6 +17,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.12] – 2026-12-29
+
+- Šalter se brže otvara i pri ulasku kraće zastane: ljudi u redu i teksture okvira se prave po malo, ispod uvoda.
+
 ## [1.4.11] – 2026-12-29
 
 - Prva posjeta: spremanje igara za rad bez interneta sačeka da se otvoreni ekran učita, pa se igra otvorena preko linka

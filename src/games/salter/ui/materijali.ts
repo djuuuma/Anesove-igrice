@@ -21,10 +21,8 @@ function slika(w: number, h: number, crtaj: (g: CanvasRenderingContext2D, r: () 
   return `url(${URL.createObjectURL(new Blob([bajtovi], { type: vrsta.slice(5) }))})`;
 }
 
-let gotovo: Readonly<Record<string, string>> | null = null;
-
-function napravi(): Readonly<Record<string, string>> {
-  const drvo = slika(620, 180, (g, r) => {
+const NACRTI: Readonly<Record<string, () => string>> = {
+  '--sa-drvo': () => slika(620, 180, (g, r) => {
     g.fillStyle = '#5a3823';
     g.fillRect(0, 0, 620, 180);
     // Široke tamne i svijetle pruge, pa sitne godine koje talasaju oko dva čvora.
@@ -54,9 +52,9 @@ function napravi(): Readonly<Record<string, string>> {
     // Pore: kratke tamne crtice duž drveta.
     g.fillStyle = 'rgba(20,8,3,.4)';
     for (let i = 0; i < 900; i++) g.fillRect(r() * 620, r() * 180, 2 + r() * 7, 0.7);
-  });
+  }),
 
-  const vlakna = slika(300, 300, (g, r) => {
+  '--sa-vlakna': () => slika(300, 300, (g, r) => {
     g.fillStyle = '#f6f3ee';
     g.fillRect(0, 0, 300, 300);
     for (let i = 0; i < 1500; i++) {
@@ -75,18 +73,18 @@ function napravi(): Readonly<Record<string, string>> {
       g.fillStyle = `rgba(80,55,30,${r() * 0.13})`;
       g.fillRect(r() * 300, r() * 300, 0.6 + r(), 0.6 + r());
     }
-  });
+  }),
 
-  const cetka = slika(300, 60, (g, r) => {
+  '--sa-cetka': () => slika(300, 60, (g, r) => {
     g.fillStyle = '#d9d4c8';
     g.fillRect(0, 0, 300, 60);
     for (let i = 0; i < 520; i++) {
       g.fillStyle = r() < 0.5 ? `rgba(60,38,8,${r() * 0.13})` : `rgba(255,252,240,${r() * 0.34})`;
       g.fillRect(r() * 300 - 40, r() * 60, 30 + r() * 170, 0.5 + r() * 0.7);
     }
-  });
+  }),
 
-  const istrosen = slika(
+  '--sa-istrosen': () => slika(
     160, 160,
     (g, r) => {
       g.fillStyle = '#000';
@@ -107,11 +105,20 @@ function napravi(): Readonly<Record<string, string>> {
       g.fillRect(0, 0, 160, 160);
     },
     true,
-  );
-  return { '--sa-drvo': drvo, '--sa-vlakna': vlakna, '--sa-cetka': cetka, '--sa-istrosen': istrosen };
-}
+  ),
+};
 
-export function postaviMaterijale(e: HTMLElement): void {
-  gotovo ??= napravi();
-  for (const [ime, v] of Object.entries(gotovo)) e.style.setProperty(ime, v);
+const gotovo = new Map<string, string>();
+
+/**
+ * Prvi put crtanje traje i 170 ms na telefonu, pa uz `poKomad` svaka slika ide u svoj zadatak (okvir se pravi ispod
+ * uvoda launchera, gdje se to ne vidi).
+ */
+export function postaviMaterijale(e: HTMLElement, poKomad = false): void {
+  for (const [ime, crtaj] of Object.entries(NACRTI)) {
+    const nova = !gotovo.has(ime);
+    if (nova) gotovo.set(ime, crtaj());
+    e.style.setProperty(ime, gotovo.get(ime)!);
+    if (nova && poKomad) return void setTimeout(() => postaviMaterijale(e, true));
+  }
 }

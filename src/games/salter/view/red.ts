@@ -108,6 +108,20 @@ export class Red {
     return this.sljedeca !== null && !this.osobe.has(this.sljedeca.id);
   }
 
+  /** Prvi prikaz: ljudi se naprave komad po komad, pa stanu na svoja mjesta bez hodanja. */
+  *prviPrikaz(s: () => StanjeStranke): Komadi {
+    const prva = s();
+    for (const id of [prva.id, ...this.iza(prva).map(([id]) => id)]) yield* komadiLika(id, this.alat);
+    this.stranka(s(), true); // stanje se u međuvremenu moglo promijeniti
+  }
+
+  /** Ko čeka iza glavne stranke: sljedeće dvije po spisku. */
+  private iza(s: StanjeStranke): [StrankaId, Mjesto][] {
+    const i = STRANKE.indexOf(s.id);
+    const zele: Mjesto[] = this.najvise > 1 ? ['red1', 'red2'] : ['red1'];
+    return zele.map((m, k) => [STRANKE[(i + 1 + ((s.broj + k) % 2) + k * 2) % STRANKE.length]!, m]);
+  }
+
   /** `odmah` = bez hodanja (prvi prikaz). */
   stranka(s: StanjeStranke, odmah = false) {
     if (s.broj === this.broj && s.id === this.glavni) {
@@ -128,13 +142,8 @@ export class Red {
     if (stara && stara !== s.id) this.posalji(stara, 'odlazi');
     this.posalji(s.id, 'glavni', odmah);
     this.osoba(s.id).lik.raspolozenje(s.strpljenje);
-    // U redu iza su sljedeće dvije po spisku; ko već čeka, samo se pomakne.
-    const i = STRANKE.indexOf(s.id);
-    const zele: Mjesto[] = this.najvise > 1 ? ['red1', 'red2'] : ['red1'];
-    zele.forEach((m, k) => {
-      const id = STRANKE[(i + 1 + ((s.broj + k) % 2) + k * 2) % STRANKE.length]!;
-      if (id !== s.id && id !== stara && (odmah || this.osobe.has(id))) this.posalji(id, m, odmah);
-    });
+    // Ko već čeka, samo se pomakne.
+    for (const [id, m] of this.iza(s)) if (id !== s.id && id !== stara && (odmah || this.osobe.has(id))) this.posalji(id, m, odmah);
     const zauzeto = new Set<Mjesto>();
     for (const [id, o] of this.osobe) {
       if (o.gdje === 'odlazi') continue;

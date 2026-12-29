@@ -237,7 +237,8 @@ class Kancelarija implements Scena {
     else if (q !== p && (q.jezik !== p.jezik || q.predmet?.nivo !== p.predmet?.nivo || q.predmet?.opcina !== p.predmet?.opcina)) this.papiri.osvjezi(p);
     if (prvi || st?.mjesto !== s.mjesto) this.hrpe.postavi(Math.min(70, s.pecata % 100));
     if (st?.hrpa !== s.hrpa) this.hrpe.hrpa(s.hrpa);
-    if (st?.stranka !== s.stranka) this.red.stranka(s.stranka, prvi);
+    if (prvi) this.poslovi.dodaj('prvi-red', PRIJE_SVEGA + 1, () => this.red.prviPrikaz(() => this.s!.stranka));
+    else if (st?.stranka !== s.stranka) this.red.stranka(s.stranka);
     this.zamah = s.zamah;
     if (s.tintaPecata > this.tintaMax || (st && s.tintaPecata > st.tintaPecata)) this.tintaMax = Math.max(1, s.tintaPecata);
     this.pecat.tinta01 = s.tintaPecata / this.tintaMax;
@@ -470,7 +471,7 @@ class Kancelarija implements Scena {
   private *spremiScenu(): Komadi {
     const od = performance.now();
     const faza = this.s?.vrh?.faza;
-    const ceka = () => (faza && faza !== 'kraj' && !this.vrh) || !this.mj || this.pravila.treba || this.cekaGrb || !this.papiri.spreman || this.salteri.posla(this.kamera) === 'hitno';
+    const ceka = () => (faza && faza !== 'kraj' && !this.vrh) || !this.mj || this.pravila.treba || this.cekaGrb || !this.papiri.spreman || this.poslovi.ima('prvi-red') || this.salteri.posla(this.kamera) === 'hitno';
     while (ceka() && performance.now() - od < 5000) yield true;
     // Staklo dođe tek s nekom kupljenom stvari, a njegov program neka postoji od početka.
     const g = new THREE.PlaneGeometry(1, 1);
