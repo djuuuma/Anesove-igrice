@@ -6,7 +6,7 @@ import { razvij } from './pjesma';
 /** Otpjevaj cijelu pjesmu s istim pomakom prsta, u kadrovima od `dt`. */
 function otpjevaj(pomak: number | ((t: number) => number), dt = 1 / 60) {
   const iz = razvij(PJESME[0]!), m = new Merak(iz.traje);
-  for (const f of iz.fraze) for (let t = f.od; t < f.do; t += dt) m.dodaj(t, tacnost(typeof pomak === 'number' ? pomak : pomak(t)), dt);
+  for (const f of iz.fraze) for (let t = f.od + dt; t < f.do; t += dt) m.dodaj(t, tacnost(typeof pomak === 'number' ? pomak : pomak(t)), dt);
   return { iz, m };
 }
 
@@ -21,6 +21,10 @@ describe('merak', () => {
     const pomak = (t: number) => Math.sin(t * 1.7) * 45;
     const m = [1 / 30, 1 / 60, 1 / 120].map((dt) => otpjevaj(pomak, dt).m.promila());
     expect(Math.max(...m) - Math.min(...m)).toBeLessThanOrEqual(6);
+  });
+  it('ni 10 kadrova u sekundi ne ostavlja rupe u vezu', () => {
+    const { iz, m } = otpjevaj(0, 0.1);
+    for (const f of iz.fraze) for (let t = f.od + KORAK; t < f.do - 0.2; t += KORAK) expect(m.procvjetalo(t)).toBe(true);
   });
   it('povratak na početak fraze briše samo ono poslije', () => {
     const { iz, m } = otpjevaj((t) => (t < 10 ? 0 : 60)), od = iz.fraze[1]!.od;

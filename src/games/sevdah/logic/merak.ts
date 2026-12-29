@@ -19,12 +19,15 @@ export class Merak {
     this.trajanje = new Float64Array(n);
   }
 
-  /** `q` je tačnost 0–1 (0 i kad prst nije na ekranu), `dt` vrijeme od prošlog kadra. */
+  /** `q` je tačnost 0–1 (0 i kad prst nije na ekranu), `dt` vrijeme od prošlog kadra. Rijedak kadar pokrije više komadića. */
   dodaj(t: number, q: number, dt: number) {
-    const i = Math.floor(t / KORAK);
-    if (i < 0 || i >= this.zbir.length || dt <= 0) return;
-    this.zbir[i]! += q * dt;
-    this.trajanje[i]! += dt;
+    for (let a = Math.max(0, t - dt); a < t - 1e-9;) {
+      const i = Math.floor(a / KORAK + 1e-9), b = Math.min(t, (i + 1) * KORAK);
+      if (i >= this.zbir.length) return;
+      this.zbir[i]! += q * (b - a);
+      this.trajanje[i]! += b - a;
+      a = b;
+    }
   }
 
   /** Od trenutka `t` se pjeva ponovo: ono poslije njega se briše. */
