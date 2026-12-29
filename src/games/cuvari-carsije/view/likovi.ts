@@ -224,7 +224,7 @@ export interface Lik {
 export const OPREMA = { covjek: 'oprema-covjek', par: 'oprema-par', specijalci: 'oprema-specijalci', vozilo: 'oprema-vozilo', nista: '' } as const;
 
 /** Podjela modela u igri; puni model (1) je samo za sličice. */
-const DETALJ_IGRE = 0.45;
+const DETALJ_IGRE = 0.35;
 
 /** Svi modeli protivnika. Ključ: vrsta, „patrola-<služba>“ ili „sipa-otkriven“. */
 export const napraviProtivnike = (detalj = DETALJ_IGRE): Map<string, Lik> => uzDetalj(detalj, sviLikovi);

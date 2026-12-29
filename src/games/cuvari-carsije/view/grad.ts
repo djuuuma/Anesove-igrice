@@ -252,10 +252,13 @@ function trakaPuta(pts: Tacka[], w: number, y: number, tamniRub = true): THREE.B
   return g;
 }
 
+/** Listova po stablu: na mapi s više od `granica` stabala krošnje su rjeđe, da scena ostane u granici trouglova. */
+const listova = (stabala: number, puno: number, granica: number) => Math.round(puno * Math.min(1, granica / Math.max(1, stabala)));
+
 export const napraviGrad = (scene: THREE.Scene, m: Mapa): Grad => uzDetalj(0.6, () => gradi(scene, m));
 
 function gradi(scene: THREE.Scene, m: Mapa): Grad {
-  const grad: Grad = { dimnjaci: [], slike: pripremiSvjetlo(m), krosnje: new Krosnje(m.drvece, 74), krovovi: [] };
+  const grad: Grad = { dimnjaci: [], slike: pripremiSvjetlo(m), krosnje: new Krosnje(m.drvece, listova(m.drvece.length, 74, 59)), krovovi: [] };
   const PW = m.sirinaPuta, O = okvirMape(m), v = m.vidljivo;
 
   // tlo: naslikana ploča; ispod i oko nje obronak
@@ -349,7 +352,7 @@ function gradi(scene: THREE.Scene, m: Mapa): Grad {
     if (m.ulice.some((u) => u.p.some((q, k) => k > 0 && segDist(x, z, u.p[k - 1], q) < u.w / 2 + 3))) continue;
     daleko.push([x, z, 0.95 + hsh(i) * 0.7, 0]); n++;
   }
-  scene.add(krosnje(daleko, 20, false));
+  scene.add(krosnje(daleko, listova(daleko.length, 20, 320), false));
   scene.add(sjajFenjera(m));
 
   staticno.traverse((o) => { if ((o as THREE.Mesh).isMesh && !(o as THREE.Mesh).geometry.getAttribute('normal')) (o as THREE.Mesh).geometry.computeVertexNormals(); });
