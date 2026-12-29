@@ -20,7 +20,7 @@ import { trenutniNapredak } from './cuvanje';
 import { type Lik, napraviProtivnike } from './likovi';
 import { Slikar } from './slicice';
 import { kaoGrupa } from './spoji';
-import { gdjeSeOtkljucava, IKONE, NAZIV_TEZINE, OPIS_PROTIVNIKA, PRAVILA_MAPA, SAVJET_PROTIVNIKA, ULOGA_TORNJA } from './tekst';
+import { gdjeSeOtkljucava, IKONE, NAZIV_TEZINE, OPIS_PROTIVNIKA, PRAVILA_MAPA, SAVJET_PROTIVNIKA, ULOGA_TORNJA, nabroj } from './tekst';
 import { toranjKaoGrupa } from './tornjevi';
 
 export interface PrirucnikOpcije {
@@ -230,7 +230,7 @@ export class Prirucnik {
         const p = TEZINE_PODACI[t], c = Math.round((p.cijene - 1) * 100);
         return `<div><dt>${NAZIV_TEZINE[t]}</dt><dd>${p.talasa} talasa · ${p.zivoti} fildžana${c ? ` · cijene ${c > 0 ? '+' : ''}${c} %` : ''}</dd></div>`;
       }).join('')}</dl>`),
-      dio('Medalje i otključavanje', `<p>Za pobjedu dobiješ medalju mape za tu težinu: bronzanu za Lako, srebrnu za Srednje i zlatnu za Teško. ${CETVRTI.length > 1 ? `U četvrti ${CETVRTI[0].naziv} pobjeda na mapi (bilo koja težina) otvara sljedeću mapu, a svaka nova četvrt se otvori kad u prethodnoj pobijediš na ${ZA_NOVU_CETVRT} mape.` : 'Pobjeda na mapi (bilo koja težina) otvara sljedeću mapu.'}</p><p>Na početku imaš ${POCETNI_TORNJEVI.map((v) => TORNJEVI[v].naziv).join(', ')}. Ostale otključava prva pobjeda na mapi:</p><dl class="cc-pk-stat">${POPIS.filter((m) => trebaZaToranjNaMapi(m.id)).map((m) => `<div><dt>${m.naziv}</dt><dd>${TORNJEVI[trebaZaToranjNaMapi(m.id)!].naziv}</dd></div>`).join('')}</dl><p>Otključan toranj ima odmah sve nadogradnje.</p>`),
+      dio('Medalje i otključavanje', `<p>Za pobjedu dobiješ medalju mape za tu težinu: bronzanu za Lako, srebrnu za Srednje i zlatnu za Teško. ${CETVRTI.length > 1 ? `U četvrti ${CETVRTI[0].naziv} pobjeda na mapi (bilo koja težina) otvara sljedeću mapu, a svaka nova četvrt se otvori kad u prethodnoj pobijediš na ${ZA_NOVU_CETVRT} mape.` : 'Pobjeda na mapi (bilo koja težina) otvara sljedeću mapu.'}</p><p>Od početka su tu ${nabroj(POCETNI_TORNJEVI.map((v) => TORNJEVI[v].naziv))}. Ostale otključava prva pobjeda na mapi:</p><dl class="cc-pk-stat">${POPIS.filter((m) => trebaZaToranjNaMapi(m.id)).map((m) => `<div><dt>${m.naziv}</dt><dd>${TORNJEVI[trebaZaToranjNaMapi(m.id)!].naziv}</dd></div>`).join('')}</dl><p>Otključan toranj ima odmah sve nadogradnje.</p>`),
       dio('Posebna pravila mapa', PRAVILA.map((p) => `<p><b>${PRAVILA_MAPA[p].naziv}</b> (${POPIS.filter((m) => m.pravila.includes(p)).map((m) => m.naziv).join(', ')}): ${PRAVILA_MAPA[p].opis}</p>`).join('')),
       dio('Ako izgubiš ili izađeš', '<p>Igra se sama sačuva na početku svakog talasa. Ako izađeš, u meniju te čeka „Nastavi“. Poslije poraza jednom u partiji možeš nastaviti od posljednjeg talasa.</p>'),
     ].join('');
