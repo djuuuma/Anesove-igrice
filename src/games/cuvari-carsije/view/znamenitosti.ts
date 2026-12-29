@@ -356,3 +356,24 @@ export function bezistan(parent: THREE.Object3D, put: Put, [od, do_]: [number, n
   const map = slikaBezistana(false), emissiveMap = slikaBezistana(true); slike.push(map, emissiveMap);
   return new Krov(toGeo(F), zakrpi(new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.75, transparent: true, emissive: '#ffffff', emissiveMap }), 'zid'));
 }
+
+// ---------------- račva ----------------
+
+/** Putokaz s dvije strelice na mjestu gdje se put podijeli. */
+export function putokaz(parent: THREE.Object3D, putevi: Put[]): void {
+  const [a, b] = putevi;
+  if (!a?.racva || !b?.racva) return;
+  const ca = cumOf(a.tacke), cb = cumOf(b.tacke);
+  for (let d = 4; d < a.racva[1] - a.racva[0]; d++) {
+    const p = tackaNa(a.tacke, ca, a.racva[0] + d), q = tackaNa(b.tacke, cb, b.racva[0] + d);
+    if (Math.hypot(p.x - q.x, p.z - q.z) < 17) continue;
+    const g = new THREE.Group(), drvo = M('#7b5130', { roughness: 0.8 });
+    mesh(valjak(0.2, 0.24, 6, 6), drvo, 0, 3, 0, g); mesh(kupa(0.42, 0.6, 6), M('#4c6b57'), 0, 6.3, 0, g);
+    for (const [s, y] of [[-1, 5.2], [1, 3.9]]) {
+      const o = new THREE.Shape([[0, -0.5], [2.6, -0.5], [3.4, 0], [2.6, 0.5], [0, 0.5]].map(([x, z]) => new THREE.Vector2(x * s, z)));
+      mesh(new THREE.ExtrudeGeometry(o, { depth: 0.2, bevelEnabled: false }), M(s < 0 ? '#2f7f86' : '#c8892f'), 0, y, 0.1, g);
+    }
+    g.scale.setScalar(1.35); g.rotation.x = -0.12; g.position.set((p.x + q.x) / 2, 0, (p.z + q.z) / 2); parent.add(g);
+    return;
+  }
+}

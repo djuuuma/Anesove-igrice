@@ -14,7 +14,7 @@ import { BOJA_TRAVE, okvirMape, pripremiSvjetlo, teksturaTla } from './podloga';
 import { kaoGrupa, spoji } from './spoji';
 import { ukrasSebilj } from './tornjevi';
 import { materijalVode } from './voda';
-import { type Krov, SVOJ_MODEL, bezistan, svijetlo, znamenitaZgrada } from './znamenitosti';
+import { type Krov, SVOJ_MODEL, bezistan, putokaz, svijetlo, znamenitaZgrada } from './znamenitosti';
 
 const WALLC = ['#f1e8d8', '#ecdcbc', '#e6cb98', '#dcd9d2', '#ecc4a4', '#f6f0e4', '#d8c094', '#cfdad2', '#eed6b0', '#d9b48e'].map((c) => new THREE.Color(c));
 const ROOFC = ['#cf7350', '#bd6446', '#d6845c', '#b2634e', '#c57352', '#ba6a4c', '#a86a58'].map((c) => new THREE.Color(c));
@@ -294,8 +294,9 @@ function gradi(scene: THREE.Scene, m: Mapa): Grad {
   const curbM = M('#e6ddcb', { roughness: 0.8 });
   const paths = m.putevi.map((pt) => ({ pt, c: cumOf(pt.tacke) }));
   const hiddenCurb = (x: number, z: number, k: number, s: number) => paths.some((q, j) => q.pt.tacke.some((pp, i) => i > 0 && (j !== k || Math.abs(q.c[i] - s) > 18) && segDist(x, z, q.pt.tacke[i - 1], pp) < PW / 2 - 0.15));
-  paths.forEach(({ pt, c }, k) => {
-    const R = pt.tacke;
+  paths.forEach(({ pt, c: cijeli }, k) => {
+    // račva: drugi put crta samo svoj krak, a zajednički dio je već nacrtan
+    const R = pt.tacke.filter((_, i) => !k || !pt.racva || (cijeli[i] > pt.racva[0] - 6 && cijeli[i] < pt.racva[1] + 6)), c = cijeli.slice(pt.tacke.indexOf(R[0]));
     const path = new THREE.Mesh(trakaPuta(R, PW, 0.07 + k * 0.01, paths.length === 1), cm); path.receiveShadow = true; scene.add(path);
     for (const sd of [-1, 1]) {
       let run: Tacka[] = [];
@@ -315,6 +316,7 @@ function gradi(scene: THREE.Scene, m: Mapa): Grad {
       flush();
     }
     for (const [a0, b0] of pt.mostovi) {
+      if (a0 < c[0] || b0 > c[R.length - 1]) continue;
       const pa = tackaNa(R, c, a0), pb = tackaNa(R, c, b0); const bl = Math.hypot(pb.x - pa.x, pb.z - pa.z) || 1, ux = (pb.x - pa.x) / bl, uz = (pb.z - pa.z) / bl;
       const bp: Tacka[] = []; for (let q = 0; q <= Math.ceil(bl + 3); q++) { const d = Math.min(q, bl + 3) - 1.5; bp.push([pa.x + ux * d, pa.z + uz * d]); }
       bridge(staticno, bp, PW, deckM, stoneM);
@@ -326,6 +328,7 @@ function gradi(scene: THREE.Scene, m: Mapa): Grad {
   for (const p of m.putevi) for (const dio of p.natkriveno ?? []) { const k = bezistan(staticno, p, dio, izlozi, grad.slike); scene.add(k.grupa); grad.krovovi.push(k); }
   zgrade(scene, staticno, m, grad, izlozi);
   for (const b of m.zgrade) if (b.vrsta) znamenitaZgrada(staticno, scene, b, m.sjever, grad.slike);
+  putokaz(staticno, m.putevi);
   for (const zn of m.znamenitosti) if (zn.k === 'sebilj') { const s = ukrasSebilj(); s.position.set(zn.x, 0, zn.z); staticno.add(s); }
 
   // fenjeri i drveće
