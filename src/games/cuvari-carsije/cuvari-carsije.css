@@ -153,7 +153,7 @@
 /* boss na mapi: rubovi slike potamne */
 .cc-mapa::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s; box-shadow: inset 0 0 90px 20px rgba(70, 8, 4, 0.75); }
 .cc-mapa.cc-ima-bosa::after { opacity: 1; }
-.cc-boss, .cc-sposobnosti, .cc-poruka, .cc-panel, .cc-zum { z-index: 1; }
+.cc-boss, .cc-sposobnosti, .cc-dolje, .cc-panel, .cc-zum { z-index: 1; }
 .cc-panel { z-index: 2; }
 .cc-zum { position: absolute; left: 8px; bottom: 8px; display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; background: rgba(36, 23, 15, 0.82); box-shadow: inset 0 0 0 1px var(--cc-bakar), 0 2px 8px rgba(0, 0, 0, 0.35); }
 .cc-zum button { width: 44px; height: 44px; display: grid; place-items: center; touch-action: manipulation; }
@@ -161,7 +161,19 @@
 .cc-zum button:disabled { opacity: 0.35; cursor: default; }
 .cc-zum button:focus-visible { outline-offset: -3px; }
 .cc-zum svg { width: 20px; height: 20px; }
-.cc-poruka { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 124px); padding: 6px 14px; border-radius: 12px; background: rgba(36, 23, 15, 0.9); box-shadow: inset 0 0 0 1px var(--cc-bakar); font-weight: 700; font-size: 0.92rem; text-align: center; pointer-events: none; }
+/* poruka i najava talasa, desno od dugmadi za zum; dodir prolazi kroz njih na mapu */
+.cc-dolje { position: absolute; left: 58px; right: 8px; bottom: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+.cc-najava { padding: 2px 7px 4px; border-radius: 12px; background: rgba(36, 23, 15, 0.82); box-shadow: inset 0 0 0 1px rgba(194, 123, 69, 0.6); text-align: center; }
+.cc-najava small { display: block; font-size: 0.68rem; line-height: 1.35; font-weight: 700; color: #f3c58c; }
+.cc-najava div { display: flex; justify-content: center; gap: 3px; margin-top: 4px; }
+.cc-najava span { position: relative; width: 35px; height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border-radius: 8px; background: rgba(255, 236, 205, 0.1); }
+.cc-najava img { width: 33px; height: 28px; object-fit: contain; }
+.cc-najava b { font-size: 0.68rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cc-najava em { position: absolute; left: 3px; top: -8px; padding: 0 5px; border-radius: 5px; font-style: normal; font-weight: 800; font-size: 0.55rem; line-height: 1.5; color: #2b1407; background: #ffd45a; }
+.cc-najava .cc-n-oprema { box-shadow: inset 0 0 0 1.5px #6fb1ff; }
+.cc-najava .cc-n-boss { background: rgba(216, 74, 47, 0.35); box-shadow: inset 0 0 0 1.5px #ffd45a; }
+.cc-najava .cc-n-jos { width: 28px; justify-content: center; font-size: 0.8rem; font-weight: 800; }
+.cc-poruka { width: max-content; max-width: 100%; padding: 6px 14px; border-radius: 12px; background: rgba(36, 23, 15, 0.9); box-shadow: inset 0 0 0 1px var(--cc-bakar); font-weight: 700; font-size: 0.92rem; text-align: center; pointer-events: none; }
 .cc-poruka.cc-novi { display: flex; align-items: center; gap: 10px; padding: 4px 14px 4px 6px; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--boja) 70%, #fff); font-weight: 600; font-size: 0.86rem; line-height: 1.25; text-align: left; }
 .cc-poruka.cc-novi[hidden] { display: none; }
 .cc-novi img { flex: none; width: 60px; height: 60px; object-fit: contain; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PROTIVNICI } from '../data/protivnici';
-import { prviTalasi, talas, talasSBossom, trajanjeIzlaska } from '../data/talasi';
+import { prviTalasi, sastavTalasa, talas, talasSBossom, trajanjeIzlaska } from '../data/talasi';
 import { TORNJEVI, cijena } from '../data/tornjevi';
 import { ucitajMapu } from '../maps';
 import { CETVRTI } from '../maps/cetvrti';
@@ -130,6 +130,19 @@ describe('podaci', () => {
     expect(sBossom).toEqual([20, 30, 40, 45, 50]);
     expect(talas('carsija', 50).hpMnozilac).toBe(1);
     expect(talas('carsija', 55).hpMnozilac).toBeGreaterThan(talas('carsija', 51).hpMnozilac);
+  });
+});
+
+describe('najava talasa', () => {
+  it('boss je prvi, pa novi protivnici, pa najjači; iste grupe se saberu', () => {
+    const d8 = sastavTalasa('carsija', 8);
+    expect(d8.map((d) => [d.vrsta, d.broj, d.novo])).toEqual([['dron', 12, true], ['parking', 30, false]]);
+    const d20 = sastavTalasa('carsija', 20);
+    expect(d20[0]).toEqual({ vrsta: 'komandir', broj: 1, oprema: false, boss: true, novo: true });
+    expect(d20.at(-1)!.vrsta).toMatch(/dron|parking/);
+    expect(sastavTalasa('carsija', 30)[0]).toMatchObject({ vrsta: 'komandir', oprema: true, novo: false });
+    // i u Slobodnoj igri, gdje niko nije nov
+    expect(sastavTalasa('carsija', 70).some((d) => d.novo)).toBe(false);
   });
 });
 

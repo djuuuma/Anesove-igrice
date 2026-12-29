@@ -15,7 +15,7 @@ import {
 import { type Novo, trebaZaToranj } from '../logic/napredak';
 import { dozvoljeno, statTornja } from '../logic/statistika';
 import { METE, VRSTE_TORNJEVA, type Dogadjaj, type Meta, type Stanje, type Tezina, type Toranj, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
-import { prviTalasi } from '../data/talasi';
+import { prviTalasi, sastavTalasa } from '../data/talasi';
 import { opisMape } from '../maps';
 import { nazivCetvrti } from '../maps/cetvrti';
 import type { Mapa } from '../maps/types';
@@ -116,7 +116,7 @@ export class Partija {
   private najavljeni = new Set<VrstaProtivnika>();
   private poruka: ReturnType<typeof setTimeout> | undefined;
   private ro: ResizeObserver;
-  private hud = { novac: -1, zivoti: -1, talas: '', faza: '' };
+  private hud = { novac: -1, zivoti: -1, talas: '', faza: '', najava: '' };
   private q = <T extends HTMLElement = HTMLElement>(s: string) => this.el.querySelector<T>(s)!;
 
   constructor(roditelj: HTMLElement, private o: PartijaOpcije) {
@@ -141,7 +141,7 @@ export class Partija {
         <div class="cc-fx" data-fx></div>
         <div class="cc-zum" role="group" aria-label="Zum"><button data-zum="1" aria-label="Približi mapu">${IKONE.plus}</button><button data-zum="-1" aria-label="Udalji mapu">${IKONE.minus}</button></div>
         <div class="cc-boss" data-boss hidden><b></b><em></em><i><span></span></i></div>
-        <div class="cc-poruka" data-poruka role="status" hidden></div>
+        <div class="cc-dolje"><div class="cc-poruka" data-poruka role="status" hidden></div><div class="cc-najava" data-najava hidden></div></div>
         <div class="cc-sposobnosti" data-sposobnosti></div>
         <div class="cc-panel" data-panel hidden></div>
       </div>
@@ -373,12 +373,30 @@ export class Partija {
     if (sve || st.zivoti !== h.zivoti) { h.zivoti = st.zivoti; this.q('[data-zivoti] b').textContent = fmt(st.zivoti); }
     const talas = st.talas === 0 ? `Talas 0/${st.brojTalasa}` : st.slobodna || st.talas > st.brojTalasa ? `Talas ${st.talas}` : `Talas ${st.talas}/${st.brojTalasa}`;
     if (sve || talas !== h.talas) { h.talas = talas; this.q('[data-talas]').textContent = talas; }
+    this.najavaTalasa();
     if (sve || st.faza !== h.faza) {
       h.faza = st.faza;
       const b = this.q<HTMLButtonElement>('[data-pusti]');
       b.disabled = st.faza !== 'priprema';
       b.textContent = st.faza === 'talas' ? 'Talas traje…' : 'Pusti ih!';
     }
+  }
+
+  /** Ko dolazi u sljedećem talasu; skloni se dok se toranj postavlja ili je otvoren njegov panel. */
+  private najavaTalasa(): void {
+    const st = this.st, el = this.q('[data-najava]');
+    el.hidden = st.faza !== 'priprema' || !!this.izabrana || this.odabran !== null;
+    if (el.hidden) return;
+    const sirina = this.scena.velicinaPlatna.w, kljuc = `${st.talas}:${sirina}`;
+    if (kljuc === this.hud.najava) return;
+    this.hud.najava = kljuc;
+    const n = st.talas + 1, svi = sastavTalasa(this.o.mapa.cetvrt, n);
+    // koliko sličica stane pored dugmadi za zum; ostatak je „+3“
+    const stane = Math.floor((sirina - 90) / 38), prikaz = svi.length > stane ? svi.slice(0, stane - 1) : svi;
+    const ime = (d: (typeof svi)[number]) => `${PROTIVNICI[d.vrsta].naziv}${d.oprema ? ' u punoj opremi' : ''} ×${d.broj}`;
+    el.setAttribute('aria-label', `U talasu ${n} dolazi: ${svi.map(ime).join(', ')}`);
+    el.innerHTML = `<small>Talas ${n}: dolazi</small><div>${prikaz.map((d) =>
+      `<span class="${d.boss ? 'cc-n-boss' : d.oprema ? 'cc-n-oprema' : ''}">${d.novo && !BEZ_NAJAVE.includes(d.vrsta) ? '<em>novo</em>' : ''}<img src="${this.slike.protivnici[d.vrsta]}" alt=""><b>${d.broj}</b></span>`).join('')}${svi.length > prikaz.length ? `<span class="cc-n-jos">+${svi.length - prikaz.length}</span>` : ''}</div>`;
   }
 
   /** Dugmad sposobnosti: prave se kad se promijeni spisak, a punjenje se samo osvježava. */

@@ -101,6 +101,20 @@ export function prviTalasi(c: Cetvrt): Partial<Record<VrstaProtivnika, number>> 
   return p;
 }
 
+export interface DioTalasa { vrsta: VrstaProtivnika; broj: number; oprema: boolean; boss: boolean; novo: boolean }
+
+/** Ko dolazi u talasu n, za najavu: bossovi, pa novi protivnici, pa od najjačeg ka najslabijem. */
+export function sastavTalasa(c: Cetvrt, n: number): DioTalasa[] {
+  const dijelovi = new Map<string, DioTalasa>();
+  for (const { vrsta, broj, oprema = false } of talas(c, n).grupe) {
+    const k = `${vrsta}:${oprema}`, d = dijelovi.get(k);
+    if (d) d.broj += broj;
+    else dijelovi.set(k, { vrsta, broj, oprema, boss: !!PROTIVNICI[vrsta].boss, novo: prviTalasi(c)[vrsta] === n });
+  }
+  const snaga = (d: DioTalasa) => PROTIVNICI[d.vrsta].hp * (d.oprema ? 2 : 1);
+  return [...dijelovi.values()].sort((a, b) => Number(b.boss) - Number(a.boss) || Number(b.novo) - Number(a.novo) || snaga(b) - snaga(a));
+}
+
 /** Kad iz talasa izađe i posljednji protivnik (s), bez onih koje drugi izbace. */
 export function trajanjeIzlaska(t: Talas): number {
   return Math.max(...t.grupe.map((x) => x.od + (x.broj - 1) * x.razmak));
