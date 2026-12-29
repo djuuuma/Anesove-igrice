@@ -236,6 +236,17 @@ Dodano migracijom `0052_sudoku.sql`. Baza računa vrijednosti iz `sudoku_napreda
 | `sudoku.zvjezdice` | Zvjezdani red | 20 / 40 / 60 zvjezdica | baza |
 | `sudoku.podvig` | Bez gumice | podvig: nivo 20 s 3 zvjezdice (bez greške i savjeta) | baza |
 
+### Klikeri (`klikeri`)
+
+Dodaje migracija `0054_klikeri.sql`. Prve dvije računa baza, iz upisanih rezultata i iz `klikeri_napredak`. Klikeri ne
+ulaze u „Svestrani“.
+
+| ID | Ime | Uslov | Izvor |
+|---|---|---|---|
+| `klikeri.pobjede` | Strah mahale | 10 / 50 / 150 pobjeda protiv komšije | baza |
+| `klikeri.zvjezdice` | Četiri dvorišta | 30 / 75 / 120 zvjezdica u izazovima | baza |
+| `klikeri.niz` | Bez predaha | podvig: svih 7 zaredom, na Teško | igra |
+
 ### Sve igre
 
 | ID | Ime | Uslov | Izvor |
@@ -287,7 +298,7 @@ Sva pravila su u bazi: tabela `dostignuca_spisak` (ID, igra, pragovi, izvor, gra
 smjer „više/manje je bolje“) i funkcija `_dostignuca_mjere(uid)` koja za igrača izračuna trenutnu
 vrijednost svake mjere iz postojećih tabela (`scores`, `duels`, `grupe`,
 `block_escape_progress`, `cuvari_carsije_progress`), uz filter „od početka“ gdje vrijedi (§2).
-Sudoku ima svoju funkciju `_sudoku_mjere(uid)` (0052), a `_dostignuca_sve_mjere` spaja sve.
+Sudoku i Klikeri imaju svoje funkcije `_sudoku_mjere(uid)` (0052) i `_klikeri_mjere(uid)` (0054), a `_dostignuca_sve_mjere` spaja sve.
 `dostignuca_provjeri()` uporedi vrijednosti s pragovima, upiše nove stepene i vrati ih.
 
 Launcher je zove:

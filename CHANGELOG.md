@@ -17,6 +17,21 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.5.1] – 2026-12-29
+
+- Spojeno sve iz 1.4.3–1.4.14 (benchmark i „100 puta brže“) s Klikerima iz 1.5.0. Obje strane su rađene od 1.4.2, pa te
+  verzije stoje ispod 1.5.0 iako nisu dio nje.
+
+## [1.5.0] – 2026-12-29
+
+- Nova igra: Klikeri. Krug kredom na asfaltu: povučeš prstom unazad, pustiš i izbiješ klikere iz kruga; prvi do sedam
+  pobjeđuje. Protiv komšije u tri težine, 40 izazova u četiri dvorišta, dva igrača na istom telefonu i kesa s 24
+  staklena klikera.
+- Klikeri: dvije rang-liste, napredak izazova na nalogu i tri značke (migracija `0054_klikeri.sql`, mora se pokrenuti
+  na bazi prije objave). Broj 0053 pripada nespojenom radu na Slagalici.
+- Početni ekran: sličica i uvod za Klikere.
+- Planovi i igrivi prijedlozi za još četiri igre: Lasta, Ćiro, Jamb i Udica (`docs/plan-nove-igre.md`).
+
 ## [1.4.14] – 2026-12-29
 
 - Šestoboj: Slagalica je brža i igračima. Migracija 0053 je na živoj bazi, s 5.000 spremljenih kompleta slova, pa kraj runde

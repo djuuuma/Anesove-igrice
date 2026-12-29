@@ -115,6 +115,7 @@ src/
     ludi-spust/             3D sledding game (three.js), 50 levels in 5 worlds, all sound synthesized (DB 0039)
     salter/                 3D incremental game about Bosnian bureaucracy, career only, no leaderboard (slug `salter`, DB 0051)
     sudoku/                 classic sudoku, 20 levels, own leaderboard by stars (slug `sudoku`, DB 0052)
+    klikeri/                marbles in a chalk circle: vs computer, 40 challenges, two players (slug `klikeri`, DB 0054)
 ```
 
 ## Routes (`src/main.tsx`)
@@ -310,10 +311,18 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   `get_my_sudoku()` = my total stars. Three badges (`izvor` baza) from private `_sudoku_mjere(uid)`, which
   `_dostignuca_sve_mjere` (re-created here) adds to the 0047 values: after re-running 0047, run 0052 again. Test:
   `scripts/sql-tests/sudoku.mjs`.
+- **Klikeri** (`0054_klikeri.sql`; must be on the live DB before 1.5.0 is released): two `games` rows and
+  `klikeri_napredak` (PK user+`nivo` 1–40, `zvjezdice` 1–3, `udarci` 1–20; read own rows, write only through the RPC).
+  `klikeri_sync(p_nivoi)` (`[{nivo, zvjezdice, udarci}]`, ≤ 100, all or nothing, `[]` = just read) merges both values
+  separately and returns `{nivoi, pobjede}`; `pobjede` = my `klikeri` scores ≥ 1000. Errors `invalid_nivoi`,
+  `too_many_nivoi`. Badges `klikeri.pobjede`, `.zvjezdice` (baza, private `_klikeri_mjere`) and `.niz` (igra, `granica` 1).
+  It re-creates `_dostignuca_sve_mjere` with everything in 0052: after re-running 0047 or 0052, run 0054 again. Test:
+  `scripts/sql-tests/klikeri.mjs`.
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
-  can hold a number, e.g. 0039 = Ludi spust). 0041–0053 are taken (weekly lists, stats, admin,
-  Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge, daily goal, Šalter, Sudoku, Slagalica speed; 0045–0046
-  are described in the games' CODEBASE.md), 0054 is held by unmerged Klikeri work, so the next free one is **0055**. Keep `scoreUtils.ts` limits in sync.
+  can hold a number, e.g. 0039 = Ludi spust). 0041–0054 are taken (weekly lists, stats, admin,
+  Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge, daily goal, Šalter, Sudoku,
+  Slagalica speed, Klikeri; 0045–0046 are described in the games' CODEBASE.md), so the next free one is **0055**. Keep
+  `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
   password first).
 - **Admin** (`0043_admin.sql`): table `admini(user_id)` (RLS on, no client access; seeded with
@@ -344,6 +353,7 @@ them such as `logic/…` and `view/…` are relative to the game folder; `src/�
 | Ludi spust | `ludi-spust` | [`src/games/ludi-spust/CODEBASE.md`](src/games/ludi-spust/CODEBASE.md) |
 | Šalter | `salter` | [`src/games/salter/CODEBASE.md`](src/games/salter/CODEBASE.md) |
 | Sudoku | `sudoku` | [`src/games/sudoku/CODEBASE.md`](src/games/sudoku/CODEBASE.md) |
+| Klikeri | `klikeri` | [`src/games/klikeri/CODEBASE.md`](src/games/klikeri/CODEBASE.md) |
 
 ## Conventions / gotchas
 
