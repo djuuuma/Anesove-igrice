@@ -14,6 +14,7 @@ import type { Protivnik, VrstaProtivnika } from '../logic/types';
 import { M, MT, RB, SKIN, T, glossBlack, gold, kapsula, kugla, kupa, mesh, naljepnica, obruc, sitno, tex, textTex, uzDetalj, valjak } from './kit';
 import { DIO, KANAL } from './materijal';
 import { type Model, type Zglob, spoji } from './spoji';
+import { termosica } from './znakovi';
 
 export interface Osoba {
   jacket: string; pants: string; skin?: string; sleeve?: string; shoes?: string; gloves?: string; hair?: string;
@@ -321,11 +322,7 @@ function sviLikovi(): Map<string, Lik> {
   }
   // Dežurni: debeo, u narandžastom džemperu i pletenoj kapi, na leđima ogromna termosica
   {
-    const b = BOJA_PROTIVNIKA.dezurni, termos = new THREE.Group(), srebro = M('#c9d1da', { metalness: 0.45, roughness: 0.3 });
-    mesh(valjak(0.27, 0.27, 0.95, 18), srebro, 0, 0, 0, termos);
-    for (const y of [-0.3, 0.3]) sitno(mesh(valjak(0.276, 0.276, 0.1, 18, 1, true), M('#c8312b'), 0, y, 0, termos));
-    mesh(valjak(0.13, 0.25, 0.16, 16), srebro, 0, 0.55, 0, termos);
-    mesh(valjak(0.2, 0.16, 0.22, 16), M('#c8312b'), 0, 0.73, 0, termos);
+    const b = BOJA_PROTIVNIKA.dezurni, termos = termosica();
     termos.position.set(0, 1.25, -0.46); termos.rotation.x = 0.1;
     const solja = ruka(mesh(valjak(0.12, 0.09, 0.16, 12), M('#fbf7ee'), 0, -0.52, 0.12));
     const c = person({ jacket: b, sleeve: b, pants: '#5a5f6b', collar: '#f3ecdc', shoes: '#8a2f2a', hat: 'pletena', hatColor: b, hair: '#8f877d', mustache: true, stomak: true, hold: solja, poza: [null, -1.15] });

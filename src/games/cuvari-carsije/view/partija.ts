@@ -17,8 +17,8 @@ import { POD_KROVOM_R } from '../logic/mete';
 import { doKrova, podKrovom, stazeMape } from '../logic/put';
 import { dozvoljeno, statTornja } from '../logic/statistika';
 import { OBICAN_TEMPO, SAM_ZA, type Tempo, sljedecaBrzina, zastoStaje } from '../logic/tempo';
-import { METE, VRSTE_TORNJEVA, type Dogadjaj, type Meta, type Stanje, type Tezina, type Toranj, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
-import { prviTalasi, sastavTalasa } from '../data/talasi';
+import { METE, VRSTE_TORNJEVA, type Dodatak, type Dogadjaj, type Meta, type Stanje, type Tezina, type Toranj, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
+import { prviDodaci, prviTalasi, sastavTalasa } from '../data/talasi';
 import { opisMape } from '../maps';
 import { nazivCetvrti } from '../maps/cetvrti';
 import type { Mapa } from '../maps/types';
@@ -36,7 +36,7 @@ import { Ptice } from './ptice';
 import { Scena, dobaZaTalas } from './scena';
 import { type Slicice, slicice } from './slicice';
 import { Gomila } from './spoji';
-import { IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, SAVJET_PROTIVNIKA, nabroj } from './tekst';
+import { DODATAK, IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, SAVJET_PROTIVNIKA, nabroj, saDodacima } from './tekst';
 import { BOJA_TORNJA, materijaliDuha, toranjKaoGrupa } from './tornjevi';
 import { Trake } from './trake';
 import type { CcZvuk } from './zvuk';
@@ -125,7 +125,7 @@ export class Partija {
   private snimak: Snimak | null = null;
   private povratakIskoristen = false;
   /** Protivnici čiji je savjet već pokazan u ovoj partiji. */
-  private najavljeni = new Set<VrstaProtivnika>();
+  private najavljeni = new Set<VrstaProtivnika | Dodatak>();
   private poruka: ReturnType<typeof setTimeout> | undefined;
   private ro: ResizeObserver;
   private hud = { novac: -1, zivoti: -1, talas: '', pusti: '', najava: '' };
@@ -274,6 +274,9 @@ export class Partija {
         if (p && !this.najavljeni.has(p.vrsta) && prviTalasi(this.o.mapa.cetvrt)[p.vrsta] === this.st.talas && !BEZ_NAJAVE.includes(p.vrsta)) {
           this.najavljeni.add(p.vrsta);
           this.najavi(p.vrsta);
+        } else if (p) {
+          const d = (['civil', 'termosica'] as const).find((k) => p[k] && !this.najavljeni.has(k) && prviDodaci(this.o.mapa.cetvrt)[k] === this.st.talas);
+          if (d) { this.najavljeni.add(d); this.najaviDodatak(d); }
         }
       } else if (e.t === 'kraj-talasa') {
         this.zivo(); // zvono, natpisi i smjena svjetla idu punom brzinom
@@ -427,10 +430,11 @@ export class Partija {
     const n = st.talas + 1, svi = sastavTalasa(this.o.mapa.cetvrt, n);
     // koliko sličica stane pored dugmadi za zum; ostatak je „+3“
     const stane = Math.floor((sirina - 90) / 38), prikaz = svi.length > stane ? svi.slice(0, stane - 1) : svi;
-    const ime = (d: (typeof svi)[number]) => `${PROTIVNICI[d.vrsta].naziv}${d.oprema ? ' u punoj opremi' : ''} ×${d.broj}`;
+    const ime = (d: (typeof svi)[number]) => `${saDodacima(PROTIVNICI[d.vrsta].naziv, d)} ×${d.broj}`;
+    const znak = (d: (typeof svi)[number]) => (['civil', 'termosica'] as const).filter((k) => d[k]).map((k) => DODATAK[k].ikona).join('');
     el.setAttribute('aria-label', `U talasu ${n} dolazi: ${svi.map(ime).join(', ')}`);
     el.innerHTML = `<small>Talas ${n}: dolazi</small><div>${prikaz.map((d) =>
-      `<span class="${d.boss ? 'cc-n-boss' : d.oprema ? 'cc-n-oprema' : ''}">${d.novo && !BEZ_NAJAVE.includes(d.vrsta) ? '<em>novo</em>' : ''}<img src="${this.slike.protivnici[d.vrsta]}" alt=""><b>${d.broj}</b></span>`).join('')}${svi.length > prikaz.length ? `<span class="cc-n-jos">+${svi.length - prikaz.length}</span>` : ''}</div>`;
+      `<span class="${d.boss ? 'cc-n-boss' : d.oprema ? 'cc-n-oprema' : ''}">${d.novo && !BEZ_NAJAVE.includes(d.vrsta) ? '<em>novo</em>' : ''}<img src="${this.slike.protivnici[d.vrsta]}" alt="">${znak(d) && `<i class="cc-n-znak">${znak(d)}</i>`}<b>${d.broj}</b></span>`).join('')}${svi.length > prikaz.length ? `<span class="cc-n-jos">+${svi.length - prikaz.length}</span>` : ''}</div>`;
   }
 
   /** Dugmad sposobnosti: prave se kad se promijeni spisak, a punjenje se samo osvježava. */
@@ -473,6 +477,15 @@ export class Partija {
     el.classList.add('cc-novi');
     el.style.setProperty('--boja', BOJA_PROTIVNIKA[v]);
     el.innerHTML = `<img alt="" src="${this.slike.protivnici[v]}"><span><b>Novo: ${PROTIVNICI[v].naziv}</b>${SAVJET_PROTIVNIKA[v]}</span>`;
+  }
+
+  /** Isto to za dodatak: umjesto slike protivnika je njegov znak iz najave. */
+  private najaviDodatak(d: 'civil' | 'termosica'): void {
+    this.javi('', 6500);
+    const el = this.q('[data-poruka]');
+    el.classList.add('cc-novi');
+    el.style.setProperty('--boja', '#ffd45a');
+    el.innerHTML = `<i class="cc-novi-znak">${DODATAK[d].ikona}</i><span><b>Novo: ${DODATAK[d].naziv}</b>${DODATAK[d].opis}</span>`;
   }
 
   // ---------------- talasi i tempo ----------------

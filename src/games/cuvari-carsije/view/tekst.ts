@@ -1,5 +1,5 @@
 import type { KodSposobnosti } from '../data/nadogradnje';
-import type { Tezina, VrstaProtivnika, VrstaTornja } from '../logic/types';
+import { DODACI, type Dodaci, type Dodatak, type Tezina, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
 import type { PraviloMape } from '../maps/types';
 
 /** Ikonice okvira (smjer A „Sumrak na čaršiji“). */
@@ -17,6 +17,21 @@ export const IKONE = {
 };
 
 const ik = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+/** Dodaci protivnika: znak u najavi talasa i kratko objašnjenje kad se prvi put pojave. */
+export const DODATAK: Record<Dodatak, { naziv: string; ikona: string; opis: string }> = {
+  oprema: { naziv: 'u punoj opremi', ikona: '', opis: 'Dvaput više zdravlja i nagrade.' },
+  civil: {
+    naziv: 'u civilu', opis: 'Nevidljiv je kao SIPA: treba ti toranj koji vidi nevidljive, npr. Golubar s „Golubijim okom“.',
+    ikona: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h20" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><rect x="2" y="8" width="9" height="8" rx="3.6"/><rect x="13" y="8" width="9" height="8" rx="3.6"/></g></svg>',
+  },
+  termosica: {
+    naziv: 's termosicom', opis: 'Zdravlje mu se stalno obnavlja. Vatra i papuča to prekidaju na 3 s.',
+    ikona: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="8.5" y="2" width="7" height="4.4" rx="1.2"/><path d="M9 7.6h6l2 2.6V20a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9.8z"/></svg>',
+  },
+};
+/** „Patrola u civilu i s termosicom“ */
+export const saDodacima = (naziv: string, d: Dodaci) => [naziv, nabroj(DODACI.filter((k) => d[k]).map((k) => DODATAK[k].naziv))].filter(Boolean).join(' ');
+
 /** Ikonice sposobnosti 4. koraka. */
 export const IKONA_SPOSOBNOSTI: Record<KodSposobnosti, string> = {
   'kisa-cevapa': ik('<g fill="currentColor"><rect x="3.5" y="9" width="4.4" height="9" rx="2.2" transform="rotate(20 5.7 13.5)"/><rect x="10" y="3" width="4.4" height="9" rx="2.2" transform="rotate(20 12.2 7.5)"/><rect x="15.5" y="11" width="4.4" height="9" rx="2.2" transform="rotate(20 17.7 15.5)"/></g>'),
