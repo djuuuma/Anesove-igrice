@@ -219,6 +219,7 @@
 .cc-sp i { position: absolute; right: 4px; top: 0; padding: 0 5px; border-radius: 8px; font-style: normal; font-weight: 800; font-size: 0.65rem; background: rgba(36, 23, 15, 0.95); box-shadow: inset 0 0 0 1px var(--cc-bakar); }
 .cc-sp i:empty { display: none; }
 .cc-sp.cc-spremna .cc-sp-krug { color: #fff; background: radial-gradient(circle at 40% 30%, #e6a45c, #a35b2b 62%, #7a3f1a); box-shadow: 0 0 0 2.5px #ffdc9c, 0 0 12px rgba(255, 205, 120, 0.7); animation: cc-sjaj 1.4s ease-in-out infinite; }
+.cc-sp-jos .cc-sp-krug { color: #ffdc9c; background: rgba(36, 23, 15, 0.94); box-shadow: inset 0 0 0 2px var(--cc-bakar), 0 2px 8px rgba(0, 0, 0, 0.4); }
 .cc-sp:active .cc-sp-krug { transform: scale(0.93); }
 @keyframes cc-sjaj { 50% { box-shadow: 0 0 0 3px #fff0c8, 0 0 22px rgba(255, 215, 140, 0.95); } }
 .cc-blic { position: absolute; inset: 0; pointer-events: none; animation: cc-blic 0.85s ease-out forwards; }

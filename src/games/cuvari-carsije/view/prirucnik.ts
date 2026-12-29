@@ -190,7 +190,7 @@ export class Prirucnik {
       dio('Trake zdravlja', '<p>Traka iznad protivnika pokazuje koliko mu je zdravlja ostalo, a bijeli dio koliko je skinuo posljednji pogodak. Obični protivnici je dobiju kad ih pogodiš, jaki je imaju uvijek. Plava ivica (i čelični oklop na protivniku) znači punu opremu, a zlatna bossa.</p>'),
       dio('KM (novac)', '<p>KM dobiješ za svakog oborenog protivnika, kao bonus na kraju talasa (50 KM + broj talasa) i od Suvenirnica. Turisti ponekad ostave zlatni sitniš po mapi: dodirni ga da ga pokupiš.</p>'),
       dio('Nadogradnje', '<p>Svaki toranj ima dvije grane po 4 koraka. Obje grane mogu do 2, a 3. i 4. korak samo jedna grana (4/2 ili 2/4). Svaka nadogradnja se vidi i na tornju.</p>'),
-      dio('Sposobnosti (dugmad)', '<p>Neki 4. koraci daju dugme gore desno na mapi. Dugme svijetli kad je spremno. Puni se samo dok traje talas, a radi dok ima protivnika. Pazarni dan se puni 5 talasa i radi bilo kad. Na tastaturi su tipke 1–7.</p>'),
+      dio('Sposobnosti (dugmad)', '<p>Neki 4. koraci daju dugme gore desno na mapi. Dugme svijetli kad je spremno. Puni se samo dok traje talas, a radi dok ima protivnika. Pazarni dan se puni 5 talasa i radi bilo kad. Ako ih je više od šest, ostale otvara dugme +. Na tastaturi su tipke 1–9.</p>'),
       dio('Vrste štete', '<p>Tornjevi udaraju bačenim stvarima, vatrom ili vodom. Neki protivnici su otporni na jednu vrstu, npr. Specijalci ne primaju udarce, pa miješaj tornjeve.</p>'),
       dio('Težine', `<dl class="cc-pk-stat">${TEZINE.map((t) => {
         const p = TEZINE_PODACI[t], c = Math.round((p.cijene - 1) * 100);

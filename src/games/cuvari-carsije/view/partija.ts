@@ -34,6 +34,7 @@ import { Ptice } from './ptice';
 import { Scena, dobaZaTalas } from './scena';
 import { type Slicice, slicice } from './slicice';
 import { Gomila } from './spoji';
+import { stranicaDugmadi } from './dugmad';
 import { gdjeSeOtkljucava, IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, SAVJET_PROTIVNIKA, nabroj } from './tekst';
 import { BOJA_TORNJA, materijaliDuha, toranjKaoGrupa } from './tornjevi';
 import { Trake } from './trake';
@@ -99,6 +100,8 @@ export class Partija {
   private majstori: Majstori;
   private ptice: Ptice;
   private spKljuc = '';
+  /** Koliko je puta dodirnut „+“ kod sposobnosti: koja se grupa dugmadi vidi. */
+  private spStrana = 0;
   private prirucnik: Prirucnik | null = null;
   private slike: Slicice;
   private izabrana: VrstaTornja | null = null;
@@ -419,23 +422,29 @@ export class Partija {
       `<span class="${d.boss ? 'cc-n-boss' : d.oprema ? 'cc-n-oprema' : ''}">${d.novo && !BEZ_NAJAVE.includes(d.vrsta) ? '<em>novo</em>' : ''}<img src="${this.slike.protivnici[d.vrsta]}" alt=""><b>${d.broj}</b></span>`).join('')}${svi.length > prikaz.length ? `<span class="cc-n-jos">+${svi.length - prikaz.length}</span>` : ''}</div>`;
   }
 
-  /** Dugmad sposobnosti: prave se kad se promijeni spisak, a punjenje se samo osvježava. */
+  /** Dugmad sposobnosti: prave se kad se promijeni spisak, a punjenje se samo osvježava. Najviše ih je šest; ostale otvara „+“. */
   private osvjeziSposobnosti(): void {
     const lista = sposobnosti(this.st);
     const el = this.q('[data-sposobnosti]');
-    const kljuc = lista.map((s) => s.kod).join(',');
+    const str = stranicaDugmadi(lista.length, this.spStrana);
+    const kljuc = `${str.od}:${lista.map((s) => s.kod).join(',')}`;
     if (kljuc !== this.spKljuc) {
       this.spKljuc = kljuc;
-      el.innerHTML = lista.map((s, i) => `<button class="cc-sp" data-kod="${s.kod}" title="${s.naziv} (tipka ${i + 1})" aria-label="${s.naziv}"><span class="cc-sp-krug">${IKONA_SPOSOBNOSTI[s.kod]}</span><b>${s.naziv}</b><i></i></button>`).join('');
+      el.innerHTML = lista.map((s, i) => i < str.od || i >= str.do ? '' : `<button class="cc-sp" data-kod="${s.kod}" title="${s.naziv} (tipka ${i + 1})" aria-label="${s.naziv}"><span class="cc-sp-krug">${IKONA_SPOSOBNOSTI[s.kod]}</span><b>${s.naziv}</b><i></i></button>`).join('')
+        + (str.jos ? `<button class="cc-sp cc-sp-jos" data-jos aria-label="Još ${str.jos} sposobnosti" title="Još ${str.jos} sposobnosti"><span class="cc-sp-krug">${IKONE.plus}</span><i>${str.jos}</i></button>` : '');
     }
     const talas = this.st.faza === 'talas';
+    let skrivena = false;
     lista.forEach((s, i) => {
-      const b = el.children[i] as HTMLButtonElement;
       const spremna = s.spremno > 0 && (talas || s.kod === 'pazar') && this.st.faza !== 'poraz' && this.st.faza !== 'pobjeda';
+      if (i < str.od || i >= str.do) { skrivena ||= spremna; return; }
+      const b = el.children[i - str.od] as HTMLButtonElement;
       b.style.setProperty('--p', String(s.spremno > 0 ? 1 : s.napunjeno));
       b.classList.toggle('cc-spremna', spremna);
       b.querySelector('i')!.textContent = s.ukupno > 1 ? `${s.spremno}/${s.ukupno}` : '';
     });
+    // „+“ svijetli kad je spremna neka koja se ne vidi
+    el.querySelector('[data-jos]')?.classList.toggle('cc-spremna', skrivena);
   }
 
   private sposobnost(kod: KodSposobnosti): void {
@@ -550,6 +559,7 @@ export class Partija {
     this.q('[data-sposobnosti]').addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-kod]');
       if (b && !this.pauza) this.sposobnost(b.dataset.kod as KodSposobnosti);
+      else if ((e.target as HTMLElement).closest('[data-jos]')) { this.spStrana++; this.osvjeziSposobnosti(); }
     });
   }
 
@@ -571,7 +581,7 @@ export class Partija {
     this.zivo();
     if (this.prirucnik) { if (e.key === 'Escape') this.zatvoriPrirucnik(); return; }
     if (e.key === 'Escape') { if (this.izabrana) this.odustani(); else if (this.odabran !== null) this.zatvoriPanel(); else this.pauziraj(!this.pauza); }
-    if (/^[1-7]$/.test(e.key) && !this.pauza) { const s = sposobnosti(this.st)[Number(e.key) - 1]; if (s) this.sposobnost(s.kod); }
+    if (/^[1-9]$/.test(e.key) && !this.pauza) { const s = sposobnosti(this.st)[Number(e.key) - 1]; if (s) this.sposobnost(s.kod); }
     if (!this.pauza) {
       if (e.key === '+' || e.key === '=') this.zumiraj(1);
       else if (e.key === '-') this.zumiraj(-1);
