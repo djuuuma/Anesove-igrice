@@ -322,10 +322,10 @@ export const NADOGRADNJE: Record<VrstaTornja, [Grana, Grana]> = {
       koraci: [
         { naziv: 'Kovani čekić', opis: 'Jači udarac; svaki pogodak skida oklop.', cijena: 180, izmjene: {} },
         { naziv: 'Iskre', opis: 'Od udarca lete iskre i pale protivnike okolo, i Specijalce.', cijena: 280, izmjene: {} },
-        { naziv: 'Zakivanje', opis: 'Baca teški čekić: prikuje protivnika za tlo 1,5 s (bossa 0,5 s).', cijena: 750, izmjene: { oblik: 'cekic' } },
+        { naziv: 'Zakivanje', opis: 'Baca teški čekić: prikuje protivnika za tlo 1,5 s (bossa 0,5 s).', cijena: 850, izmjene: { oblik: 'cekic' } },
         {
-          naziv: 'Kazan', opis: 'Dugme: ogroman bakreni kazan padne na najjačeg protivnika.', cijena: 2500,
-          izmjene: { interval: 1.1, sposobnost: { kod: 'kazan', naziv: 'Kazan', punjenje: 45 } },
+          naziv: 'Kazan', opis: 'Dugme: ogroman bakreni kazan padne na najjačeg protivnika.', cijena: 2800,
+          izmjene: { interval: 1.1, sposobnost: { kod: 'kazan', naziv: 'Kazan', punjenje: 60 } },
         },
       ],
     },
@@ -338,7 +338,7 @@ export const NADOGRADNJE: Record<VrstaTornja, [Grana, Grana]> = {
         { naziv: 'Dert', opis: 'Svaki 4. takt svi u krugu sjednu i plaču 1 s (bossovi ne).', cijena: 400, izmjene: { dert: 1 } },
         { naziv: 'Rasplakani', opis: 'Nevidljivi u krugu brizgnu u plač, pa ih vide svi tornjevi. Niko se u krugu ne obnavlja.', cijena: 700, izmjene: { otkriva: true, vidi: true } },
         {
-          naziv: 'Sevdalinka cijele mahale', opis: 'Dugme: svi na mapi idu upola sporije 6 s, i bossovi.', cijena: 2400,
+          naziv: 'Sevdalinka cijele mahale', opis: 'Dugme: svi na mapi idu upola sporije 6 s, i bossovi.', cijena: 2200,
           izmjene: { sposobnost: { kod: 'sevdalinka', naziv: 'Sevdalinka', punjenje: 45 } },
         },
       ],
@@ -346,11 +346,11 @@ export const NADOGRADNJE: Record<VrstaTornja, [Grana, Grana]> = {
     {
       naziv: 'Rok',
       koraci: [
-        { naziv: 'Pojačalo', opis: 'Dvostruko jači zvuk.', cijena: 300, izmjene: {} },
-        { naziv: 'Dugi ton', opis: 'Čuje se dalje i malo odgurne protivnike (svakog jednom).', cijena: 400, izmjene: { domet: 24 } },
-        { naziv: 'Rif koji probija štit', opis: 'Jači zvuk. Specijalci 3 s ostanu bez štita, a Pauk bez oklopa.', cijena: 900, izmjene: {} },
+        { naziv: 'Pojačalo', opis: 'Dvostruko jači zvuk.', cijena: 250, izmjene: {} },
+        { naziv: 'Dugi ton', opis: 'Jači zvuk, čuje se dalje i malo odgurne protivnike (svakog jednom).', cijena: 350, izmjene: { domet: 24 } },
+        { naziv: 'Rif koji probija štit', opis: 'Jači zvuk. Specijalci 3 s ostanu bez štita, a Pauk bez oklopa.', cijena: 800, izmjene: {} },
         {
-          naziv: 'Koncert na stadionu', opis: 'Dugme: veliki udarni val, šteta i omamljivanje 2 s.', cijena: 3000,
+          naziv: 'Koncert na stadionu', opis: 'Dugme: veliki udarni val, šteta i omamljivanje 2 s.', cijena: 2700,
           izmjene: { sposobnost: { kod: 'koncert', naziv: 'Koncert', punjenje: 50 } },
         },
       ],
@@ -367,9 +367,9 @@ export const SPOSOBNOSTI = {
   poplava: { sekundi: 5 },
   jato: { steta: 120, poGolubaru: 40 },
   pazar: { iznos: 1500 },
-  kazan: { steta: 180, okolo: 30, r: 7 },
+  kazan: { steta: 150, okolo: 30, r: 7 },
   sevdalinka: { trajanje: 6, sporije: 0.5 },
-  koncert: { steta: 25, r: 45, omama: 2, bezStita: 3 },
+  koncert: { steta: 80, r: 45, omama: 2, bezStita: 3 },
 } as const;
 
 /**
@@ -398,13 +398,13 @@ export function udariGrana(vrsta: VrstaTornja, a: number, b: number, s: Statisti
     s.udar = u;
     if (s.prska) s.prska = { ...s.prska, udar: { ...s.prska.udar, ...led, ...(a >= 3 ? { zaledi: 1.5 } : {}) } };
   } else if (vrsta === 'kazandzija') {
-    const u: Udar = { ...s.udar, steta: s.udar.steta + (a >= 3 ? 1 : 0) + [0, 1, 1, 3, 5][b] };
+    const u: Udar = { ...s.udar, steta: s.udar.steta + (a >= 3 ? 1 : 0) + [0, 1, 1, 2, 3][b] };
     if (b >= 1) u.topiOklop = true;
-    if (b >= 2) u.iskre = { r: 5, dps: 1.5, trajanje: 3 };
+    if (b >= 2) u.iskre = { r: 4, dps: 1, trajanje: 3 };
     if (b >= 3) u.zakuj = { obicni: 1.5, boss: 0.5 };
     s.udar = u;
   } else if (vrsta === 'harmonikas') {
-    const u: Udar = { ...s.udar, steta: s.udar.steta * [1, 2, 2, 3, 4][b] };
+    const u: Udar = { ...s.udar, steta: s.udar.steta * [1, 2, 3, 5, 7][b] };
     // usporavanje traje od takta do takta
     if (a >= 1) u.uspori = { k: 0.2, trajanje: s.interval + 0.3 };
     if (a >= 3) u.prekiniObnovu = true;

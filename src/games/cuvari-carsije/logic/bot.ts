@@ -262,6 +262,33 @@ export const STRATEGIJE = {
     ],
     ponavljaj: [{ t: 'cevabdzija', a: 3, b: 0 }, { t: 'sebilj', a: 0, b: 3 }, { t: 'nana', a: 0, b: 3 }],
   },
+  /**
+   * Mješavina u kojoj su Kazandžije umjesto trećeg i petog Ćevabdžije i druge Nane: isti red i isti trenutak, pa razlika u
+   * rezultatu kaže koliko novi toranj vrijedi.
+   */
+  kazandzija: {
+    naziv: 'S Kazandžijom',
+    sposobnosti: true,
+    red: [
+      T('cevabdzija'), T('cevabdzija'), N(0, 1), N(1, 1), T('golubar'), N(0, 2), N(1, 2), T('nana'),
+      T('kazandzija'), N(4, 0, 2), T('sebilj'), N(5, 0, 1), N(2, 2), T('suvenirnica'), N(3, 1), T('kazandzija'),
+      N(7, 2), N(6, 1), T('cevabdzija'), N(8, 0, 3), N(5, 0, 2), N(0, 3), T('sebilj'), N(9, 2),
+      N(3, 3), N(2, 3), N(1, 3), N(6, 2), N(4, 0, 3), N(0, 4), N(7, 3), N(5, 0, 3), N(4, 2, 4),
+    ],
+    ponavljaj: [{ t: 'kazandzija', a: 3, b: 0 }, { t: 'sebilj', a: 0, b: 3 }, { t: 'kazandzija', a: 0, b: 3 }],
+  },
+  /** Mješavina u kojoj je Harmonikaš umjesto drugog Sebilja, a od rezerve ih dođe još s „Koncertom“. */
+  harmonikas: {
+    naziv: 'S Harmonikašem',
+    sposobnosti: true,
+    red: [
+      T('cevabdzija'), T('cevabdzija'), N(0, 1), N(1, 1), T('golubar'), N(0, 2), N(1, 2), T('nana'),
+      T('cevabdzija'), N(4, 2), T('sebilj'), N(5, 0, 1), N(2, 2), T('suvenirnica'), N(3, 1), T('nana'),
+      N(7, 0, 2), N(6, 1), T('harmonikas'), N(8, 0, 2), N(5, 0, 2), N(0, 3), T('cevabdzija'), N(9, 0, 3),
+      N(3, 3), N(2, 3), N(1, 3), N(6, 2), N(4, 3), N(0, 4), N(7, 0, 3), N(8, 0, 3), N(5, 0, 3), N(3, 4),
+    ],
+    ponavljaj: [{ t: 'cevabdzija', a: 3, b: 0 }, { t: 'sebilj', a: 0, b: 3 }, { t: 'harmonikas', a: 0, b: 4 }],
+  },
 } satisfies Record<string, Strategija>;
 
 /** Kolika je zarada svih Suvenirnica po talasu (za izvještaj). */

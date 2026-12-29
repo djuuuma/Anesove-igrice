@@ -179,7 +179,7 @@ describe('Harmonikaš', () => {
     s.hp = s.maxHp = 900;
     tikovi(st, 1);
     expect(pauk.bezOklopa).toBe(true);
-    expect(steta(pauk)).toBe(3);
+    expect(steta(pauk)).toBe(5);
     t.punjenje = 1e9;
     // ćevap sada prođe
     const udarci = (ev: Dogadjaj[]) => ev.filter((e) => e.t === 'pogodak' && e.cilj === s.id && e.tip === 'udarac').length;
