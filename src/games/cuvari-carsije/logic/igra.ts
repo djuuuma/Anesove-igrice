@@ -8,14 +8,14 @@ import { nextRandom } from '../../../lib/rng';
 import type { Mapa } from '../maps/types';
 import { TORANJ_R, mozeToranj } from '../maps/tlo';
 import { SPOSOBNOSTI, type Dodatni, type Korak, type KodSposobnosti, type Oblik, type Statistika, type Udar } from '../data/nadogradnje';
-import { PROTIVNICI } from '../data/protivnici';
+import { OBNOVA_TERMOSICE, PROTIVNICI } from '../data/protivnici';
 import { talas as talasBroj } from '../data/talasi';
 import { PRODAJA, TEZINE_PODACI, TORNJEVI, cijena } from '../data/tornjevi';
 import { izaberiMete, mozeGadjatiD, zaklonjen } from './mete';
 import { polozaj, stazeMape } from './put';
 import { sljedeciKorak, statTornja } from './statistika';
 import {
-  SLUZBE, VRSTE_TORNJEVA,
+  SLUZBE, VRSTE_TORNJEVA, type Dodaci,
   type DodatniNapad, type Dogadjaj, type Meta, type Protivnik, type Sitnis, type Stanje, type Tezina, type Toranj, type VrstaProtivnika,
   type VrstaStete, type VrstaTornja,
 } from './types';
@@ -277,7 +277,7 @@ function uspori(p: Protivnik, k: number, trajanje: number) {
   else if (k === p.uspori) p.usporen = Math.max(p.usporen, trajanje);
 }
 
-function dodaj(st: Stanje, vrsta: VrstaProtivnika, put: number, s: number, oprema: boolean, mn: number, ev: Dogadjaj[]): Protivnik {
+function dodaj(st: Stanje, vrsta: VrstaProtivnika, put: number, s: number, { oprema = false, civil, termosica }: Dodaci, mn: number, ev: Dogadjaj[]): Protivnik {
   const pod = PROTIVNICI[vrsta];
   const hp = Math.max(1, Math.round(pod.hp * (oprema ? 2 : 1) * mn));
   const p: Protivnik = {
@@ -286,6 +286,8 @@ function dodaj(st: Stanje, vrsta: VrstaProtivnika, put: number, s: number, oprem
     usporen: 0, uspori: 0, omamljen: 0, zaledjen: 0, ledImun: 0, gori: 0, goriDps: 0, oznacen: 0, oznakaMn: 1,
     prizemljen: 0, jede: 0, jeo: 0, vracen: false, odgurnut: false, bezOklopa: false, otkriven: false,
   };
+  if (civil) p.civil = true;
+  if (termosica) p.termosica = true;
   if (vrsta === 'patrola') {
     const [v, r] = nextRandom(st.rng);
     st.rng = r;
@@ -298,8 +300,8 @@ function dodaj(st: Stanje, vrsta: VrstaProtivnika, put: number, s: number, oprem
 }
 
 /** Dodaj protivnika na put (za izlazak u talasu, testove i alat za balans). */
-export function dodajProtivnika(st: Stanje, vrsta: VrstaProtivnika, put = 0, s?: number, oprema = false): Protivnik {
-  return dodaj(st, vrsta, put, s ?? stazeMape(st.mapa)[put].pocetak, oprema, mnozilac(st), []);
+export function dodajProtivnika(st: Stanje, vrsta: VrstaProtivnika, put = 0, s?: number, d: boolean | Dodaci = {}): Protivnik {
+  return dodaj(st, vrsta, put, s ?? stazeMape(st.mapa)[put].pocetak, typeof d === 'boolean' ? { oprema: d } : d, mnozilac(st), []);
 }
 
 function padni(st: Stanje, p: Protivnik, toranj: Toranj | undefined, mn: number, ev: Dogadjaj[]) {
@@ -314,7 +316,7 @@ function padni(st: Stanje, p: Protivnik, toranj: Toranj | undefined, mn: number,
   if (toranj) toranj.pobijedio++;
   ev.push({ t: 'pao', id: p.id, vrsta: p.vrsta, km, x: p.x, z: p.z });
   const pocetak = stazeMape(st.mapa)[p.put].pocetak;
-  for (const n of pod.naPadu ?? []) for (let k = 0; k < n.broj; k++) dodaj(st, n.vrsta, p.put, Math.max(pocetak, p.s - k * 1.5), p.oprema, mn, ev);
+  for (const n of pod.naPadu ?? []) for (let k = 0; k < n.broj; k++) dodaj(st, n.vrsta, p.put, Math.max(pocetak, p.s - k * 1.5), p, mn, ev);
 }
 
 /**
@@ -508,7 +510,7 @@ export function korak(st: Stanje): Dogadjaj[] {
   tal.grupe.forEach((gr, i) => {
     while (st.izaslo[i] < gr.broj && gr.od + st.izaslo[i] * gr.razmak <= t + 1e-9) {
       const put = (gr.put ?? (PROTIVNICI[gr.vrsta].boss ? najduziPut(st.mapa) : st.izlazak)) % staze.length;
-      dodaj(st, gr.vrsta, put, staze[put].pocetak, !!gr.oprema, mn, ev);
+      dodaj(st, gr.vrsta, put, staze[put].pocetak, gr, mn, ev);
       st.izaslo[i]++;
       st.izlazak++;
     }
@@ -533,13 +535,13 @@ export function korak(st: Stanje): Dogadjaj[] {
     if (p.prizemljen > 0) p.prizemljen -= DT;
     if (p.jede > 0) p.jede -= DT;
     if (p.bezObnove > 0) p.bezObnove = Math.max(0, p.bezObnove - DT);
-    else if (pod.obnova) p.hp = Math.min(p.maxHp, p.hp + pod.obnova * DT);
+    else if (pod.obnova || p.termosica) p.hp = Math.min(p.maxHp, p.hp + ((pod.obnova ?? 0) + (p.termosica ? p.maxHp * OBNOVA_TERMOSICE : 0)) * DT);
     if (pod.lijeci) {
       for (const q of st.protivnici) if (q !== p && q.hp > 0 && Math.hypot(q.x - p.x, q.z - p.z) <= pod.lijeci.r) q.hp = Math.min(q.maxHp, q.hp + pod.lijeci.hpPoS * DT);
     }
     if (pod.izbacuje) {
       p.tajmer -= DT;
-      if (p.tajmer <= 0) { p.tajmer += pod.izbacuje.svakih; dodaj(st, pod.izbacuje.vrsta, p.put, Math.max(staze[p.put].pocetak, p.s - 3), p.oprema, mn, ev); }
+      if (p.tajmer <= 0) { p.tajmer += pod.izbacuje.svakih; dodaj(st, pod.izbacuje.vrsta, p.put, Math.max(staze[p.put].pocetak, p.s - 3), p, mn, ev); }
     }
     if (pod.omamljuje) {
       p.tajmer -= DT;

@@ -1,4 +1,4 @@
-import type { Grupa, Talas, VrstaProtivnika } from '../logic/types';
+import { DODACI, type Dodatak, type Dodaci, type Grupa, type Talas, type VrstaProtivnika } from '../logic/types';
 import type { Cetvrt } from '../maps/cetvrti';
 import { PROTIVNICI } from './protivnici';
 
@@ -101,15 +101,27 @@ export function prviTalasi(c: Cetvrt): Partial<Record<VrstaProtivnika, number>> 
   return p;
 }
 
-export interface DioTalasa { vrsta: VrstaProtivnika; broj: number; oprema: boolean; boss: boolean; novo: boolean }
+const prviD = new Map<Cetvrt, Partial<Record<Dodatak, number>>>();
+/** Prvi talas u kojem u ovoj četvrti neko nosi dodatak (za objašnjenje kad se pojavi). */
+export function prviDodaci(c: Cetvrt): Partial<Record<Dodatak, number>> {
+  let p = prviD.get(c);
+  if (!p) {
+    p = {};
+    for (let n = 1; n <= ZADNJI_TALAS; n++) for (const x of talas(c, n).grupe) for (const d of DODACI) if (x[d]) p[d] ??= n;
+    prviD.set(c, p);
+  }
+  return p;
+}
+
+export interface DioTalasa extends Dodaci { vrsta: VrstaProtivnika; broj: number; oprema: boolean; boss: boolean; novo: boolean }
 
 /** Ko dolazi u talasu n, za najavu: bossovi, pa novi protivnici, pa od najjačeg ka najslabijem. */
 export function sastavTalasa(c: Cetvrt, n: number): DioTalasa[] {
   const dijelovi = new Map<string, DioTalasa>();
-  for (const { vrsta, broj, oprema = false } of talas(c, n).grupe) {
-    const k = `${vrsta}:${oprema}`, d = dijelovi.get(k);
+  for (const { vrsta, broj, oprema = false, civil, termosica } of talas(c, n).grupe) {
+    const k = [vrsta, oprema, !!civil, !!termosica].join(), d = dijelovi.get(k);
     if (d) d.broj += broj;
-    else dijelovi.set(k, { vrsta, broj, oprema, boss: !!PROTIVNICI[vrsta].boss, novo: prviTalasi(c)[vrsta] === n });
+    else dijelovi.set(k, { vrsta, broj, oprema, ...(civil && { civil }), ...(termosica && { termosica }), boss: !!PROTIVNICI[vrsta].boss, novo: prviTalasi(c)[vrsta] === n });
   }
   const snaga = (d: DioTalasa) => PROTIVNICI[d.vrsta].hp * (d.oprema ? 2 : 1);
   return [...dijelovi.values()].sort((a, b) => Number(b.boss) - Number(a.boss) || Number(b.novo) - Number(a.novo) || snaga(b) - snaga(a));

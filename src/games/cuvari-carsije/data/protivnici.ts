@@ -35,6 +35,9 @@ export interface PodaciProtivnika {
   boss?: boolean;
 }
 
+/** Dodatak „S termosicom“: koliki dio svog zdravlja obnovi u sekundi. */
+export const OBNOVA_TERMOSICE = 0.05;
+
 export const PROTIVNICI: Record<VrstaProtivnika, PodaciProtivnika> = {
   parking: { naziv: 'Parking kontrolor', hp: 1, brzina: 10, km: 2, zivoti: 1 },
   patrola: { naziv: 'Patrola', hp: 3, brzina: 9, km: 4, zivoti: 2 },

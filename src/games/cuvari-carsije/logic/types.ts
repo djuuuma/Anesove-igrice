@@ -30,7 +30,23 @@ export type Meta = (typeof METE)[number];
 export const TEZINE = ['lako', 'srednje', 'tesko'] as const;
 export type Tezina = (typeof TEZINE)[number];
 
-export interface Protivnik {
+/**
+ * Šta protivnik nosi preko svoje vrste (plan §5, prošireni plan §5). Može se spajati, a prelazi i na one
+ * koji iz njega izađu.
+ */
+export interface Dodaci {
+  /** Puna oprema: dvostruko zdravlje i nagrada. */
+  oprema?: boolean;
+  /** U civilu: nevidljiv, sa sunčanim naočalama. */
+  civil?: boolean;
+  /** S termosicom: obnavlja `OBNOVA_TERMOSICE` svog zdravlja u sekundi. */
+  termosica?: boolean;
+}
+
+export const DODACI = ['oprema', 'civil', 'termosica'] as const;
+export type Dodatak = (typeof DODACI)[number];
+
+export interface Protivnik extends Dodaci {
   id: number;
   vrsta: VrstaProtivnika;
   /** Indeks puta na mapi i pređeni put duž njega (m). */
@@ -167,12 +183,11 @@ export interface Zona {
 }
 
 /** Grupa protivnika u talasu: `broj` njih, jedan svakih `razmak` s, počevši `od` s od početka talasa. */
-export interface Grupa {
+export interface Grupa extends Dodaci {
   vrsta: VrstaProtivnika;
   broj: number;
   razmak: number;
   od: number;
-  oprema?: boolean;
   /** Put (na mapi s dva ulaza); bez toga protivnici idu naizmjenično. */
   put?: number;
 }
