@@ -16,7 +16,7 @@ import { U } from './materijal';
 import { visinaMete } from './protivnici';
 import type { Scena } from './scena';
 import { type Gomila, MIRUJE, type Model, type Pokret, type Zglob, spoji } from './spoji';
-import { VISINA_BACANJA, pigeon } from './tornjevi';
+import { VISINA_BACANJA, bakarMat, pigeon, tacna } from './tornjevi';
 
 interface Km { el: HTMLElement; x: number; y: number; z: number; t: number; iznos: number }
 interface Krug { x: number; z: number; r: number; boja: string; t: number; traje: number }
@@ -41,10 +41,9 @@ const TRAG: Partial<Record<Oblik, [boja: string, slika: number, r: number, sjaj:
   voda: ['#a8e6fa', SLIKA.kap, 0.4, 0], mlaz: ['#c8f0fc', SLIKA.kap, 0.6, 0], papuca: ['#ffd0c4', SLIKA.prah, 0.5, 0],
 };
 
-const bakar = () => M('#cf7f43', { metalness: 0.6, roughness: 0.28 });
 /** Veliki bakreni kazan (oko 5 m širok), dno je na y = 0. */
 function modelKazana(g: THREE.Group): void {
-  const b = bakar(), rub = M('#ffc27a', { metalness: 0.6, roughness: 0.25 });
+  const b = bakarMat(), rub = M('#ffc286', { metalness: 0.35, roughness: 0.25 });
   mesh(kugla(2.6, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), b, 0, 2.6, 0, g);
   mesh(valjak(2.45, 2.6, 1.1, 28), b, 0, 3.15, 0, g);
   mesh(obruc(2.5, 0.2, 8, 28), rub, 0, 3.7, 0, g).rotation.x = Math.PI / 2;
@@ -83,10 +82,7 @@ function modelProjektila(o: Oblik): Model {
       break;
     }
     case 'tacna':
-      mesh(valjak(1.25, 1.1, 0.2, 24), bakar(), 0, 0, 0, g);
-      sitno(mesh(obruc(1.2, 0.1, 6, 24), M('#ffc27a', { metalness: 0.5, roughness: 0.25, emissive: '#8a4a1a', emissiveIntensity: 0.6 }), 0, 0.08, 0, g)).rotation.x = Math.PI / 2;
-      sitno(mesh(kugla(0.42, 10, 6), M('#ffc27a', { metalness: 0.5, roughness: 0.25 }), 0, 0.1, 0, g)).scale.y = 0.4;
-      break;
+      tacna(g, 0, 0, 0, 0.3, Math.PI / 2); g.scale.setScalar(4.6); break;
     case 'cekic':
       mesh(valjak(0.13, 0.15, 2.6, 8), M('#a8763f', { roughness: 0.6 }), 0, 0, 0, g);
       mesh(RB(1.5, 0.72, 0.72, 0.12), M('#5a5d66', { metalness: 0.6, roughness: 0.35 }), 0, 1.2, 0, g);

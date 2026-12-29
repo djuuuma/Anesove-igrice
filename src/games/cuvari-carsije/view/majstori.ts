@@ -94,6 +94,12 @@ export class Majstori {
       _r.compose(_p.set(tw.x + Math.sin(f) * r, 19.5 + Math.sin(t * 2 + i) * 1.4, tw.z - 0.8 + Math.cos(f) * r), _q.setFromEuler(_e.set(0, f + Math.PI / 2, 0.3, 'YXZ')), _s.setScalar(2.2));
       this.gomila.postavi('golub', _r, k);
     }
+    // „Krug od bakra“: tacne se vrte i kruže oko Kazandžije
+    for (let i = 0; i < a.model.tacni; i++) {
+      const f = -t * 2.6 + (i * Math.PI * 2) / a.model.tacni, r = 12.5 + Math.sin(t * 2.2 + i * Math.PI) * 2;
+      _r.compose(_p.set(tw.x + Math.sin(f) * r, 4.6 + Math.sin(t * 3 + i * 2) * 0.7, tw.z + Math.cos(f) * r), _q.setFromEuler(_e.set(0.22, t * 13 + i, 0, 'YXZ')), _s.setScalar(1.25));
+      this.gomila.postavi('pr:tacna', _r);
+    }
     if (this.nisko) this.krugovi.postavi(tw.x + 1, tw.z + 0.8, S * 6.2, '#1c1420', 0.5, OBLIK.sjenka, 0.3);
     // para i dim
     const pr = PARA[tw.vrsta];
