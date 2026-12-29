@@ -148,7 +148,8 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     itself when 180 frames average < 30 fps (ignores hidden-tab frames) and calls `naNisko` (Partija
     saves it); a saved/manual choice is never changed automatically.
   - `zum.ts`: pure zoom math `Zum {z, x, y}` (1–3×, clamped to the map), tested in `zum.test.ts`.
-    `geste.ts`: pinch, drag while zoomed, wheel, tap (< 12 px, never after a pinch).
+    `geste.ts`: pinch, drag while zoomed, wheel, tap (< 12 px, never after a pinch). It cancels `touchend`,
+    so the click after a tap can't hit a panel button that has just opened under the finger.
   - `materijal.ts`: shared shader patch `zakrpi(mat, vrsta)` and uniforms `U` (light map, night, snow,
     cloud shadows, haze, rim light). All models use the two `zajednicki()` materials (opaque,
     transparent); per-vertex `sjaj` (emissive) and `svojstva` (roughness, metalness, light channel

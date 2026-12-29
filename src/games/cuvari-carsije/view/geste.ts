@@ -27,6 +27,8 @@ export class Geste {
     c.addEventListener('pointermove', this.pomak);
     c.addEventListener('pointerup', this.gore);
     c.addEventListener('pointercancel', this.gore);
+    // bez ovoga preglednik poslije dodira pošalje i klik: panel tornja se otvori pod prstom, pa klik pogodi njegovo dugme (npr. „Prodaj“)
+    c.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
     c.addEventListener('pointerleave', () => { if (!this.prsti.size) o.odlazi(); });
     c.addEventListener('wheel', this.tocak, { passive: false });
     // Safari: štipanje na dodirnoj plohi ne smije zumirati stranicu

@@ -13,6 +13,11 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.7.1',
+    date: '2026-12-29',
+    items: ['Čuvari čaršije: dodir na toranj više ga ne može slučajno prodati.'],
+  },
+  {
     version: '1.7.0',
     date: '2026-12-29',
     items: [
