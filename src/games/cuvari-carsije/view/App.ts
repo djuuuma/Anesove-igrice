@@ -18,7 +18,9 @@ import { POPIS, opisMape, ucitajMapu } from '../maps';
 import { CETVRTI, type Cetvrt, nazivCetvrti } from '../maps/cetvrti';
 import type { Mapa, OpisMape } from '../maps/types';
 import { uskladiNapredak } from '../net/nalog';
-import { citajGrafiku, citajNapredak, citajPartiju, pisiGrafiku, pisiNapredak, pisiPartiju, type SacuvanaPartija } from './cuvanje';
+import {
+  citajGrafiku, citajNapredak, citajPartiju, citajTempo, pisiGrafiku, pisiNapredak, pisiPartiju, pisiTempo, type SacuvanaPartija,
+} from './cuvanje';
 import { pripremiTeksture } from './kit';
 import { Partija } from './partija';
 import { gotovaSlicica, slicicaMape } from './podloga';
@@ -303,6 +305,8 @@ export class CuvariApp {
         zvuk: this.zvuk,
         grafika: citajGrafiku(),
         sacuvajGrafiku: pisiGrafiku,
+        tempo: citajTempo(),
+        sacuvajTempo: pisiTempo,
       });
     } catch (e) {
       console.error(e);

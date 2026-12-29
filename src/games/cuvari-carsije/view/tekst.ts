@@ -12,6 +12,7 @@ export const IKONE = {
   plus: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   minus: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   razbijen: '<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M12 14h24l-5 12 9 6-6 20h-4c-9 0-13-5-14.5-12z" fill="#f4e8d2"/><path d="m44 16 24 5-6.5 26c-2 7-8 10-15 8l-4-1 7-20-9-7z" fill="#e6d3b3"/><path d="M14.5 24h18M46 27l18 4" stroke="#b8743f" stroke-width="3" fill="none"/><path d="M8 58h30M46 60h26" stroke="#e0a160" stroke-width="3" stroke-linecap="round"/><path d="m38 10 2 5M43 7l-1 6" stroke="#e0a160" stroke-width="2" stroke-linecap="round"/></svg>',
+  sam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.4a8 8 0 1 1-2.5-6.2M20 2.8v4.4h-4.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 8.6v6.8l5.6-3.4z" fill="currentColor"/></svg>',
   brava: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2" fill="currentColor"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
 };
 
