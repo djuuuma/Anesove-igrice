@@ -444,11 +444,11 @@ function baciPravo(st: Stanje, tw: Toranj, x: number, z: number, ugao: number, u
   });
 }
 
-/** Tacna se odbije od pogođenog ka najbližem koga još nije udarila; false ako nema kome. */
-function odbij(st: Stanje, pr: Projektil, od: Protivnik): boolean {
+/** Tacna se odbije od pogođenog ka najbližem koga još nije udarila i koga toranj može dohvatiti ispod krova; false ako nema kome. */
+function odbij(st: Stanje, pr: Projektil, od: Protivnik, tw: Toranj | undefined): boolean {
   let naj: Protivnik | null = null, dn = SKOK_R;
   for (const p of st.protivnici) {
-    if (p.hp <= 0 || pr.pogodjeni.includes(p.id) || !pogadja(pr.zrak, p)) continue;
+    if (p.hp <= 0 || pr.pogodjeni.includes(p.id) || !pogadja(pr.zrak, p) || (tw && zaklonjen(st, p, tw.x, tw.z))) continue;
     const d = Math.hypot(p.x - od.x, p.z - od.z);
     if (d < dn) { naj = p; dn = d; }
   }
@@ -743,7 +743,7 @@ export function korak(st: Stanje): Dogadjaj[] {
           } else {
             primijeni(st, p, pr.udar, tw, mn, ev);
             if (--pr.probija <= 0) gotov = true;
-            else if (pr.skokova && odbij(st, pr, p)) { x2 = pr.x; z2 = pr.z; break; }
+            else if (pr.skokova && odbij(st, pr, p, tw)) { x2 = pr.x; z2 = pr.z; break; }
           }
           if (gotov) break;
         }
