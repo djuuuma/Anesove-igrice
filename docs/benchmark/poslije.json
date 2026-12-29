@@ -1,0 +1,112 @@
+{
+  "datum": "2026-12-29",
+  "verzija": "1.4.12",
+  "racunar": 23.9,
+  "mjere": {
+    "blockblast.trojka": 0.09069,
+    "blockblast.trojka99": 0.3257,
+    "cuvari.korak": 0.344,
+    "sudoku.savjet": 1.915,
+    "blockescape.savjet": 60.76,
+    "blockescape.savjet99": 124.8,
+    "slagalica.rijec": 1.718,
+    "slagalica.slova": 1.207,
+    "baza100.pocetna": 11.22,
+    "baza100.provjera": 9.093,
+    "baza100.lista": 14.71,
+    "ucitavanje.pocetna": 1848,
+    "ucitavanje.prvikadar": 516,
+    "ucitavanje.blockescape": 2815,
+    "ucitavanje.cuvari": 3832,
+    "ucitavanje.ludispust": 3788,
+    "ucitavanje.salter": 7264,
+    "blockescape.zaledi": 0,
+    "mir.ludispust-mapa": 8.2,
+    "mir.salter-list": 436,
+    "mir.cuvari-priprema": 539,
+    "mir.blockblast": 0,
+    "mir.cuvari-pauza": 0,
+    "mir.blockescape-mapa": 99.3,
+    "mir.soliter": 0,
+    "mir.ludispust-ploca": 0,
+    "mir.sudoku": 0
+  },
+  "otisci": {
+    "blockblast.trojka": "f786492f",
+    "cuvari.korak": "4ade1937",
+    "sudoku.savjet": "8cee0717",
+    "blockescape.savjet": "80f2ddc0"
+  },
+  "detalji": {
+    "ucitavanje.pocetna": {
+      "kb": 231,
+      "prvoCrtanje": 516,
+      "zaledjeno": 105
+    },
+    "ucitavanje.blockescape": {
+      "kb": 271,
+      "prvoCrtanje": 528,
+      "zaledjeno": 619
+    },
+    "ucitavanje.cuvari": {
+      "kb": 490,
+      "prvoCrtanje": 512,
+      "zaledjeno": 361
+    },
+    "ucitavanje.ludispust": {
+      "kb": 504,
+      "prvoCrtanje": 524,
+      "zaledjeno": 398
+    },
+    "ucitavanje.salter": {
+      "kb": 715,
+      "prvoCrtanje": 520,
+      "zaledjeno": 1334
+    },
+    "mir.ludispust-mapa": {
+      "crtanjaPoS": 0,
+      "jsPoS": 0,
+      "posaoPoS": 8.2
+    },
+    "mir.salter-list": {
+      "crtanjaPoS": 436,
+      "jsPoS": 31.9,
+      "posaoPoS": 81
+    },
+    "mir.cuvari-priprema": {
+      "crtanjaPoS": 539,
+      "jsPoS": 30.4,
+      "posaoPoS": 142.8
+    },
+    "mir.blockblast": {
+      "crtanjaPoS": 0,
+      "jsPoS": 0,
+      "posaoPoS": 1.4
+    },
+    "mir.cuvari-pauza": {
+      "crtanjaPoS": 0,
+      "jsPoS": 0,
+      "posaoPoS": 0.2
+    },
+    "mir.blockescape-mapa": {
+      "crtanjaPoS": 0,
+      "jsPoS": 0,
+      "posaoPoS": 99.3
+    },
+    "mir.soliter": {
+      "crtanjaPoS": 0,
+      "jsPoS": 0,
+      "posaoPoS": 5.9
+    },
+    "mir.ludispust-ploca": {
+      "crtanjaPoS": 0,
+      "jsPoS": 0,
+      "posaoPoS": 0.3
+    },
+    "mir.sudoku": {
+      "crtanjaPoS": 0,
+      "jsPoS": 0,
+      "posaoPoS": 5.2
+    }
+  }
+}

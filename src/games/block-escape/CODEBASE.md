@@ -15,7 +15,8 @@ Since `0038_skriveni_nalozi.sql` the level number is `_block_escape_nivo(level_i
 are skipped, and `loadMine` (`loadMyLevel` → RPC `get_my_block_escape_furthest()`, 0 → null) gives the
 Home card („Nivo 26“).
 
-- `index.ts` — GameModule (slug **`block-escape`**, never change), mounts `view/BlockEscapeApp`.
+- `index.ts` — GameModule (slug **`block-escape`**, never change); `igra.ts` (loaded on open) mounts `view/BlockEscapeApp`.
+  `levels/broj.ts` = level count, so the leaderboard on the home screen does not pull in the levels.
 - `logic/` (pure, tested; no DOM):
   - `types.ts`: `RawLevel` (level files), `Level` (validated), `State`, `Move`. Colours:
     `crvena narandzasta zuta zelena tirkizna plava ljubicasta bijela`.
@@ -60,8 +61,9 @@ Home card („Nivo 26“).
     `block-escape.nivoi` / `.zvijezde` from `block_escape_progress`; text in `index.ts` `achievements`).
   - `GameView.ts`: one level (HUD, SVG board, drag, timer = visible time from the first drag,
     undo/restart, pause hides the board, end card). „Savjet“ (tools row: Poništi · Savjet · vani ·
-    Ispočetka; stacked icon+label ≤ 520 px): first press `import()`s `logic/savjet.ts` +
-    `levels/rjesenja.ts`; 3 per attempt (restart/„Ponovo“ reset), saved in the run; shows `.be-tip`
+    Ispočetka; stacked icon+label ≤ 520 px): first press starts the Web Worker
+    `logic/savjet.radnik.ts` (`savjet.ts` + `levels/rjesenja.ts`) through `savjeti.ts` (`TrazilacSavjeta`), so the board
+    stays playable while it searches; a hint for a board that has changed meanwhile is dropped and not spent; 3 per attempt (restart/„Ponovo“ reset), saved in the run; shows `.be-tip`
     (block glow), `.be-ghost` (dashed target outline), `.be-tipdoor`, and a `.be-hint` bubble (5 s);
     `nazad` asks „Vrati“ first (clock halted, hint spent only on confirm). End card adds „Bez savjeta“. `drag.ts` (pure, tested): cell-by-cell steps
     toward the finger, no detours; exit needs a pull of `EXIT_PULL` past the door edge.

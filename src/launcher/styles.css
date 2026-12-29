@@ -249,6 +249,9 @@ body { background: var(--bg); overscroll-behavior: none; }
 }
 .play-title { flex: 1; }
 .play-area { flex: 1; min-height: 0; }
+/* Igra kojoj se kod tek učitava, ili se nije učitao (lib/lijeno.ts) */
+.igra-ucitava { margin: 0; padding: 40px 16px; text-align: center; }
+p.igra-ucitava { opacity: 0.7; }
 /* „Učitavam…“ se pojavi tek ako čekanje potraje duže od 1 s (obično se ne vidi). */
 .play-loading { animation: play-loading-in 0.3s ease-out 1s both; }
 @keyframes play-loading-in { from { opacity: 0; } }

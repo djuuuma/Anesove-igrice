@@ -23,7 +23,10 @@ import './launcher/uvod/uvod.css';
 
 initTheme();
 initInstallPrompt();
-registerSW({ immediate: true });
+// Service worker spremi sve igre (4 MB) za rad bez interneta. Pri prvoj posjeti sačeka da se otvoreni ekran učita,
+// jer bi mu inače uzimao vezu; poslije ide odmah, da nova verzija stigne prije nego što igra krene.
+if (navigator.serviceWorker?.controller) registerSW({ immediate: true });
+else setTimeout(() => registerSW({ immediate: true }), 4000);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

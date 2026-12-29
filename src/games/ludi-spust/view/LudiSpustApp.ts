@@ -47,6 +47,11 @@ const POJ_PORUKA: Record<PowerType, string> = {
 };
 /** Koliko visine ekrana je puna snaga praćke. */
 const PULL_SCREEN = 0.21;
+/** Ploča na kraju vožnje: koliko se scena iza nje još kreće i koliko traje usporavanje do stajanja (s). */
+const PLOCA_ZIVA = 2;
+const PLOCA_USPORI = 1;
+/** Koliko često se na mapi osvježi zvuk okoline (s). */
+const OKOLINA_S = 0.2;
 
 /**
  * 3D prikaz Ludog spusta: three.js scena, petlja s fiksnim korakom fizike, dodir i tastatura.
@@ -88,7 +93,12 @@ export class LudiSpustApp {
   private band = { off: new THREE.Vector3(), v: new THREE.Vector3(), free: false };
   private brzina: HTMLDivElement;
   private resizeObs: ResizeObserver;
+  /** Zakazani kadar; 0 = petlja stoji (mapa, ili se scena iza ploče smirila). Pokreće je `probudi`. */
   private raf = 0;
+  /** Tiha okolina na mapi: tamo petlja kadrova ne radi, pa zvuk ima svoj tajmer. */
+  private okolina = 0;
+  /** Koliko je dugo otvorena ploča na kraju vožnje (s). */
+  private podPlocom = 0;
   private last = 0;
   private acc = 0;
   private t = 0;
@@ -200,16 +210,13 @@ export class LudiSpustApp {
     document.addEventListener('visibilitychange', this.onVidljivost);
 
     this.showMap();
-    this.raf = requestAnimationFrame((now) => {
-      this.last = now;
-      this.frame(now);
-      root.querySelector('.ls-ucitava')?.classList.add('gotovo');
-    });
+    requestAnimationFrame(() => root.querySelector('.ls-ucitava')?.classList.add('gotovo'));
     if (import.meta.env.DEV) (window as unknown as { __ludiSpust: unknown }).__ludiSpust = this;
   }
 
   destroy(): void {
     cancelAnimationFrame(this.raf);
+    clearInterval(this.okolina);
     this.resizeObs.disconnect();
     const r = this.root;
     r.removeEventListener('pointerdown', this.onDown);
@@ -237,7 +244,13 @@ export class LudiSpustApp {
   };
 
   /** Igra u pozadini (druga aplikacija, zaključan telefon) ćuti. */
-  private onVidljivost = (): void => this.zvuk.pauza(document.hidden);
+  private onVidljivost = (): void => {
+    this.zvuk.pauza(document.hidden);
+    if (document.hidden) return;
+    // telefon zna isprazniti platno dok je aplikacija u pozadini, pa scena iza ploče opet kratko krene
+    this.podPlocom = Math.min(this.podPlocom, PLOCA_ZIVA);
+    this.probudi();
+  };
 
   /** Obična dugmad; sanjkala i kupovina u garaži imaju svoje zvukove. */
   private onKlik = (e: MouseEvent): void => {
@@ -258,6 +271,9 @@ export class LudiSpustApp {
     this.drag = null;
     this.keys.l = this.keys.r = false;
     if (s === 'nivo') this.resize();
+    clearInterval(this.okolina);
+    if (s === 'mapa') this.okolina = window.setInterval(() => { if (!document.hidden) this.zvuk.mirno(OKOLINA_S); }, OKOLINA_S * 1000);
+    this.probudi();
   }
 
   private showMap(): void {
@@ -371,6 +387,7 @@ export class LudiSpustApp {
     this.zvuk.novaVoznja();
     this.root.classList.add('ls-pocetak');
     this.hud.power(0);
+    this.probudi();
   }
 
   private onEvent = (e: RideEvent): void => {
@@ -477,16 +494,29 @@ export class LudiSpustApp {
     }
   }
 
-  private frame = (now: number): void => {
+  /** Pokreni petlju ako stoji (nov ekran, nova vožnja, druga veličina, povratak u aplikaciju). */
+  private probudi(): void {
+    if (this.raf) return;
+    this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
-    const dt = Math.min(0.1, (now - this.last) / 1000);
+  }
+
+  private frame = (now: number): void => {
+    this.raf = 0;
+    const stvarno = clamp((now - this.last) / 1000, 0, 0.1);
     this.last = now;
-    if (this.screen !== 'nivo') this.zvuk.mirno(dt);
     if (this.screen === 'garaza') {
-      this.izlog.render(this.renderer, this.izlogRect(), this.root.clientHeight, dt);
+      this.zvuk.mirno(stvarno);
+      this.izlog.render(this.renderer, this.izlogRect(), this.root.clientHeight, stvarno);
+      this.raf = requestAnimationFrame(this.frame);
       return;
     }
+    // Mapa je SVG i 3D se ne vidi: bez kadrova i njen puls ide preko grafike, a ne procesora.
     if (this.screen !== 'nivo' || !this.world) return;
+    // Iza ploče na kraju scena još malo živi, pa uspori i stane.
+    this.podPlocom = this.hud.hasPanel ? this.podPlocom + stvarno : 0;
+    const tempo = 1 - clamp((this.podPlocom - PLOCA_ZIVA) / PLOCA_USPORI, 0, 1);
+    const dt = stvarno * tempo;
     const c = this.ride;
     if (c.phase === 'voznja' && (this.keys.l || this.keys.r)) {
       const lim = xLimit(this.level.pipes, c.s);
@@ -515,7 +545,8 @@ export class LudiSpustApp {
       });
     }
     if (c.phase === 'cilj' && c.endT > 2.2 && !this.hud.hasPanel) this.showEnd();
-    this.watchFps(dt);
+    this.watchFps(stvarno);
+    if (tempo > 0) this.raf = requestAnimationFrame(this.frame);
   };
 
   /** Panel na cilju: zvjezdice, bodovi po stavkama, rekord nivoa, Ponovo / Dalje. */
@@ -667,6 +698,7 @@ export class LudiSpustApp {
     this.renderer.setSize(w, h, false);
     this.cam.camera.aspect = w / h;
     this.cam.camera.updateProjectionMatrix();
+    this.probudi(); // nova veličina isprazni platno
   }
 
   // ---------- kvalitet prikaza ----------

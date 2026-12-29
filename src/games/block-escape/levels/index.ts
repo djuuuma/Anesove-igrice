@@ -1,4 +1,5 @@
 import type { RawLevel } from '../logic/types';
+import { LEVELS_PER_WORLD } from './broj';
 import { PROBNI } from './probni';
 import { RUCNI } from './rucni';
 import { SVIJET1 } from './svijet1';
@@ -7,8 +8,7 @@ import { SVIJET3 } from './svijet3';
 import { SVIJET4 } from './svijet4';
 import { SVIJET5 } from './svijet5';
 
-export const WORLDS = 5;
-export const LEVELS_PER_WORLD = 20;
+export { LEVELS_PER_WORLD, WORLDS } from './broj';
 
 /**
  * Pravi nivoi igre, trajnim redoslijedom (k1-01 … k5-20): ručni uvodni nivoi i generisani.

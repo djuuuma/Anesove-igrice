@@ -8,7 +8,7 @@ izbije sedam, nosi pobjedu, a klikeri koje osvojiš idu u tvoju kesu.
 Igrivi prijedlog (jedan fajl, radi na telefonu i bez interneta): [`mockups/klikeri.html`](../mockups/klikeri.html).
 
 **Status (2026-12-29):** igra je napravljena: krug protiv komšije, 40 izazova, dva igrača, kesa, zvuk, značke, sličica i
-uvod na početnoj. Migracija `0054_klikeri.sql` mora na živu bazu prije objave verzije 1.5.0. Nije
+uvod na početnoj. Migracija `0054_klikeri.sql` je na živoj bazi. Nije
 provjereno na pravom telefonu (§11). Ispod piše kako igra stvarno radi; gdje se razlikuje od prijedloga, piše i zašto.
 Kod je opisan u [`src/games/klikeri/CODEBASE.md`](../src/games/klikeri/CODEBASE.md).
 
@@ -136,10 +136,9 @@ Kotrljanje je tih šum. Najviše šest zvukova odjednom. Vibracija 8–18 ms na 
 
 ## 9. Baza i značke
 
-Migracija `0054_klikeri.sql` (0053 drži nespojen rad na Slagalici): redovi `klikeri` i `klikeri-izazovi`, tabela
+Migracija `0054_klikeri.sql` (na živoj bazi od 2026-12-29): redovi `klikeri` i `klikeri-izazovi`, tabela
 `klikeri_napredak(user_id, nivo, zvjezdice, udarci)` i RPC `klikeri_sync`, koji spaja napredak i vrati broj pobjeda. Pobjede
-baza broji iz upisanih rezultata, a kesa se računa iz pobjeda i zvjezdica, pa se ne može poslati lažna. **Mora se
-pokrenuti prije objave igre**, inače se rezultati ne upisuju. Test: `scripts/sql-tests/klikeri.mjs`.
+baza broji iz upisanih rezultata, a kesa se računa iz pobjeda i zvjezdica, pa se ne može poslati lažna. Test: `scripts/sql-tests/klikeri.mjs`.
 
 | ID | Broji | Pragovi |
 |---|---|---|

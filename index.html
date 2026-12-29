@@ -9,9 +9,21 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <title>Anesove igrice</title>
+    <!-- Prva slika bez čekanja na kod: tema i ekran „Učitavam…“ kao u RequireAuth. Boje i ključ su iz lib/theme.ts. -->
+    <style>
+      html { background: #1c1822; color: #f3e6ee; font-family: 'Baloo 2 Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      html[data-theme='light'] { background: #fff6ec; color: #5a3d4a; }
+      body { margin: 0; }
+    </style>
+    <script>
+      try {
+        var tema = localStorage.getItem('igrice.theme');
+        if (tema === 'light' || (tema === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light';
+      } catch (e) {}
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><main class="home center" style="text-align: center; padding: 24px 16px"><p class="muted">Učitavam…</p></main></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

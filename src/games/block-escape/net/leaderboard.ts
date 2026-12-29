@@ -6,12 +6,12 @@ import { withTimeout } from '../../../lib/async';
 import type { LeaderboardRow } from '../../../lib/scores';
 import { supabase } from '../../../lib/supabase';
 import type { CustomLeaderboard } from '../../types';
-import { LEVEL_IDS } from '../levels';
+import { LEVEL_COUNT } from '../levels/broj';
 
 const TIMEOUT_MS = 6000;
 
 /** „Nivo 38“ za igrača koji je najdalje riješio 37. nivo; „Sve završeno“ poslije zadnjeg. */
-export function levelLabel(furthest: number, total = LEVEL_IDS.length): string {
+export function levelLabel(furthest: number, total = LEVEL_COUNT): string {
   return furthest >= total ? 'Sve završeno' : `Nivo ${Math.max(furthest, 0) + 1}`;
 }
 

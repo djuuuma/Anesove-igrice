@@ -34,7 +34,9 @@ on a real phone are not confirmed yet. Released in 1.0.0; cloud save and badges 
   - **Phones stutter and overheat easily (plan §12), so nothing big is built in one frame.** Builders are
     generators (`komadi*`, `*gradi`) run in slices by `poslovi.ts`; `grijanje.ts` compiles shaders while the screen
     is dark; `slanje.ts` uploads textures in strips; `jeftino.ts` patches three's shader to skip lights that add
-    nothing. Shadow maps refresh only when a caster moves.
+    nothing. Shadow maps refresh only when a caster moves. The first people in the queue are a job too
+    (`prvi-red` → `Red.prviPrikaz`; the dark ends only after it), and the frame's textures (`ui/materijali.ts`) are drawn
+    one per task, all under the launcher's intro.
   - `view/sto/`: paper is drawn in a worker (`slike.radnik.ts` ← `crtaonica.ts` → `list.ts`, with a main-thread
     fallback); `lutka.ts` is one skinned mesh for all moving desk objects, `pravila.ts` the rule objects,
     `nalazi.ts` finds in Visoko, `mjesni.ts` local objects.

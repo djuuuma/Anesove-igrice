@@ -3,7 +3,7 @@
 Original Block-Blast-genre puzzle. **Slug stays `slozi`** (URL, DB scores, localStorage keys
 depend on it) even though it was renamed from "Složi!"; class names use `slozi-` prefix.
 
-- `index.ts` — GameModule; mounts `SloziApp`. `achievements` = badge text (docs/plan-dostignuca.md):
+- `index.ts` — GameModule; `igra.ts` (loaded on open) mounts `SloziApp`. `achievements` = badge text (docs/plan-dostignuca.md):
   `slozi.bodovi` / `slozi.partije` come from scores in the DB; `SloziApp.applyMove` reports
   `ctx.onAchievement('slozi.kombo', min(combo, 30))` from combo ×2 and `'slozi.cista-tabla'` on a
   perfect clear.
@@ -27,6 +27,10 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
     local best moved to `slozi.best5.<id>`, run v1 → v2 scales score/bestAtStart). Combo survives `COMBO_GRACE_MOVES=3`
     moves without clearing (lost on 3rd). `placePiece(state, trayIndex, row, col)` → `MoveResult|null`
     (immutable). `isStuck` → game over.
+  - `bitboard.ts`: the board as two 32-bit numbers (`Bits {lo, hi}`, bit = `row * 8 + col`), used only by the tray generator
+    (fits, best placements, perfect clears; ~100× faster than copying the array). Places are visited row by row and shapes in
+    `SHAPES` order: the pieces a seed gives depend on it, so **don't change that order**. `bitboard.test.ts` compares it with
+    cell-by-cell placing and holds a fingerprint of the trays from the old generator.
   - `difficulty.ts`: gradual difficulty, smooth `difficultyLevel(moves)` 0→1 over
     `DIFFICULTY_RAMP_MOVES`. `difficultyAt(moves, fill)` → `helpChance` (tray gets a piece that
     surely clears a line; scales with board fill, plus a late "rescue" chance on a crowded board),
@@ -40,6 +44,9 @@ depend on it) even though it was renamed from "Složi!"; class names use `slozi-
     validation; returns null for old version/corrupt/finished). Bump `RUN_VERSION` if format changes.
   - Tests: `game.test.ts`, `run.test.ts`.
 - `view/SloziApp.ts` (~1000+ lines) — canvas renderer + DOM HUD/overlay:
+  - **Draws only while something moves:** `wake()` schedules a frame and `frame` asks for the next one only while `moving(now)`
+    is true, so an idle board costs nothing. Anything new that shows on the canvas must call `wake()`, and a new animation
+    must be added to `moving`.
   - HUD: Rekord, score, combo, "↻ Nova igra" button (confirm; current score is recorded as finished).
   - Pointer drag from tray to board with target preview & to-be-cleared highlight; pops,
     particles, float texts, screen shake, vibration (`navigator.vibrate`), reduced-motion aware.

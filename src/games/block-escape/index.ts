@@ -1,6 +1,5 @@
+import { lijeno } from '../../lib/lijeno';
 import type { GameModule } from '../types';
-import { BlockEscapeApp } from './view/BlockEscapeApp';
-import './block-escape.css';
 import logo from './logo.svg';
 import { levelLeaderboard } from './net/leaderboard';
 
@@ -33,8 +32,5 @@ export const blockEscape: GameModule = {
       words: ['zvjezdica', 'zvjezdice', 'zvjezdica'],
     },
   ],
-  mount(container, ctx) {
-    const app = new BlockEscapeApp(container, ctx);
-    return () => app.destroy();
-  },
+  mount: lijeno(() => import('./igra')),
 };

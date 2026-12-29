@@ -1,4 +1,4 @@
-/** Tema launchera i igrica. Tamna je podrazumijevana. */
+/** Tema launchera i igrica. Tamna je podrazumijevana. Ključ, pravilo i boje su i u index.html (prva slika). */
 export type Theme = 'dark' | 'light';
 /** Izbor u postavkama: `auto` prati temu telefona. */
 export type ThemePref = Theme | 'auto';

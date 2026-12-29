@@ -11,8 +11,10 @@ architecture.
 **Anesove igrice** — a mobile-first PWA launcher of small games for family/friends.
 Vite 8 + React 19 + TypeScript 7 + react-router 7, Supabase (auth + Postgres + RLS), hosted on
 Vercel. Font: Baloo 2 (bundled via `@fontsource-variable`, works offline). Default theme dark.
-3D games may use `three` (+ `@types/three`); load the 3D view with a dynamic `import()` inside
-`mount`, so three.js stays out of the launcher's main bundle.
+**Every game loads its code and CSS only when opened** (the home screen must not wait for them): `index.ts` holds only
+what the launcher shows (texts, logo, leaderboard, `hasSavedRun`) and `mount: lijeno(() => import('./igra'))`
+(`lib/lijeno.ts`); `igra.ts` imports the CSS and exports `pokreni(container, ctx)`. Never import a view or game CSS from
+`index.ts`. 3D games may use `three` (+ `@types/three`); they have their own loading screens in `mount`.
 
 - **All user-facing text is Bosnian** (latinica). Code comments are Bosnian too. Keep that.
 - Visual style: no shared candy look. The owner rejected „šareni bombončići“ (2026-12-10); agree
@@ -36,7 +38,8 @@ version +1 step, lockfile in sync, CHANGELOG entry — except a commit that chan
 ## Layout
 
 ```
-index.html                  data-theme="dark", theme-color meta, apple icons
+index.html                  data-theme="dark", theme-color meta, apple icons; first paint before any JS (inline theme script +
+                            „Učitavam…“ that looks like RequireAuth; colors and key duplicated from lib/theme.ts)
 vite.config.ts              PWA manifest (autoUpdate, offline font cache), __APP_VERSION__ define, vitest config
 vercel.json                 SPA rewrite to index.html; sw.js no-cache; /assets immutable
 TODO.md                     task list (Veliki / Sitni zadaci); a task's line is deleted in its merge commit
@@ -47,11 +50,13 @@ scripts/build_*.mjs|.py     content builders per game (Slagalica words, Parovi, 
                             Block Escape levels, Čuvari čaršije maps) — see that game's notes
 scripts/sql-tests/*.mjs     PGlite tests of migrations (run each in a folder with
                             `npm i @electric-sql/pglite@0.5.16`: `node <test>.mjs <repo path>`)
+scripts/benchmark/          speed benchmark: `node scripts/benchmark/pokreni.mjs [logika] [baza] [preglednik]`;
+                            baseline and trial results in `docs/benchmark/`, goals in `docs/plan-100x.md`
 scripts/data/               game content sources (Slagalica words, parovi/asocijacije/kviz JSON, Čuvari maps)
 supabase/seed/              generated seed SQL (Slagalica words, parovi, asocijacije, kviz)
 public/                     icon.svg, icon-192/512.png, apple-touch-icon.png
 src/
-  main.tsx                  routes + AuthProvider + `<PendingScores />` + applyTheme + registerSW + Vercel `<Analytics />`
+  main.tsx                  routes + AuthProvider + `<PendingScores />` + applyTheme + registerSW (first visit: 4 s later, so precaching does not slow the opened screen) + Vercel `<Analytics />`
   env.d.ts / lib/env.d.ts   __APP_VERSION__, VITE_* env types
   auth/                     AuthProvider.tsx, context.ts (AuthState), useAuth.ts, errors.ts (→ Bosnian msgs)
   lib/
@@ -69,6 +74,7 @@ src/
                             max 50 (oldest dropped), isRetryable(err), sendPendingScores(userId, deps)
     pendingSync.ts          sendPending(userId) / sendPendingLater: real send (Web Lock per user, only for the
                             signed-in user, ≤ 8 per round, retry in 65 s after rate_limited)
+    lijeno.ts               `lijeno(() => import('./igra'))` = a game's `mount` with loading text, error + retry (tested)
     gameModes.ts            score ids, names and leaderboard links for games with or without modes
     icons.ts                shared SVG icon set: `iconSvg(name)` (currentColor, 1em); use instead of emojis
     async.ts                withTimeout
@@ -305,7 +311,7 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   `get_my_sudoku()` = my total stars. Three badges (`izvor` baza) from private `_sudoku_mjere(uid)`, which
   `_dostignuca_sve_mjere` (re-created here) adds to the 0047 values: after re-running 0047, run 0052 again. Test:
   `scripts/sql-tests/sudoku.mjs`.
-- **Klikeri** (`0054_klikeri.sql`; must be on the live DB before 1.5.0 is released): two `games` rows and
+- **Klikeri** (`0054_klikeri.sql`; on the live DB since 2026-12-29): two `games` rows and
   `klikeri_napredak` (PK user+`nivo` 1–40, `zvjezdice` 1–3, `udarci` 1–20; read own rows, write only through the RPC).
   `klikeri_sync(p_nivoi)` (`[{nivo, zvjezdice, udarci}]`, ≤ 100, all or nothing, `[]` = just read) merges both values
   separately and returns `{nivoi, pobjede}`; `pobjede` = my `klikeri` scores ≥ 1000. Errors `invalid_nivoi`,
@@ -313,10 +319,10 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   It re-creates `_dostignuca_sve_mjere` with everything in 0052: after re-running 0047 or 0052, run 0054 again. Test:
   `scripts/sql-tests/klikeri.mjs`.
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
-  can hold a number, e.g. 0039 = Ludi spust). 0041–0052 are taken (weekly lists, stats, admin,
-  Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge, daily goal, Šalter, Sudoku; 0045–0046
-  are described in the games' CODEBASE.md), 0053 is held by unmerged Slagalica work and 0054 = Klikeri, so the next free
-  one is **0055**. Keep `scoreUtils.ts` limits in sync.
+  can hold a number, e.g. 0039 = Ludi spust). 0041–0054 are taken (weekly lists, stats, admin,
+  Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge, daily goal, Šalter, Sudoku,
+  Slagalica speed, Klikeri; 0045–0046 are described in the games' CODEBASE.md), so the next free one is **0055**. Keep
+  `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
   password first).
 - **Admin** (`0043_admin.sql`): table `admini(user_id)` (RLS on, no client access; seeded with

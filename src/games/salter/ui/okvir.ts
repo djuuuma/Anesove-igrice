@@ -43,7 +43,7 @@ const DO_MANDATA_MS = 900;
 export function napraviOkvir(korijen: HTMLElement, ulaz: UlazOkvira): Okvir {
   const el = html('<div class="sa-okvir" lang="bs"></div>');
   el.append(html(`<div class="sa-skriveno">${DEFINICIJE}<svg width="0" height="0" aria-hidden="true"><defs>${PORTRET_DEFS}${PREDMET_DEFS}</defs></svg></div>`));
-  postaviMaterijale(el);
+  postaviMaterijale(el, true);
 
   let stanje: Stanje | null = null;
   let izracun: Izracun | null = null;

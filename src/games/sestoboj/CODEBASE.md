@@ -79,7 +79,7 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   only finds the source/score elements). Tests: `shared.test.ts`.
 - **Colors: `colorway.css`** holds every `--sb-*` color (accent, good/hurry/gold, tiles 1–3 with
   -edge/-ink, keys, players p1/p2, confetti). New mini-games use only these tokens; no hex in
-  `sestoboj.css` or new CSS. Imported in `index.ts` before `sestoboj.css`.
+  `sestoboj.css` or new CSS. Imported in `igra.ts` (loaded on open) before `sestoboj.css`.
 - **Slagalica (`rijec`)** — longest word from 12 tiles. Plan/status: `docs/plan-slagalica.md`.
   DB: 0007 (dictionary, letters, computer, scoring) and 0008 (`slagalica_check(word)` RPC for the
   live "✓ word exists" hint, authenticated only) are applied. **0009_slagalica_on.sql** (sets
@@ -98,6 +98,11 @@ mini-game names) — never hard-code them elsewhere. All six are built; a new du
   - Letters: `_slagalica_letters()` (4–6 vowels, frequency weights, max 2 of the same tile, rare tiles at most 1,
     reroll until best ≥ 7). Answer = `{idx: [tile indices]}`; `_slagalica_word` builds the word.
     The computer (`_slagalica_computer`) gives the longest word in 45 % of rounds, 1 shorter in 35 %, 2 shorter in 20 % (min 5).
+  - **Prepared sets (`0053_slagalica_brzina.sql`):** `slagalica_kompleti(id, slova, rijeci)` holds ready letters plus the words the
+    computer may pick for them (`{"9": ["…"], …}`, from `_slagalica_rijeci`), so a round reads one row instead of searching the
+    dictionary (524 → 2 ms). RLS on, no policies, no client grants: it would reveal the computer's word. An empty table or
+    unknown letters fall back to a live search. The live DB has 5,000 sets. Fill: `select public._slagalica_napuni(500)` ten times; after a dictionary
+    change `truncate public.slagalica_kompleti` first and fill again. Test: `scripts/sql-tests/slagalica.mjs` (Postgres 17).
   - Scoring: letters + 6 for the longer word (tie → host) + 3/6 if winner = / > computer; the loser
     gets their own letters. Play 60 s. `logic/slagalica.ts` mirrors all of this (`scoreRijec`,
     `computerTargetLen`, `drawLetters`) — **keep the SQL and the TS in sync**.

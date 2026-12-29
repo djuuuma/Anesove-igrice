@@ -1,7 +1,6 @@
+import { lijeno } from '../../lib/lijeno';
 import type { GameModule } from '../types';
 import { hasSavedRun } from './savedRun';
-import { SloziApp } from './view/SloziApp';
-import './slozi.css';
 import logo from './logo.svg';
 
 export const eksplozijaBlokova: GameModule = {
@@ -49,8 +48,5 @@ export const eksplozijaBlokova: GameModule = {
       goal: 'očisti cijelu tablu',
     },
   ],
-  mount(container, ctx) {
-    const app = new SloziApp(container, ctx);
-    return () => app.destroy();
-  },
+  mount: lijeno(() => import('./igra')),
 };

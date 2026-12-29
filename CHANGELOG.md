@@ -17,6 +17,12 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.5.1] – 2026-12-29
+
+- Spojeno sve iz 1.4.3–1.4.14 (benchmark i „100 puta brže“) s Klikerima iz 1.5.0. Obje strane su rađene od 1.4.2, pa te
+  verzije stoje ispod 1.5.0 iako nisu dio nje.
+- Migracije 0053 (Slagalica) i 0054 (Klikeri) su na živoj bazi.
+
 ## [1.5.0] – 2026-12-29
 
 - Nova igra: Klikeri. Krug kredom na asfaltu: povučeš prstom unazad, pustiš i izbiješ klikere iz kruga; prvi do sedam
@@ -26,6 +32,66 @@ Format zapisa:
   na bazi prije objave). Broj 0053 pripada nespojenom radu na Slagalici.
 - Početni ekran: sličica i uvod za Klikere.
 - Planovi i igrivi prijedlozi za još četiri igre: Lasta, Ćiro, Jamb i Udica (`docs/plan-nove-igre.md`).
+
+## [1.4.14] – 2026-12-29
+
+- Šestoboj: Slagalica je brža i igračima. Migracija 0053 je na živoj bazi, s 5.000 spremljenih kompleta slova, pa kraj runde
+  „riječ“ više ne čeka pretragu rječnika.
+
+## [1.4.13] – 2026-12-29
+
+- Plan „100 puta brže“: upisani rezultati na pravom kodu (6 od 6 ciljeva) i šta nije dostignuto; „Šta je novo“ za igrače.
+
+## [1.4.12] – 2026-12-29
+
+- Šalter se brže otvara i pri ulasku kraće zastane: ljudi u redu i teksture okvira se prave po malo, ispod uvoda.
+
+## [1.4.11] – 2026-12-29
+
+- Prva posjeta: spremanje igara za rad bez interneta sačeka da se otvoreni ekran učita, pa se igra otvorena preko linka
+  pojavi ranije.
+
+## [1.4.10] – 2026-12-29
+
+- Aplikacija se brže otvara: prva slika stiže skoro odmah (na sporom telefonu 0,5 s umjesto 2,2 s), a svaka igra se učita
+  tek kad se otvori. Bez interneta igra nudi „Pokušaj ponovo“.
+
+## [1.4.9] – 2026-12-29
+
+- Ludi spust: scena iza ploče na kraju vožnje se smiri i stane, a na mapi 3D prikaz više ne radi u pozadini. Telefon se manje
+  grije i troši manje baterije.
+
+## [1.4.8] – 2026-12-29
+
+- Čuvari čaršije: u pauzi se mapa više ne crta, a između talasa, dok ništa ne diraš, ide na 30 slika u sekundi. Telefon se
+  manje grije i troši manje baterije.
+
+## [1.4.7] – 2026-12-29
+
+- Block Escape: „Savjet“ više ne zaledi ekran na teškim tablama. Traženje ide u pozadini, a za to vrijeme se može igrati;
+  ako se tabla u međuvremenu promijeni, savjet se ne troši.
+
+## [1.4.6] – 2026-12-29
+
+- Block Blast više ne crta tablu 60 puta u sekundi dok igrač razmišlja: crta samo dok se nešto kreće (vučenje, brisanje,
+  nova ladica, kraj igre). Manje troši bateriju i manje grije telefon; izgled je isti.
+
+## [1.4.5] – 2026-12-29
+
+- Block Blast: računanje nova tri komada je oko 100 puta brže, pa više nema sitnog zastoja kad se ladica napuni. Komadi
+  su isti kao prije za istu partiju (provjereno na 23.228 tabli), pa sačuvane partije i dnevni izazov rade bez promjene.
+
+## [1.4.4] – 2026-12-29
+
+- Slagalica: riječ računara na kraju runde „riječ“ više ne traži cijeli rječnik nego čita spremljen red (pola sekunde →
+  2 ms). Izbor riječi i težina su isti. Migracija `0053_slagalica_brzina.sql` **još nije primijenjena** na živu bazu.
+- Test `scripts/sql-tests/slagalica.mjs` poredi nove riječi sa starom pretragom i provjerava da ih igrač ne može vidjeti.
+
+## [1.4.3] – 2026-12-29
+
+- Benchmark `node scripts/benchmark/pokreni.mjs`: mjeri logiku igara, bazu i preglednik i poredi ih s početnim stanjem.
+- Plan za 100 puta brže igrice ([`docs/plan-100x.md`](docs/plan-100x.md)), s izmjerenom probom za svaki od šest ciljeva.
+  U samim igrama i u bazi ništa nije promijenjeno.
 
 ## [1.4.2] – 2026-12-29
 

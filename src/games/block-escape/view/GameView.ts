@@ -5,13 +5,14 @@
 import { applyMove, blockIndex, exitedCount, initialState, isOpen, isSolved, replay } from '../logic/game';
 import type { Level, Move, Pos, RawLevel, State } from '../logic/types';
 import { parseRun, serializeRun } from '../logic/run';
-import type { nextHint, Savjet } from '../logic/savjet';
+import type { Savjet } from '../logic/savjet';
 import { HINTS_PER_TRY, levelResult, type LevelResult } from '../logic/score';
 import type { LevelBest } from '../logic/progress';
 import { line, outline } from './art';
 import { blockSvg, doorSvg, floorSvg, MARGIN, outward, viewBox, wallsSvg, boardSize } from './board';
 import { dragFrame, type DragFrame } from './drag';
 import { icon, starRow } from './icons';
+import { TrazilacSavjeta } from './savjeti';
 import type { BeSound } from './sounds';
 import type { World } from './themes';
 
@@ -55,16 +56,8 @@ const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec %
 const same = (a: Pos, b: Pos) => a[0] === b[0] && a[1] === b[1];
 const ofMoves = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'potez' : 'poteza');
 
-interface HintTools { nextHint: typeof nextHint; solutions: Record<string, { hash: string; moves: Move[] }> }
-let hintTools: Promise<HintTools> | null = null;
-/** Savjet i provjerena rješenja (oko 100 kB) se učitavaju tek na prvi pritisak „Savjet“. */
-function loadHints(): Promise<HintTools> {
-  if (!hintTools) {
-    hintTools = Promise.all([import('../logic/savjet'), import('../levels/rjesenja')]).then(([s, r]) => ({ nextHint: s.nextHint, solutions: r.RJESENJA }));
-    hintTools.catch(() => { hintTools = null; }); // bez interneta: novi pokušaj na sljedeći pritisak
-  }
-  return hintTools;
-}
+/** Poruka „Tražim savjet“ se pokaže tek ako traženje potraje duže od ovoga (ms); obično traje par ms. */
+const HINT_WAIT_MS = 250;
 
 interface Drag { pointerId: number; i: number; start: Pos; grab: [number, number]; frame: DragFrame; moved: boolean }
 
@@ -86,6 +79,7 @@ export class GameView {
   /** Potez iz savjeta koji se vidi na tabli; nestaje sa sljedećim potezom. */
   private tip: Move | null = null;
   private hinting = false;
+  private readonly finder = new TrazilacSavjeta();
   /** Savjet „vrati tablu“ čeka potvrdu. */
   private back: Extract<Savjet, { t: 'nazad' }> | null = null;
   private svg!: SVGSVGElement;
@@ -147,6 +141,7 @@ export class GameView {
     this.saveRun();
     window.clearInterval(this.timer);
     this.resize.disconnect();
+    this.finder.ugasi();
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.el.remove();
   }
@@ -368,17 +363,24 @@ export class GameView {
   }
 
   // ---------- savjet ----------
+  /** Traženje ide u Web Workeru (`savjeti.ts`), pa se za to vrijeme može normalno igrati. */
   private async askHint() {
     if (this.hinting || this.busy || this.drag || this.finished || this.paused || this.hints >= HINTS_PER_TRY) return;
     this.hinting = true;
     this.hud();
-    const tools = await loadHints().catch(() => null);
+    const asked = this.state;
+    let waiting = false;
+    const wait = window.setTimeout(() => { waiting = true; this.say('Tražim savjet…'); }, HINT_WAIT_MS);
+    const h = await this.finder.pitaj({ level: this.level, hash: this.o.entry.hash, moves: this.moves, state: asked });
+    window.clearTimeout(wait);
+    if (waiting) this.el.querySelector('.be-hint')?.remove();
     this.hinting = false;
     if (this.finished || !this.el.isConnected) return;
     this.hud();
-    if (!tools) { this.say('Savjet se nije učitao. Provjeri internet i pokušaj ponovo.'); return; }
-    const sol = tools.solutions[this.level.id];
-    const h: Savjet = sol && sol.hash === this.o.entry.hash ? tools.nextHint(this.level, sol.moves, this.moves, this.state) : { t: 'nema' };
+    if (!h) { this.say('Savjet se nije učitao. Provjeri internet i pokušaj ponovo.'); return; }
+    // Dok se tražilo, igrač je mogao nastaviti: takav savjet se ne pokazuje i ne troši.
+    if (this.state !== asked) { this.say('Tabla se promijenila. Pritisni „Savjet“ ponovo.'); return; }
+    if (this.drag || this.paused || this.layerOpen()) return;
     if (h.t === 'nema') { this.say('Za ovu tablu savjet nije dostupan.'); return; }
     if (h.t === 'potez') { this.showTip(h.move); return; }
     // Odavde rješenje nije nađeno (npr. blok je izašao kroz pogrešna šarena vrata): nudi se povratak.
@@ -434,6 +436,8 @@ export class GameView {
     layer.hidden = false;
     layer.querySelector<HTMLElement>(focus)?.focus();
   }
+
+  private layerOpen() { return !this.el.querySelector<HTMLElement>('[data-layer]')!.hidden; }
 
   private closeLayer() {
     const layer = this.el.querySelector<HTMLElement>('[data-layer]')!;
