@@ -9,7 +9,7 @@ import { medaljaRijec, opisBodova } from './bodovi';
 describe('napredak (plan §8–9)', () => {
   it('na početku: prva mapa i tri tornja', () => {
     const n = noviNapredak();
-    expect(POPIS.map((m) => mapaOtkljucana(n, m.id))).toEqual([true, false, false]);
+    expect(POPIS.map((m) => mapaOtkljucana(n, m.id))).toEqual([true, ...POPIS.slice(1).map(() => false)]);
     expect(dostupniTornjevi(n)).toEqual(['cevabdzija', 'nana', 'golubar']);
     expect(brava(n, 'ferhadija')).toEqual({ mapa: 'bascarsija' });
     expect(brava(n, 'bascarsija')).toBeNull();
@@ -17,9 +17,9 @@ describe('napredak (plan §8–9)', () => {
   });
 
   it('nova četvrt se otvori cijela kad se u prethodnoj pobijedi na dvije mape', () => {
-    // spisak s još dvije četvrti: ovako će izgledati kad stignu nove mape
+    // Čaršija i dvije izmišljene četvrti poslije nje
     const popis = [
-      ...POPIS, ...['x1', 'x2', 'x3'].map((id) => ({ id, cetvrt: 'druga' })), ...['y1', 'y2', 'y3'].map((id) => ({ id, cetvrt: 'treca' })),
+      ...POPIS.filter((m) => m.cetvrt === 'carsija'), ...['x1', 'x2', 'x3'].map((id) => ({ id, cetvrt: 'druga' })), ...['y1', 'y2', 'y3'].map((id) => ({ id, cetvrt: 'treca' })),
     ];
     const otvorene = (n: Parameters<typeof brava>[0]) => popis.filter((m) => mapaOtkljucana(n, m.id, popis)).map((m) => m.id);
     let n = upisiPobjedu(noviNapredak(), 'bascarsija', 'lako', popis).napredak;

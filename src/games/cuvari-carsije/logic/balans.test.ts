@@ -4,7 +4,7 @@ import { ucitajSveMape } from '../maps';
 import { STRATEGIJE, odigraj } from './bot';
 import { tornjeviPrviPut } from './napredak';
 
-const MAPE = await ucitajSveMape();
+const MAPE = (await ucitajSveMape()).filter((m) => m.cetvrt === 'carsija');
 
 /**
  * Balans (plan §12): bot igra svaku mapu. Mješavina je prosječan igrač (miješa tornjeve i

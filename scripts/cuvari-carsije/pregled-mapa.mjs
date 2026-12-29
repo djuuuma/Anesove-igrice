@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const PRAVILO = { 'dva-ulaza': 'dva ulaza, jedan izlaz', rijeka: 'put prelazi Miljacku' };
+const PRAVILO = { 'dva-ulaza': 'dva ulaza, jedan izlaz', rijeka: 'put prelazi Miljacku', natkriveno: 'put prolazi ispod krova', racvanje: 'put se račva i opet spoji', tijesno: 'malo mjesta za majstore' };
 
 export function napraviPregled(mape, outPath, root) {
   const scene0 = fs.readFileSync(path.join(here, 'mockup-3d-scene.js'), 'utf8');
@@ -73,7 +73,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 </head>
 <body>
 <div class="intro">
-  <h1>Čuvari čaršije — tri mape</h1>
+  <h1>Čuvari čaršije — mape</h1>
   <p>Stvarne ulice i zgrade iz OpenStreetMapa. Put protivnika ide stvarnim ulicama i počinje i završava van ekrana. Zgrade uz put su mjestimično prorijeđene da bude mjesta za tornjeve. „Slobodno tlo“ pokazuje gdje se smije postaviti toranj.</p>
 </div>
 <div class="modes" role="group" aria-label="Svjetlo i prikaz">

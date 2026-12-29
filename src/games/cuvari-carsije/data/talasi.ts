@@ -60,8 +60,8 @@ function carsija(n: number): Grupa[] {
 
 // ---------------- svi spiskovi ----------------
 
-/** Grupe talasa n (1–50) za svaku četvrt. */
-const SPISKOVI: Record<Cetvrt, (n: number) => Grupa[]> = { carsija };
+/** Grupe talasa n (1–50) za svaku četvrt. Stari grad do svog spiska ima talase Čaršije. */
+const SPISKOVI: Record<Cetvrt, (n: number) => Grupa[]> = { carsija, 'stari-grad': carsija };
 
 function napravi(c: Cetvrt, n: number): Talas {
   if (n <= ZADNJI_TALAS) return { grupe: SPISKOVI[c](n), hpMnozilac: 1 };
