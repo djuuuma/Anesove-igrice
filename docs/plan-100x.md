@@ -1,7 +1,10 @@
 # Plan: igrice 100 puta brže
 
-**Status (2026-12-29):** benchmark je napravljen, a svih šest ciljeva od 100x dostignuto je **u probi**, na kopiji koda i
-u lokalnoj bazi. U igrama i na živoj bazi **ništa nije promijenjeno**. Čeka se odluka od kojeg koraka se kreće (§3).
+**Status (2026-12-29):** svi koraci su napravljeni i benchmark na pravom kodu ispisuje **„Cilj 100x: 6 od 6“**. Dvije stvari
+još nisu gotove:
+
+- **Migracija 0053 nije primijenjena na živu bazu**, pa Slagalica igračima još radi po starom. Broj ispod je iz lokalne baze.
+- **Učitavanje je brže, ali četiri od pet ciljeva iz §4 nisu dostignuta.**
 
 Ukratko:
 
@@ -27,19 +30,21 @@ node scripts/benchmark/pokreni.mjs --prema moj     # …i poredi s njima
 | `baza` | sve migracije u lokalnom Postgresu 17, pun rječnik, 22 prave runde Slagalice i 100 puta više igrača nego danas |
 | `preglednik` | produkcijski build u Chromiumu: učitavanje na sporom telefonu (procesor 4x sporiji, 1,6 Mbps), crtanje dok niko ništa ne dira, zaleđenost pri savjetu |
 
-- Početno stanje je u [`benchmark/pocetak.json`](benchmark/pocetak.json), a proba u
-  [`benchmark/proba.json`](benchmark/proba.json). Milisekunde zavise od računara, pa se porede samo snimci s istog.
+- Početno stanje je u [`benchmark/pocetak.json`](benchmark/pocetak.json), a stanje poslije svih koraka u
+  [`benchmark/poslije.json`](benchmark/poslije.json). Milisekunde zavise od računara, pa se porede samo snimci s istog. I isti
+  računar zna biti sporiji: `poslije.json` je snimljen kad je bio 10–30% sporiji nego za `pocetak.json` (stari kod je tada
+  davao iste, lošije brojeve), pa su stvarna poboljšanja u milisekundama nešto veća nego što piše.
 - `baza` traži PGlite 0.3 (skripta ispiše kako se instalira). Mora 0.3 jer je to Postgres 17 kao na produkciji; Postgres 18
   sam zaobiđe glavnu grešku pa se ne bi vidjela. `preglednik` traži Playwright.
 - Skripta ne dira živu bazu ni `dist/`.
 
 ## 2. Gdje je 100x moguće
 
-| # | Šta | Sad | Proba | Bolje |
+| # | Šta | Početak | Sad | Bolje |
 |---|---|---:|---:|---:|
-| 1 | Slagalica: baza na kraju runde „riječ“ | 524 ms | 1,5 ms | **349x** |
+| 1 | Slagalica: baza na kraju runde „riječ“ (lokalna baza) | 524 ms | 1,7 ms | **305x** |
 | 2 | Block Blast: crtanja u sekundi dok tabla miruje | 6.830 | 0 | nestalo |
-| 3 | Block Blast: računanje nova tri komada (najtežih 5%) | 9,8 ms | 0,08 ms | **129x** |
+| 3 | Block Blast: računanje nova tri komada (najtežih 5%) | 9,8 ms | 0,09 ms | **108x** |
 | 4 | Block Escape: ekran zaleđen dok se traži savjet (najteža tabla) | 467 ms | 0 | nestalo |
 | 5 | Čuvari čaršije: crtanja u sekundi u pauzi | 1.198 | 0 | nestalo |
 | 5 | Ludi spust: crtanja u sekundi iza ploče na kraju | 2.768 | 0 | nestalo |
@@ -53,11 +58,9 @@ već ne crtaju ništa.
 
 ## 3. Koraci
 
-Svaki korak je jedan zadatak na svojoj grani. Redoslijed je po koristi za igrače. Probne izmjene su sačuvane u
-[`benchmark/proba.patch`](benchmark/proba.patch) i [`benchmark/proba.sql`](benchmark/proba.sql) kao polazište; nisu
-pregledane za spajanje.
+Redoslijed je po koristi za igrače. Svaki korak je zaseban commit; verzija je uz naslov.
 
-### Korak 1: Slagalica, riječ računara (migracija, sljedeći slobodan broj je 0053)
+### Korak 1: Slagalica, riječ računara (1.4.4, migracija 0053 još nije na živoj bazi)
 
 **Uzrok:** u `_slagalica_fits` (0007) Postgres 17 „razlije“ pomoćni upit, pa slova iste runde ponovo prebroji za svaku od
 19.677 riječi. Na živoj bazi to traje 690–766 ms, u svakoj rundi „riječ“ dvoboja i grupe.
@@ -70,7 +73,7 @@ pregledane za spajanje.
 - **Provjera:** `pokreni.mjs baza`, postojeći testovi u `scripts/sql-tests/` i novi test da igrač ne može čitati tabelu.
   Poslije objave provjeriti prosjek `duel_submit` na živoj bazi (sad 205 ms, najviše 1,8 s).
 
-### Korak 2: Block Blast crta samo kad se nešto mijenja
+### Korak 2: Block Blast crta samo kad se nešto mijenja (1.4.6)
 
 **Uzrok:** `SloziApp.frame` crta cijelu tablu 60 puta u sekundi i kad igrač samo razmišlja. To troši bateriju i grije telefon.
 
@@ -78,7 +81,7 @@ pregledane za spajanje.
 - **Rizik:** zaboravljen razlog za crtanje ostavi staru sliku na ekranu. Ručno proći okretanje telefona, promjenu teme,
   povratak iz druge aplikacije, kraj igre i dnevni izazov.
 
-### Korak 3: Block Blast, brži generator komada
+### Korak 3: Block Blast, brži generator komada (1.4.5)
 
 **Uzrok:** `generateTray` za svaki pokušaj kopira tablu od 64 polja i ponovo traži pune linije (najduže izmjereno 111 ms).
 
@@ -86,41 +89,46 @@ pregledane za spajanje.
 - **Uslov:** isti komadi i isto stanje generatora brojeva, jer se sačuvane partije ponavljaju iz sjemena. U probi nema
   nijedne razlike na 6.609 tabli. Stari generator ostaje u testu kao mjerilo.
 
-### Korak 4: Block Escape, savjet u pozadini
+### Korak 4: Block Escape, savjet u pozadini (1.4.7)
 
 **Uzrok:** `GameView.askHint` traži savjet na glavnoj niti. Većina savjeta traje ispod 1 ms, ali najgori traju i 0,9 s na
 računaru, i toliko ekran stoji.
 
 - Isti račun ide u Web Worker, uz kratko „tražim…“ na dugmetu. Savjet ne stiže brže, ali se ekran više ne zaledi.
 
-### Korak 5: 3D igre ne crtaju ono što se ne vidi
+### Korak 5: 3D igre ne crtaju ono što se ne vidi (1.4.8 i 1.4.9)
 
-- **Čuvari čaršije** (`Partija.petlja`): u pauzi nacrtati još nekoliko slika pa stati; ponovo crtati pri nastavku, promjeni
-  grafike i veličine.
-- **Ludi spust** (`LudiSpustApp.frame`): stati 2 s nakon što se otvori ploča na kraju.
-- Isti zadatak, ali **još nije isprobano:** Čuvari između talasa na 30 slika u sekundi, Šalter iza otvorenog lista, i
-  animacije na mapama Block Escapea i Ludog spusta koje rade i kad su van ekrana. Tu se očekuje 2–4 puta manje, ne 100.
+- **Čuvari čaršije:** pauza se crta još 1 s pa stane, a mirna priprema između talasa ide na 30 slika u sekundi.
+- **Ludi spust:** scena iza ploče živi još 2 s, pa za 1 s uspori i stane. Na mapi petlja kadrova više ne radi: tjerala je i
+  puls oznake da ide preko procesora (60 → 8 ms rada u sekundi).
+- **Nije uspjelo:** mapa Block Escapea troši 60–100 ms procesora u sekundi (cilj 20). Svjetovi van
+  ekrana već miruju, a trošak prave ukrasi u vidljivom svijetu (vjetrenjača, leptiri, zvjezdice).
+- **Nije dirano:** Šalter iza otvorenog lista već radi na 10 slika u sekundi, a svijet iza lista namjerno teče dalje.
 
 ## 4. Gdje 100x nije moguće: učitavanje (korak 6)
 
 Prvi put na sporom telefonu i vezi od 1,6 Mbps. Poslije prve posjete fajlovi su na telefonu, pa mreža više nije problem, ali
 zastoj procesora u Šalteru ostaje.
 
-| Šta | Sad | Proba | Cilj |
+| Šta | Početak | Sad | Cilj |
 |---|---:|---:|---:|
-| Prvo što se vidi | 2,2 s | 0,5 s | ispod 0,8 s |
-| Početna spremna | 2,2 s | 1,5 s | ispod 1,7 s |
-| Čuvari čaršije | 4,2 s | 3,6 s | ispod 3 s |
-| Ludi spust | 4,3 s | 3,7 s | ispod 3 s |
-| Šalter | 7,5 s | 7,3 s | ispod 4 s |
+| Prvo što se vidi | 2,3 s | **0,5 s** | ispod 0,8 s ✓ |
+| Početna spremna | 2,3 s | 1,8 s | ispod 1,7 s |
+| Čuvari čaršije | 4,5 s | 3,8 s | ispod 3 s |
+| Ludi spust | 4,6 s | 3,9 s | ispod 3 s |
+| Šalter | 8,7 s | 7,4 s | ispod 4 s |
 
-- **6a. Pet igara učitavati tek kad se otvore.** Block Blast, Šestoboj, Soliter, Block Escape i Sudoku su sad u glavnom
-  fajlu, pa ih čeka i početna. U probi glavni kod pada s 263 na 164 KB, a stilovi s 31 na 14 KB.
-- **6b. Prva slika odmah iz `index.html`** (boja i naziv), bez čekanja na JavaScript.
-- **6c. Šalter:** konstruktor `SalterApp` odjednom pravi prvu stranku i scenu, u jednom komadu od oko 1,5 s. Raspodijeliti ga
-  na više slika (red poslova za to već postoji u `view/scena.ts`). Nije isprobano.
+Ovdje su oba stanja mjerena naizmjenično na istom računaru, pa se početak malo razlikuje od `pocetak.json`.
 
-6a i 6b su zajednički kod, pa idu kao odvojen zadatak koji se završi prvi (pravilo iz `CLAUDE.md`).
+- **6a. Pet igara se učita tek kad se otvore** (1.4.10): glavni kod je pao s 309 na 175 KB, a stilovi s 35 na 15 KB (gzip).
+- **6b. Prva slika je u samom `index.html`** (1.4.10), u pravoj temi, bez čekanja na JavaScript.
+- **Usput nađeno** (1.4.11): pri prvoj posjeti je spremanje svih igara za rad bez interneta uzimalo vezu otvorenoj igri. Ludi
+  spust na ograničenoj vezi: 4,0 → 3,5 s.
+- **6c. Šalter** (1.4.12): zastoj procesora 1,9 → 0,9 s.
+
+**Zašto ostali ciljevi nisu dostignuti:** ostatak je preuzimanje. Šalter ima 715 KB, a to na 1,6 Mbps samo po sebi traje oko
+3,6 s; Čuvari i Ludi spust imaju po 500 KB (2,5 s), od čega je dobar dio biblioteka za 3D. Dalje bi moglo samo dijeljenjem
+koda igara, uz mnogo više rada za nekoliko desetina sekunde. Poslije prve posjete ovo više ne važi, jer su fajlovi na telefonu.
 
 ## 5. Šta ne treba dirati
 
@@ -128,7 +136,7 @@ zastoj procesora u Šalteru ostaje.
 - **Savjeti u Sudoku i Spideru** (oko 1–2 ms) i **simulacija Čuvara** (0,3 ms i u talasu 80).
 - **Memorija:** poslije pet ulazaka i izlazaka iz svake igre nema curenja vrijednog popravke.
 
-## 6. Kad je gotovo
+## 6. Mjerilo za kraj
 
 - `pokreni.mjs` ispiše **„Cilj 100x: 6 od 6“** na pravom kodu, bez ijednog ✗ (kvar ili drugačiji rezultat).
 - Svaki korak prije spajanja prolazi testove, build i svoj dio benchmarka, a rezultat se upiše u poruku commita.
@@ -137,6 +145,9 @@ zastoj procesora u Šalteru ostaje.
 
 - **Pravi telefon.** Sporost je oponašana u Chromiumu; bateriju i grijanje treba potvrditi na uređaju (za Šalter postoji
   `/salter?brzina`).
+- **Živa baza poslije migracije 0053.** Provjeriti prosjek `duel_submit` (prije: 205 ms, najviše 1,8 s).
+- **Šestoboj poslije prijave.** Kod mu se sad učitava pri otvaranju. Ekran za gosta je isti kao prije i njegove klase se ne
+  sudaraju sa stilovima launchera, ali cijeli dvoboj nije odigran na ovoj verziji.
 - **Prvi poziv za slova** na živoj bazi u novoj vezi traje oko 1 s, a uzrok nije utvrđen. Korak 1b ga vjerovatno zaobilazi;
   provjeriti poslije objave.
 - **Značenje „100x“.** Plan ga čita kao brzinu i potrošnju. Ako je prijatelj mislio na sadržaj, izgled ili broj igrača (sad

@@ -176,7 +176,7 @@ try {
     const poslovi = [
       () => mirovanje('/cuvari-carsije', [
         ['mir.cuvari-priprema', async (p) => { await klik(p, '[data-igraj]'); await p.waitForSelector('[data-pusti]', { timeout: 40000 }); await p.waitForTimeout(4000); }],
-        ['mir.cuvari-pauza', async (p) => { await klik(p, '[data-pusti]'); await p.waitForTimeout(1500); await klik(p, '[data-pauza]'); await p.waitForTimeout(800); }],
+        ['mir.cuvari-pauza', async (p) => { await klik(p, '[data-pusti]'); await p.waitForTimeout(1500); await klik(p, '[data-pauza]'); await p.waitForTimeout(2500); /* prva sekunda pauze se još crta */ }],
       ]),
       () => mirovanje('/ludi-spust', [['mir.ludispust-mapa', cekaj(500)], ['mir.ludispust-ploca', spust]]),
       () => mirovanje('/salter', [['mir.salter-list', cekaj(4000)]]),

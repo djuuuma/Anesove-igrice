@@ -13,6 +13,14 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.4.13',
+    date: '2026-12-29',
+    items: [
+      'Aplikacija i igre se brže otvaraju, a telefon se manje grije i troši manje baterije.',
+      'Block Escape: savjet više ne zaledi ekran, pa možeš igrati dok ga tražiš.',
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-29',
     items: [

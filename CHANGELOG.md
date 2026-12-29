@@ -17,6 +17,10 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.13] – 2026-12-29
+
+- Plan „100 puta brže“: upisani rezultati na pravom kodu (6 od 6 ciljeva) i šta nije dostignuto; „Šta je novo“ za igrače.
+
 ## [1.4.12] – 2026-12-29
 
 - Šalter se brže otvara i pri ulasku kraće zastane: ljudi u redu i teksture okvira se prave po malo, ispod uvoda.
