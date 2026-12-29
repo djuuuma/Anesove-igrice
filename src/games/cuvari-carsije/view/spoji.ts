@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { BIJELO, uAtlasu } from './atlas';
+import { uGuzvi } from './kit';
 import { DIO, DRUGI, KANAL, obris, zajednicki } from './materijal';
 
 type Mat = THREE.MeshStandardMaterial;
@@ -16,14 +17,18 @@ export interface Zglob { o: THREE.Object3D; dio: number; drugi?: boolean }
 export interface Model {
   n: THREE.BufferGeometry | null;
   p: THREE.BufferGeometry | null;
-  /** Koliko prvih indeksa neprozirnog dijela baca sjenku (sitnice su iza njih). */
+  /** Neprozirni dio je poredan: krupni dijelovi, srednji, pa sitni. Prvih `sjenka` indeksa baca sjenku, a prvih `obris` ima obris. */
   sjenka: number;
+  obris: number;
 }
+
+/** Koliko trouglova nacrta jedna instanca modela sa sjenkom i obrisom. */
+export const trouglova = (m: Model): number => ((m.n?.index?.count ?? 0) + (m.p?.index?.count ?? 0) + m.sjenka + m.obris) / 3;
 
 /** Skupljač tjemena i trouglova jednog spojenog dijela. */
 class Kanta {
   poz: number[] = []; nor: number[] = []; uv: number[] = []; boja: number[] = []; sjaj: number[] = []; svo: number[] = []; zgl: number[] = [];
-  baca: number[] = []; neBaca: number[] = [];
+  krupno: number[] = []; srednje: number[] = []; sitno: number[] = [];
   get n() { return this.poz.length / 3; }
   geo(): THREE.BufferGeometry | null {
     if (!this.poz.length) return null;
@@ -35,7 +40,7 @@ class Kanta {
     g.setAttribute('sjaj', new THREE.BufferAttribute(new Uint8Array(this.sjaj), 4, true));
     g.setAttribute('svojstva', new THREE.BufferAttribute(new Uint8Array(this.svo), 4, true));
     g.setAttribute('zglob', new THREE.BufferAttribute(new Float32Array(this.zgl), 4));
-    const idx = this.baca.concat(this.neBaca);
+    const idx = this.krupno.concat(this.srednje, this.sitno);
     g.setIndex(this.n > 65535 ? new THREE.BufferAttribute(new Uint32Array(idx), 1) : new THREE.BufferAttribute(new Uint16Array(idx), 1));
     return g;
   }
@@ -46,7 +51,7 @@ const u16 = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 65535);
 const u8 = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 255);
 
 /** Dodaj jednu grupu trouglova (jedan izvorni materijal) u kantu. */
-function dodaj(K: Kanta, g: THREE.BufferGeometry, od: number, broj: number, mat: Mat, m: THREE.Matrix4, z: [number, number, number, number], baca: boolean): void {
+function dodaj(K: Kanta, g: THREE.BufferGeometry, od: number, broj: number, mat: Mat, m: THREE.Matrix4, z: [number, number, number, number], idx: number[]): void {
   const P = g.getAttribute('position'), N = g.getAttribute('normal'), UV = g.getAttribute('uv'), I = g.index;
   _nm.getNormalMatrix(m);
   const obrnut = m.determinant() < 0;
@@ -57,7 +62,6 @@ function dodaj(K: Kanta, g: THREE.BufferGeometry, od: number, broj: number, mat:
   const jak = e.r + e.g + e.b > 0 ? mat.emissiveIntensity : 0;
   const sjaj = [u8(e.r), u8(e.g), u8(e.b), u8(jak / 4)];
   const svo = [u8(mat.roughness), u8(mat.metalness), (mat.userData.kanal as number | undefined) ?? KANAL.stalno, mat.userData.naljepnica ? 255 : 0];
-  const idx = baca ? K.baca : K.neBaca;
   const tjeme = (i: number, okreni: boolean, du: number, dv: number): number => {
     const k = K.n;
     _v.fromBufferAttribute(P, i).applyMatrix4(m); K.poz.push(_v.x, _v.y, _v.z);
@@ -89,31 +93,43 @@ function dodaj(K: Kanta, g: THREE.BufferGeometry, od: number, broj: number, mat:
   }
 }
 
-/** Spoji sve mreže ispod `root` (bez onih ispod `preskoci`). Geometrija je u prostoru `root`-a. */
-export function spoji(root: THREE.Object3D, o: { preskoci?: Set<THREE.Object3D>; zglobovi?: Zglob[] } = {}): Model {
+/**
+ * Spoji sve mreže ispod `root` (bez onih ispod `preskoci`). Geometrija je u prostoru `root`-a.
+ * `sitno`: dijelovi manjeg poluprečnika ne bacaju sjenku. U modelu za gužvu ti dijelovi nemaju ni obris, sjenku bacaju
+ * samo najkrupniji (trup, kapa, noge), a najsitnijih (dugme, usta) nema.
+ */
+export function spoji(root: THREE.Object3D, o: { preskoci?: Set<THREE.Object3D>; zglobovi?: Zglob[]; sitno?: number } = {}): Model {
+  const prag = o.sitno ?? 0, lako = uGuzvi(), zaSjenku = prag * (lako ? 1.65 : 1), zaObris = lako ? prag : 0;
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert();
   const N = new Kanta(), P = new Kanta();
+  const velicina = (m: THREE.Mesh) => {
+    if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    return m.geometry.boundingSphere!.radius * _mt.multiplyMatrices(inv, m.matrixWorld).getMaxScaleOnAxis();
+  };
+  const premalo = (m: THREE.Mesh) => lako && !m.castShadow && velicina(m) < prag * 0.27;
   const zg = new Map((o.zglobovi ?? []).map((z) => [z.o, z]));
   const obidji = (ob: THREE.Object3D, zglob: [number, number, number, number]) => {
     if (o.preskoci?.has(ob)) return;
     const z = zg.get(ob);
     if (z) { _v.setFromMatrixPosition(_mt.multiplyMatrices(inv, ob.matrixWorld)); zglob = [_v.x, _v.y, _v.z, z.dio + (z.drugi ? DRUGI : 0)]; }
     const m = ob as THREE.Mesh;
-    if (m.isMesh) {
+    if (m.isMesh && !premalo(m)) {
       const mats = (Array.isArray(m.material) ? m.material : [m.material]) as Mat[];
       const g = m.geometry, ukupno = g.index ? g.index.count : g.getAttribute('position').count;
       const M = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld);
+      const r = velicina(m);
       const grupe = Array.isArray(m.material) && g.groups.length ? g.groups : [{ start: 0, count: ukupno, materialIndex: 0 }];
       for (const gr of grupe) {
         const mat = mats[gr.materialIndex ?? 0];
-        dodaj(mat.transparent && mat.opacity < 1 ? P : N, g, gr.start, Math.min(gr.count, ukupno - gr.start), mat, M, zglob, m.castShadow);
+        const K = mat.transparent && mat.opacity < 1 ? P : N;
+        dodaj(K, g, gr.start, Math.min(gr.count, ukupno - gr.start), mat, M, zglob, !m.castShadow || r < zaObris ? K.sitno : r < zaSjenku ? K.srednje : K.krupno);
       }
     }
     for (const c of ob.children) obidji(c, zglob);
   };
   obidji(root, [0, 0, 0, DIO.nista]);
-  return { n: N.geo(), p: P.geo(), sjenka: N.baca.length };
+  return { n: N.geo(), p: P.geo(), sjenka: N.krupno.length, obris: N.krupno.length + N.srednje.length };
 }
 
 /** Spojen model kao obične mreže u novoj grupi (sličice, duh tornja, grad). */
@@ -181,7 +197,7 @@ export class Gomila {
         mreze.push(s);
       }
       if (ob) {
-        const do_ = model.sjenka || undefined;
+        const do_ = model.obris || undefined;
         // obris poslije siluete: inače bi se silueta šrafirala i preko obrisa susjednog lika
         const iv = mreza(geo(model.n, do_), obris(ob.ivica)); iv.renderOrder = 0.7; mreze.push(iv);
         if (ob.kroz) { const k = mreza(geo(model.n, do_), obris(ob.kroz, true)); k.renderOrder = 0.5; mreze.push(k); }

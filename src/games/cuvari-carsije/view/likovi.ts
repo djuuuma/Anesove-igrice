@@ -201,6 +201,8 @@ function naslikaj() {
 
 /** Veličina ljudi u igri (krupni, kao u BTD6) i vozila. */
 export const SKALA_LJUDI = 4.6;
+/** Dijelovi manjeg poluprečnika (m) ne bacaju sjenku. */
+const SITNO = 0.8;
 const SKALA_VOZILA = 2.35;
 
 /**
@@ -252,18 +254,18 @@ function sviLikovi(): Map<string, Lik> {
   /** `siri` = deblji lik; `vrh` = visina najvišeg dijela modela. */
   const jedan = (c: Covjek, skala = 1, o: { siri?: number; vrh?: number } = {}): Lik => {
     const g = new THREE.Group(); g.add(c); c.scale.set(o.siri ?? 1, 1, o.siri ?? 1);
-    return { model: spoji(g, { zglobovi: zgloboviCovjeka(c) }), skala: SKALA_LJUDI * skala, visina: 0, tocak: 0, vrh: (o.vrh ?? 2.25) * SKALA_LJUDI * skala, oprema: 'covjek', duzina: 1 };
+    return { model: spoji(g, { zglobovi: zgloboviCovjeka(c), sitno: SITNO / SKALA_LJUDI }), skala: SKALA_LJUDI * skala, visina: 0, tocak: 0, vrh: (o.vrh ?? 2.25) * SKALA_LJUDI * skala, oprema: 'covjek', duzina: 1 };
   };
   const par = (a: Covjek, b: Covjek, o: { razmak?: number; skala?: number; vrh?: number; uz?: THREE.Object3D } = {}): Lik => {
     const g = new THREE.Group(), r = o.razmak ?? 0.36, skala = SKALA_LJUDI * (o.skala ?? 1); a.position.x = -r; b.position.set(r, 0, -0.15); g.add(a, b);
     if (o.uz) g.add(o.uz);
-    return { model: spoji(g, { zglobovi: [...zgloboviCovjeka(a), ...zgloboviCovjeka(b, true)] }), skala, visina: 0, tocak: 0, vrh: (o.vrh ?? 2.25) * skala, oprema: o.uz ? 'specijalci' : 'par', duzina: 1 };
+    return { model: spoji(g, { zglobovi: [...zgloboviCovjeka(a), ...zgloboviCovjeka(b, true)], sitno: SITNO / SKALA_LJUDI }), skala, visina: 0, tocak: 0, vrh: (o.vrh ?? 2.25) * skala, oprema: o.uz ? 'specijalci' : 'par', duzina: 1 };
   };
   /** Točkovi vozila koje se upravo gradi. */
   let tockovi: Zglob[] = [];
   const vozilo = (g: THREE.Group, o: { zglobovi?: Zglob[]; skala?: number; visina?: number; r?: number; vrh: number; duzina?: number }): Lik => {
     const skala = o.skala ?? SKALA_VOZILA;
-    const m = spoji(g, { zglobovi: [...tockovi, ...(o.zglobovi ?? [])] }); tockovi = [];
+    const m = spoji(g, { zglobovi: [...tockovi, ...(o.zglobovi ?? [])], sitno: SITNO / skala }); tockovi = [];
     return { model: m, skala, visina: o.visina ?? 0, tocak: (o.r ?? 0) * skala, vrh: (o.visina ?? 0) + o.vrh * skala, oprema: o.duzina ? 'vozilo' : 'nista', duzina: o.duzina ?? 1 };
   };
   const svijetli = (boja: string, jacina: number, kanal: number) => { const m = new THREE.MeshStandardMaterial({ color: boja, emissive: boja, emissiveIntensity: jacina, roughness: 0.3 }); m.userData.kanal = kanal; return m; };
@@ -527,7 +529,7 @@ export const napraviOpremu = (detalj = DETALJ_IGRE): Map<string, Model> => uzDet
     }
     return g;
   };
-  const m = new Map<string, Model>(), gotovo = (k: keyof typeof OPREMA, ...o: THREE.Object3D[]) => { const g = new THREE.Group(); g.add(...o); m.set(OPREMA[k], spoji(g)); };
+  const m = new Map<string, Model>(), gotovo = (k: keyof typeof OPREMA, ...o: THREE.Object3D[]) => { const g = new THREE.Group(); g.add(...o); m.set(OPREMA[k], spoji(g, { sitno: SITNO / SKALA_LJUDI })); };
   gotovo('covjek', covjek());
   gotovo('par', covjek(-0.36), covjek(0.36, -0.15));
   // Specijalci: plavi okvir oko štita nad glavama

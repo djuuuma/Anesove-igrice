@@ -9,10 +9,10 @@ import type { Stanje, VrstaProtivnika } from '../logic/types';
 import type { Mapa } from '../maps/types';
 import { type Cestice, SLIKA } from './cestice';
 import { MOST_Y } from './grad';
-import { hsh } from './kit';
+import { DETALJ_GUZVE, hsh } from './kit';
 import { type Krugovi, OBLIK } from './krugovi';
 import { HODA, type Lik, OPREMA, kljucModela, napraviOpremu, napraviProtivnike } from './likovi';
-import { type Gomila, MIRUJE, type Pokret } from './spoji';
+import { type Gomila, MIRUJE, type Pokret, trouglova } from './spoji';
 import type { Trake } from './trake';
 import { ZNAK, ZNAKOVI, type Znak, napraviZnakove, providan } from './znakovi';
 import { izaZgrada } from './znamenitosti';
@@ -31,6 +31,12 @@ const OBRIS = { ivica: '#150d18' };
 const IZA = '~iza';
 /** Proziran model: protivnik u civilu kojeg niko nije otkrio. Napravi se tek kad zatreba. */
 const CIVIL = '~civil';
+/**
+ * Lakši model, dok je na putu mnogo protivnika: scena ostaje ispod 500.000 trouglova, a na telefonu se razlika ne vidi.
+ * Granice su u trouglovima punih modela svih protivnika; razmak čuva da se modeli ne mijenjaju naprijed-nazad.
+ */
+const LAKO = '~lako';
+const GUZVA = { od: 110_000, do: 80_000 };
 /** Boja kojom se množi model (led i bljesak rade u sjenčaru). */
 const BOJA = {
   bez: new THREE.Color(1, 1, 1), vatra: new THREE.Color(1.3, 0.8, 0.58), oznaka: new THREE.Color(1.25, 0.76, 0.76), sporo: new THREE.Color(0.78, 0.94, 1.12),
@@ -68,6 +74,9 @@ const razlika = (a: number, b: number) => ((((a - b) % (Math.PI * 2)) + Math.PI 
 
 export class Protivnici {
   readonly likovi: Map<string, Lik>;
+  /** Isti likovi s manje trouglova (`LAKO`). */
+  private laksi: Map<string, Lik>;
+  private guzva = false;
   /** Dijelovi svakog puta iza visoke zgrade. */
   private iza: [number, number][][];
   private stanja = new Map<number, Pamti>();
@@ -79,14 +88,17 @@ export class Protivnici {
 
   constructor(private gomila: Gomila, private krugovi: Krugovi, private trake: Trake, private cestice: Cestice, private mapa: Mapa) {
     this.likovi = napraviProtivnike();
+    this.laksi = napraviProtivnike(DETALJ_GUZVE);
     this.iza = izaZgrada(mapa);
     const zaklanja = this.iza.some((d) => d.length > 0);
-    for (const [k, l] of this.likovi) {
-      gomila.dodaj(k, l.model, true, 16, OBRIS);
-      if (zaklanja) gomila.dodaj(k + IZA, l.model, true, 16, { ...OBRIS, kroz: '#ffe45c' });
+    for (const [d, likovi] of [['', this.likovi], [LAKO, this.laksi]] as const) for (const [k, l] of likovi) {
+      gomila.dodaj(k + d, l.model, true, 16, OBRIS);
+      if (zaklanja) gomila.dodaj(k + d + IZA, l.model, true, 16, { ...OBRIS, kroz: '#ffe45c' });
     }
-    for (const [k, m] of napraviOpremu()) gomila.dodaj(k, m, false, 16, OBRIS);
-    for (const [k, m] of napraviZnakove()) gomila.dodaj(ZNAK[k], m, false, 16, OBRIS);
+    for (const [d, detalj] of [['', undefined], [LAKO, DETALJ_GUZVE]] as const) {
+      for (const [k, m] of napraviOpremu(detalj)) gomila.dodaj(k + d, m, false, 16, OBRIS);
+      for (const [k, m] of napraviZnakove(detalj)) gomila.dodaj(ZNAK[k] + d, m, false, 16, OBRIS);
+    }
   }
 
   /** Gdje je protivnik nacrtan (i dok pada). */
@@ -107,26 +119,35 @@ export class Protivnici {
     this.padovi.push({ p, t: 0, strana: hsh(id) > 0.5 ? 1 : -1 });
   }
 
+  /** Koliko trouglova bi protivnici tražili s punim modelima, pa po tome puni ili lakši. */
+  private prebroj(st: Stanje): void {
+    let n = 0;
+    for (const p of st.protivnici) n += trouglova(this.likovi.get(kljucModela(p))!.model);
+    this.guzva = n > (this.guzva ? GUZVA.do : GUZVA.od);
+  }
+
   private stavi(p: Pamti, y: number, nagib: number, valjanje: number, skala: number, boja: THREE.Color): void {
     _m.compose(_p.set(p.x, y, p.z), _q.setFromEuler(_e.set(nagib, p.ugao, valjanje, 'YXZ')), _s.setScalar(skala));
-    let kljuc = p.kljuc;
+    const lako = this.guzva ? LAKO : '';
+    let kljuc = p.kljuc + lako;
     if (p.skriven) {
       kljuc += CIVIL;
-      if (!this.gomila.ima(kljuc)) this.gomila.dodaj(kljuc, providan(p.lik.model), false);
+      if (!this.gomila.ima(kljuc)) this.gomila.dodaj(kljuc, providan((this.guzva ? this.laksi.get(p.kljuc)! : p.lik).model), false);
     } else if (p.iza) kljuc += IZA;
     this.gomila.postavi(kljuc, _m, this.pokret, boja);
     for (const z of p.znakovi) for (const [x, y, dz, s] of ZNAKOVI[p.vrsta][z]) {
       // znak pada zajedno s tijelom (isti ugao kao `pad` u `materijal.ts`)
       const k = this.pokret.pad;
       _z.copy(_m); if (k > 0) _z.multiply(_o.makeRotationX(-1.45 * k * k * (3 - 2 * k)));
-      this.gomila.postavi(ZNAK[z], _z.multiply(_o.makeTranslation(x, y, dz)).scale(_s.setScalar(s)), MIRUJE, boja);
+      this.gomila.postavi(ZNAK[z] + lako, _z.multiply(_o.makeTranslation(x, y, dz)).scale(_s.setScalar(s)), MIRUJE, boja);
     }
-    if (p.oprema && p.lik.oprema !== 'nista') this.gomila.postavi(OPREMA[p.lik.oprema], _m.scale(_s.set(1, 1, p.lik.duzina)), this.pokret, boja);
+    if (p.oprema && p.lik.oprema !== 'nista') this.gomila.postavi(OPREMA[p.lik.oprema] + lako, _m.scale(_s.set(1, 1, p.lik.duzina)), this.pokret, boja);
   }
 
   crtaj(st: Stanje, t: number, dt: number, zum: number): void {
     this.kadar++;
     const k = this.pokret, uveco = Math.sqrt(zum);
+    this.prebroj(st);
     for (const p of st.protivnici) {
       const pod = PROTIVNICI[p.vrsta];
       let a = this.stanja.get(p.id);

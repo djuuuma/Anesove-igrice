@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { CIJENA_PARKINGA, PROTIVNICI } from '../data/protivnici';
 import { zaParking } from '../logic/igra';
 import type { Stanje, Toranj } from '../logic/types';
-import { M, RB, mesh, naljepnica, sitno, textTex, valjak } from './kit';
+import { M, RB, mesh, naljepnica, sitno, textTex, uzDetalj, valjak } from './kit';
 import { type Krugovi, OBLIK } from './krugovi';
 import type { Protivnici } from './protivnici';
 import { type Gomila, MIRUJE, type Model, spoji } from './spoji';
@@ -39,7 +39,7 @@ interface Let { od: number; t: number; x: number; z: number }
 export class Parking {
   private odneseni = new Map<number, Let>();
 
-  constructor(private gomila: Gomila, private krugovi: Krugovi, private protivnici: Protivnici) { gomila.dodaj(ZNAK, znakParking(), true, 4, { ivica: '#fff2d2' }); }
+  constructor(private gomila: Gomila, private krugovi: Krugovi, private protivnici: Protivnici) { gomila.dodaj(ZNAK, uzDetalj(0.5, znakParking), true, 4, { ivica: '#fff2d2' }); }
 
   /** Boss `od` je upravo podigao toranj. */
   odnio(od: number, tw: Toranj): void {

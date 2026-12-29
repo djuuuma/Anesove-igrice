@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VrstaProtivnika } from '../logic/types';
-import { M, glossBlack, kugla, mesh, sitno, valjak } from './kit';
+import { M, glossBlack, kugla, mesh, sitno, uzDetalj, valjak } from './kit';
 import { type Model, spoji } from './spoji';
 
 /** Mjesto znaka na modelu, u jedinicama modela, i njegova veličina. */
@@ -61,17 +61,17 @@ function naocale(): THREE.Group {
   return g;
 }
 
-export function napraviZnakove(): Map<Znak, Model> {
+export const napraviZnakove = (detalj = 0.6): Map<Znak, Model> => uzDetalj(detalj, () => {
   const t = termosica(); t.rotation.set(-0.2, 0, -0.16);
   t.scale.setScalar(0.92);
   const g = new THREE.Group(); g.add(t);
   return new Map([['naocale', spoji(naocale())], ['termosica', spoji(g)]]);
-}
+});
 
 /** Isti model, sav proziran: protivnik u civilu dok ga neki toranj ne otkrije. */
 export function providan(m: Model, alfa = 0.6): Model {
   const dijelovi = [m.n, m.p].filter((g): g is THREE.BufferGeometry => !!g);
   const p = mergeGeometries(dijelovi), b = p.getAttribute('color');
   for (let i = 0; i < b.count; i++) b.setW(i, b.getW(i) * alfa);
-  return { n: null, p, sjenka: 0 };
+  return { n: null, p, sjenka: 0, obris: 0 };
 }
