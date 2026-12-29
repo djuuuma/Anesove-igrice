@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import type { Mapa, Tacka } from '../maps/types';
 import { hsh } from './kit';
 import { U } from './materijal';
+import { cumOf, tackaNa } from './oblici';
 
 type C2 = CanvasRenderingContext2D;
 /** Dio svijeta koji pokriva slika (m). */
@@ -155,6 +156,7 @@ export function pripremiSvjetlo(m: Mapa): THREE.Texture[] {
 }
 
 const sliciceMapa = new Map<string, string>();
+const BOJA_ZNAMENITOSTI: Record<string, string> = { vijecnica: '#7c8f8a', 'sahat-kula': '#e6dabd' };
 /** Već nacrtana sličica mape, ako je ima (mapa se u meniju učitava naknadno). */
 export const gotovaSlicica = (id: string): string | undefined => sliciceMapa.get(id);
 /** Sličica mape za meni: ulice, kuće, put i rijeka odozgo, kao na karti. */
@@ -162,8 +164,10 @@ export function slicicaMape(m: Mapa, w = 240, h = 150): string {
   const ima = sliciceMapa.get(m.id);
   if (ima) return ima;
   const v = m.vidljivo, sir = v.maxx - v.minx, o: Okvir = { x: v.minx, z: 0, w: sir, h: (sir * h) / w };
-  // isječak oko sredine najduže vidljive dionice puta
-  const p = m.putevi[0], sr = p.tacke[Math.round(p.tacke.length * 0.55)];
+  // isječak oko onoga po čemu se mapa prepozna (bezistan, Vijećnica, račva), inače oko sredine puta
+  const p = m.putevi[0], dio = p.natkriveno?.[0] ?? p.racva, vij = m.zgrade.find((b) => b.vrsta === 'vijecnica');
+  const q = dio && tackaNa(p.tacke, cumOf(p.tacke), (dio[0] + dio[1]) / 2);
+  const sr: Tacka = vij ? [0, vij.p.reduce((s, k) => s + k[1], 0) / vij.p.length] : q ? [q.x, q.z] : p.tacke[Math.round(p.tacke.length * 0.55)];
   o.z = Math.min(v.maxz - o.h, Math.max(v.minz, sr[1] - o.h / 2));
   const [c, g] = platno(w * 2, h * 2);
   uMetrima(g, o);
@@ -174,12 +178,19 @@ export function slicicaMape(m: Mapa, w = 240, h = 150): string {
   for (const q of m.putevi) { linija(g, q.tacke, m.sirinaPuta + 2.4, '#e9dcc0'); linija(g, q.tacke, m.sirinaPuta, '#8d8172'); }
   for (const b of m.zgrade) { g.save(); g.translate(1.6, 2.2); poligon(g, b.p, 'rgba(40,24,30,.45)'); g.restore(); }
   m.zgrade.forEach((b, i) => {
-    poligon(g, b.p, b.vrsta ? '#8d9aa0' : ['#c96a48', '#d9794f', '#b95f42', '#cf7a56'][i % 4]);
+    poligon(g, b.p, b.vrsta ? BOJA_ZNAMENITOSTI[b.vrsta] ?? '#8d9aa0' : ['#c96a48', '#d9794f', '#b95f42', '#cf7a56'][i % 4]);
+    if (b.vrsta === 'vijecnica') { linija(g, [...b.p, b.p[0]], 1.4, '#e9bd62'); g.fillStyle = '#8fc4c6'; g.beginPath(); g.arc(sr[0] + b.p.reduce((s, k) => s + k[0], 0) / b.p.length, sr[1], 7, 0, 7); g.fill(); g.strokeStyle = '#f4e8ca'; g.lineWidth = 0.9; g.stroke(); }
     if (b.krov) { // sljeme
       const [cx, cz, ux, uz, a, q] = b.krov, e = Math.max(0, a - q);
       linija(g, [[cx - ux * e, cz - uz * e], [cx + ux * e, cz + uz * e]], 0.7, 'rgba(255,225,190,.75)');
     }
   });
+  // bezistan: olovni svod iznad puta
+  for (const { tacke, natkriveno } of m.putevi) for (const [od, doo] of natkriveno ?? []) {
+    const d = cumOf(tacke), k = tacke.filter((_, i) => d[i] >= od && d[i] <= doo);
+    linija(g, k, 16.4, '#e6dabd'); linija(g, k, 14, '#87939a'); linija(g, k, 4.5, '#a7b3b8');
+    for (let s = od; s <= doo; s += 12) { const a = tackaNa(tacke, d, s), b = tackaNa(tacke, d, s + 1), nx = -(b.z - a.z) * 7.4, nz = (b.x - a.x) * 7.4; linija(g, [[a.x - nx, a.z - nz], [a.x + nx, a.z + nz]], 0.9, '#e6dabd'); }
+  }
   for (const [x, z, s] of m.drvece) { mrlja(g, x + 1, z + 1.5, 3.8 * s, '#2c3020', 0.6); g.fillStyle = '#6f9345'; g.beginPath(); g.arc(x, z, 2.5 * s, 0, 7); g.fill(); g.fillStyle = '#8fb158'; g.beginPath(); g.arc(x - 0.6, z - 0.8, 1.4 * s, 0, 7); g.fill(); }
   const url = c.toDataURL('image/jpeg', 0.86);
   sliciceMapa.set(m.id, url);
