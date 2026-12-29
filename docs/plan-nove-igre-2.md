@@ -2,8 +2,8 @@
 
 Zahtjev vlasnika: od sto ideja izabrane su četiri, svaka s planom i prijedlogom dizajna.
 
-**Status (2026-12-29):** prijedlozi na uvid. Svaka igra ima plan, sliku i igrivi prijedlog u jednom fajlu, a u aplikaciji
-nije napravljeno ništa. Prvih pet prijedloga je u [`plan-nove-igre.md`](plan-nove-igre.md).
+**Status (2026-12-29):** prijedlozi na uvid. Svaka igra ima plan, sliku i igrivi prijedlog u jednom fajlu. U aplikaciji
+je napravljen samo Sevdah ([stanje](plan-sevdah.md)); mjere ispod su s prijedloga. Prvih pet prijedloga je u [`plan-nove-igre.md`](plan-nove-igre.md).
 
 ## 1. Poređenje
 
