@@ -88,6 +88,18 @@ const crtaj: Record<OblikIskre, (g: CanvasRenderingContext2D, d: Dio) => void> =
     g.textBaseline = 'middle';
     g.fillText(String((i % 9) + 1), 0, v * 0.14);
   },
+  kliker(g, { v }) {
+    const lopta = (x: number, r: number, boja: string) => {
+      g.fillStyle = boja;
+      g.beginPath();
+      g.arc(x, x, r, 0, 7);
+      g.fill();
+    };
+    lopta(v * 0.35, v * 1.1, 'rgba(13,19,24,.35)');
+    lopta(0, v, String(g.strokeStyle));
+    lopta(v * 0.2, v * 0.72, 'rgba(13,19,24,.16)');
+    lopta(-v * 0.34, v * 0.26, 'rgba(255,255,255,.9)');
+  },
   snijeg(g, { v, i }) {
     if (i % 3) {
       g.beginPath();
@@ -154,7 +166,7 @@ export function pustiIskre(platno: HTMLCanvasElement, x: number, y: number, o: I
       d.u += d.vu * dt;
       g.save();
       g.translate(d.x, d.y);
-      g.rotate(o.oblik === 'oblak' ? 0 : d.u);
+      g.rotate(o.oblik === 'oblak' || o.oblik === 'kliker' ? 0 : d.u); // sjena i odsjaj ostaju na svojoj strani
       g.globalAlpha = Math.min(1, ((d.zivot - t) / d.zivot) * 2.4);
       g.fillStyle = d.boja;
       g.strokeStyle = d.boja;

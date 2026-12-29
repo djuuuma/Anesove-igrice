@@ -93,6 +93,13 @@
 @keyframes uvod-iza { to { opacity: 0; } }
 .ulaz:has(.uvod-polja) .uvod-prsten { border-radius: 17%; }
 
+/* Slova na porculanskim klikerima; svaki treći je žut kao dugme u igri. */
+.uvod-klikeri div { gap: 3px; }
+.uvod-klikeri i { border-radius: 50%; color: #2c353d; font-size: 0.86em; background: radial-gradient(circle at 34% 28%, #fff 9%, #f4f1ea 30%, #cfcabd 72%, #8f8b82); box-shadow: calc(var(--v) * 0.1) calc(var(--v) * 0.14) calc(var(--v) * 0.2) rgba(13, 19, 24, 0.55); }
+.uvod-klikeri i:nth-child(3n + 2) { background: radial-gradient(circle at 34% 28%, #fffbe8 9%, #ffe27a 32%, #e0b33c 74%, #94701c); }
+/* Krug od krede na telefonu već nosi scena s pločice; na širokom ekranu nje nema. */
+@media (max-width: 700px) { .uv-kl-krug { display: none; } }
+
 /* ---- Izlazi (uvod/izlazi.ts) --------------------------------------------- */
 .uvod-zid { position: absolute; inset: 0; }
 .uvod-zid i { position: absolute; border-width: 6px; will-change: transform; }
