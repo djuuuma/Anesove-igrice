@@ -510,6 +510,8 @@ export const VISINA_BACANJA: Record<VrstaTornja, number> = { cevabdzija: 9.5, na
 
 /** Podjela modela u igri (sličice imaju puni model). */
 const DETALJ_IGRE = 0.55;
+/** Dijelovi manjeg poluprečnika (m) ne bacaju sjenku. */
+const SITNO = 0.8;
 
 export interface ModelTornja {
   stat: Model;
@@ -537,8 +539,8 @@ export function napraviToranj(vrsta: VrstaTornja, grane: readonly [number, numbe
       p.scale.setScalar(1 / S); s.g.position.y = POSTOLJE_H / S - PLOCA[vrsta];
       sve.add(p, s.g); sve.updateMatrixWorld(true);
       return {
-        stat: spoji(sve, { preskoci: new Set(s.turn ? [s.turn] : []) }),
-        okret: s.turn ? spoji(s.turn, { zglobovi: s.covjek ? zgloboviCovjeka(s.covjek) : [] }) : null,
+        stat: spoji(sve, { preskoci: new Set(s.turn ? [s.turn] : []), sitno: SITNO / S }),
+        okret: s.turn ? spoji(s.turn, { zglobovi: s.covjek ? zgloboviCovjeka(s.covjek) : [], sitno: SITNO / S }) : null,
         okretM: s.turn ? s.turn.matrixWorld.clone() : null,
         skala: S, golubova: s.golubova ?? 0, tacni: s.tacni ?? 0,
       };
