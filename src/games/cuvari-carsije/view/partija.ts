@@ -26,10 +26,11 @@ import { Krugovi, OBLIK } from './krugovi';
 import { Majstori } from './majstori';
 import { zajednicki } from './materijal';
 import { Prirucnik } from './prirucnik';
+import { BOJA_PROTIVNIKA } from './likovi';
 import { Protivnici, visinaMete } from './protivnici';
 import { Ptice } from './ptice';
 import { Scena, dobaZaTalas } from './scena';
-import { sliciceTornjeva } from './slicice';
+import { type Slicice, slicice } from './slicice';
 import { Gomila } from './spoji';
 import { IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, SAVJET_PROTIVNIKA } from './tekst';
 import { BOJA_TORNJA, materijaliDuha, toranjKaoGrupa } from './tornjevi';
@@ -89,7 +90,7 @@ export class Partija {
   private ptice: Ptice;
   private spKljuc = '';
   private prirucnik: Prirucnik | null = null;
-  private slike: Record<string, string>;
+  private slike: Slicice;
   private izabrana: VrstaTornja | null = null;
   private odabran: number | null = null;
   private duh: Duh | null = null;
@@ -165,8 +166,8 @@ export class Partija {
     this.postaviNisko(!this.scena.visokKvalitet);
     this.tlo = this.napraviTlo();
     sc.add(this.tlo);
-    this.slike = sliciceTornjeva();
-    this.el.querySelectorAll<HTMLButtonElement>('.cc-slot').forEach((b) => { b.querySelector('img')!.src = this.slike[b.dataset.vrsta!]; });
+    this.slike = slicice(this.protivnici.likovi);
+    this.el.querySelectorAll<HTMLButtonElement>('.cc-slot').forEach((b) => { b.querySelector('img')!.src = this.slike.tornjevi[b.dataset.vrsta as VrstaTornja]; });
     this.scena.postaviDoba(dobaZaTalas(Math.max(1, this.st.talas + 1)), true);
 
     this.vezi();
@@ -254,7 +255,7 @@ export class Partija {
         if (p && PROTIVNICI[p.vrsta].boss) this.o.zvuk.sirena();
         if (p && !this.najavljeni.has(p.vrsta) && PRVI_TALAS[p.vrsta] === this.st.talas && !BEZ_NAJAVE.includes(p.vrsta)) {
           this.najavljeni.add(p.vrsta);
-          this.javi(`Novo: ${PROTIVNICI[p.vrsta].naziv}. ${SAVJET_PROTIVNIKA[p.vrsta]}`, 6500);
+          this.najavi(p.vrsta);
         }
       } else if (e.t === 'kraj-talasa') {
         this.zivo(); // zvono, natpisi i smjena svjetla idu punom brzinom
@@ -405,8 +406,18 @@ export class Partija {
   private javi(tekst: string, ms = 2400): void {
     const el = this.q('[data-poruka]');
     el.textContent = tekst; el.hidden = false;
+    el.classList.remove('cc-novi');
     clearTimeout(this.poruka);
     this.poruka = setTimeout(() => { el.hidden = true; }, ms);
+  }
+
+  /** Nov protivnik: sličica, ime i savjet, u njegovoj boji. */
+  private najavi(v: VrstaProtivnika): void {
+    this.javi('', 6500);
+    const el = this.q('[data-poruka]');
+    el.classList.add('cc-novi');
+    el.style.setProperty('--boja', BOJA_PROTIVNIKA[v]);
+    el.innerHTML = `<img alt="" src="${this.slike.protivnici[v]}"><span><b>Novo: ${PROTIVNICI[v].naziv}</b>${SAVJET_PROTIVNIKA[v]}</span>`;
   }
 
   // ---------------- ulaz ----------------
@@ -663,7 +674,7 @@ export class Partija {
       return `<div class="cc-grana"><div class="cc-gnaslov"><span>${g.naziv}</span><span class="cc-tacke" aria-label="${nivo} od 4">${tacke}</span></div>${tijelo}</div>`;
     }).join('');
     const html = `
-      <div class="cc-ph"><img src="${this.slike[tw.vrsta]}" alt=""><div><h4>${pod.naziv}</h4><small>${s.meta > 0 ? `Oborio: ${tw.pobijedio}` : 'Ne napada'} · ${tw.grane[0]}/${tw.grane[1]}</small></div>
+      <div class="cc-ph"><img src="${this.slike.tornjevi[tw.vrsta]}" alt=""><div><h4>${pod.naziv}</h4><small>${s.meta > 0 ? `Oborio: ${tw.pobijedio}` : 'Ne napada'} · ${tw.grane[0]}/${tw.grane[1]}</small></div>
       <button class="cc-prodaj" data-prodaj>Prodaj · ${fmt(prodaja)} KM</button><button class="cc-ikona cc-zatvori" data-zatvori aria-label="Zatvori">${IKONE.x}</button></div>
       ${mete}${kasa}<div class="cc-grane">${grane}</div>`;
     const p = this.q('[data-panel]');
