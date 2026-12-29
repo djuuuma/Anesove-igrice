@@ -78,14 +78,14 @@ await db.exec('update public.dostignuca_postavke set pocetak = now()');
 const sudokuNivoi = Array.from({ length: 5 }, (_, i) => ({ nivo: i + 1, zvjezdice: 3, ms: 1000 }));
 await kao(id.G, 'select * from public.sudoku_sync($1::jsonb)', [JSON.stringify(sudokuNivoi.slice(0, 4))]);
 await kao(id.G, 'select public.dostignuca_javi($1::jsonb)', [JSON.stringify({ 'slozi.kombo': 3 })]);
-const mjere = async (uid) =>
+const mjere = async (uid, samo = null) =>
   JSON.stringify((await db.query(
     `select m.id, m.vrijednost from public._dostignuca_sve_mjere($1, public._dostignuca_pocetak($1)) m
-     where m.id not like 'klikeri.%' order by m.id`, [uid])).rows);
-const mjerePrije = await mjere(id.G);
+     where $2::text[] is null or m.id = any ($2) order by m.id`, [uid, samo])).rows);
+const mjerePrije = await mjere(id.G), stare = JSON.parse(mjerePrije).map((m) => m.id); // kasnije migracije dodaju nove
 await migracija();
 for (const f of migs.filter((f) => f > MIG)) await db.exec(readFileSync(join(migDir, f), 'utf8'));
-ok((await mjere(id.G)) === mjerePrije && ['sudoku.nivoi', 'slozi.kombo', 'block-escape.nivoi'].every((x) => mjerePrije.includes(x)), 'vrijednosti svih starih značaka su iste');
+ok((await mjere(id.G, stare)) === mjerePrije && ['sudoku.nivoi', 'slozi.kombo', 'block-escape.nivoi'].every((x) => mjerePrije.includes(x)), 'vrijednosti svih starih značaka su iste');
 await kao(id.G, 'select * from public.sudoku_sync($1::jsonb)', [JSON.stringify(sudokuNivoi)]);
 ok(novo(await provjeri(id.G)) === 'sudoku.nivoi:1', '5. nivo Sudokua i dalje daje bronzu');
 ok((await db.query(`select id from public.games where id like 'klikeri%' order by id`)).rows.map((x) => x.id).join() === 'klikeri,klikeri-izazovi', 'redovi u games');

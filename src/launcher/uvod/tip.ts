@@ -9,7 +9,7 @@ export type Nota =
   | { t: number; d: number; v: number; f: number; na?: number; w?: OscillatorType }
   | { t: number; d: number; v: number; sum: number; na?: number };
 
-export type OblikIskre = 'kocka' | 'slovo' | 'karta' | 'oblak' | 'zar' | 'snijeg' | 'papir' | 'polje' | 'kliker';
+export type OblikIskre = 'kocka' | 'slovo' | 'karta' | 'oblak' | 'zar' | 'snijeg' | 'papir' | 'polje' | 'kliker' | 'latica';
 
 export interface Iskre {
   oblik: OblikIskre;

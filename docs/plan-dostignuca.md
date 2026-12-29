@@ -247,6 +247,16 @@ ulaze u „Svestrani“.
 | `klikeri.zvjezdice` | Četiri dvorišta | 30 / 75 / 120 zvjezdica u izazovima | baza |
 | `klikeri.niz` | Bez predaha | podvig: svih 7 zaredom, na Teško | igra |
 
+### Sevdah (`sevdah`)
+
+Dodaje migracija `0055_sevdah.sql`. Prve dvije računa baza iz `sevdah_napredak`. Sevdah ne ulazi u „Svestrani“.
+
+| ID | Ime | Uslov | Izvor |
+|---|---|---|---|
+| `sevdah.pjesme` | Duša mahale | 3 / 7 / 11 pjesama s barem 75 % meraka | baza |
+| `sevdah.merak` | Merak ćejf | 3000 / 6500 / 9500 bodova sa svih pjesama | baza |
+| `sevdah.bez-daha` | Bez daha | podvig: 98 % meraka u jednoj pjesmi | igra |
+
 ### Sve igre
 
 | ID | Ime | Uslov | Izvor |
@@ -298,7 +308,8 @@ Sva pravila su u bazi: tabela `dostignuca_spisak` (ID, igra, pragovi, izvor, gra
 smjer „više/manje je bolje“) i funkcija `_dostignuca_mjere(uid)` koja za igrača izračuna trenutnu
 vrijednost svake mjere iz postojećih tabela (`scores`, `duels`, `grupe`,
 `block_escape_progress`, `cuvari_carsije_progress`), uz filter „od početka“ gdje vrijedi (§2).
-Sudoku i Klikeri imaju svoje funkcije `_sudoku_mjere(uid)` (0052) i `_klikeri_mjere(uid)` (0054), a `_dostignuca_sve_mjere` spaja sve.
+Sudoku, Klikeri i Sevdah imaju svoje funkcije `_sudoku_mjere(uid)` (0052), `_klikeri_mjere(uid)` (0054) i
+`_sevdah_mjere(uid)` (0055), a `_dostignuca_sve_mjere` spaja sve.
 `dostignuca_provjeri()` uporedi vrijednosti s pragovima, upiše nove stepene i vrati ih.
 
 Launcher je zove:

@@ -97,6 +97,10 @@
 .uvod-klikeri div { gap: 3px; }
 .uvod-klikeri i { border-radius: 50%; color: #2c353d; font-size: 0.86em; background: radial-gradient(circle at 34% 28%, #fff 9%, #f4f1ea 30%, #cfcabd 72%, #8f8b82); box-shadow: calc(var(--v) * 0.1) calc(var(--v) * 0.14) calc(var(--v) * 0.2) rgba(13, 19, 24, 0.55); }
 .uvod-klikeri i:nth-child(3n + 2) { background: radial-gradient(circle at 34% 28%, #fffbe8 9%, #ffe27a 32%, #e0b33c 74%, #94701c); }
+/* Slova prošivena na komadima svile */
+.uvod-sevdah div { gap: 3px; }
+.uvod-sevdah i { border-radius: 16%; color: #8c1535; background: linear-gradient(100deg, #ffcdb9, #fff4ec 55%, #ffd9c9); box-shadow: 0 5px 10px rgba(74, 10, 28, 0.5); }
+.uvod-sevdah i::after { content: ''; position: absolute; inset: 7%; border: 1.5px dashed #d6506d; border-radius: 12%; }
 /* Krug od krede na telefonu već nosi scena s pločice; na širokom ekranu nje nema. */
 @media (max-width: 700px) { .uv-kl-krug { display: none; } }
 

@@ -100,6 +100,13 @@ const crtaj: Record<OblikIskre, (g: CanvasRenderingContext2D, d: Dio) => void> =
     lopta(v * 0.2, v * 0.72, 'rgba(13,19,24,.16)');
     lopta(-v * 0.34, v * 0.26, 'rgba(255,255,255,.9)');
   },
+  latica(g, { v }) {
+    g.beginPath();
+    g.moveTo(0, -v * 1.4);
+    g.quadraticCurveTo(v * 1.5, -v * 0.2, 0, v * 1.2);
+    g.quadraticCurveTo(-v * 1.5, -v * 0.2, 0, -v * 1.4);
+    g.fill();
+  },
   snijeg(g, { v, i }) {
     if (i % 3) {
       g.beginPath();

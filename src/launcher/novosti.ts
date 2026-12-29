@@ -13,6 +13,15 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.7.0',
+    date: '2026-12-29',
+    items: [
+      'Nova igra: Sevdah! Prati prstom traku melodije, a pjesma koju pogodiš procvjeta u vez.',
+      'Deset starih narodnih pjesama iz Bosne i Hercegovine i jedna nova, uz saz, glas i violinu.',
+      'Tri nove značke i rang-lista po meraku.',
+    ],
+  },
+  {
     version: '1.6.0',
     date: '2026-12-29',
     items: [

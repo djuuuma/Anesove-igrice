@@ -17,6 +17,16 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.7.0] – 2026-12-29
+
+- Nova igra: Sevdah. Pjevaš prstom: melodija teče niz ekran kao svilena traka, a pjesma koju pogodiš procvjeta u vez.
+- Deset narodnih pjesama iz Bosne i Hercegovine po zapisima Franje Š. Kuhača (Zagreb 1879–1881), među njima sevdalinka
+  „Kolika je Jahorina planina“, i jedna nova, „Niz Miljacku“. Izvor piše uz svaku pjesmu.
+- Melodiju nose naizmjenično glas i violina, uz saz; može i samo jedno. Svaku pjesmu možeš prvo poslušati. Sav zvuk pravi
+  telefon, bez fajlova.
+- Rang-lista po zbiru meraka, najbolji merak svake pjesme na nalogu i tri značke (migracija 0055).
+- Test baze za Klikere ne pada kad kasnija migracija doda značke.
+
 ## [1.6.0] – 2026-12-29
 
 - Čuvari čaršije: protivnici se lako razlikuju po boji, predmetu, veličini i hodu, a puna oprema je vidljiv oklop.

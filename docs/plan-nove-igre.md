@@ -4,6 +4,7 @@ Zahtjev vlasnika: pet novih igara, svaka s detaljnim planom i slikom dizajna; mo
 
 **Status (2026-12-29):** vlasnik je izabrao **Klikere** i ta igra je napravljena ([plan](plan-klikeri.md)). Ostala četiri
 prijedloga ostaju ideje: svaki ima plan, sliku i igrivi prijedlog u jednom fajlu, a u aplikaciji ih nema.
+Još četiri prijedloga (Ne ljuti se, Vodovod, Fenjeri, Sevdah) su u [`plan-nove-igre-2.md`](plan-nove-igre-2.md).
 
 ## 1. Poređenje
 
