@@ -3,10 +3,12 @@
  *   npx vite --port 5199
  *   node scripts/cuvari-carsije/slikaj.cjs <folder> [mapa:doba:talas[:zum[:grafika[:sirina x visina]]] ...]
  * npr. node scripts/cuvari-carsije/slikaj.cjs /tmp/slike bascarsija:dan:6 obala:noc:30:2 ferhadija:sumrak:18:1:niska:1280x800
+ * PORT=5202 za server na drugom portu; TORNJEVI=kazandzija,harmonikas da se postave samo ti (inače redom svih sedam).
  * Postavi 8 nadograđenih tornjeva, odigra 14 s talasa i ispiše broj crteža i trouglova u kadru.
  */
 const { chromium } = require('playwright');
 const [, , folder = '.', ...lista] = process.argv;
+const { PORT = '5199', TORNJEVI = 'cevabdzija,nana,sebilj,golubar,suvenirnica,kazandzija,harmonikas' } = process.env;
 const poslovi = lista.length ? lista : ['bascarsija:dan:6', 'bascarsija:noc:30', 'ferhadija:sumrak:18', 'obala:dan:6'];
 
 (async () => {
@@ -23,24 +25,24 @@ const poslovi = lista.length ? lista : ['bascarsija:dan:6', 'bascarsija:noc:30',
       localStorage.setItem('cuvari-carsije.grafika', g);
       localStorage.setItem('igrice.sound', 'off');
     }, grafika);
-    await p.goto('http://localhost:5199/cuvari-carsije');
+    await p.goto(`http://localhost:${PORT}/cuvari-carsije`);
     await p.waitForSelector('.cc-meni', { timeout: 60000 });
     await p.waitForTimeout(3000); // uvodna animacija launchera
     await p.evaluate((m) => document.querySelector(`[data-mapa="${m}"]`).click(), mapa);
     await p.evaluate(() => document.querySelector('[data-igraj]').click());
     await p.waitForFunction(() => window.ccPartija, null, { timeout: 90000 });
-    await p.evaluate(async ({ talas, doba, zum }) => {
+    await p.evaluate(async ({ talas, doba, zum, vrste }) => {
       const L = await import('/src/games/cuvari-carsije/logic/igra.ts');
       const P = window.ccPartija, st = P.st, m = P.o.mapa, S = m.slobodno;
-      st.novac = 500000; st.zivoti = 9999; st.dostupni = ['cevabdzija', 'nana', 'golubar', 'sebilj', 'suvenirnica'];
-      const vrste = ['cevabdzija', 'nana', 'sebilj', 'golubar', 'suvenirnica'], mjesta = [];
+      st.novac = 500000; st.zivoti = 9999; st.dostupni = [...vrste];
+      const mjesta = [];
       for (let j = 0; j < S.visina; j++) for (let i = 0; i < S.sirina; i++) if (S.redovi[j][i] === '.') { const x = S.x0 + (i + .5) * S.korak, z = S.z0 + (j + .5) * S.korak; mjesta.push([x, z, Math.min(...m.putevi[0].tacke.map(([a, c]) => Math.hypot(a - x, c - z)))]); }
       mjesta.sort((a, c) => a[2] - c[2]);
       const grane = [[4, 2], [2, 4], [4, 1], [2, 4], [3, 2], [2, 4], [0, 0], [1, 1]], post = [];
       for (const [x, z] of mjesta) {
         const k = post.length; if (k >= 8) break;
         if (post.some(([a, c]) => Math.hypot(a - x, c - z) < 19)) continue;
-        if (L.postaviToranj(st, vrste[k % 5], x, z).ok) { post.push([x, z]); const t = st.tornjevi.at(-1); for (let g = 0; g < 2; g++) for (let q = 0; q < grane[k][g]; q++) L.nadogradi(st, t.id, g); }
+        if (L.postaviToranj(st, vrste[k % vrste.length], x, z).ok) { post.push([x, z]); const t = st.tornjevi.at(-1); for (let g = 0; g < 2; g++) for (let q = 0; q < grane[k][g]; q++) L.nadogradi(st, t.id, g); }
       }
       st.talas = talas - 1; L.pustiTalas(st);
       P.scena.postaviDoba(doba, true);
@@ -58,7 +60,7 @@ const poslovi = lista.length ? lista : ['bascarsija:dan:6', 'bascarsija:noc:30',
       }
       P.osvjeziHud(); P.osvjeziZum(); P.pauza = true;
       window.mjere = { protivnika: st.protivnici.length, projektila: st.projektili.length, pozivi: Math.max(...k.map((x) => x[0])), trouglovi: Math.max(...k.map((x) => x[1])), teksture: R.info.memory.textures, programi: R.info.programs.length };
-    }, { talas: +talas, doba, zum: +zum });
+    }, { talas: +talas, doba, zum: +zum, vrste: TORNJEVI.split(',') });
     const o = await p.evaluate(() => window.mjere);
     console.log(posao, JSON.stringify(o));
     await p.screenshot({ path: `${folder}/${posao.replace(/:/g, '-')}.png` });

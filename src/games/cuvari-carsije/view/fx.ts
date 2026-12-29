@@ -85,7 +85,7 @@ function modelProjektila(o: Oblik): Model {
       break;
     }
     case 'tacna':
-      tacna(g, 0, 0, 0, 0.3, Math.PI / 2); g.scale.setScalar(4.6); break;
+      tacna(g, 0, 0, 0, 0.25, Math.PI / 2); g.scale.setScalar(5.5); break;
     case 'cekic':
       mesh(valjak(0.13, 0.15, 2.6, 8), M('#a8763f', { roughness: 0.6 }), 0, 0, 0, g);
       mesh(RB(1.5, 0.72, 0.72, 0.12), M('#5a5d66', { metalness: 0.6, roughness: 0.35 }), 0, 1.2, 0, g);
