@@ -17,11 +17,21 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
-## [1.4.1] – 2026-12-29
+## [1.4.3] – 2026-12-29
 
 - Benchmark `node scripts/benchmark/pokreni.mjs`: mjeri logiku igara, bazu i preglednik i poredi ih s početnim stanjem.
 - Plan za 100 puta brže igrice ([`docs/plan-100x.md`](docs/plan-100x.md)), s izmjerenom probom za svaki od šest ciljeva.
   U samim igrama i u bazi ništa nije promijenjeno.
+
+## [1.4.2] – 2026-12-29
+
+- Šalter: lišće na stablu u fascikli „Štele“ se crta cijelo. Lišće s lijeve strane grana bilo je dopola i punilo
+  konzolu greškama.
+
+## [1.4.1] – 2026-12-29
+
+- Početni ekran: i prvi povratak iz igre se sada smanji u sličicu. Prije se poslije otvaranja aplikacije na početnom
+  ekranu slika pri prvom povratku samo ugasila.
 
 ## [1.4.0] – 2026-12-29
 
