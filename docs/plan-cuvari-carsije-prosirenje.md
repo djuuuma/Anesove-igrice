@@ -200,6 +200,11 @@ zdravlje). Dodaju se još dva, i mogu se spajati:
 | **Crni kombi** | svi u krugu od 10 m oko njega su nevidljivi | Golubije oko, Harmonikaš; sruši kombi prvog | 5 |
 | **Nosač dronova** | leti, spor, svakih 5 s pusti 3 drona | jaka odbrana od letećih | 5 |
 
+Svaki dobija svoju boju, obris, veličinu i hod, po pravilu iz
+[`plan-cuvari-carsije-izgled.md`](plan-cuvari-carsije-izgled.md) §10. Prijedlog: Inspektor smeđe odijelo i ogromna
+rola trake, Komunalac tirkizni kombinezon i velika metla, Vodič sa psom kaki i veliki pas ispred njega, Kordon
+red od četiri lika iza jednog dugog štita, Motociklista prugasta kaciga, a tri vozila drugačiji oblik krova.
+
 **Četiri nova bossa**, od druge četvrti po jedan (Mahale i Grad dijele Načelnika):
 
 | Boss | Šta radi | Četvrt |

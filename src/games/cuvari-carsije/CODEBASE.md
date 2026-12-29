@@ -86,7 +86,7 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
 - `view/` (three.js; reads `Stanje`, never changes rules; look, budgets and decisions:
   `docs/plan-cuvari-carsije-izgled.md`). Everything is drawn in code: no image or model files. Budget per
   frame: ≤ 300 draw calls, ≤ 500k triangles; `scripts/cuvari-carsije/slikaj.cjs` takes screenshots and
-  prints both.
+  prints both; `postroj.cjs` lines up every enemy type on the path.
   Each frame `Partija.crtaj` calls `pocni()` on `Gomila`/`Krugovi`/`Trake`, the drawing classes push
   instances with `postavi(...)`, then `zavrsi()` uploads them.
   - `App.ts`: `CuvariApp` — menu: SVG city map (pins, padlocks), map cards with 3 medals and
@@ -153,8 +153,12 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     menu. `grad.ts`: `napraviGrad` — houses, roofs, landmarks, path, hills around the map; returns
     `Grad` (chimneys, textures to dispose, `krosnje`). `voda.ts` river material, `drvece.ts` leaf-card
     trees; `Krosnje.osvjezi` shrinks crowns that would hide a tower.
-  - `likovi.ts`: enemy variants (`napraviProtivnike`, key from `kljucModela(p)`), `HODA`.
-    `protivnici.ts`: `Protivnici` — walk tied to distance, wheels, hit flash, ice/fire/water
+  - `likovi.ts`: enemy variants (`napraviProtivnike`, key from `kljucModela(p)`; revealed SIPA has its own opaque
+    model), `HODA`, `napraviOpremu` (full-gear armour drawn over the model with the same matrix, picked by
+    `Lik.oprema`). **Every enemy type must be recognisable at ~30 px from above**: its own main colour
+    (`BOJA_PROTIVNIKA`, distances checked in `likovi.test.ts`), hat + one oversized prop, size and gait (`HOD`);
+    check with `scripts/cuvari-carsije/postroj.cjs`. `Osoba.poza` fixes an arm (it is then not animated).
+    `protivnici.ts`: `Protivnici` — dark outline (towers have a light one), walk tied to distance, wheels, hit flash, ice/fire/water
     particles, falls, and health bars (`trake.ts`: damaged enemies, always for hp ≥ 16 and bosses;
     gold border = boss, blue = full gear).
   - `tornjevi.ts`: tower models (`napraviToranj(vrsta, grane)`: static + turning part; every upgrade
@@ -166,7 +170,8 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     chimney smoke, victory fireworks, merged „+KM“ pop-ups (DOM) and screen flashes.
     `cestice.ts`: one particle pool, one draw call (900; 260 on low). `krugovi.ts`: ground rings and
     blobs, one draw call. `ptice.ts`: pigeons on the square that take off.
-  - `slicice.ts`: `Slikar` (off-screen renderer) for shop, panel and guide thumbnails.
+  - `slicice.ts`: `Slikar` (off-screen renderer) for guide thumbnails; `slicice(likovi)` = towers (shop, panel) and
+    enemies (`Partija.najavi`, the „Novo: …“ card), rendered once per session.
   - `kit.ts`: canvas textures (`pripremiTeksture` must run first), cached materials, helpers.
   - `tekst.ts`: HUD icons, difficulty and map-rule labels, guide texts (`ULOGA_TORNJA`,
     `OPIS_PROTIVNIKA`, `SAVJET_PROTIVNIKA`).
