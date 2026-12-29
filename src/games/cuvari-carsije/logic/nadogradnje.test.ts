@@ -102,7 +102,7 @@ describe('pravilo grana i cijene', () => {
       }
     }
     const dugmad = VRSTE_TORNJEVA.flatMap((v) => NADOGRADNJE[v].map((g, i) => (g.koraci[3].izmjene.sposobnost ? `${v}:${'AB'[i]}` : '')).filter(Boolean));
-    expect(dugmad).toEqual(['cevabdzija:A', 'nana:A', 'nana:B', 'golubar:B', 'sebilj:A', 'sebilj:B', 'suvenirnica:B']);
+    expect(dugmad).toEqual(['cevabdzija:A', 'nana:A', 'nana:B', 'golubar:B', 'sebilj:A', 'sebilj:B', 'suvenirnica:B', 'kazandzija:B']);
   });
 });
 

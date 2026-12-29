@@ -12,7 +12,8 @@ import type { VrstaStete, VrstaTornja } from '../logic/types';
 /** Izgled projektila (za prikaz). */
 export type Oblik =
   | 'cevap' | 'somun' | 'zar' | 'burek' | 'sirnica' | 'krompirusa' | 'papuca'
-  | 'voda' | 'mlaz' | 'golub' | 'pismo' | 'paket';
+  | 'voda' | 'mlaz' | 'golub' | 'pismo' | 'paket'
+  | 'tacna' | 'cekic' | 'kazan';
 
 /** Šta pogodak uradi protivniku (i svima u krugu, ako je `krug` > 0). */
 export interface Udar {
@@ -44,9 +45,15 @@ export interface Udar {
   topiOklop?: boolean;
   /** Na prvoj meti se raspadne u toliko ćevapa na sve strane (Somun-bomba). */
   rasprsni?: number;
+  /** Iskre: zapali sve u krugu `r` oko pogođenog, i kad sam udarac ne prođe (štit Specijalaca). */
+  iskre?: { r: number; dps: number; trajanje: number };
+  /** Prikuje za tlo na toliko s (obični, boss); poslije toga se nakratko ne može ponovo zadržati. */
+  zakuj?: { obicni: number; boss: number };
+  /** Uz `krug`: onaj koga projektil gađa primi ovoliko, a ostali u krugu `steta`. */
+  sredina?: number;
 }
 
-export type KodSposobnosti = 'kisa-cevapa' | 'nana-ljuta' | 'sofra' | 'zima' | 'poplava' | 'jato' | 'pazar';
+export type KodSposobnosti = 'kisa-cevapa' | 'nana-ljuta' | 'sofra' | 'zima' | 'poplava' | 'jato' | 'pazar' | 'kazan';
 
 export interface Sposobnost {
   kod: KodSposobnosti;
@@ -90,6 +97,12 @@ export interface Statistika {
   pismo?: Dodatni;
   paket?: Dodatni;
   mangal?: Dodatni & { ispred: number };
+  /** Tacne koje stalno kruže oko tornja i udaraju sve u dometu. */
+  tacne?: Dodatni;
+  /** Pravi projektil se od pogođenog odbije ka sljedećem, najviše toliko puta. */
+  skokova?: number;
+  /** Uz svaki pravi projektil ide i jedan na suprotnu stranu. */
+  suprotno?: boolean;
   /** KM na kraju svakog talasa (Suvenirnica). */
   zarada: number;
   /** Zarada ide u kasu koja svaki talas raste (`rast`) do `max`; igrač je pokupi. */
@@ -284,6 +297,32 @@ export const NADOGRADNJE: Record<VrstaTornja, [Grana, Grana]> = {
       ],
     },
   ],
+  kazandzija: [
+    {
+      naziv: 'Tacne',
+      koraci: [
+        { naziv: 'Bakrena tacna', opis: 'Velika tacna se vrti i prolazi kroz 6 protivnika.', cijena: 150, izmjene: { probija: 6 } },
+        { naziv: 'Odbija se', opis: 'Tacna skače s protivnika na protivnika, do 4 puta.', cijena: 280, izmjene: { skokova: 4 } },
+        { naziv: 'Dvije ruke', opis: 'Baca dvije tacne odjednom, na suprotne strane; obje su teže.', cijena: 700, izmjene: { suprotno: true } },
+        {
+          naziv: 'Krug od bakra', opis: '8 tacni stalno kruži oko njega i udara sve što priđe.', cijena: 2600,
+          izmjene: { tacne: { domet: 17, interval: 0.4, brzina: 0, oblik: 'tacna', zrak: true, udar: udar(2) } },
+        },
+      ],
+    },
+    {
+      naziv: 'Čekić',
+      koraci: [
+        { naziv: 'Kovani čekić', opis: 'Jači udarac; svaki pogodak skida oklop.', cijena: 180, izmjene: {} },
+        { naziv: 'Iskre', opis: 'Od udarca lete iskre i pale protivnike okolo, i Specijalce.', cijena: 280, izmjene: {} },
+        { naziv: 'Zakivanje', opis: 'Baca teški čekić: prikuje protivnika za tlo 1,5 s (bossa 0,5 s).', cijena: 750, izmjene: { oblik: 'cekic' } },
+        {
+          naziv: 'Kazan', opis: 'Dugme: ogroman bakreni kazan padne na najjačeg protivnika.', cijena: 2500,
+          izmjene: { interval: 1.1, sposobnost: { kod: 'kazan', naziv: 'Kazan', punjenje: 45 } },
+        },
+      ],
+    },
+  ],
 };
 
 /** Brojke sposobnosti (prvi prijedlog). */
@@ -295,12 +334,13 @@ export const SPOSOBNOSTI = {
   poplava: { sekundi: 5 },
   jato: { steta: 120, poGolubaru: 40 },
   pazar: { iznos: 1500 },
+  kazan: { steta: 180, okolo: 30, r: 7 },
 } as const;
 
 /**
  * Udari koji zavise od obje grane (kombinacije), da se ne prepisuju jedan drugom:
  * Ćevabdžija (pali, luk, žar), Nana (pite + tepsija, odgurni), Golubar (oznaka),
- * Sebilj (led, zaleđivanje, vraćanje, prizemljenje).
+ * Sebilj (led, zaleđivanje, vraćanje, prizemljenje), Kazandžija (težina, oklop, iskre, zakivanje).
  */
 export function udariGrana(vrsta: VrstaTornja, a: number, b: number, s: Statistika): void {
   if (vrsta === 'cevabdzija') {
@@ -321,5 +361,11 @@ export function udariGrana(vrsta: VrstaTornja, a: number, b: number, s: Statisti
     if (b >= 3) u.prizemlji = 3;
     s.udar = u;
     if (s.prska) s.prska = { ...s.prska, udar: { ...s.prska.udar, ...led, ...(a >= 3 ? { zaledi: 1.5 } : {}) } };
+  } else if (vrsta === 'kazandzija') {
+    const u: Udar = { ...s.udar, steta: s.udar.steta + (a >= 3 ? 1 : 0) + [0, 1, 1, 3, 5][b] };
+    if (b >= 1) u.topiOklop = true;
+    if (b >= 2) u.iskre = { r: 5, dps: 1.5, trajanje: 3 };
+    if (b >= 3) u.zakuj = { obicni: 1.5, boss: 0.5 };
+    s.udar = u;
   }
 }

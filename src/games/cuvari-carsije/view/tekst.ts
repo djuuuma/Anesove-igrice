@@ -26,6 +26,7 @@ export const IKONA_SPOSOBNOSTI: Record<KodSposobnosti, string> = {
   poplava: ik('<path d="M2.5 9c2.4-2.6 4.7-2.6 7 0s4.7 2.6 7 0 4-2.2 5-1.2M2.5 15c2.4-2.6 4.7-2.6 7 0s4.7 2.6 7 0 4-2.2 5-1.2M4 20.5c2-1.6 4-1.6 6 0s4 1.6 6 0"/>'),
   jato: ik('<path d="M2.5 9.5c2.6-2 5-1.6 6 1.4 1-3 3.4-3.4 6-1.4M10.5 17c2.3-1.8 4.5-1.4 5.4 1.2.9-2.6 3-3 5.3-1.2M14.5 5c1.5-1.2 3-1 3.7.8.6-1.8 2-2 3.5-.8"/>'),
   pazar: ik('<circle cx="12" cy="12" r="9"/><path d="M8.5 8v8M8.5 12.5 12 8M10 11l2.5 5M14.5 16V8l1.7 4L18 8v8" stroke-width="1.7"/>'),
+  kazan: ik('<path d="M4.5 10h15l-1.6 6.5a4 4 0 0 1-3.9 3H10a4 4 0 0 1-3.9-3z" fill="currentColor"/><path d="M3 10h18M6.5 10a5.5 5 0 0 1 11 0M12 2v2.5"/>'),
 };
 
 export const NAZIV_TEZINE: Record<Tezina, string> = { lako: 'Lako', srednje: 'Srednje', tesko: 'Teško' };
@@ -49,6 +50,7 @@ export const ULOGA_TORNJA: Record<VrstaTornja, string> = {
   golubar: 'Golubovi s Baščaršije, više meta odjednom. Udarac; zrak i zemlja.',
   sebilj: 'Voda i kontrola: usporava, ledi i vraća. Voda; zemlja (zrak od „Mlaza“).',
   suvenirnica: 'Zarada od turista na kraju svakog talasa. Ne napada.',
+  kazandzija: 'Baca bakrene tacne koje prolaze kroz protivnike. Udarac; gađa zemlju i zrak.',
 };
 
 /** Kratak opis protivnika (plan §5). */

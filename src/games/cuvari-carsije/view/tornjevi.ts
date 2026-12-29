@@ -12,7 +12,7 @@ import { DIO, KANAL, zajednicki } from './materijal';
 import { type Model, type Zglob, kaoGrupa, spoji } from './spoji';
 
 /** Boja vrste: prsten na postolju, sjaj oko tornja i kartica u traci. */
-export const BOJA_TORNJA: Record<VrstaTornja, string> = { cevabdzija: '#ff8427', nana: '#ff4f74', golubar: '#4fb0ff', sebilj: '#2fdcb8', suvenirnica: '#ffd02e' };
+export const BOJA_TORNJA: Record<VrstaTornja, string> = { cevabdzija: '#ff8427', nana: '#ff4f74', golubar: '#4fb0ff', sebilj: '#2fdcb8', suvenirnica: '#ffd02e', kazandzija: '#a8e03c' };
 
 /** Visina postolja i poluprečnik (m). Poluprečnik je tačno mjesto tornja, pa se dva susjedna samo dodirnu. */
 const POSTOLJE_H = 1.1, POSTOLJE_R = 6;
@@ -61,7 +61,28 @@ interface Sirovi { g: THREE.Group; turn: THREE.Object3D | null; covjek?: Covjek;
 const ugao = (a: number, r: number): [number, number] => [Math.sin(a) * r, Math.cos(a) * r];
 const plamenMat = () => M('#ffb347', { emissive: '#ff6a1a', emissiveIntensity: 1.6, roughness: 1 });
 const fenjerMat = () => { const m = new THREE.MeshStandardMaterial({ color: '#ffe3a0', emissive: '#ffb347', emissiveIntensity: 1 }); m.userData.kanal = KANAL.fenjer; return m; };
+/** Bakar: tacne, kazani i džezve Kazandžije. */
+const bakarMat = () => M('#cf7f43', { metalness: 0.6, roughness: 0.28 });
 const zarMat = () => M('#2a1208', { emissive: '#ff4a12', emissiveIntensity: 1.8, roughness: 1 });
+
+/** Tacna okrenuta naprijed (prema +z): bakreni krug s rubom i ukucanom šarom. */
+function tacna(u: THREE.Object3D, x: number, y: number, z: number, r: number): THREE.Group {
+  const g = new THREE.Group(); g.position.set(x, y, z); u.add(g);
+  mesh(valjak(r, r * 0.94, 0.035, 28), bakarMat(), 0, 0, 0, g).rotation.x = Math.PI / 2;
+  sitno(mesh(obruc(r * 0.95, 0.022, 6, 28), M('#f0b06a', { metalness: 0.6, roughness: 0.25 }), 0, 0, 0.018, g));
+  sitno(mesh(obruc(r * 0.55, 0.012, 5, 22), M('#8a4a22', { roughness: 0.6 }), 0, 0, 0.018, g));
+  sitno(mesh(kugla(r * 0.2, 10, 6), M('#f0b06a', { metalness: 0.6, roughness: 0.25 }), 0, 0, 0.012, g)).scale.z = 0.35;
+  return g;
+}
+
+/** Stvar koju lik drži: `f` je crta u prostoru ruke (šaka je na y = -0,48). */
+function uRuci(f: (r: THREE.Group) => void): THREE.Group { const r = new THREE.Group(); f(r); return r; }
+
+/** Čekić u šaci. */
+function cekic(r: THREE.Group): void {
+  mesh(valjak(0.022, 0.026, 0.5, 8), M('#a8763f', { roughness: 0.6 }), 0, -0.5, 0.14, r).rotation.x = Math.PI / 2;
+  mesh(RB(0.26, 0.12, 0.12, 0.025), M('#4b4d55', { metalness: 0.6, roughness: 0.35 }), 0, -0.5, 0.38, r);
+}
 
 const TW: Record<VrstaTornja, (a: number, b: number) => Sirovi> = {
   cevabdzija(a, b) {
@@ -334,14 +355,33 @@ const TW: Record<VrstaTornja, (a: number, b: number) => Sirovi> = {
     }
     return { g, turn: null };
   },
+  kazandzija() {
+    const g = new THREE.Group(), s = new THREE.Group(); g.add(s); s.scale.setScalar(4.2);
+    const drvo = M('#7a4a28', { roughness: 0.8 }), zeljezo = M('#4b4d55', { metalness: 0.6, roughness: 0.38 });
+    // stalak s tacnama iza majstora
+    for (const x of [-0.64, 0.64]) mesh(valjak(0.032, 0.04, 1.72, 8), drvo, x, 0.86, -0.5, s);
+    mesh(RB(1.5, 0.07, 0.08, 0.02), drvo, 0, 1.66, -0.5, s);
+    tacna(s, 0, 2.02, -0.46, 0.36);
+    for (const x of [-0.42, 0.42]) tacna(s, x, 1.36, -0.45, 0.19);
+    const turn = new THREE.Group(); s.add(turn);
+    // panj, nakovanj i kazan koji se kuje
+    mesh(valjak(0.21, 0.24, 0.36, 16), MT(T.plank, { color: '#d9a673' }), 0, 0.18, 0.46, turn);
+    mesh(RB(0.36, 0.1, 0.2, 0.03), zeljezo, 0, 0.41, 0.46, turn);
+    mesh(kugla(0.13, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), bakarMat(), 0, 0.46, 0.46, turn);
+    const majstor = person({ jacket: '#6f9a2c', pants: '#4a3a30', apron: '#8a4f28', hat: 'flat', hatColor: '#4a2f1c', mustache: true, hair: '#2a1f17', hold: uRuci((r) => tacna(r, 0, -0.62, 0.02, 0.2)) });
+    majstor.position.z = -0.08; turn.add(majstor);
+    majstor.userData.arms[1].rotation.x = -0.7; majstor.userData.arms[0].rotation.x = -0.9;
+    majstor.userData.arms[0].add(uRuci((r) => cekic(r)));
+    return { g, turn, covjek: majstor };
+  },
 };
 
 /** Veličina modela na mapi: likovi su namjerno dvostruko veći od policije, da se tornjevi vide na prvi pogled. */
-const SKALA: Record<VrstaTornja, number> = { cevabdzija: 1.66, nana: 1.68, golubar: 1.7, suvenirnica: 1.62, sebilj: 1.5 };
+const SKALA: Record<VrstaTornja, number> = { cevabdzija: 1.66, nana: 1.68, golubar: 1.7, suvenirnica: 1.62, sebilj: 1.5, kazandzija: 1.66 };
 /** Visina stare ploče u modelu: stvari na tornju stoje na njoj (jedinice modela). */
-const PLOCA: Record<VrstaTornja, number> = { cevabdzija: 0.5, nana: 0.33, golubar: 0.45, suvenirnica: 0.45, sebilj: 0 };
+const PLOCA: Record<VrstaTornja, number> = { cevabdzija: 0.5, nana: 0.33, golubar: 0.45, suvenirnica: 0.45, sebilj: 0, kazandzija: 0 };
 /** Visina s koje toranj baca (m). */
-export const VISINA_BACANJA: Record<VrstaTornja, number> = { cevabdzija: 9.5, nana: 7, golubar: 16, sebilj: 11.8, suvenirnica: 0 };
+export const VISINA_BACANJA: Record<VrstaTornja, number> = { cevabdzija: 9.5, nana: 7, golubar: 16, sebilj: 11.8, suvenirnica: 0, kazandzija: 8 };
 
 /** Podjela modela u igri (sličice imaju puni model). */
 const DETALJ_IGRE = 0.55;

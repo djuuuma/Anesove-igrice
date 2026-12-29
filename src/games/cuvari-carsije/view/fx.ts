@@ -10,7 +10,7 @@ import { polozaj, stazeMape } from '../logic/put';
 import type { Protivnik, Sitnis, Stanje, Toranj, VrstaStete, Zona } from '../logic/types';
 import type { Mapa } from '../maps/types';
 import { type Cestice, SLIKA } from './cestice';
-import { M, MT, RB, T, gold, kapsula, kugla, mesh, sitno, uzDetalj, valjak } from './kit';
+import { M, MT, RB, T, gold, kapsula, kugla, mesh, obruc, sitno, uzDetalj, valjak } from './kit';
 import { type Krugovi, OBLIK } from './krugovi';
 import { U } from './materijal';
 import { visinaMete } from './protivnici';
@@ -28,17 +28,30 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vect
 const BOJA_KRUGA: Record<Oblik, string> = {
   cevap: '#ffc070', somun: '#f6d79c', zar: '#ff7a2a', burek: '#ffc070', sirnica: '#fbf0cf', krompirusa: '#ffcf6a',
   papuca: '#ff6a5a', voda: '#8fdcf5', mlaz: '#8fdcf5', golub: '#ffffff', pismo: '#ffffff', paket: '#fff4d6',
+  tacna: '#ffb46a', cekic: '#ffc98a', kazan: '#ffb46a',
 };
 
 const VRTI: Record<Oblik, Vrti> = {
   cevap: 'kotrlja', zar: 'kotrlja', papuca: 'kotrlja', somun: 'frizbi', burek: 'frizbi', sirnica: 'frizbi', krompirusa: 'frizbi',
-  voda: 'ne', mlaz: 'ne', golub: 'ne', pismo: 'ne', paket: 'ne',
+  voda: 'ne', mlaz: 'ne', golub: 'ne', pismo: 'ne', paket: 'ne', tacna: 'frizbi', cekic: 'kotrlja', kazan: 'ne',
 };
 /** Trag koji projektil ostavlja u letu: boja, sličica, veličina, sjaj. */
 const TRAG: Partial<Record<Oblik, [boja: string, slika: number, r: number, sjaj: number]>> = {
   cevap: ['#d8c8b4', SLIKA.dim, 0.5, 0], somun: ['#f3e2bf', SLIKA.prah, 0.5, 0], zar: ['#ff8a2a', SLIKA.iskra, 0.9, 1],
   voda: ['#a8e6fa', SLIKA.kap, 0.4, 0], mlaz: ['#c8f0fc', SLIKA.kap, 0.6, 0], papuca: ['#ffd0c4', SLIKA.prah, 0.5, 0],
 };
+
+const bakar = () => M('#cf7f43', { metalness: 0.6, roughness: 0.28 });
+/** Veliki bakreni kazan (oko 5 m širok), dno je na y = 0. */
+function modelKazana(g: THREE.Group): void {
+  const b = bakar(), rub = M('#ffc27a', { metalness: 0.6, roughness: 0.25 });
+  mesh(kugla(2.6, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), b, 0, 2.6, 0, g);
+  mesh(valjak(2.45, 2.6, 1.1, 28), b, 0, 3.15, 0, g);
+  mesh(obruc(2.5, 0.2, 8, 28), rub, 0, 3.7, 0, g).rotation.x = Math.PI / 2;
+  mesh(valjak(2.3, 2.3, 0.1, 24), M('#3a1f10', { roughness: 0.9 }), 0, 3.66, 0, g);
+  for (const s of [-1, 1]) mesh(obruc(0.55, 0.14, 6, 14), rub, s * 2.75, 3.2, 0, g);
+  for (let k = 0; k < 10; k++) sitno(mesh(kugla(0.16, 8, 5), rub, Math.sin(k * 0.628) * 2.62, 2.75, Math.cos(k * 0.628) * 2.62, g));
+}
 
 /** Modeli projektila (u metrima, gledaju prema +z). */
 function modelProjektila(o: Oblik): Model {
@@ -69,6 +82,17 @@ function modelProjektila(o: Oblik): Model {
       g.scale.setScalar(1.5);
       break;
     }
+    case 'tacna':
+      mesh(valjak(1.25, 1.1, 0.2, 24), bakar(), 0, 0, 0, g);
+      sitno(mesh(obruc(1.2, 0.1, 6, 24), M('#ffc27a', { metalness: 0.5, roughness: 0.25, emissive: '#8a4a1a', emissiveIntensity: 0.6 }), 0, 0.08, 0, g)).rotation.x = Math.PI / 2;
+      sitno(mesh(kugla(0.42, 10, 6), M('#ffc27a', { metalness: 0.5, roughness: 0.25 }), 0, 0.1, 0, g)).scale.y = 0.4;
+      break;
+    case 'cekic':
+      mesh(valjak(0.13, 0.15, 2.6, 8), M('#a8763f', { roughness: 0.6 }), 0, 0, 0, g);
+      mesh(RB(1.5, 0.72, 0.72, 0.12), M('#5a5d66', { metalness: 0.6, roughness: 0.35 }), 0, 1.2, 0, g);
+      sitno(mesh(RB(0.3, 0.8, 0.8, 0.06), gold(), 0, 1.2, 0, g));
+      break;
+    case 'kazan': modelKazana(g); break;
   }
   // spoji gleda prostor korijena, pa umotaj da se skala zadrži
   const omot = new THREE.Group(); omot.add(g);

@@ -55,6 +55,7 @@ function opisSposobnosti(sp: Sposobnost): string {
     case 'poplava': return `Obične protivnike na zemlji vrati ${S.poplava.sekundi} s hoda unazad.`;
     case 'jato': return `Golubovi svih Golubara na najjačeg protivnika: ${S.jato.steta} štete i još ${S.jato.poGolubaru} za svakog sljedećeg Golubara.`;
     case 'pazar': return `Odmah ${km(S.pazar.iznos)}.`;
+    case 'kazan': return `Kazan pada na najjačeg protivnika: ${S.kazan.steta} štete njemu i ${S.kazan.okolo} svima u ${S.kazan.r} m oko njega. Skida i oklop.`;
   }
 }
 

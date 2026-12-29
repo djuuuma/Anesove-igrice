@@ -1,8 +1,8 @@
 import type { Tezina, VrstaStete, VrstaTornja } from '../logic/types';
 
 /**
- * Tornjevi prve verzije bez nadogradnji (plan §6). Cijene su iz plana; domet, brzina i šteta su
- * prvi prijedlog i štimaju se botom za balans (korak 6). Domet je u metrima, kao na mapi.
+ * Tornjevi bez nadogradnji (plan §6). Cijene su iz plana; domet, brzina i šteta su štimani botom za
+ * balans (`logic/bot.ts`). Domet je u metrima, kao na mapi.
  */
 export interface PodaciTornja {
   naziv: string;
@@ -20,6 +20,8 @@ export interface PodaciTornja {
   meta: number;
   /** Brzina projektila (m/s); 0 znači udarac izbliza, bez projektila. */
   projektil: number;
+  /** Kroz koliko protivnika prolazi (bez toga pogodi samo metu). */
+  probija?: number;
   /** KM na kraju svakog talasa (Suvenirnica). */
   zarada?: number;
 }
@@ -30,6 +32,7 @@ export const TORNJEVI: Record<VrstaTornja, PodaciTornja> = {
   golubar: { naziv: 'Golubar', cijena: 250, domet: 33, interval: 1.0, steta: 1, tip: 'udarac', zrak: true, vidi: false, meta: 2, projektil: 30 },
   sebilj: { naziv: 'Sebilj', cijena: 400, domet: 31, interval: 0.8, steta: 2, tip: 'voda', zrak: false, vidi: false, meta: 1, projektil: 60 },
   suvenirnica: { naziv: 'Suvenirnica', cijena: 600, domet: 0, interval: 0, steta: 0, tip: 'udarac', zrak: false, vidi: false, meta: 0, projektil: 0, zarada: 80 },
+  kazandzija: { naziv: 'Kazandžija', cijena: 300, domet: 26, interval: 1.3, steta: 2, tip: 'udarac', zrak: true, vidi: false, meta: 1, projektil: 38, probija: 2 },
 };
 
 /** Težine (plan §8). Početni novac je prvi prijedlog (kao u BTD5), isti za sve težine. */
