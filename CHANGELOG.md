@@ -17,6 +17,11 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.4.11] – 2026-12-29
+
+- Prva posjeta: spremanje igara za rad bez interneta sačeka da se otvoreni ekran učita, pa se igra otvorena preko linka
+  pojavi ranije.
+
 ## [1.4.10] – 2026-12-29
 
 - Aplikacija se brže otvara: prva slika stiže skoro odmah (na sporom telefonu 0,5 s umjesto 2,2 s), a svaka igra se učita

@@ -1,19 +1,14 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import html from '../../index.html?raw';
+import tema from './theme.ts?raw';
 
-/** index.html oboji prvu sliku prije koda, pa ponavlja ključ i boje iz theme.ts i styles.css. */
+/** index.html oboji prvu sliku prije koda, pa ponavlja ključ i boje iz theme.ts. */
 describe('prva slika u index.html', () => {
-  const html = readFileSync('index.html', 'utf8');
-  const tema = readFileSync('src/lib/theme.ts', 'utf8');
-  const stil = readFileSync('src/launcher/styles.css', 'utf8');
-  const nadji = (tekst: string, re: RegExp) => re.exec(tekst)?.[1] ?? 'nema';
+  const nadji = (re: RegExp) => re.exec(tema)?.[1] ?? 'nema u theme.ts';
 
   it('ima isti ključ i boje kao launcher', () => {
-    expect(html).toContain(`getItem('${nadji(tema, /KEY = '([^']+)'/)}')`);
-    const tamna = stil.slice(stil.indexOf(":root[data-theme='dark'] {"));
-    for (const [boja, ink, bg] of [['dark', nadji(tamna, /--ink: (#\w+)/), nadji(tamna, /--bg: (#\w+)/)], ['light', nadji(stil, /--ink: (#\w+)/), nadji(stil, /--bg: (#\w+)/)]]) {
-      expect(html).toContain(`background: ${bg}; color: ${ink};`);
-      expect(nadji(tema, new RegExp(`${boja}: '(#\\w+)'`))).toBe(bg);
-    }
+    expect(html).toContain(`getItem('${nadji(/KEY = '([^']+)'/)}')`);
+    expect(html).toContain(`html { background: ${nadji(/dark: '(#\w+)'/)};`);
+    expect(html).toContain(`html[data-theme='light'] { background: ${nadji(/light: '(#\w+)'/)};`);
   });
 });

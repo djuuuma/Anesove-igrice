@@ -56,7 +56,7 @@ scripts/data/               game content sources (Slagalica words, parovi/asocij
 supabase/seed/              generated seed SQL (Slagalica words, parovi, asocijacije, kviz)
 public/                     icon.svg, icon-192/512.png, apple-touch-icon.png
 src/
-  main.tsx                  routes + AuthProvider + `<PendingScores />` + applyTheme + registerSW + Vercel `<Analytics />`
+  main.tsx                  routes + AuthProvider + `<PendingScores />` + applyTheme + registerSW (first visit: 4 s later, so precaching does not slow the opened screen) + Vercel `<Analytics />`
   env.d.ts / lib/env.d.ts   __APP_VERSION__, VITE_* env types
   auth/                     AuthProvider.tsx, context.ts (AuthState), useAuth.ts, errors.ts (→ Bosnian msgs)
   lib/
