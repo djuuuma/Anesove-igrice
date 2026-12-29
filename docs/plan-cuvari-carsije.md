@@ -258,6 +258,9 @@ Kako nastaje mapa (`node scripts/build_cuvari_carsije_mape.mjs`, zadane tačke u
 
 Kasnije: Mostar, Jajce, Travnik, Počitelj, Banja Luka.
 
+Novi redoslijed i pravila za mape 4–18 (prijedlog od 2026-12-29) su u
+[`plan-cuvari-carsije-prosirenje.md`](plan-cuvari-carsije-prosirenje.md) §2–3.
+
 Gotove mape (vidljivi dio, put na ekranu, mjesta za toranj): Baščaršija 119 × 151 m, 363 m, 34;
 Ferhadija 118 × 161 m, 252 + 136 m, 30; Obala Miljacke 112 × 173 m, 425 m, 28. Put je zaobljen na
 uglovima (luk 7 m) i ima tačku svaka 2 m.
@@ -527,7 +530,8 @@ Svaki korak je posebna grana `igra/cuvari-carsije-<korak>`:
 8. ~~Napredak na nalogu i rang-lista (migracija), zvuk, uvod, `CODEBASE.md`, registracija u
    launcheru~~: urađeno (§9, §11; migracija 0040 primijenjena 2026-12-11).
 
-Poslije prve verzije: mape 4–10 i tornjevi Kazandžija, Harmonikaš, Tramvaj, Kafedžija.
+Poslije prve verzije: mape 4–10 i tornjevi Kazandžija, Harmonikaš, Tramvaj, Kafedžija. Kako i kojim
+redom: [`plan-cuvari-carsije-prosirenje.md`](plan-cuvari-carsije-prosirenje.md).
 
 ## 14. Odluke
 

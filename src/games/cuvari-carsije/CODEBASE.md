@@ -2,7 +2,9 @@
 
 Tower defense in Sarajevo on real OSM streets (BTD5/BTD6-inspired, 3D view with three.js).
 Plan, rules, decisions and build steps: `docs/plan-cuvari-carsije.md` (Bosnian). Done so far:
-steps 2–8 (first version: 3 maps, 5 towers). Registered in `registry.ts` for everyone.
+steps 2–8 (first version: 3 maps, 5 towers). Proposed expansion (18 maps, 12 towers, short challenges; not
+started): `docs/plan-cuvari-carsije-prosirenje.md`; `scripts/data/cuvari-carsije/prijedlog-ruta.json` holds its
+trial routes and is read by no script. Registered in `registry.ts` for everyone.
 DB: migration `0040_cuvari_carsije.sql` (table `cuvari_carsije_progress`, RPCs
 `cuvari_carsije_sync`, `get_cuvari_carsije_leaderboard`, `get_my_cuvari_carsije_bodovi`); PGlite
 test `scripts/sql-tests/cuvari-carsije.mjs`.
