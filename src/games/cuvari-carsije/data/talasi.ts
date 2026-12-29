@@ -94,7 +94,7 @@ const TEME: Record<number, { naziv: string; grupe: Grupa[] }> = {
   33: { naziv: 'Smjena', grupe: [g('patrola', 50, 0.6), d('patrola', 65, 0.45, 4, OPREMA), d('patrola', 15, 1.2, 12, TERMOS)] },
   35: { naziv: 'Roj', grupe: [...roj(10, 15, 3), g('helikopter', 2, 10, 10)] },
   43: { naziv: 'Parada', grupe: parada(['parking', 'patrola', 'saobracajac', 'dron', 'dezurni', 'sipa', 'specijalci', 'sef', 'pauk', 'marica', 'helikopter'], 6, 0.55) },
-  45: { naziv: 'Tajna služba', grupe: [d('patrola', 45, 0.55, 0, { civil: true, oprema: true }), g('sipa', 50, 0.6, 4), d('parking', 50, 0.4, 8, CIVIL), d('specijalci', 14, 1.4, 12, { civil: true, oprema: true }), d('marica', 5, 5, 16, CIVIL), d('pauk', 6, 4, 18, CIVIL)] },
+  45: { naziv: 'Tajna služba', grupe: [d('patrola', 45, 0.55, 0, { civil: true, oprema: true }), g('sipa', 40, 0.75, 4), d('parking', 50, 0.4, 8, CIVIL), d('specijalci', 14, 1.4, 12, { civil: true, oprema: true }), d('marica', 5, 5, 16, CIVIL), d('pauk', 6, 4, 18, CIVIL)] },
 };
 
 /** Komandir na sredini, a zadnji talas svake težine (Lako 30, Srednje 40, Teško 50) je Veliki pauk. */

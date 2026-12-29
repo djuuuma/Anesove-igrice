@@ -124,7 +124,7 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
   frame: ≤ 300 draw calls, ≤ 500k triangles; `scripts/cuvari-carsije/slikaj.cjs` takes screenshots and
   prints both; `postroj.cjs` lines up every enemy type on the path (`mapa:grafika:civil+termosica` = with add-ons).
   **`guzva.cjs` finds the heaviest moment**: a bot plays the waves and the scene is drawn where the enemies need most
-  triangles. Run it after adding a model or changing waves. Worst in waves 30–50 (2026-12-29): 472k, Bezistan wave 45.
+  triangles. Run it after adding a model or changing waves. Worst in waves 30–50 (2026-12-29): 471k, Obala wave 48.
   Each frame `Partija.crtaj` calls `pocni()` on `Gomila`/`Krugovi`/`Trake`, the drawing classes push
   instances with `postavi(...)`, then `zavrsi()` uploads them.
   - `App.ts`: `CuvariApp` — menu: SVG city map (a pin per district with medal count or padlock), the three map cards of the chosen district with 3 medals, unlock hints and

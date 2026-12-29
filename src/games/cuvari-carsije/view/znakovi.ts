@@ -65,7 +65,7 @@ export const napraviZnakove = (detalj = 0.6): Map<Znak, Model> => uzDetalj(detal
   const t = termosica(); t.rotation.set(-0.2, 0, -0.16);
   t.scale.setScalar(0.92);
   const g = new THREE.Group(); g.add(t);
-  return new Map([['naocale', spoji(naocale())], ['termosica', spoji(g)]]);
+  return new Map([['naocale', spoji(naocale(), { sitno: 0.25 })], ['termosica', spoji(g)]]);
 });
 
 /** Isti model, sav proziran: protivnik u civilu dok ga neki toranj ne otkrije. */
