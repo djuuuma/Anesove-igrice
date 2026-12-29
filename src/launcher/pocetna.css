@@ -251,6 +251,17 @@
   @keyframes r-kl-mali { 0% { transform: none; animation-timing-function: cubic-bezier(.3,0,.5,1); } 20% { transform: translate(-13px,8px); animation-timing-function: cubic-bezier(.5,0,.9,.6); } 35% { transform: translate(9px,-7px); animation-timing-function: cubic-bezier(.2,.7,.4,1); } 78% { transform: translate(-3px,2px); } 100% { transform: none; } }
   @keyframes r-kl-veliki { 0%,35% { transform: none; animation-timing-function: cubic-bezier(.15,.7,.4,1); } 58% { transform: translate(9px,-7px); animation-timing-function: ease-in-out; } 100% { transform: none; } }
   @keyframes r-kl-sara { to { transform: rotate(360deg); } }
+
+  .zivi .r-se-saz { transform-origin: 0 34px; animation: r-se-saz .9s both; }
+  .zivi .r-se-zica { animation: r-se-zica .07s .16s 8 alternate linear; }
+  .zivi .r-se-traka { transform-origin: 50% 50%; animation: r-se-traka .95s .1s ease-in-out both; }
+  .zivi .r-se-ruza { animation: r-se-ruza 1s cubic-bezier(.3,1.5,.5,1) both; }
+  .zivi .r-se-2 { animation-delay: .06s; }
+  .zivi .r-se-3 { animation-delay: .1s; }
+  @keyframes r-se-saz { 0% { transform: none; } 16% { transform: rotate(-6deg); } 34% { transform: rotate(4deg); } 60% { transform: rotate(-2deg); } 100% { transform: none; } }
+  @keyframes r-se-zica { from { transform: translateX(-.8px); } to { transform: translateX(.8px); } }
+  @keyframes r-se-traka { 0%,100% { transform: none; } 30% { transform: translateX(3px) skewY(-3deg); } 65% { transform: translateX(-2px) skewY(2deg); } }
+  @keyframes r-se-ruza { 0% { transform: none; } 18%,30% { transform: scale(0) rotate(-70deg); } 75%,100% { transform: none; } }
 }
 
 /* ---- Slavlje, jednom kad se izazov ispuni (launcher/useSlavlje.ts) ------- */

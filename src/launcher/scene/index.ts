@@ -5,6 +5,7 @@ import { klikeri } from './klikeri';
 import { ludiSpust } from './ludi-spust';
 import { salter } from './salter';
 import { sestoboj } from './sestoboj';
+import { sevdah } from './sevdah';
 import { slozi } from './slozi';
 import { soliter } from './soliter';
 import { sudoku } from './sudoku';
@@ -23,6 +24,7 @@ const SCENE: Readonly<Record<string, ScenaIgre>> = {
   salter,
   sudoku,
   klikeri,
+  sevdah,
 };
 
 /** Scena igre; igra koja je još nema dobije svoj logo na svojim bojama. */

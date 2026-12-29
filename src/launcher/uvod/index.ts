@@ -4,6 +4,7 @@ import { klikeri } from './klikeri';
 import { ludiSpust } from './ludi-spust';
 import { salter } from './salter';
 import { sestoboj } from './sestoboj';
+import { sevdah } from './sevdah';
 import { slozi } from './slozi';
 import { soliter } from './soliter';
 import { sudoku } from './sudoku';
@@ -22,6 +23,7 @@ const UVODI: Readonly<Record<string, Uvod>> = {
   salter,
   sudoku,
   klikeri,
+  sevdah,
 };
 
 /** Uvod igre; igra koja ga još nema dobije ime na pločicama i krug, bez svojih slika. */
