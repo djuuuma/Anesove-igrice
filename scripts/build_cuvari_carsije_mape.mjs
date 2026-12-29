@@ -12,6 +12,18 @@
 //   node scripts/build_cuvari_carsije_mape.mjs --pregled mockups/cuvari-carsije-mape.html
 //     Uz mape napravi i 3D pregled svih mapa (three.js s CDN-a, za pregled u pregledniku).
 //
+//   node scripts/build_cuvari_carsije_mape.mjs --proba rute.json folder
+//     Proba ruta: napravi mape iz drugog spiska (isti oblik kao mape.json) i upiše ih kao JSON u
+//     folder, i kad ne prođu provjere. Igru ne dira.
+//
+// Šta u mape.json znači koje polje:
+//   osm        iz kojih se sačuvanih fajlova čita (bez toga samo <id>-osm.json)
+//   rijeka     širina rijeke u metrima (bez toga 24)
+//   razmak     dva kraka istog puta ne smiju biti bliži od ovoliko metara, da kuće među njima ostanu
+//   cuvaj      znamenite zgrade [{ime, vrsta}] koje put ne smije ukloniti: pomjere se i malo smanje, kao
+//              bogomolje; `vrsta` kaže prikazu kako da ih nacrta
+//   natkriveno put ispod ovih zgrada (ime iz OSM) je „Natkriveno“; zgradu crta prikaz, iznad puta
+//
 // Mape se ne mijenjaju ručno. Podaci: © OpenStreetMap contributors (ODbL).
 
 import fs from 'node:fs';
@@ -22,18 +34,23 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dataDir = path.join(root, 'scripts/data/cuvari-carsije');
 const outDir = path.join(root, 'src/games/cuvari-carsije/maps');
 const arg = (name) => { const i = process.argv.indexOf(name); return i < 0 ? null : process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true; };
-const CONFIG = JSON.parse(fs.readFileSync(path.join(dataDir, 'mape.json'), 'utf8')).mape;
+const PROBA = arg('--proba');
+const CONFIG = JSON.parse(fs.readFileSync(typeof PROBA === 'string' ? PROBA : path.join(dataDir, 'mape.json'), 'utf8')).mape;
 
 // ---------- pravila mapa (iste provjere su i u maps.test.ts) ----------
 export const PW = 10; // širina puta (m)
-const RIJEKA_W = 24; // širina Miljacke (m)
+const SIRINA_RIJEKE = 24; // širina Miljacke (m); druga rijeka je ima u mape.json
 const MAX_VIDLJIVO = [130, 175]; // najveći vidljivi dio (m), bilo kako okrenut
 const KORAK = 2; // mreža slobodnog tla (m)
 const TORANJ_R = 6; // poluprečnik tornja (m)
 const MIN_MJESTA = 14; // najmanje mjesta za toranj uz put
+const MAX_TIJESNO = 24; // na mapi „Malo mjesta“ ih nema više od ovoliko
+const MIN_RACVA = 60; // račva: krakovi su bar ovoliko dugi i negdje bar MIN_RAZMICANJE m razmaknuti
+const MIN_RAZMICANJE = 30;
 const DZEP_KORAK = 22; // razmak trgova za tornjeve uz put (m)
 const ZAOBLJENJE = 7; // poluprečnik luka na uglovima puta (m)
 const KORAK_PUTA = 2; // razmak tačaka puta (m)
+const KROV_R = 7.4; // „Natkriveno“: od sredine puta do vanjske ivice zida (m)
 
 // ---------- preuzimanje ----------
 const EP = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
@@ -139,7 +156,10 @@ const centarOf = (e) => e.lat != null ? e : e.center ? e.center : e.bounds ? { l
 
 // ---------- jedna mapa ----------
 function napravi(m) {
-  const d = JSON.parse(fs.readFileSync(path.join(dataDir, `${m.id}-osm.json`), 'utf8'));
+  const elementi = new Map();
+  for (const id of m.osm ?? [m.id]) for (const e of JSON.parse(fs.readFileSync(path.join(dataDir, `${id}-osm.json`), 'utf8')).elements) elementi.set(e.type + e.id, e);
+  const RIJEKA_W = m.rijeka ?? SIRINA_RIJEKE;
+  const greske = [];
   const [lat0, lon0] = m.centar;
   const kx = Math.cos((lat0 * Math.PI) / 180) * 111320, ky = 110540;
   const L = (p) => [(p.lon - lon0) * kx, (p.lat - lat0) * ky]; // x istok, y sjever
@@ -148,7 +168,7 @@ function napravi(m) {
   // mreža ulica (stepenice ne, staze skuplje)
   const nodes = new Map(), adj = new Map();
   const ways = [], blds = [], rivers = [], groblja = [], spomenici = [], znam = [];
-  for (const e of d.elements) {
+  for (const e of elementi.values()) {
     const t = e.tags || {}, g = e.geometry;
     if (t.memorial || t.historic === 'memorial' || /cemetery|grave_yard/.test(t.landuse || t.amenity || '')) {
       const c = centarOf(e); if (c && jeRatniSpomenik(t)) spomenici.push({ p: L(c), ime: t.name || t.memorial || 'spomenik' });
@@ -156,7 +176,7 @@ function napravi(m) {
     }
     for (const z of m.znamenitosti || []) if (t.name === z.ime && !t.highway) { const c = centarOf(e); if (c) znam.push({ ...z, p: L(c) }); }
     if (!g) continue;
-    if (t.building) { blds.push({ p: g.map(L), lv: +t['building:levels'] || 0, h: parseFloat(t.height) || 0, vrsta: ['mosque', 'church', 'cathedral', 'chapel', 'synagogue'].includes(t.building) ? t.building : t.amenity === 'place_of_worship' ? 'worship' : null }); continue; }
+    if (t.building) { blds.push({ p: g.map(L), lv: +t['building:levels'] || 0, h: parseFloat(t.height) || 0, vrsta: ['mosque', 'church', 'cathedral', 'chapel', 'synagogue'].includes(t.building) ? t.building : t.amenity === 'place_of_worship' ? 'worship' : null, ime: t.name }); continue; }
     if (t.waterway === 'river') { rivers.push(g.map(L)); continue; }
     if (!t.highway || t.highway === 'steps' || t.highway === 'construction' || t.highway === 'proposed') continue;
     ways.push({ p: g.map(L), hw: t.highway, most: !!t.bridge && t.bridge !== 'no' });
@@ -203,6 +223,12 @@ function napravi(m) {
   const P = putevi.map((p) => ({ ...p, pts: p.pts.map(G) }));
   const allPath = P.map((p) => p.pts);
   const pathD = (x, z) => Math.min(...allPath.map((pts) => lineD(x, z, pts)));
+  // natkriven dio puta: dok je unutar obrisa zgrade iz spiska `natkriveno`
+  const krovovi = (m.natkriveno ?? []).map((ime) => { const b = blds.find((q) => q.ime === ime); if (!b) throw new Error(`${m.id}: zgrada „${ime}“ nije nađena u OSM podacima`); b.krov = true; return b.p.map(G); });
+  const podKrovom = allPath.flatMap((pts) => { const o = []; let dio = []; for (const [x, z] of pts) if (krovovi.some((k) => inPoly(x, z, k))) dio.push([x, z]); else { if (dio.length > 1) o.push(dio); dio = []; } if (dio.length > 1) o.push(dio); return o; });
+  const krovD = (x, z) => podKrovom.length ? Math.min(...podKrovom.map((k) => lineD(x, z, k))) : 1e9;
+  /** Je li (x, z) na putu, ili na zidu natkrivenog dijela, s razmakom `mg` od ivice. */
+  const naPutu = (x, z, mg) => pathD(x, z) < PW / 2 + mg || krovD(x, z) < KROV_R + mg - 0.8;
   const corePts = P.flatMap((p) => p.pts.slice(p.i0, p.i1 + 1));
   const V = { minx: Math.min(...corePts.map((p) => p[0])) - 4, maxx: Math.max(...corePts.map((p) => p[0])) + 4, minz: Math.min(...corePts.map((p) => p[1])) - 4, maxz: Math.max(...corePts.map((p) => p[1])) + 4 };
   const inV = (x, z, mg = 0) => x > V.minx - mg && x < V.maxx + mg && z > V.minz - mg && z < V.maxz + mg;
@@ -219,7 +245,16 @@ function napravi(m) {
       if (naVodi && od === null) od = c[i];
       if ((!naVodi || i === p.pts.length - 1) && od !== null) { mostovi.push([f2(od), f2(c[i])]); od = null; }
     });
-    return { tacke: p.pts.map(([x, z]) => [f2(x), f2(z)]), jezgro: [f2(c[p.i0]), f2(c[p.i1])], mostovi, opis: p.opis, duzina: c[c.length - 1] };
+    const put = { tacke: p.pts.map(([x, z]) => [f2(x), f2(z)]), jezgro: [f2(c[p.i0]), f2(c[p.i1])], mostovi, opis: p.opis, duzina: c[c.length - 1] };
+    const natkriveno = podKrovom.filter((k) => p.pts.includes(k[0]) || p.pts.some(([x, z]) => x === k[0][0] && z === k[0][1])).map((k) => { const i = p.pts.findIndex(([x, z]) => x === k[0][0] && z === k[0][1]); return [f2(c[i]), f2(c[i + k.length - 1])]; });
+    if (natkriveno.length) put.natkriveno = natkriveno;
+    return put;
+  });
+  // račva: na svakom putu dio koji ne dijeli s drugim
+  if (m.pravila.includes('racvanje') && putevi2.length === 2) putevi2.forEach((p, k) => {
+    const c = cumLen(p.tacke), drugi = putevi2[1 - k].tacke, sam = p.tacke.map(([x, z]) => lineD(x, z, drugi) > 0.5);
+    const a = sam.indexOf(true), b = sam.lastIndexOf(true);
+    if (a > 0 && b < sam.length - 1) p.racva = [f2(c[a - 1]), f2(c[b + 1])];
   });
 
   // znamenitosti (stvarno mjesto; Sebilj se pomjeri s puta ako treba)
@@ -257,12 +292,13 @@ function napravi(m) {
   // zgrade: sve oko vidljivog dijela, osim onih na putu, rijeci, trgovima i znamenitostima s poluprečnikom
   const zgrade = [];
   // dodiruje li obris put (ivice svaki metar, i put unutar obrisa)
-  const blizuPuta = (q) => allPath.some((pts) => pts.some(([x, z]) => inPoly(x, z, q))) || q.some((a, i) => { const b = q[(i + 1) % q.length]; const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))); for (let k = 0; k <= n; k++) if (pathD(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n) < PW / 2 + 0.8) return true; return false; });
-  // bogomolje se ne uklanjaju: ako put (širi od stvarne ulice) zahvati obris, zgrada se malo pomjeri
+  const blizuPuta = (q) => allPath.some((pts) => pts.some(([x, z]) => inPoly(x, z, q))) || q.some((a, i) => { const b = q[(i + 1) % q.length]; const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))); for (let k = 0; k <= n; k++) if (naPutu(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n, 0.8)) return true; return false; });
+  // bogomolje i znamenite zgrade iz `cuvaj` se ne uklanjaju: ako put (širi od stvarne ulice) zahvati obris, zgrada se malo pomjeri
   // od puta i smanji koliko treba (najveća veličina koja stane, pa najmanji pomak)
   const bogomolje = new Map();
+  for (const z of m.cuvaj ?? []) { const b = blds.find((q) => q.ime === z.ime); if (b) b.cuvaj = z; else throw new Error(`${m.id}: zgrada „${z.ime}“ iz spiska „cuvaj“ nije nađena u OSM podacima`); }
   for (const b of blds) {
-    if (!b.vrsta) continue;
+    if (!b.vrsta && !b.cuvaj) continue;
     const p = b.p.map(G); if (p.length > 3 && p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1]) p.pop();
     const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cz = p.reduce((s, q) => s + q[1], 0) / p.length;
     if (p.length < 3 || !inV(cx, cz, 75)) continue;
@@ -273,32 +309,35 @@ function napravi(m) {
     for (let f = 1; f >= 0.4 && !fit; f -= 0.04) for (const [dx, dz] of pomaci) { const q = p.map(([x, z]) => [cx + dx + (x - cx) * f, cz + dz + (z - cz) * f]); if (!blizuPuta(q)) { fit = q; break; } }
     if (fit) bogomolje.set(b, fit);
   }
-  const bogP = [...bogomolje.values()];
+  const bogP = [...bogomolje.values()], sacuvane = new Set();
   for (const b of blds) {
     let p = b.p.map(G); if (p.length > 3 && p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1]) p.pop();
     if (p.length < 3) continue;
     const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cz = p.reduce((s, q) => s + q[1], 0) / p.length;
-    if (!inV(cx, cz, 75)) continue;
-    if (b.vrsta) {
+    if (!inV(cx, cz, 75) || b.krov) continue;
+    if (b.vrsta || b.cuvaj) {
       if (!bogomolje.has(b)) continue;
       p = bogomolje.get(b);
     } else {
-      if (pathD(cx, cz) < PW / 2 + 2.5 || p.some(([x, z]) => pathD(x, z) < PW / 2 + 0.8)) continue;
+      if (naPutu(cx, cz, 2.5) || p.some(([x, z]) => naPutu(x, z, 0.8))) continue;
       if (allPath.some((pts) => pts.some(([x, z]) => inPoly(x, z, p)))) continue;
       if (bogP.some((q) => p.some(([x, z]) => inPoly(x, z, q)) || q.some(([x, z]) => inPoly(x, z, p)))) continue;
     }
     if (p.some(([x, z]) => rijekaD(x, z) < RIJEKA_W / 2)) continue;
     if (znamenitosti.some((t) => t.r > 0 && (p.some(([x, z]) => Math.hypot(x - t.x, z - t.z) < t.r + 1.2) || inPoly(t.x, t.z, p)))) continue;
     const A = Math.abs(area(p)); if (A < 6) continue;
-    if (!b.vrsta && A < 900 && dzepovi.some(([x, z]) => polyD(x, z, p) < TORANJ_R + 1.5)) continue;
+    if (!b.vrsta && !b.cuvaj && A < 900 && dzepovi.some(([x, z]) => polyD(x, z, p) < TORANJ_R + 1.5)) continue;
     const o = obb(p);
     let lv = b.lv || (A < 90 ? 1 : A < 260 ? 2 : 3);
     if (pathD(cx, cz) < 30 && !b.lv) lv = Math.min(lv, 2); // čaršija je niska
     const h = b.h || 4.2 + (lv - 1) * 3.1;
-    const z = { p: p.map(([x, zz]) => [f2(x), f2(zz)]), h: f2(h), spratova: lv, krov: A / o.ar > 0.8 && !b.vrsta ? o.r : null };
-    if (b.vrsta) z.vrsta = b.vrsta;
+    const z = { p: p.map(([x, zz]) => [f2(x), f2(zz)]), h: f2(h), spratova: lv, krov: A / o.ar > 0.8 && !b.vrsta && !b.cuvaj?.vrsta ? o.r : null };
+    if (b.cuvaj) sacuvane.add(b.ime);
+    if (b.cuvaj?.vrsta || b.vrsta) z.vrsta = b.cuvaj?.vrsta || b.vrsta;
     zgrade.push(z);
   }
+
+  for (const z of m.cuvaj ?? []) if (!sacuvane.has(z.ime)) greske.push(`znamenita zgrada „${z.ime}“ ne stane uz put`);
 
   // ulice
   const SW = { primary: 9, secondary: 8, secondary_link: 7, tertiary: 7, residential: 6, unclassified: 6, service: 5, pedestrian: 5, living_street: 5, footway: 2.6, path: 2, cycleway: 2.5 };
@@ -314,7 +353,7 @@ function napravi(m) {
     const at = (dd, off) => { let i = 1; while (i < p.tacke.length - 1 && c[i] < dd) i++; const [x1, z1] = p.tacke[i - 1], [x2, z2] = p.tacke[i]; const sl = c[i] - c[i - 1] || 1; const u = (dd - c[i - 1]) / sl; const dx = (x2 - x1) / sl, dz = (z2 - z1) / sl; return [x1 + (x2 - x1) * u - dz * off, z1 + (z2 - z1) * u + dx * off]; };
     for (let s = p.jezgro[0] + 6, i = 0; s < p.jezgro[1]; s += 24, i++) {
       const [x, z] = at(s, (i % 2 ? 1 : -1) * (PW / 2 + 1.3));
-      if (zgrade.some((b) => inPoly(x, z, b.p)) || pathD(x, z) < PW / 2 + 0.6 || rijekaD(x, z) < RIJEKA_W / 2 + 1 || fenjeri.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < 10)) continue;
+      if (zgrade.some((b) => inPoly(x, z, b.p)) || naPutu(x, z, 0.6) || rijekaD(x, z) < RIJEKA_W / 2 + 1 || fenjeri.some(([fx, fz]) => Math.hypot(fx - x, fz - z) < 10)) continue;
       fenjeri.push([f2(x), f2(z)]);
     }
   }
@@ -325,7 +364,7 @@ function napravi(m) {
   for (let z = V.minz - 60; z < V.maxz + 60; z += 10) for (let x = V.minx - 50; x < V.maxx + 50; x += 10) {
     ti++; const jx = x + (hsh(ti) - 0.5) * 5, jz = z + (hsh(ti + 7) - 0.5) * 5;
     if (hsh(ti + 3) > 0.3) continue;
-    if (pathD(jx, jz) < PW / 2 + 5 || rijekaD(jx, jz) < RIJEKA_W / 2 + 2) continue;
+    if (naPutu(jx, jz, 5) || rijekaD(jx, jz) < RIJEKA_W / 2 + 2) continue;
     if (znamenitosti.some((t) => Math.hypot(t.x - jx, t.z - jz) < Math.max(t.r, 4) + 3)) continue;
     if (dzepovi.some(([x, z]) => Math.hypot(x - jx, z - jz) < TORANJ_R + 1.5)) continue;
     if (zgrade.some((b) => inPoly(jx, jz, b.p) || b.p.some(([px, pz]) => Math.hypot(px - jx, pz - jz) < 2.2))) continue;
@@ -337,7 +376,7 @@ function napravi(m) {
   const gr = groblja.map((g) => g.map(G));
   const x0 = Math.floor(V.minx / KORAK) * KORAK, z0 = Math.floor(V.minz / KORAK) * KORAK;
   const sirina = Math.ceil((V.maxx - x0) / KORAK), visina = Math.ceil((V.maxz - z0) / KORAK);
-  const slobodnoTlo = (x, z) => !(pathD(x, z) < PW / 2 + 0.8 || rijekaD(x, z) < RIJEKA_W / 2 + 0.5 || zgrade.some((b) => inPoly(x, z, b.p)) || gr.some((g) => inPoly(x, z, g)) || znamenitosti.some((t) => Math.hypot(t.x - x, t.z - z) < Math.max(t.r, 0) + 0.8) || drvece.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 1.6) || blizu.some((s) => Math.hypot(s.x - x, s.z - z) < 4));
+  const slobodnoTlo = (x, z) => !(naPutu(x, z, 0.8) || rijekaD(x, z) < RIJEKA_W / 2 + 0.5 || zgrade.some((b) => inPoly(x, z, b.p)) || gr.some((g) => inPoly(x, z, g)) || znamenitosti.some((t) => Math.hypot(t.x - x, t.z - z) < Math.max(t.r, 0) + 0.8) || drvece.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 1.6) || blizu.some((s) => Math.hypot(s.x - x, s.z - z) < 4));
   const redovi = [];
   for (let j = 0; j < visina; j++) { let row = ''; for (let i = 0; i < sirina; i++) row += slobodnoTlo(x0 + (i + 0.5) * KORAK, z0 + (j + 0.5) * KORAK) ? '.' : '#'; redovi.push(row); }
 
@@ -353,7 +392,6 @@ function napravi(m) {
   }
 
   // ---------- provjere ----------
-  const greske = [];
   const vw = V.maxx - V.minx, vh = V.maxz - V.minz;
   if (vw > MAX_VIDLJIVO[0] || vh > MAX_VIDLJIVO[1]) greske.push(`vidljivi dio je ${Math.round(vw)} × ${Math.round(vh)} m (najviše ${MAX_VIDLJIVO.join(' × ')})`);
   for (const [k, p] of putevi2.entries()) {
@@ -367,6 +405,26 @@ function napravi(m) {
     if (putevi2.length !== 2) greske.push('mapa s dva ulaza mora imati dva puta');
     else { const [a, b] = putevi2.map((p) => p.tacke[p.tacke.length - 1]); if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 1) greske.push('dva ulaza moraju imati isti izlaz'); }
   }
+  if (m.pravila.includes('racvanje')) {
+    if (putevi2.length !== 2 || putevi2.some((p) => !p.racva)) greske.push('račva mora imati dva puta s istim početkom i krajem');
+    else for (const [k, p] of putevi2.entries()) {
+      const drugi = putevi2[1 - k].tacke, c = cumLen(p.tacke), [a, b] = p.racva;
+      if (b - a < MIN_RACVA) greske.push(`krak ${k + 1} račve je kratak (${Math.round(b - a)} m, treba ${MIN_RACVA})`);
+      const siri = Math.max(...p.tacke.filter((_, i) => c[i] >= a && c[i] <= b).map(([x, z]) => lineD(x, z, drugi)));
+      if (siri < MIN_RAZMICANJE) greske.push(`krak ${k + 1} račve je preblizu drugom (najviše ${Math.round(siri)} m)`);
+      if (p.tacke.some(([x, z], i) => (c[i] < a || c[i] > b) && lineD(x, z, drugi) > 0.5)) greske.push(`put ${k + 1} van račve ne ide zajedničkim putem`);
+      if (a < p.jezgro[0] || b > p.jezgro[1]) greske.push(`račva na putu ${k + 1} nije cijela na ekranu`);
+    }
+  }
+  if (m.pravila.includes('natkriveno') !== putevi2.some((p) => p.natkriveno)) greske.push('pravilo „natkriveno“ i put ispod krova moraju ići zajedno');
+  if (m.pravila.includes('tijesno') && mjesta.length > MAX_TIJESNO) greske.push(`za „Malo mjesta“ ima previše mjesta (${mjesta.length}, najviše ${MAX_TIJESNO})`);
+  // koliko su blizu dva kraka istog puta (dijelovi koji su duž puta bar 100 m jedan od drugog)
+  const razmak = Math.min(...putevi2.map((p) => {
+    const c = cumLen(p.tacke), t = p.tacke.map((q, i) => [...q, c[i]]).filter(([, , s]) => s >= p.jezgro[0] && s <= p.jezgro[1]); let d = 1e9;
+    for (let i = 0; i < t.length; i++) for (let j = i + 50; j < t.length; j++) d = Math.min(d, Math.hypot(t[i][0] - t[j][0], t[i][1] - t[j][1]));
+    return d;
+  }));
+  if (m.razmak && razmak < m.razmak) greske.push(`dva kraka puta su na ${Math.round(razmak)} m (najmanje ${m.razmak})`);
   if (blizu.length && m.spomenici !== 'dozvoljeno') greske.push('spomen-obilježja na mapi: ' + blizu.map((s) => `${s.ime} (${Math.round(s.put)} m od puta)`).join(', '));
   // MREZA=1: ispiše mrežu ('=' put, '~' rijeka, 'T' mjesto za toranj, '#' zauzeto)
   if (process.env.MREZA) console.log(redovi.map((r, j) => r.split('').map((ch, i) => { const x = x0 + (i + 0.5) * KORAK, z = z0 + (j + 0.5) * KORAK; return pathD(x, z) < PW / 2 ? '=' : rijekaD(x, z) < RIJEKA_W / 2 ? '~' : mjesta.some(([mx, mz]) => Math.hypot(mx - x, mz - z) < 1.5) ? 'T' : ch; }).join('')).join('\n'));
@@ -376,12 +434,12 @@ function napravi(m) {
     id: m.id, naziv: m.naziv, cetvrt: m.cetvrt, pravila: m.pravila, izvor: '© OpenStreetMap contributors (ODbL)',
     sirinaPuta: PW, sirinaRijeke: RIJEKA_W, sjever: [f2(-best.s), f2(-best.c)],
     vidljivo: { minx: f2(V.minx), maxx: f2(V.maxx), minz: f2(V.minz), maxz: f2(V.maxz) },
-    putevi: putevi2.map(({ tacke, jezgro, mostovi, opis }) => ({ opis, tacke, jezgro, mostovi })),
+    putevi: putevi2.map(({ tacke, jezgro, mostovi, natkriveno, racva, opis }) => ({ opis, tacke, jezgro, mostovi, ...(natkriveno && { natkriveno }), ...(racva && { racva }) })),
     zgrade, ulice, rijeka: rijeka.map((r) => r.map(([x, z]) => [f2(x), f2(z)])),
     drvece, fenjeri, znamenitosti,
     slobodno: { korak: KORAK, x0, z0, sirina, visina, redovi },
   };
-  return { mapa, greske, izvjestaj: { okret: best.a, vidljivo: `${Math.round(vw)} × ${Math.round(vh)} m`, duzine: putevi2.map((p) => `${Math.round(p.duzina)} m (vidljivo ${Math.round(p.jezgro[1] - p.jezgro[0])} m)`), mostova: putevi2.reduce((n, p) => n + p.mostovi.length, 0), zgrada: zgrade.length, mjesta: mjesta.length, spomenici: blizu.map((s) => `${s.ime} ${Math.round(s.put)} m od puta`) } };
+  return { mapa, greske, izvjestaj: { okret: best.a, vidljivo: `${Math.round(vw)} × ${Math.round(vh)} m`, duzine: putevi2.map((p) => `${Math.round(p.duzina)} m (vidljivo ${Math.round(p.jezgro[1] - p.jezgro[0])} m)`), mostova: putevi2.reduce((n, p) => n + p.mostovi.length, 0), zgrada: zgrade.length, mjesta: mjesta.length, razmak: Math.round(razmak), spomenici: blizu.map((s) => `${s.ime} ${Math.round(s.put)} m od puta`) } };
 }
 
 function tsIzvor(mapa) {
@@ -396,7 +454,7 @@ function tsIzvor(mapa) {
     `  sirinaPuta: ${mapa.sirinaPuta}, sirinaRijeke: ${mapa.sirinaRijeke}, sjever: ${j(mapa.sjever)},`,
     `  vidljivo: ${j(mapa.vidljivo)},`,
     '  putevi: [',
-    ...mapa.putevi.map((p) => `    { opis: ${j(p.opis)}, jezgro: ${j(p.jezgro)}, mostovi: ${j(p.mostovi)},\n      tacke: ${j(p.tacke)} },`),
+    ...mapa.putevi.map((p) => `    { opis: ${j(p.opis)}, jezgro: ${j(p.jezgro)}, mostovi: ${j(p.mostovi)},${p.natkriveno ? ` natkriveno: ${j(p.natkriveno)},` : ''}${p.racva ? ` racva: ${j(p.racva)},` : ''}\n      tacke: ${j(p.tacke)} },`),
     '  ],',
     `  znamenitosti: ${j(mapa.znamenitosti)},`,
     '  zgrade: [',
@@ -430,6 +488,17 @@ const popisIzvor = (mape) => [
 
 // ---------- pokretanje ----------
 const samo = typeof arg('--preuzmi') === 'string' ? arg('--preuzmi') : null;
+if (PROBA) {
+  const folder = process.argv[process.argv.indexOf('--proba') + 2];
+  if (typeof PROBA !== 'string' || !folder) throw new Error('--proba rute.json folder');
+  fs.mkdirSync(folder, { recursive: true });
+  for (const m of CONFIG) {
+    let r; try { r = napravi(m); } catch (e) { console.log(`\n${m.id}: ${e.message}`); continue; }
+    console.log(`\n${m.id}`, r.izvjestaj, r.greske.length ? '\n  GREŠKE:\n   - ' + r.greske.join('\n   - ') : '');
+    fs.writeFileSync(path.join(folder, `${m.id}.json`), JSON.stringify(r.mapa));
+  }
+  process.exit(0);
+}
 if (arg('--preuzmi')) for (const m of CONFIG) if (!samo || m.id === samo) await preuzmi(m);
 
 fs.mkdirSync(outDir, { recursive: true });
