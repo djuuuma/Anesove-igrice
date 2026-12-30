@@ -13,6 +13,14 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.10.0',
+    date: '2026-12-30',
+    items: [
+      'Čuvari čaršije: jedno dugme pokupi KM iz kasa svih Suvenirnica.',
+      'Turistička tura umjesto novčića po mapi: Suvenirnica zarađuje više kad su oko nje različiti majstori.',
+    ],
+  },
+  {
     version: '1.9.0',
     date: '2026-12-29',
     items: [

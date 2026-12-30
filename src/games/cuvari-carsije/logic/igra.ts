@@ -16,7 +16,7 @@ import { polozaj, stazeMape } from './put';
 import { sljedeciKorak, statTornja } from './statistika';
 import {
   SLUZBE, VRSTE_TORNJEVA, type Dodaci,
-  type DodatniNapad, type Dogadjaj, type Meta, type Projektil, type Protivnik, type Sitnis, type Stanje, type Tezina, type Toranj, type VrstaProtivnika,
+  type DodatniNapad, type Dogadjaj, type Meta, type Projektil, type Protivnik, type Stanje, type Tezina, type Toranj, type VrstaProtivnika,
   type VrstaStete, type VrstaTornja,
 } from './types';
 
@@ -38,7 +38,7 @@ const POGODAK_R = 1.8;
 const LEPEZA = 0.22;
 
 export interface Opcije {
-  /** Početno stanje generatora slučajnih brojeva (služba patrole, sitniš). */
+  /** Početno stanje generatora slučajnih brojeva (služba patrole). */
   seed?: number;
   /** Otključani tornjevi; bez toga svi. */
   dostupni?: VrstaTornja[];
@@ -50,7 +50,7 @@ export function novaIgra(mapa: Mapa, tezina: Tezina, o: Opcije = {}): Stanje {
     mapa, tezina, dostupni: o.dostupni ? [...o.dostupni] : [...VRSTE_TORNJEVA],
     faza: 'priprema', talas: 0, brojTalasa: tz.talasa, slobodna: false,
     novac: tz.novac, zivoti: tz.zivoti, tik: 0,
-    protivnici: [], tornjevi: [], projektili: [], izaslo: [], izlazak: 0, sitnis: [], zone: [],
+    protivnici: [], tornjevi: [], projektili: [], izaslo: [], izlazak: 0, zone: [],
     sljedeciId: 1, rng: o.seed ?? 1,
   };
 }
@@ -159,14 +159,15 @@ export function nastaviSlobodno(st: Stanje): boolean {
   return true;
 }
 
-/** Pokupi sitniš (dodir); vrati iznos ili null. */
-export function pokupiSitnis(st: Stanje, id: number): number | null {
-  const i = st.sitnis.findIndex((c) => c.id === id);
-  if (i < 0 || gotova(st)) return null;
-  const { iznos } = st.sitnis[i];
-  st.novac += iznos;
-  st.sitnis.splice(i, 1);
-  return iznos;
+/** Koliko će toranj donijeti na kraju talasa (bez rasta kase) i koliko je vrsta majstora u njegovoj turi. */
+export function zaradaTornja(st: Stanje, tw: Toranj): { iznos: number; vrsta: number } {
+  const s = statTornja(tw);
+  if (s.zarada <= 0) return { iznos: 0, vrsta: 0 };
+  const majstori = new Set<VrstaTornja>();
+  if (s.tura) for (const t of st.tornjevi) if (t.vrsta !== tw.vrsta && Math.hypot(t.x - tw.x, t.z - tw.z) <= s.domet) majstori.add(t.vrsta);
+  const vrsta = Math.min(majstori.size, s.tura?.vrsta ?? 0);
+  const sezona = st.tornjevi.reduce((m, t) => Math.max(m, statTornja(t).sezona), 0);
+  return { iznos: Math.round((s.zarada + vrsta * (s.tura?.iznos ?? 0)) * (1 + sezona)), vrsta };
 }
 
 /** Isprazni kasu Suvenirnice; vrati iznos ili null ako je prazna. */
@@ -177,6 +178,18 @@ export function isprazniKasu(st: Stanje, id: number): number | null {
   st.novac += iznos;
   t.kasa = 0;
   return iznos;
+}
+
+/** Tornjevi s kasom i koliko je KM ukupno u njima. */
+export function kase(st: Stanje): { broj: number; ukupno: number } {
+  let broj = 0, ukupno = 0;
+  for (const t of st.tornjevi) if (statTornja(t).kasa) { broj++; ukupno += t.kasa; }
+  return { broj, ukupno };
+}
+
+/** Isprazni sve kase odjednom; vrati ukupan iznos (0 ako su sve prazne). */
+export function isprazniSveKase(st: Stanje): number {
+  return st.tornjevi.reduce((n, t) => n + (isprazniKasu(st, t.id) ?? 0), 0);
 }
 
 // ---------------- sposobnosti (4. korak, dugme) ----------------
@@ -824,7 +837,7 @@ export function korak(st: Stanje): Dogadjaj[] {
   return ev;
 }
 
-/** Kraj talasa: bonus, zarada Suvenirnica (ili u kasu), sitniš, punjenje Pazarnog dana. */
+/** Kraj talasa: bonus, zarada Suvenirnica (ili u kasu), punjenje Pazarnog dana. */
 function zavrsiTalas(st: Stanje, ev: Dogadjaj[]) {
   st.projektili = [];
   st.zone = [];
@@ -832,34 +845,19 @@ function zavrsiTalas(st: Stanje, ev: Dogadjaj[]) {
   // tornjevi kreću u sljedeći talas napunjeni, pa sačuvana partija ide isto kao nesačuvana
   for (const tw of st.tornjevi) { tw.punjenje = 0; tw.omamljen = 0; tw.dodatni = {}; tw.ciklus = 0; }
   const bonus = bonusTalasa(st.talas);
-  const sezona = st.tornjevi.reduce((m, tw) => Math.max(m, statTornja(tw).sezona), 0);
   let zarada = 0;
-  const novi: Sitnis[] = [];
   for (const tw of st.tornjevi) {
-    const s = statTornja(tw);
-    if (s.zarada > 0) {
-      const iznos = Math.round(s.zarada * (1 + sezona));
+    const s = statTornja(tw), { iznos } = zaradaTornja(st, tw);
+    if (iznos > 0) {
       if (s.kasa) tw.kasa = Math.min(s.kasa.max, Math.round(tw.kasa * (1 + s.kasa.rast)) + iznos);
       else zarada += iznos;
     }
     if (s.sposobnost?.uTalasima && tw.sposobnost > 0) tw.sposobnost--;
-    if (s.sitnis) for (let k = 0; k < s.sitnis.broj; k++) novi.push(sitnisNaPutu(st, s.sitnis.iznos));
   }
-  st.sitnis.push(...novi);
   st.novac += bonus + zarada;
   ev.push({ t: 'kraj-talasa', talas: st.talas, bonus, zarada });
   if (st.talas >= st.brojTalasa && !st.slobodna) { st.faza = 'pobjeda'; ev.push({ t: 'pobjeda' }); }
   else st.faza = 'priprema';
-}
-
-/** Sitniš na nasumičnom mjestu pored vidljivog dijela puta (iz `st.rng`). */
-function sitnisNaPutu(st: Stanje, iznos: number): Sitnis {
-  const r = () => { const [v, n] = nextRandom(st.rng); st.rng = n; return v; };
-  const staze = stazeMape(st.mapa);
-  const i = Math.floor(r() * staze.length), j = st.mapa.putevi[i].jezgro;
-  const q = polozaj(staze[i], j[0] + r() * (j[1] - j[0]));
-  const strana = r() < 0.5 ? -1 : 1, odmak = 5 + r() * 3;
-  return { id: st.sljedeciId++, x: q.x + Math.cos(q.ugao) * odmak * strana, z: q.z - Math.sin(q.ugao) * odmak * strana, iznos };
 }
 
 /** Odigraj trenutni talas do kraja (za testove i bota za balans). Vraća sve događaje. */
@@ -882,7 +880,8 @@ export interface Snimak {
   zivoti: number;
   rng: number;
   tornjevi: Pick<Toranj, 'vrsta' | 'x' | 'z' | 'meta' | 'ulozeno' | 'pobijedio' | 'grane' | 'sposobnost' | 'kasa'>[];
-  sitnis: Omit<Sitnis, 'id'>[];
+  /** Samo u starim snimcima: novčići s mape, kojih više nema; `ucitaj` ih isplati. */
+  sitnis?: { iznos: number }[];
 }
 
 /** Snimak partije; samo između talasa (inače null). */
@@ -892,7 +891,6 @@ export function sacuvaj(st: Stanje): Snimak | null {
     verzija: 1, mapa: st.mapa.id, tezina: st.tezina, dostupni: [...st.dostupni], talas: st.talas, slobodna: st.slobodna,
     novac: st.novac, zivoti: st.zivoti, rng: st.rng,
     tornjevi: st.tornjevi.map(({ vrsta, x, z, meta, ulozeno, pobijedio, grane, sposobnost, kasa }) => ({ vrsta, x, z, meta, ulozeno, pobijedio, grane: [grane[0], grane[1]], sposobnost, kasa })),
-    sitnis: st.sitnis.map(({ x, z, iznos }) => ({ x, z, iznos })),
   };
 }
 
@@ -900,11 +898,10 @@ export function ucitaj(mapa: Mapa, s: Snimak): Stanje {
   if (s.verzija !== 1) throw new Error(`nepoznata verzija snimka ${s.verzija}`);
   if (s.mapa !== mapa.id) throw new Error(`snimak je za mapu ${s.mapa}, ne ${mapa.id}`);
   const st = novaIgra(mapa, s.tezina, { seed: s.rng, dostupni: s.dostupni });
-  st.talas = s.talas; st.slobodna = s.slobodna; st.novac = s.novac; st.zivoti = s.zivoti;
+  st.talas = s.talas; st.slobodna = s.slobodna; st.novac = (s.sitnis ?? []).reduce((n, c) => n + c.iznos, s.novac); st.zivoti = s.zivoti;
   st.tornjevi = s.tornjevi.map((t) => ({
     ...t, grane: [t.grane[0], t.grane[1]], sposobnost: t.sposobnost ?? 0, kasa: t.kasa ?? 0,
     id: st.sljedeciId++, punjenje: 0, omamljen: 0, ugao: 0, dodatni: {}, ciklus: 0,
   }));
-  st.sitnis = (s.sitnis ?? []).map((c) => ({ ...c, id: st.sljedeciId++ }));
   return st;
 }

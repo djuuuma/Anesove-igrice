@@ -17,6 +17,14 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.10.0] – 2026-12-30
+
+- Čuvari čaršije: kad kasu imaju bar dvije Suvenirnice, jedno dugme pokupi KM iz svih. Ima ga na mapi i u panelu
+  Suvenirnice.
+- Nadogradnja „Turistička tura“ umjesto novčića po mapi: 380 KM po talasu i još 25 KM za svaku drugu vrstu majstora u
+  blizini, najviše 100 KM. Nepokupljeni novčići iz sačuvane partije isplate se odmah.
+- Panel Suvenirnice piše tačnu zaradu, s turom i Sezonom.
+
 ## [1.9.0] – 2026-12-29
 
 - Sevdah: pjeva se svojim glasom u mikrofon, a ne više prstom. Igra prati visinu glasa i pjesmu pomjeri prema pjevaču.

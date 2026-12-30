@@ -5,8 +5,8 @@ import { talas } from '../data/talasi';
 import { cijena } from '../data/tornjevi';
 import { ucitajMapu } from '../maps';
 import {
-  DT, brzinaSada, cijenaNadogradnje, dodajProtivnika, isprazniKasu, korak, nadogradi, nanesiStetu, novaIgra, pokupiSitnis,
-  prodajToranj, pustiTalas, sacuvaj, sposobnosti, ucitaj, upotrijebi,
+  DT, brzinaSada, cijenaNadogradnje, dodajProtivnika, isprazniKasu, isprazniSveKase, kase, korak, nadogradi, nanesiStetu, novaIgra,
+  prodajToranj, pustiTalas, sacuvaj, sposobnosti, ucitaj, upotrijebi, zaradaTornja,
 } from './igra';
 import { mozeGadjati } from './mete';
 import { polozaj, stazeMape } from './put';
@@ -358,20 +358,33 @@ describe('Suvenirnica', () => {
     expect(zavrsiTalas(st)).toContainEqual(expect.objectContaining({ t: 'kraj-talasa', zarada: Math.round(230 * 1.2) + Math.round(780 * 1.2) }));
   });
 
-  it('A3: turisti ostave sitniš; ostaje dok se ne pokupi dodirom', () => {
+  it('A3 Turistička tura: +25 KM za svaku drugu vrstu majstora u krugu, najviše 100 KM', () => {
     const st = novaIgra(M, 'srednje');
-    toranj(st, 'suvenirnica', [3, 0]);
+    const t = toranj(st, 'suvenirnica', [3, 0]);
+    expect(zaradaTornja(st, t)).toEqual({ iznos: 380, vrsta: 0 });
+    toranj(st, 'nana', [0, 0], 86);
+    toranj(st, 'nana', [0, 0], 72); // ista vrsta se ne broji dvaput
+    toranj(st, 'suvenirnica', [0, 0], 74); // ni druga Suvenirnica
+    toranj(st, 'golubar', [0, 0], 150); // predaleko
+    expect(zaradaTornja(st, t)).toEqual({ iznos: 405, vrsta: 1 });
+    for (const v of ['cevabdzija', 'golubar', 'sebilj', 'kazandzija', 'harmonikas'] as const) toranj(st, v, [0, 0], 84);
+    expect(zaradaTornja(st, t)).toEqual({ iznos: 480, vrsta: 4 });
+    expect(zavrsiTalas(st)).toContainEqual(expect.objectContaining({ t: 'kraj-talasa', zarada: 480 + 80 }));
+  });
+
+  it('uz Mjenjačnicu važi širi krug ture', () => {
+    expect(statistika('suvenirnica', [3, 0]).domet).toBe(30);
+    expect(statistika('suvenirnica', [0, 2]).domet).toBe(25);
+    expect(statistika('suvenirnica', [3, 2])).toMatchObject({ domet: 30, mjenjacnica: 1, tura: { iznos: 25, vrsta: 4 } });
+  });
+
+  it('tura ostaje i uz Sezonu, uvećana kao i ostala zarada, a uz Kasu ide u kasu', () => {
+    const st = novaIgra(M, 'srednje');
+    const a = toranj(st, 'suvenirnica', [4, 0]), b = toranj(st, 'suvenirnica', [3, 1], 86);
+    toranj(st, 'nana', [0, 0], 83);
+    expect(zaradaTornja(st, a).iznos).toBe(Math.round((780 + 25) * 1.2));
     zavrsiTalas(st);
-    expect(st.sitnis).toHaveLength(4);
-    const novac = st.novac;
-    expect(pokupiSitnis(st, st.sitnis[0].id)).toBe(25);
-    expect(st.novac).toBe(novac + 25);
-    const stari = st.sitnis.map((c) => c.id);
-    zavrsiTalas(st);
-    expect(st.sitnis).toHaveLength(3 + 4);
-    expect(stari.every((id) => st.sitnis.some((c) => c.id === id))).toBe(true);
-    expect(pokupiSitnis(st, stari[0])).toBe(25);
-    expect(pokupiSitnis(st, stari[0])).toBeNull();
+    expect(b.kasa).toBe(Math.round((380 + 25) * 1.2));
   });
 
   it('B1 kasa raste 10 % po talasu i prazni se dodirom; prodaja vraća i kasu', () => {
@@ -387,6 +400,22 @@ describe('Suvenirnica', () => {
     expect(t.kasa).toBe(0);
     zavrsiTalas(st);
     expect(prodajToranj(st, t.id)).toBe(80);
+  });
+
+  it('sve kase se prazne odjednom, a tornjevi bez kase se ne broje', () => {
+    const st = novaIgra(M, 'srednje');
+    toranj(st, 'suvenirnica', [0, 1]);
+    toranj(st, 'suvenirnica', [2, 1], 40);
+    const prazna = toranj(st, 'suvenirnica', [0, 2], 60);
+    toranj(st, 'suvenirnica', [1, 0], 100);
+    zavrsiTalas(st);
+    isprazniKasu(st, prazna.id);
+    expect(kase(st)).toEqual({ broj: 3, ukupno: 80 + 230 });
+    const novac = st.novac;
+    expect(isprazniSveKase(st)).toBe(310);
+    expect(st.novac).toBe(novac + 310);
+    expect(kase(st)).toEqual({ broj: 3, ukupno: 0 });
+    expect(isprazniSveKase(st)).toBe(0);
   });
 
   it('B2 Mjenjačnica: +1 KM za svakog ko padne u dometu', () => {
@@ -496,7 +525,7 @@ describe('sposobnosti (dugme)', () => {
 });
 
 describe('čuvanje i determinizam s nadogradnjama', () => {
-  it('snimak čuva nadogradnje, kasu, punjenje sposobnosti i sitniš', () => {
+  it('snimak čuva nadogradnje, kasu i punjenje sposobnosti', () => {
     const st = novaIgra(M, 'srednje');
     const a = toranj(st, 'suvenirnica', [3, 4 - 4]);
     const b = toranj(st, 'suvenirnica', [0, 4], 40);
@@ -505,7 +534,12 @@ describe('čuvanje i determinizam s nadogradnjama', () => {
     b.kasa = 321;
     const u = ucitaj(M, sacuvaj(st)!);
     expect(u.tornjevi.map((t) => [t.grane, t.kasa, t.sposobnost])).toEqual([[a.grane, a.kasa, a.sposobnost], [b.grane, 321, 5]]);
-    expect(u.sitnis.map((c) => [c.x, c.z, c.iznos])).toEqual(st.sitnis.map((c) => [c.x, c.z, c.iznos]));
+  });
+
+  it('stari snimak s novčićima na mapi: isplate se odmah', () => {
+    const s = sacuvaj(novaIgra(M, 'srednje'))!;
+    expect(ucitaj(M, { ...s, sitnis: [{ iznos: 25 }, { iznos: 25 }] }).novac).toBe(s.novac + 50);
+    expect(s).not.toHaveProperty('sitnis');
   });
 
   it('ista partija s nadogradnjama i sposobnostima uvijek ide isto', () => {
@@ -521,7 +555,7 @@ describe('čuvanje i determinizam s nadogradnjama', () => {
         pustiTalas(st);
         for (let i = 0; i < 60 * 300 && st.faza === 'talas'; i++) korak(st);
       }
-      return JSON.stringify([st.novac, st.zivoti, st.talas, st.rng, st.tornjevi.map((t) => t.pobijedio), st.sitnis]);
+      return JSON.stringify([st.novac, st.zivoti, st.talas, st.rng, st.tornjevi.map((t) => t.pobijedio)]);
     };
     expect(igraj()).toBe(igraj());
   });
