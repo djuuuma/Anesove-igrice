@@ -247,6 +247,9 @@ Koliko fildžana ostane, prije slojeva → sa slojevima; „p 33“ je poraz u 3
 
 - **Teže je za prosječnog igrača, a ne za iskusnog.** Mješavina je Srednje dobijala na pet mapa, a sada na dvije. Ko
   izabere prave tornjeve i digne ih do 4. koraka, i dalje sve dobije.
+- **Početak nije teži.** Proba s neiskusnim igračem (slučajna mjesta uz put i slučajne kupovine, 40 partija po mapi, Lako): na
+  Baščaršiji do 10. talasa u pola partija ne prođe niko, a u 90 % njih prođe najviše 20 fildžana, isto kao prije slojeva. Do
+  kraja takav igrač na sve tri mape Čaršije stigne 26 od 120 puta (prije 51), a u Starom gradu 57 (prije 51).
 - **Obala i Ferhadija na Lakom su i dalje blage** (150 i 142 od 150). S jačinom 1,35 Mješavina na Lakom ostane s 25 na
   Baščaršiji i 76–129 na ostalim mapama, a Iskusna i dalje dobije Srednje svuda. S 1,6 Lako na Baščaršiji više nije dobivo.
 - **Crtanje:** najteži trenutak je 494.000 trouglova (Drvenija, 45. talas, 135 protivnika) i 175 poziva. Rezerve skoro nema.
