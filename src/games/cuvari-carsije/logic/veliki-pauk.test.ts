@@ -183,7 +183,7 @@ describe('kraj talasa i partije', () => {
     b.tajmer = 0;
     korak(st);
     expect(t.odnesen).toBe(true);
-    nanesiStetu(st, b, 1e7, 'udarac');
+    nanesiStetu(st, b, b.hp + PROTIVNICI['veliki-pauk'].oklop!, 'udarac');
     const pauci = st.protivnici.filter((p) => p.vrsta === 'pauk');
     expect(pauci).toHaveLength(2);
     korak(st);

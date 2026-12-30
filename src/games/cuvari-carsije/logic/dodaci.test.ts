@@ -110,7 +110,7 @@ describe('spajanje dodataka', () => {
 
   it('prelaze na one koji izađu kad padne (Pauk) i na one koje usput izbaci (Marica)', () => {
     const st = uTalasu(), pauk = stani(st, 'pauk', SVE);
-    nanesiStetu(st, pauk, 999, 'udarac');
+    nanesiStetu(st, pauk, pauk.hp + PROTIVNICI.pauk.oklop!, 'udarac');
     const izPauka = st.protivnici.filter((p) => p.vrsta === 'parking');
     expect(izPauka.length).toBe(2);
     for (const p of izPauka) expect(p).toMatchObject(SVE);

@@ -292,7 +292,7 @@ describe('protivnici', () => {
     nanesiStetu(st, p, 3, 'udarac');
     expect(p.hp).toBe(PROTIVNICI.pauk.hp - 2);
     const novac = st.novac;
-    const ev = nanesiStetu(st, p, 100, 'vatra');
+    const ev = nanesiStetu(st, p, p.hp + 1, 'vatra'); // tačno koliko treba s oklopom; višak bi prešao na sljedeći sloj
     expect(ev).toContainEqual(expect.objectContaining({ t: 'pao', km: 15 }));
     expect(st.novac).toBe(novac + 15);
     expect(st.protivnici.map((q) => q.vrsta)).toEqual(['parking', 'parking']);
@@ -302,9 +302,9 @@ describe('protivnici', () => {
 
   it('Ministrova kolona pusti 2 džipa, a svaki džip 2 Specijalca', () => {
     const st = uTalasu();
-    nanesiStetu(st, dodajProtivnika(st, 'kolona', 0, sredina(st)), 1e6, 'udarac');
+    nanesiStetu(st, dodajProtivnika(st, 'kolona', 0, sredina(st)), PROTIVNICI.kolona.hp, 'udarac');
     expect(st.protivnici.map((q) => q.vrsta)).toEqual(['dzip', 'dzip']);
-    for (const q of [...st.protivnici]) nanesiStetu(st, q, 1e6, 'voda');
+    for (const q of [...st.protivnici]) nanesiStetu(st, q, q.hp, 'voda');
     expect(st.protivnici.map((q) => q.vrsta)).toEqual(['specijalci', 'specijalci', 'specijalci', 'specijalci']);
   });
 

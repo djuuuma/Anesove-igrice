@@ -242,11 +242,13 @@ export interface Stanje {
 }
 
 export type Dogadjaj =
-  | { t: 'pojavio'; id: number }
+  /** `iz` = protivnik iz kojeg je izašao (sljedeći sloj, ili Patrola iz Marice). */
+  | { t: 'pojavio'; id: number; iz?: number }
   | { t: 'napad'; toranj: number; cilj: number }
   | { t: 'pogodak'; cilj: number; steta: number; tip: VrstaStete }
   | { t: 'odbijeno'; cilj: number }
-  | { t: 'pao'; id: number; vrsta: VrstaProtivnika; km: number; x: number; z: number }
+  /** `sloj` = ispod njega je bio neko, pa put na tom mjestu nije prazan. */
+  | { t: 'pao'; id: number; vrsta: VrstaProtivnika; km: number; x: number; z: number; sloj: boolean }
   | { t: 'prosao'; id: number; zivoti: number }
   | { t: 'omama'; od: number; tornjevi: number[] }
   | { t: 'odnio'; od: number; toranj: number }
