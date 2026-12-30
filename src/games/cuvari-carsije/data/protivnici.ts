@@ -80,7 +80,7 @@ export const PROTIVNICI: Record<VrstaProtivnika, PodaciProtivnika> = {
   dzip: { naziv: 'Džip pratnje', hp: 90, brzina: 6, km: 40, zivoti: 20, naPadu: [{ vrsta: 'specijalci', broj: 2 }] },
 };
 
-/** Koliko je igra teška: množi zdravlje svakog sloja (odluka vlasnika 2026-12-30). */
+/** Koliko je igra teška: množi zdravlje svakog sloja (odluka vlasnika 2026-12-29). */
 export const JACINA_SLOJEVA = 1.15;
 
 /** Zdravlje jednog sloja; `mnozilac` je iz talasa (Slobodna igra). */
