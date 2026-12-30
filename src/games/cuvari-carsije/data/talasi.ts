@@ -79,7 +79,7 @@ const STARI_UVOD: Grupa[][] = [
   [g('patrola', 9, 1.2), g('parking', 22, 0.6, 5), g('dron', 6, 0.25, 12)],
   [],
   [g('saobracajac', 5, 1.8), g('parking', 28, 0.5, 4), g('dron', 5, 0.25, 12)],
-  [g('patrola', 15, 0.9), g('dezurni', 2, 3, 8), g('saobracajac', 5, 1.4, 10), g('parking', 6, 0.4, 14)],
+  [g('patrola', 15, 0.9), g('dezurni', 1, 3, 8), g('saobracajac', 6, 1.4, 10), g('parking', 10, 0.4, 14)],
   [g('parking', 24, 0.5), g('patrola', 6, 1.5, 4)],
   [g('saobracajac', 12, 0.9), g('patrola', 12, 0.9, 5), g('parking', 18, 0.4, 10)],
   [],
@@ -89,8 +89,8 @@ const STARI_UVOD: Grupa[][] = [
 const TEME: Record<number, { naziv: string; grupe: Grupa[] }> = {
   5: { naziv: 'Smjena', grupe: [g('patrola', 20, 0.8)] },
   10: { naziv: 'Roj', grupe: roj(7, 18, 4.5) },
-  15: { naziv: 'Parada', grupe: [...parada(['parking', 'patrola', 'saobracajac', 'dron', 'dezurni', 'sipa'], 6, 0.7), g('parking', 24, 0.8, 6), g('pauk', 1, 4, 26)] },
-  25: { naziv: 'Tajna služba', grupe: [d('patrola', 24, 0.7, 0, CIVIL), g('sipa', 20, 0.8, 3), d('dezurni', 8, 1.6, 6, CIVIL), d('parking', 40, 0.35, 10, CIVIL), d('specijalci', 5, 2, 14, CIVIL)] },
+  15: { naziv: 'Parada', grupe: [...parada(['parking', 'patrola', 'saobracajac', 'dron', 'dezurni', 'sipa'], 5, 0.7), g('parking', 40, 0.5, 6), g('pauk', 1, 4, 26)] },
+  25: { naziv: 'Tajna služba', grupe: [d('patrola', 24, 0.7, 0, CIVIL), g('sipa', 14, 1, 3), d('dezurni', 4, 2.4, 6, CIVIL), d('parking', 80, 0.22, 8, CIVIL), d('specijalci', 2, 4, 14, CIVIL)] },
   33: { naziv: 'Smjena', grupe: [g('patrola', 50, 0.6), d('patrola', 65, 0.45, 4, OPREMA), d('patrola', 15, 1.2, 12, TERMOS)] },
   35: { naziv: 'Roj', grupe: [...roj(10, 15, 3), g('helikopter', 2, 10, 10)] },
   43: { naziv: 'Parada', grupe: parada(['parking', 'patrola', 'saobracajac', 'dron', 'dezurni', 'sipa', 'specijalci', 'sef', 'pauk', 'marica', 'helikopter'], 6, 0.55) },
@@ -111,20 +111,20 @@ function stariGrad(n: number): Grupa[] {
   const od = (prvi: number, svakih: number, broj = 1) => (n < prvi ? 0 : broj + Math.floor((n - prvi) / svakih));
   const gusto = Math.max(0.16, 0.5 - n * 0.007), opr = n >= 34;
   // Parking kontrolori su ovdje zarada: jedan sloj, a isto KM po sloju kao i ostali
-  const parking = (n % 3 ? 48 + Math.floor(n * 1.9) : 26 + n) + Math.min(24, Math.max(0, 3 * (n - 13)));
+  const parking = (n % 3 ? 50 + Math.floor(n * 2) : 29 + n) + Math.min(36, Math.max(0, 4 * (n - 12)));
   const gr: Grupa[] = [g('parking', parking, gusto), g('patrola', 5 + Math.floor(n * 0.7), Math.max(0.3, 0.9 - n * 0.012), 3, n >= 38)];
   if (n % 3 === 0) {
     // pješaci
     gr.push(
-      g('saobracajac', Math.floor(n * 0.85), 0.6, 6), g('dezurni', od(11, 3, 2), 1.1, 9), g('specijalci', od(17, 3, 3), 1, 14, opr),
-      g('sef', od(19, 4), 4, 18), d('patrola', od(11, 3, 3), 0.8, 12, TERMOS),
+      g('saobracajac', Math.floor(n * 0.85), 0.6, 6), g('dezurni', od(11, 4, 2), 1.1, 9), g('specijalci', od(18, 3, 2), 1.2, 14, opr),
+      g('sef', od(21, 5), 4, 18), d('patrola', od(11, 3, 3), 0.8, 12, TERMOS),
     );
   } else if (n % 3 === 1) {
     // kola
-    gr.push(g('pauk', od(16, 5), 3, 8, opr), d('marica', od(24, 4), 5, 14, n >= 31 ? TERMOS : {}), g('dezurni', od(11, 3, 3), 1.3, 10), g('sef', od(19, 6), 5, 20));
+    gr.push(g('pauk', od(16, 5), 3, 8, opr), d('marica', od(24, 5), 5, 14, n >= 31 ? TERMOS : {}), g('dezurni', od(11, 4, 2), 1.3, 10), g('sef', od(19, 7), 5, 20));
   } else {
     // zrak i civili
-    gr.push(...roj(2 + Math.floor(n / 12), 7, 5, 5), g('sipa', od(14, 3, 3), 0.9, 8), g('helikopter', od(29, 6), 6, 16), d('saobracajac', od(22, 2, 6), 0.9, 12, CIVIL), g('specijalci', od(17, 4, 3), 1.3, 18, opr));
+    gr.push(...roj(2 + Math.floor(n / 12), 7, 5, 5), g('sipa', od(14, 4, 2), 1, 8), g('helikopter', od(29, 6), 6, 16), d('saobracajac', od(22, 2, 6), 0.9, 12, CIVIL), g('specijalci', od(17, 5, 2), 1.4, 18, opr));
   }
   const boss = STARI_BOSS[n], ima = gr.filter((x) => x.broj > 0);
   // u talasu s bossom pratnja je manja
