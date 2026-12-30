@@ -2,21 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { zastoStaje } from '../logic/tempo';
 import type { Cetvrt } from '../maps/cetvrti';
 import type { Dodaci, VrstaProtivnika } from '../logic/types';
-import { PROTIVNICI } from './protivnici';
+import { PROTIVNICI, ukupno } from './protivnici';
 import { ZADNJI_TALAS, prviDodaci, prviTalasi, sastavTalasa, talas, talasSBossom } from './talasi';
 import { TEZINE_PODACI } from './tornjevi';
 
 const SVI = Array.from({ length: ZADNJI_TALAS }, (_, i) => i + 1);
 
-/** Zdravlje i KM jednog protivnika, zajedno s onima koje pusti kad padne; `izbacuje` računa po 5 izbačenih. */
+/** Zdravlje i KM jednog protivnika sa svim slojevima; `izbacuje` računa po 5 izbačenih. */
 function vrijedi(vrsta: VrstaProtivnika, d: Dodaci = {}): { hp: number; km: number } {
-  const p = PROTIVNICI[vrsta], k = d.oprema ? 2 : 1, z = { hp: p.hp * k, km: p.km * k };
-  for (const x of [...(p.naPadu ?? []), ...(p.izbacuje ? [{ vrsta: p.izbacuje.vrsta, broj: 5 }] : [])]) {
-    const y = vrijedi(x.vrsta, d);
-    z.hp += y.hp * x.broj;
-    z.km += y.km * x.broj;
-  }
-  return z;
+  const z = ukupno(vrsta, d), { izbacuje } = PROTIVNICI[vrsta], y = izbacuje && ukupno(izbacuje.vrsta, d);
+  return { hp: z.hp + 5 * (y?.hp ?? 0), km: z.km + 5 * (y?.km ?? 0) };
 }
 const zbir = (c: Cetvrt, n: number) => talas(c, n).grupe.reduce((z, x) => {
   const y = vrijedi(x.vrsta, x);

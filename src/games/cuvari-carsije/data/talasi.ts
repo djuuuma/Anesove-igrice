@@ -1,6 +1,6 @@
 import { DODACI, type Dodatak, type Dodaci, type Grupa, type Talas, type VrstaProtivnika } from '../logic/types';
 import type { Cetvrt } from '../maps/cetvrti';
-import { PROTIVNICI } from './protivnici';
+import { PROTIVNICI, ukupno } from './protivnici';
 
 /**
  * Talasi: svaka četvrt ima svoj spisak od 50 (prošireni plan §6), isti na svim težinama; težina
@@ -75,11 +75,11 @@ const parada = (vrste: readonly VrstaProtivnika[], krugova: number, razmak: numb
 const STARI_UVOD: Grupa[][] = [
   [g('parking', 14, 1.1), g('patrola', 2, 3, 8)],
   [g('parking', 27, 0.7), g('patrola', 1, 2, 8)],
-  [g('parking', 26, 0.7), g('saobracajac', 3, 3, 8)],
+  [g('parking', 25, 0.7), g('saobracajac', 2, 4, 8)],
   [g('patrola', 9, 1.2), g('parking', 22, 0.6, 5), g('dron', 6, 0.25, 12)],
   [],
   [g('saobracajac', 5, 1.8), g('parking', 28, 0.5, 4), g('dron', 5, 0.25, 12)],
-  [g('patrola', 15, 0.9), g('dezurni', 2, 3, 8), g('saobracajac', 6, 1.2, 10), g('parking', 7, 0.4, 14)],
+  [g('patrola', 15, 0.9), g('dezurni', 2, 3, 8), g('saobracajac', 5, 1.4, 10), g('parking', 6, 0.4, 14)],
   [g('parking', 24, 0.5), g('patrola', 6, 1.5, 4)],
   [g('saobracajac', 12, 0.9), g('patrola', 12, 0.9, 5), g('parking', 18, 0.4, 10)],
   [],
@@ -110,7 +110,9 @@ function stariGrad(n: number): Grupa[] {
   if (n <= STARI_UVOD.length) return STARI_UVOD[n - 1];
   const od = (prvi: number, svakih: number, broj = 1) => (n < prvi ? 0 : broj + Math.floor((n - prvi) / svakih));
   const gusto = Math.max(0.16, 0.5 - n * 0.007), opr = n >= 34;
-  const gr: Grupa[] = [g('parking', n % 3 ? 48 + Math.floor(n * 1.9) : 26 + n, gusto), g('patrola', 5 + Math.floor(n * 0.7), Math.max(0.3, 0.9 - n * 0.012), 3, n >= 38)];
+  // Parking kontrolori su ovdje zarada: jedan sloj, a isto KM po sloju kao i ostali
+  const parking = (n % 3 ? 48 + Math.floor(n * 1.9) : 26 + n) + Math.min(24, Math.max(0, 3 * (n - 13)));
+  const gr: Grupa[] = [g('parking', parking, gusto), g('patrola', 5 + Math.floor(n * 0.7), Math.max(0.3, 0.9 - n * 0.012), 3, n >= 38)];
   if (n % 3 === 0) {
     // pješaci
     gr.push(
@@ -197,7 +199,7 @@ export function sastavTalasa(c: Cetvrt, n: number): DioTalasa[] {
     if (d) d.broj += broj;
     else dijelovi.set(k, { vrsta, broj, oprema, ...(civil && { civil }), ...(termosica && { termosica }), boss: !!PROTIVNICI[vrsta].boss, novo: prviTalasi(c)[vrsta] === n });
   }
-  const snaga = (d: DioTalasa) => PROTIVNICI[d.vrsta].hp * (d.oprema ? 2 : 1);
+  const snaga = (d: DioTalasa) => ukupno(d.vrsta, d).hp;
   return [...dijelovi.values()].sort((a, b) => Number(b.boss) - Number(a.boss) || Number(b.novo) - Number(a.novo) || snaga(b) - snaga(a));
 }
 

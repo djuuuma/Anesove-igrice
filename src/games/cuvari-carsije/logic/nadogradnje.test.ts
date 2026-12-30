@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NADOGRADNJE, SPOSOBNOSTI } from '../data/nadogradnje';
-import { PROTIVNICI } from '../data/protivnici';
+import { PROTIVNICI, zdravljeSloja } from '../data/protivnici';
 import { talas } from '../data/talasi';
 import { cijena } from '../data/tornjevi';
 import { ucitajMapu } from '../maps';
@@ -218,13 +218,14 @@ describe('Nana', () => {
     expect(omama).toBeGreaterThan(0);
   });
 
-  it('B3 tepsija odmah obori sitne', () => {
+  it('B3 tepsija odmah obori sitne, ali samo jedan sloj', () => {
     const st = uTalasu();
     toranj(st, 'nana', [0, 3], 80, 25);
     const p = protivnik(st, 'dezurni', 80, { stoji: true });
-    tikovi(st, 120);
+    let ev: Dogadjaj[] = [];
+    while (!ev.some((e) => e.t === 'pogodak')) ev = korak(st);
     expect(p.hp).toBeLessThanOrEqual(0);
-    expect(st.protivnici).toHaveLength(0);
+    expect(st.protivnici).toMatchObject([{ vrsta: 'saobracajac', hp: zdravljeSloja('saobracajac') }]);
   });
 });
 

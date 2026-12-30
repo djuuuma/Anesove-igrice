@@ -35,7 +35,7 @@ export type Tezina = (typeof TEZINE)[number];
  * koji iz njega izađu.
  */
 export interface Dodaci {
-  /** Puna oprema: dvostruko zdravlje i nagrada. */
+  /** Puna oprema: još jedan sloj (oklop), a ispod je isti protivnik bez nje. Nagrada je dvostruka. */
   oprema?: boolean;
   /** U civilu: nevidljiv, sa sunčanim naočalama. */
   civil?: boolean;
@@ -60,7 +60,7 @@ export interface Protivnik extends Dodaci {
   maxHp: number;
   /** Brzina (m/s); Saobraćajac je poveća kad ga prvi put pogode. */
   brzina: number;
-  /** U punoj opremi: dvostruko zdravlje i nagrada (plan §5). */
+  /** U punoj opremi: ovaj sloj je oklop, a ispod je isti protivnik bez nje. */
   oprema: boolean;
   /** Saobraćajac je već zazviždao i ubrzao. */
   ubrzan: boolean;

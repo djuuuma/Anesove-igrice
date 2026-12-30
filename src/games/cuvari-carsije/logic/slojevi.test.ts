@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { SPOSOBNOSTI } from '../data/nadogradnje';
-import { PROTIVNICI } from '../data/protivnici';
+import { JACINA_SLOJEVA, PROTIVNICI, ispod, nagrada, ukupno, zdravljeSloja } from '../data/protivnici';
 import { talas } from '../data/talasi';
 import { ucitajMapu } from '../maps';
 import { DT, LED_IMUN, RAZMAK_SLOJEVA, dodajProtivnika, korak, nanesiStetu, novaIgra, pustiTalas, upotrijebi } from './igra';
 import { polozaj, stazeMape } from './put';
-import type { Dodaci, Dogadjaj, Protivnik, Stanje, Toranj, VrstaProtivnika, VrstaTornja } from './types';
+import { VRSTE_PROTIVNIKA, type Dodaci, type Dogadjaj, type Protivnik, type Stanje, type Toranj, type VrstaProtivnika, type VrstaTornja } from './types';
 
-// Pravila skidanja sloja (docs/plan-cuvari-carsije-slojevi.md §6): šta pređe na onoga ko izađe, a šta ne.
+// Lanac protivnika i pravila skidanja sloja (docs/plan-cuvari-carsije-slojevi.md §4 i §6).
 
 const M = await ucitajMapu('bascarsija');
 const J0 = M.putevi[0].jezgro[0];
@@ -40,6 +40,51 @@ function tikovi(st: Stanje, n: number): Dogadjaj[] {
   return ev;
 }
 const vrste = (st: Stanje) => st.protivnici.map((p) => p.vrsta);
+
+describe('lanac', () => {
+  /** Fildžani koje odnese; Kolona odnese sve, pa je jača od svih. */
+  const fildzana = (v: VrstaProtivnika) => { const z = PROTIVNICI[v].zivoti; return z === 'sve' ? Infinity : z; };
+
+  it.each(VRSTE_PROTIVNIKA)('%s: ispod su samo slabiji, zajedno ne odnesu više od njega, i lanac se završi', (v) => {
+    const djeca = ispod(v);
+    for (const x of djeca) expect(fildzana(x.vrsta), x.vrsta).toBeLessThan(fildzana(v));
+    expect(djeca.reduce((z, x) => z + x.broj * fildzana(x.vrsta), 0)).toBeLessThanOrEqual(fildzana(v));
+    if (!djeca.length) expect(['parking', 'dron']).toContain(v);
+    expect(ukupno(v).slojeva).toBeGreaterThan(0); // beskonačan lanac bi ovdje pukao
+  });
+
+  it('jedan sloj = jedan fildžan = 2 KM za sve koji dolaze pješice', () => {
+    const red = ['parking', 'patrola', 'saobracajac', 'dezurni', 'specijalci'] as const;
+    expect(red.map((v) => ukupno(v).slojeva)).toEqual([1, 2, 3, 4, 5]);
+    for (const v of [...red, 'sipa'] as const) expect([PROTIVNICI[v].zivoti, ukupno(v).km], v).toEqual([ukupno(v).slojeva, 2 * ukupno(v).slojeva]);
+  });
+
+  it('puna oprema je još jedan sloj: ispod je isti protivnik, a ostali dodaci ostaju', () => {
+    const d: Dodaci = { oprema: true, civil: true, termosica: true };
+    expect(ispod('marica', d)).toEqual([{ vrsta: 'marica', broj: 1, civil: true, termosica: true }]);
+    expect(ispod('marica', { civil: true })).toEqual([{ vrsta: 'patrola', broj: 4, civil: true }]);
+    expect(nagrada('marica', d)).toBe(ukupno('marica').km);
+    expect(ukupno('marica', d)).toEqual({ hp: ukupno('marica').hp + zdravljeSloja('marica'), km: 2 * ukupno('marica').km, slojeva: ukupno('marica').slojeva + 1 });
+  });
+
+  it('brojke slojeva se ne mijenjaju slučajno: od njih zavisi balans svih mapa', () => {
+    expect(JACINA_SLOJEVA).toBe(1.15);
+    // [zdravlje sloja, zdravlje ukupno, KM ukupno]
+    expect(Object.fromEntries(VRSTE_PROTIVNIKA.map((v) => [v, [zdravljeSloja(v), ukupno(v).hp, ukupno(v).km]]))).toEqual({
+      parking: [1, 1, 2], patrola: [2, 3, 4], saobracajac: [2, 5, 6], sipa: [5, 8, 6], dezurni: [7, 12, 8], dron: [1, 1, 1],
+      specijalci: [12, 24, 10], sef: [25, 49, 20], pauk: [23, 33, 19], marica: [81, 93, 25], helikopter: [86, 134, 30],
+      komandir: [126, 224, 150], kolona: [1035, 1337, 620], dzip: [103, 151, 60], 'veliki-pauk': [150, 216, 238],
+    });
+  });
+
+  it('Čaršija: prvih 10 talasa ostaje blago, a novac se skoro ne mijenja', () => {
+    // prije slojeva: 597 zdravlja u prvih 10 talasa, a 9.128 KM u prvih 30
+    const zbir = (dokle: number, k: 'hp' | 'km') => Array.from({ length: dokle }, (_, i) => talas('carsija', i + 1)).flatMap((t) => t.grupe).reduce((z, x) => z + x.broj * ukupno(x.vrsta, x)[k], 0);
+    expect(zbir(10, 'hp') / 597).toBeLessThan(1.15);
+    expect(zbir(30, 'km') / 9128).toBeLessThan(1.1);
+    expect(zbir(30, 'km') / 9128).toBeGreaterThan(1);
+  });
+});
 
 describe('sljedeći sloj', () => {
   it('izađe na mjestu gdje je pao onaj iznad, ostali iza njega, i nikad ispred', () => {
@@ -75,18 +120,17 @@ describe('sljedeći sloj', () => {
 });
 
 describe('višak štete', () => {
-  it('pređe na prvog koji izađe, pa ostatak na sljedećeg; ne gubi se i ne umnožava', () => {
-    const st = uTalasu(), p = na(st, 'dzip');
+  it('pređe na prvog koji izađe i kroz njegove slojeve, pa tek onda na drugog; ne gubi se i ne umnožava', () => {
     // voda: Specijalci od nje gube dvostruko, a višak se računa bez toga
+    const st = uTalasu(), p = na(st, 'dzip');
     nanesiStetu(st, p, p.hp + 3, 'voda');
-    const [a, b] = st.protivnici.filter((q) => q.vrsta === 'specijalci');
-    expect([a.maxHp - a.hp, b.maxHp - b.hp]).toEqual([6, 0]);
+    expect(st.protivnici.map((q) => [q.vrsta, q.maxHp - q.hp])).toEqual([['specijalci', 6], ['specijalci', 0]]);
 
-    const st2 = uTalasu(), p2 = na(st2, 'dzip'), h = PROTIVNICI.specijalci.hp;
-    const ev = nanesiStetu(st2, p2, p2.maxHp + h / 2 + 1, 'voda');
-    expect(ev.filter((e) => e.t === 'pao').map((e) => (e as { vrsta: string }).vrsta)).toEqual(['dzip', 'specijalci']);
-    const drugi = st2.protivnici.find((q) => q.vrsta === 'specijalci')!;
-    expect(drugi.maxHp - drugi.hp).toBe(2);
+    const st2 = uTalasu(), p2 = na(st2, 'dzip');
+    const prvi = zdravljeSloja('specijalci') / 2 + ukupno('dezurni').hp; // koliko vode treba za prvog Specijalca do kraja lanca
+    const ev = nanesiStetu(st2, p2, p2.hp + prvi + 1, 'voda');
+    expect(ev.flatMap((e) => (e.t === 'pao' ? [e.vrsta] : []))).toEqual(['dzip', 'specijalci', 'dezurni', 'saobracajac', 'patrola', 'parking']);
+    expect(st2.protivnici.map((q) => [q.vrsta, q.maxHp - q.hp])).toEqual([['specijalci', 2]]);
   });
 
   it('oklop i oznaka gornjeg sloja se ne računaju dvaput', () => {

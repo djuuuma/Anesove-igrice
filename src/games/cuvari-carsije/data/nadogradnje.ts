@@ -40,7 +40,7 @@ export interface Udar {
   oznaci?: { trajanje: number; mnozilac: number };
   /** Spusti helikopter na toliko s (gađaju ga i zemaljski tornjevi); dron odmah obori. */
   prizemlji?: number;
-  /** Obori (bez obzira na zdravlje) obične protivnike s najviše ovoliko punog zdravlja. */
+  /** Obori (bez obzira na zdravlje) sloj običnog protivnika koji ima najviše ovoliko punog zdravlja (do Dežurnog). */
   sitneObara?: number;
   /** Skida oklop (Pauk) zauvijek. */
   topiOklop?: boolean;
@@ -159,7 +159,7 @@ const PITE = {
   sirnica: udar(1, 'udarac', { krug: 4, uspori: { k: 0.4, trajanje: 2 } }),
   krompirusa: udar(1, 'udarac', { krug: 4, omami: 0.8 }),
 };
-const TEPSIJA = (u: Udar): Udar => ({ ...u, krug: 8, steta: u.steta + 1, sitneObara: 6 });
+const TEPSIJA = (u: Udar): Udar => ({ ...u, krug: 8, steta: u.steta + 1, sitneObara: 7 });
 
 export const NADOGRADNJE: Record<VrstaTornja, [Grana, Grana]> = {
   cevabdzija: [

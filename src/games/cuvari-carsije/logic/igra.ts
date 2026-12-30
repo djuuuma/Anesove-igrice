@@ -8,7 +8,7 @@ import { nextRandom } from '../../../lib/rng';
 import type { Mapa } from '../maps/types';
 import { TORANJ_R, mozeToranj } from '../maps/tlo';
 import { SPOSOBNOSTI, type Dodatni, type Korak, type KodSposobnosti, type Oblik, type Statistika, type Udar } from '../data/nadogradnje';
-import { CIJENA_PARKINGA, OBNOVA_TERMOSICE, PROTIVNICI } from '../data/protivnici';
+import { CIJENA_PARKINGA, OBNOVA_TERMOSICE, PROTIVNICI, ispod, nagrada, zdravljeSloja } from '../data/protivnici';
 import { talas as talasBroj } from '../data/talasi';
 import { PRODAJA, TEZINE_PODACI, TORNJEVI, cijena } from '../data/tornjevi';
 import { izaberiMete, mozeGadjatiD, zaklonjen } from './mete';
@@ -322,7 +322,7 @@ function zadrzi(st: Stanje, p: Protivnik, s: number) {
 
 function dodaj(st: Stanje, vrsta: VrstaProtivnika, put: number, s: number, { oprema = false, civil, termosica }: Dodaci, mn: number, ev: Dogadjaj[], iz?: Protivnik): Protivnik {
   const pod = PROTIVNICI[vrsta];
-  const hp = Math.max(1, Math.round(pod.hp * (oprema ? 2 : 1) * mn));
+  const hp = zdravljeSloja(vrsta, mn);
   const p: Protivnik = {
     id: st.sljedeciId++, vrsta, put, s, x: 0, z: 0, ugao: 0, hp, maxHp: hp, brzina: pod.brzina,
     oprema, ubrzan: false, tajmer: pod.izbacuje?.svakih ?? pod.omamljuje?.svakih ?? pod.odnosi?.svakih ?? 0, bezObnove: 0,
@@ -359,6 +359,10 @@ function preuzmi(d: Protivnik, p: Protivnik) {
   d.vracen = p.vracen; d.odgurnut = p.odgurnut; d.jeo = p.jeo;
   d.ledImun = p.zaledjen > 0 ? LED_IMUN : p.ledImun;
   if (p.slobodanDo) d.slobodanDo = p.slobodanDo;
+  if (d.vrsta !== p.vrsta) return;
+  // spao je samo oklop: to je isti čovjek (ili vozilo), pa nastavlja gdje je stao
+  if (p.sluzba) d.sluzba = p.sluzba;
+  d.tajmer = p.tajmer; d.ubrzan = p.ubrzan; d.brzina = p.brzina;
 }
 
 /**
@@ -366,8 +370,8 @@ function preuzmi(d: Protivnik, p: Protivnik) {
  * ostane i poslije njega, na sljedećeg. Vrati štetu koju niko nije primio.
  */
 function padni(st: Stanje, p: Protivnik, toranj: Toranj | undefined, mn: number, ev: Dogadjaj[], visak = 0, tip: VrstaStete = 'udarac'): number {
-  const pod = PROTIVNICI[p.vrsta], sljedeci = pod.naPadu ?? [];
-  let km = pod.km * (p.oprema ? 2 : 1);
+  const sljedeci = ispod(p.vrsta, p);
+  let km = nagrada(p.vrsta, p);
   // Mjenjačnica: +KM za svakog ko padne u njenom dometu
   for (const t of st.tornjevi) {
     const s = statTornja(t);
@@ -379,8 +383,10 @@ function padni(st: Stanje, p: Protivnik, toranj: Toranj | undefined, mn: number,
   const pocetak = stazeMape(st.mapa)[p.put].pocetak;
   let k = 0;
   for (const n of sljedeci) for (let i = 0; i < n.broj; i++) {
-    const d = dodaj(st, n.vrsta, p.put, Math.max(pocetak, p.s - k++ * RAZMAK_SLOJEVA), p, mn, ev, p);
+    const d = dodaj(st, n.vrsta, p.put, Math.max(pocetak, p.s - k++ * RAZMAK_SLOJEVA), n, mn, ev, p);
     preuzmi(d, p);
+    // što je već letjelo prema njemu, stigne prvog koji izađe
+    if (k === 1) for (const pr of st.projektili) if (pr.cilj === p.id) pr.cilj = d.id;
     if (visak > 1e-9) visak = pogodi(st, d, visak, tip, toranj, mn, ev) ?? visak;
   }
   return visak;
