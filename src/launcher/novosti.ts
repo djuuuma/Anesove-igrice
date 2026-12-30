@@ -13,6 +13,15 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.11.0',
+    date: '2026-12-30',
+    items: [
+      'Čuvari čaršije: protivnici sada imaju slojeve! Kad jači padne, iz njega izađe slabiji, sve do Parking kontrolora.',
+      'Dodirni protivnika u najavi talasa da vidiš ko se krije ispod.',
+      'Započete partije se nastavljaju i dobiju nov povratak poslije poraza. Medalje i rekordi ostaju.',
+    ],
+  },
+  {
     version: '1.10.0',
     date: '2026-12-30',
     items: [

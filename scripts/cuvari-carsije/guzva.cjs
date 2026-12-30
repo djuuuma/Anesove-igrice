@@ -3,6 +3,7 @@
  *   npx vite --port 5199
  *   node scripts/cuvari-carsije/guzva.cjs [mapa,mapa] [strategija,strategija] [od-do] [folder za slike]
  * npr. PORT=5201 node scripts/cuvari-carsije/guzva.cjs ferhadija,drvenija mjesavina,harmonikas 30-40 /tmp/slike
+ * Strategija `tesko` je redoslijed koji na toj mapi dobije Teško (`RJESENJA_TESKO`).
  * DIJELOVI=1 ispiše i šta troši najviše trouglova (boja, obris i sjenka zajedno).
  * Igra se na Srednjem (talasi poslije 40. na Teškom) bez poraza (fildžani se dopune poslije svakog talasa), na 390 × 844 i s visokom grafikom.
  */
@@ -35,14 +36,14 @@ const { PORT = '5199', GRAFIKA = 'visoka', DIJELOVI } = process.env;
     await p.evaluate(() => { const P = window.ccPartija; cancelAnimationFrame(P.raf); P.petlja = () => {}; });
     for (const s of strategije.split(',')) {
       const o = await p.evaluate(async ({ s, od, doT }) => {
-        const put = '/src/games/cuvari-carsije/', L = await import(put + 'logic/igra.ts'), { Bot, STRATEGIJE } = await import(put + 'logic/bot.ts');
+        const put = '/src/games/cuvari-carsije/', L = await import(put + 'logic/igra.ts'), { Bot, STRATEGIJE, RJESENJA_TESKO } = await import(put + 'logic/bot.ts');
         const { dobaZaTalas } = await import(put + 'view/scena.ts'), { kljucModela } = await import(put + 'view/likovi.ts');
         const P = window.ccPartija, teret = new Map();
         const troug = (g) => (g ? (g.index ?? g.attributes.position).count / 3 : 0);
         for (const [k, l] of P.protivnici.likovi) teret.set(k, troug(l.model.n) + troug(l.model.p));
         /** Partija od početka; `naTaktu` vrati true kad treba stati. */
         const igraj = (kraj, naTaktu) => {
-          const st = L.novaIgra(P.o.mapa, doT > 40 ? 'tesko' : 'srednje', { seed: 1 }), bot = new Bot(st, STRATEGIJE[s]);
+          const st = L.novaIgra(P.o.mapa, doT > 40 ? 'tesko' : 'srednje', { seed: 1 }), bot = new Bot(st, STRATEGIJE[s] ?? RJESENJA_TESKO[st.mapa.id]);
           while (st.faza === 'priprema' && st.talas < kraj) {
             st.zivoti = 9999;
             bot.kupuj(); L.pustiTalas(st);

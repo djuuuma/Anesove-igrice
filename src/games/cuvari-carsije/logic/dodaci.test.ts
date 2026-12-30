@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OBNOVA_TERMOSICE, PROTIVNICI } from '../data/protivnici';
+import { OBNOVA_TERMOSICE, PROTIVNICI, zdravljeSloja } from '../data/protivnici';
 import { talas } from '../data/talasi';
 import { ucitajMapu } from '../maps';
 import { DT, PREKID_OBNOVE, dodajProtivnika, korak, nanesiStetu, novaIgra, pustiTalas } from './igra';
@@ -105,15 +105,18 @@ describe('spajanje dodataka', () => {
   it('svi zajedno na jednom protivniku', () => {
     const p = stani(uTalasu(), 'patrola', SVE);
     expect(p).toMatchObject(SVE);
-    expect(p.maxHp).toBe(PROTIVNICI.patrola.hp * 2);
+    expect(p.maxHp).toBe(zdravljeSloja('patrola'));
   });
 
-  it('prelaze na one koji izađu kad padne (Pauk) i na one koje usput izbaci (Marica)', () => {
-    const st = uTalasu(), pauk = stani(st, 'pauk', SVE);
-    nanesiStetu(st, pauk, 999, 'udarac');
-    const izPauka = st.protivnici.filter((p) => p.vrsta === 'parking');
-    expect(izPauka.length).toBe(2);
-    for (const p of izPauka) expect(p).toMatchObject(SVE);
+  it('prelaze do kraja lanca (Pauk) i na one koje usput izbaci (Marica), a oprema spadne prva', () => {
+    const st = uTalasu();
+    stani(st, 'pauk', SVE);
+    const sloj = () => { for (const p of st.protivnici.slice()) nanesiStetu(st, p, p.hp + (PROTIVNICI[p.vrsta].oklop ?? 0), 'udarac'); return st.protivnici.map((p) => p.vrsta); };
+    for (const vrste of [['pauk'], ['saobracajac', 'saobracajac'], ['patrola', 'patrola'], ['parking', 'parking']]) {
+      expect(sloj()).toEqual(vrste);
+      for (const p of st.protivnici) expect(p).toMatchObject({ civil: true, termosica: true, oprema: false });
+    }
+    expect(sloj()).toEqual([]);
 
     stani(st, 'marica', { civil: true });
     sekundi(st, PROTIVNICI.marica.izbacuje!.svakih + 0.1);

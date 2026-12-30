@@ -1,4 +1,5 @@
 import type { KodSposobnosti } from '../data/nadogradnje';
+import { PROTIVNICI, lanac } from '../data/protivnici';
 import { trebaZaToranj } from '../logic/napredak';
 import { DODACI, type Dodaci, type Dodatak, type Tezina, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
 import { POPIS } from '../maps/popis';
@@ -29,7 +30,7 @@ export const IKONE = {
 const ik = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 /** Dodaci protivnika: znak u najavi talasa i kratko objašnjenje kad se prvi put pojave. */
 export const DODATAK: Record<Dodatak, { naziv: string; ikona: string; opis: string }> = {
-  oprema: { naziv: 'u punoj opremi', ikona: '', opis: 'Dvaput više zdravlja i nagrade.' },
+  oprema: { naziv: 'u punoj opremi', ikona: '', opis: 'Čelični oklop je još jedan sloj: kad spadne, ispod je isti protivnik. Nagrada je dvostruka.' },
   civil: {
     naziv: 'u civilu', opis: 'Nevidljiv je kao SIPA: vide ga samo Golubar s „Golubijim okom“ i Harmonikaš s „Rasplakanima“.',
     ikona: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h20" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><rect x="2" y="8" width="9" height="8" rx="3.6"/><rect x="13" y="8" width="9" height="8" rx="3.6"/></g></svg>',
@@ -46,6 +47,14 @@ export const saDodacima = (naziv: string, d: Dodaci) => [naziv, nabroj(DODACI.fi
 export function znakDodataka(d: Dodaci): string {
   const z = DODACI.filter((k) => d[k]).map((k) => DODATAK[k].ikona).join('');
   return z && `<i class="cc-n-znak">${z}</i>`;
+}
+
+/** „1 sloj“, „3 sloja“, „5 slojeva“ */
+export const slojeva = (n: number) => `${n} ${n === 1 ? 'sloj' : n < 5 ? 'sloja' : 'slojeva'}`;
+
+/** Sličice svih koji izađu iz protivnika, redom, sa strelicama; prazno kad ispod nema nikoga. */
+export function nizSlojeva(vrsta: VrstaProtivnika, d: Dodaci, slika: (v: VrstaProtivnika, opis: string) => string): string {
+  return lanac(vrsta, d).map((x) => `<span><i aria-hidden="true">→</i>${slika(x.vrsta, `${x.broj > 1 ? `${x.broj} × ` : ''}${PROTIVNICI[x.vrsta].naziv}`)}${x.broj > 1 ? `<b>${x.broj}</b>` : ''}</span>`).join('');
 }
 
 /** Šta tematski talas donosi, uz ime iz `data/talasi.ts`. */

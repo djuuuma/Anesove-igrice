@@ -5,7 +5,9 @@ treba imati još puno nivoa, mapa, tornjeva, sadržaja općenito“.
 
 **Status (2026-12-29):** vlasnik je odgovorio na pitanja 2–5 (§12) i dao znak za početak. **Izdanje 1 („Temelj“)
 je u verziji 1.6.0**. **Izdanje 2 („Stari grad“) je u verziji 1.8.0**: tri mape, Kazandžija i Harmonikaš,
-dodaci „U civilu“ i „S termosicom“, Veliki pauk i svoji talasi (kako tačno rade piše u `CODEBASE.md` igre). Prije toga je urađeno mjerenje
+dodaci „U civilu“ i „S termosicom“, Veliki pauk i svoji talasi (kako tačno rade piše u `CODEBASE.md` igre). Poslije njega su
+urađeni **slojeviti protivnici** na svim mapama ([`plan-cuvari-carsije-slojevi.md`](plan-cuvari-carsije-slojevi.md)), pa brojke
+bota u §1 i §2 važe za igru prije slojeva. Prije toga je urađeno mjerenje
 tadašnje igre (§1) i proba ruta za svih 15 novih mapa (§2). Osnovna pravila igre su u
 [`plan-cuvari-carsije.md`](plan-cuvari-carsije.md), izgled u
 [`plan-cuvari-carsije-izgled.md`](plan-cuvari-carsije-izgled.md).
@@ -183,8 +185,8 @@ Mačke 300, Ribar 450 KM.
 
 ## 5. Protivnici i bossovi
 
-**Dva dodatka** (jeftina raznovrsnost). Grupa u talasu danas može imati samo „punu opremu“ (dvostruko
-zdravlje). Dodaju se još dva, i mogu se spajati:
+**Dva dodatka** (jeftina raznovrsnost). Grupa u talasu je imala samo „punu opremu“ (sada
+zaseban sloj). Dodaju se još dva, i mogu se spajati:
 
 - **U civilu:** bilo koji protivnik može doći nevidljiv, sa sunčanim naočalama.
 - **S termosicom:** bilo koji protivnik se obnavlja, 5 % zdravlja u sekundi.
@@ -207,6 +209,9 @@ Svaki dobija svoju boju, obris, veličinu i hod, po pravilu iz
 rola trake, Komunalac tirkizni kombinezon i velika metla, Vodič sa psom kaki i veliki pas ispred njega, Kordon
 red od četiri lika iza jednog dugog štita, Motociklista prugasta kaciga, a tri vozila drugačiji oblik krova.
 
+**Svaki novi protivnik je slojevit:** kad padne, pusti slabijeg. Ko izađe iz kojeg piše u
+[`plan-cuvari-carsije-slojevi.md`](plan-cuvari-carsije-slojevi.md) §4 („Kasniji protivnici“).
+
 **Četiri nova bossa**, od druge četvrti po jedan (Mahale i Grad dijele Načelnika):
 
 | Boss | Šta radi | Četvrt |
@@ -221,8 +226,8 @@ ravnopravne. Vodeni top gasi vatru, a ne prska čuvare.
 
 ## 6. Talasi
 
-- **Svaka četvrt ima svoj spisak talasa.** Čaršija ostaje potpuno ista, da stare medalje i sačuvane partije
-  vrijede.
+- **Svaka četvrt ima svoj spisak talasa.** Spisak talasa Čaršije se ne mijenja; od slojeva su samo protivnici u
+  njemu jači. Stare medalje i sačuvane partije vrijede.
 - **U novim četvrtima je zadnji talas uvijek boss te četvrti**, na svakoj težini. Tako ga vidi i igrač na Lakom.
 - **Tematski talasi** razbijaju obrazac, otprilike svaki peti: „Smjena“ (samo patrole, mnogo), „Roj“ (samo
   dronovi), „Tajna služba“ (svi u civilu), „Parada“ (redom po jedan od svake vrste).
@@ -307,8 +312,8 @@ svoj commit (npr. po jedan za mapu, toranj, protivnika), kako traži `CLAUDE.md`
   Zato je svaka mapa poseban paket, a paket igre je sada 86 KB. Meni i `napredak.ts` čitaju samo mali
   `maps/popis.ts` (id, naziv, četvrt, pravila), koji pravi ista skripta. Meni učita tri mape izabrane četvrti i
   od njih nacrta sličice. PWA i dalje sačuva sve mape za igru bez interneta.
-- **Crtanje.** Ostaje granica od 300 poziva i 500.000 trouglova po kadru. Najteža scena je sada 459.000, pa
-  novi modeli moraju biti lakši ili se na mapi uprošćava grad. Mjeri `scripts/cuvari-carsije/slikaj.cjs`.
+- **Crtanje.** Ostaje granica od 300 poziva i 500.000 trouglova po kadru. Najteža scena je sa slojevima
+  494.000, pa novi modeli moraju biti lakši ili se na mapi uprošćava grad. Mjeri `scripts/cuvari-carsije/guzva.cjs`.
 - **Prvo pravi telefon.** Proba novog izgleda na telefonu još nije urađena (`TODO.md`). Mora biti prije
   izdanja 2, jer sve novo ide preko toga.
 - **Logika** dobija četiri nove stvari: predmete na putu (figure, talog), jedinice koje se kreću (mačke,
@@ -319,7 +324,8 @@ svoj commit (npr. po jedan za mapu, toranj, protivnika), kako traži `CLAUDE.md`
 - **Bot i testovi.** Bot dobija strategije s novim tornjevima. Balans se sada testira oko 7 s po mapi; za 18
   mapa se dijeli u po jedan fajl za četvrt, da ide istovremeno. Mapa se testira s **najmanje** tornjeva s
   kojima se do nje može doći (dvije od tri mape prethodne četvrti).
-- **Čaršija se ne mijenja.** Postojeći testovi za mape 1–3 moraju proći bez izmjene brojki.
+- **Talasi Čaršije se ne mijenjaju** (čuva ih kontrolni zbir). Nova četvrt ne smije promijeniti ni protivnike i tornjeve tako da
+  testovi balansa za ranije mape padnu; ako neki zapisani redoslijed prestane dobijati, mora se naći nov.
 
 **Rizici**
 
@@ -327,7 +333,7 @@ svoj commit (npr. po jedan za mapu, toranj, protivnika), kako traži `CLAUDE.md`
 |---|---|
 | 96 nadogradnji i 20 protivnika razbiju balans | nov toranj ulazi s botom i izvještajem za sve dotadašnje mape; brojke se mijenjaju samo u `data/` |
 | Previše novog odjednom za porodičnu igru | najviše dva nova tornja i tri protivnika po izdanju; svaki protivnik se prvi put najavi savjetom |
-| Lako je prelako (Mješavina bez ijednog izgubljenog fildžana na 14 od 18 mapa) | ne dizati brojke; na Lakom posao rade pravila mapa, bossovi i zadaci |
+| Lako je prelako (prije slojeva Mješavina bez ijednog izgubljenog fildžana na 14 od 18 mapa) | vlasnik je tražio težu igru: slojevi, s jačinom u jednom broju (`JACINA_SLOJEVA`). Lako mora ostati dobivo s bar 50 fildžana; ostalo rade pravila mapa, bossovi i zadaci |
 | Ruta padne na provjeri spomenika ili ne liči na mjesto | uz svaku mapu bar dvije rute; vlasnik potvrdi 3D pregled prije nastavka |
 | Posao stane na pola | svako izdanje je cjelina i može biti posljednje |
 
