@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { NADOGRADNJE, type KodSposobnosti } from '../data/nadogradnje';
-import { CIJENA_PARKINGA, PROTIVNICI } from '../data/protivnici';
+import { CIJENA_PARKINGA, PROTIVNICI, ukupno } from '../data/protivnici';
 import { TORNJEVI } from '../data/tornjevi';
 import {
   DT, cijenaNadogradnje, cijenaTornja, isprazniKasu, isprazniSveKase, kase, korak, nadogradi, nastaviSlobodno, novaIgra, platiParking, postaviToranj,
@@ -17,7 +17,7 @@ import type { Novo } from '../logic/napredak';
 import { doKrova, podKrovom, stazeMape } from '../logic/put';
 import { dozvoljeno, statTornja } from '../logic/statistika';
 import { OBICAN_TEMPO, SAM_ZA, type Tempo, sljedecaBrzina, zastoStaje } from '../logic/tempo';
-import { METE, VRSTE_TORNJEVA, type Dodatak, type Dogadjaj, type Meta, type Stanje, type Tezina, type Toranj, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
+import { METE, VRSTE_TORNJEVA, type Dodaci, type Dodatak, type Dogadjaj, type Meta, type Stanje, type Tezina, type Toranj, type VrstaProtivnika, type VrstaTornja } from '../logic/types';
 import { prviDodaci, prviTalasi, sastavTalasa, talas } from '../data/talasi';
 import { opisMape } from '../maps';
 import { nazivCetvrti } from '../maps/cetvrti';
@@ -38,7 +38,7 @@ import { Scena, dobaZaTalas } from './scena';
 import { type Slicice, slicice } from './slicice';
 import { Gomila } from './spoji';
 import { stranicaDugmadi } from './dugmad';
-import { DODATAK, gdjeSeOtkljucava, IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, OPIS_TEME, SAVJET_PROTIVNIKA, nabroj, saDodacima, znakDodataka } from './tekst';
+import { DODATAK, gdjeSeOtkljucava, IKONA_SPOSOBNOSTI, IKONE, NAZIV_TEZINE, OPIS_TEME, SAVJET_PROTIVNIKA, nabroj, nizSlojeva, saDodacima, slojeva, znakDodataka } from './tekst';
 import { BOJA_TORNJA, materijaliDuha, toranjKaoGrupa } from './tornjevi';
 import { Trake } from './trake';
 import type { CcZvuk } from './zvuk';
@@ -485,8 +485,12 @@ export class Partija {
     const tema = talas(this.o.mapa.cetvrt, n).naziv;
     el.classList.toggle('cc-n-tema', !!tema);
     el.setAttribute('aria-label', `${tema ? `${tema}, ${OPIS_TEME[tema]}. ` : ''}U talasu ${n} dolazi: ${svi.map(ime).join(', ')}`);
-    el.innerHTML = `<small>Talas ${n}: ${tema ? `<b>${tema}</b><i>${OPIS_TEME[tema]}</i>` : 'dolazi'}</small><div>${prikaz.map((d) =>
-      `<span class="${d.boss ? 'cc-n-boss' : d.oprema ? 'cc-n-oprema' : ''}">${d.novo && !BEZ_NAJAVE.includes(d.vrsta) ? '<em>novo</em>' : ''}<img src="${this.slike.protivnici[d.vrsta]}" alt="">${znakDodataka(d)}<b>${d.broj}</b></span>`).join('')}${svi.length > prikaz.length ? `<span class="cc-n-jos">+${svi.length - prikaz.length}</span>` : ''}</div>`;
+    el.innerHTML = `<small>Talas ${n}: ${tema ? `<b>${tema}</b><i>${OPIS_TEME[tema]}</i>` : 'dolazi'}</small><div>${prikaz.map((d, i) =>
+      `<button data-ko="${i}" aria-label="${ime(d)}: šta je ispod" class="${d.boss ? 'cc-n-boss' : d.oprema ? 'cc-n-oprema' : ''}">${d.novo && !BEZ_NAJAVE.includes(d.vrsta) ? '<em>novo</em>' : ''}<img src="${this.slike.protivnici[d.vrsta]}" alt="">${znakDodataka(d)}<b>${d.broj}</b></button>`).join('')}${svi.length > prikaz.length ? `<span class="cc-n-jos">+${svi.length - prikaz.length}</span>` : ''}</div>`;
+    el.querySelectorAll<HTMLButtonElement>('[data-ko]').forEach((b) => b.addEventListener('click', () => {
+      const d = prikaz[Number(b.dataset.ko)], u = ukupno(d.vrsta, d), { zivoti } = PROTIVNICI[d.vrsta];
+      this.oProtivniku(d.vrsta, `${saDodacima(PROTIVNICI[d.vrsta].naziv, d)}: ${slojeva(u.slojeva)}`, `Zdravlje ${fmt(u.hp)} · fildžani ${zivoti === 'sve' ? 'svi' : zivoti} · ${fmt(u.km)} KM`, d, 5000);
+    }));
   }
 
   /** Dugmad sposobnosti: prave se kad se promijeni spisak, a punjenje se samo osvježava. Najviše ih je šest; ostale otvara „+“. */
@@ -535,6 +539,15 @@ export class Partija {
     el.classList.add('cc-novi');
     el.style.setProperty('--boja', BOJA_PROTIVNIKA[v]);
     el.innerHTML = `<img alt="" src="${this.slike.protivnici[v]}"><span><b>Novo: ${PROTIVNICI[v].naziv}</b>${SAVJET_PROTIVNIKA[v]}</span>`;
+  }
+
+  /** Protivnik i sličice svih koji iz njega izađu (dodir na najavu). */
+  private oProtivniku(v: VrstaProtivnika, naslov: string, tekst: string, d: Dodaci, ms: number): void {
+    this.javi('', ms);
+    const el = this.q('[data-poruka]'), slika = (x: VrstaProtivnika, opis: string) => `<img alt="${opis}" src="${this.slike.protivnici[x]}">`;
+    el.classList.add('cc-novi');
+    el.style.setProperty('--boja', BOJA_PROTIVNIKA[v]);
+    el.innerHTML = `${slika(v, '')}<span><b>${naslov}</b>${tekst}<span class="cc-lanac">${nizSlojeva(v, d, slika)}</span></span>`;
   }
 
   /** Isto to za dodatak: umjesto slike protivnika je njegov znak iz najave. */

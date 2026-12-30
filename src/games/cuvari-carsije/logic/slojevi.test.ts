@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SPOSOBNOSTI } from '../data/nadogradnje';
-import { JACINA_SLOJEVA, PROTIVNICI, ispod, nagrada, ukupno, zdravljeSloja } from '../data/protivnici';
+import { JACINA_SLOJEVA, PROTIVNICI, ispod, lanac, nagrada, ukupno, zdravljeSloja } from '../data/protivnici';
 import { talas } from '../data/talasi';
 import { ucitajMapu } from '../maps';
 import { DT, LED_IMUN, RAZMAK_SLOJEVA, bonusTalasa, dodajProtivnika, korak, nanesiStetu, novaIgra, pustiTalas, upotrijebi } from './igra';
@@ -58,6 +58,13 @@ describe('lanac', () => {
     const red = ['parking', 'patrola', 'saobracajac', 'dezurni', 'specijalci'] as const;
     expect(red.map((v) => ukupno(v).slojeva)).toEqual([1, 2, 3, 4, 5]);
     for (const v of [...red, 'sipa'] as const) expect([PROTIVNICI[v].zivoti, ukupno(v).km], v).toEqual([ukupno(v).slojeva, 2 * ukupno(v).slojeva]);
+  });
+
+  it('spisak za Priručnik i najavu ima svaki sloj redom, s ukupnim brojem', () => {
+    expect(lanac('komandir').map((x) => `${x.broj} ${x.vrsta}`)).toEqual(['2 sef', '4 dezurni', '4 saobracajac', '4 patrola', '4 parking']);
+    expect(lanac('patrola', { oprema: true, civil: true })).toEqual([{ vrsta: 'patrola', broj: 1, civil: true }, { vrsta: 'parking', broj: 1, civil: true }]);
+    expect(lanac('parking')).toEqual([]);
+    for (const v of VRSTE_PROTIVNIKA) expect(lanac(v).length, v).toBe(ukupno(v).slojeva - 1);
   });
 
   it('puna oprema je još jedan sloj: ispod je isti protivnik, a ostali dodaci ostaju', () => {

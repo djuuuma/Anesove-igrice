@@ -96,6 +96,13 @@ export function ispod(vrsta: VrstaProtivnika, { oprema, ...ostalo }: Dodaci = {}
   return oprema ? [{ ...ostalo, vrsta, broj: 1 }] : (PROTIVNICI[vrsta].naPadu ?? []).map((x) => ({ ...ostalo, ...x }));
 }
 
+/** Ko sve izađe iz protivnika do kraja lanca, redom, s ukupnim brojem: Šef smjene → 2 Dežurna → 2 Saobraćajca → … */
+export function lanac(vrsta: VrstaProtivnika, d: Dodaci = {}): Sloj[] {
+  const r: Sloj[] = [];
+  for (let [x] = ispod(vrsta, d), broj = 1; x; [x] = ispod(x.vrsta, x)) r.push({ ...x, broj: (broj *= x.broj) });
+  return r;
+}
+
 /** Zdravlje i nagrada za cijelog protivnika, i kroz koliko slojeva se do kraja prolazi (bez onih koje usput izbacuje). */
 export function ukupno(vrsta: VrstaProtivnika, d: Dodaci = {}): { hp: number; km: number; slojeva: number } {
   const z = { hp: zdravljeSloja(vrsta), km: nagrada(vrsta, d), slojeva: 1 };
