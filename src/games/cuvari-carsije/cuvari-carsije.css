@@ -167,6 +167,7 @@
 .cc-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .cc-km { position: absolute; left: 0; top: 0; font-weight: 800; color: #ffe08a; text-shadow: 0 1px 0 #2a1a10, 0 0 4px #2a1a10; font-size: 14px; white-space: nowrap; will-change: transform; }
 .cc-km-veliki { font-size: 21px; color: #ffd45a; }
+.cc-km-sloj { font-size: 12px; }
 .cc-oblacic { color: #2b1407; background: #ffe7a8; padding: 0 8px; border-radius: 10px; text-shadow: none; box-shadow: 0 2px 0 #6f3a17; }
 .cc-boss { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: min(80%, 320px); padding: 4px 10px 6px; border-radius: 12px; background: rgba(36, 23, 15, 0.85); box-shadow: inset 0 0 0 1px var(--cc-bakar); text-align: center; pointer-events: none; }
 .cc-boss { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 8px; }

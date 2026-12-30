@@ -170,11 +170,11 @@ export class Efekti {
     this.kmovi.push({ el, x, y, z, t, iznos });
   }
 
-  /** Iskoči „+N KM“ iznad mjesta; bliski iznosi se saberu u jedan natpis. */
-  km(x: number, y: number, z: number, iznos: number): void {
+  /** Iskoči „+N KM“ iznad mjesta; bliski iznosi se saberu u jedan natpis. `sloj` = manji i viši, da ne sakrije ko je izašao. */
+  km(x: number, y: number, z: number, iznos: number, sloj = false): void {
     const blizu = this.kmovi.find((k) => k.iznos > 0 && k.t < 0.4 && Math.hypot(k.x - x, k.z - z) < 10 / this.scena.zum.z);
     if (blizu) { blizu.iznos += iznos; blizu.t = 0; blizu.el.textContent = `+${blizu.iznos} KM`; return; }
-    this.natpis(`cc-km${iznos >= 100 ? ' cc-km-veliki' : ''}`, `+${iznos} KM`, x, y, z, 0, iznos);
+    this.natpis(`cc-km${iznos >= 100 ? ' cc-km-veliki' : sloj ? ' cc-km-sloj' : ''}`, `+${iznos} KM`, x, y + (sloj ? 9 : 0), z, 0, iznos);
   }
 
   /** Oblačić s tekstom iznad tačke (npr. „Svi stoj!“). */
@@ -196,6 +196,16 @@ export class Efekti {
     for (let i = 0; i < n; i++) {
       const a = i * 2.4 + x, v = (2 + this.c.r() * 5) * k;
       this.c.dodaj({ x: x + Math.sin(a) * k, y: y + 1.5 + this.c.r() * 2 * k, z: z + Math.cos(a) * k, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 3 + this.c.r() * 3, otpor: 3, traje: 0.6 + this.c.r() * 0.3, r0: 1.1 * k, r1: 2.7 * k, boja: i % 3 ? '#f3eee6' : '#d8cfc2', slika: SLIKA.dim, a: 0.9, vokret: 1 });
+    }
+  }
+
+  /** Skinut sloj: mali oblak i krpice u boji onoga ko je tu bio. `spor` > 1 = duže traje (na ×2 i ×3). */
+  skini(x: number, y: number, z: number, boja: string, spor = 1): void {
+    const c = this.c, n = this.nisko_ ? 3 : 7;
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + x, v = (9 + c.r() * 7) / spor;
+      c.dodaj({ x, y: y + 5 + c.r() * 2, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: (9 + c.r() * 8) / spor, g: 34 / (spor * spor), traje: (0.6 + c.r() * 0.2) * spor, r0: 1.05, r1: 0.75, boja, slika: SLIKA.list, vokret: (c.r() - 0.5) * 18 / spor });
+      if (i % 2 === 0) c.dodaj({ x: x + Math.sin(a) * 1.6, y: y + 2 + c.r() * 4, z: z + Math.cos(a) * 1.6, vx: Math.sin(a) * v * 0.5, vz: Math.cos(a) * v * 0.5, vy: 3 / spor, otpor: 3 / spor, traje: 0.38 * spor, r0: 1.7, r1: 3, boja: '#fffaf0', slika: SLIKA.dim, a: 0.85, vokret: 1 });
     }
   }
 

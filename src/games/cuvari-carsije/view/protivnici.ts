@@ -1,9 +1,10 @@
 /**
  * Crtanje protivnika: hod vezan za pređeni put, točkovi i elise, bljesak kad ih pogode, led i vatra,
- * pad (kapa odleti, vozilo se prevrne) i trake zdravlja. Stanje logike se samo čita.
+ * skidanje sloja (kapa i glavni predmet odlete, a sljedeći iskoči), pad (kapa odleti, vozilo se prevrne) i trake
+ * zdravlja. Stanje logike se samo čita.
  */
 import * as THREE from 'three';
-import { PROTIVNICI } from '../data/protivnici';
+import { PROTIVNICI, zdravljeSloja } from '../data/protivnici';
 import { nevidljiv } from '../logic/mete';
 import type { Stanje, VrstaProtivnika } from '../logic/types';
 import type { Mapa } from '../maps/types';
@@ -63,11 +64,19 @@ interface Pamti {
   hp: number; kasni: number; ceka: number; bljesak: number; alfa: number;
   /** Pomak koji se gasi kad ga nešto vrati unazad (da ne skoči). */
   dx: number; dz: number;
+  /** Koliko je pomjeren u stranu, da se dvojica iz istog protivnika ne preklope, i koliko dugo iskače (s). */
+  bok: number; iskoci: number;
   spust: number; iskra: number; kadar: number; iza: boolean;
 }
 interface Pad { p: Pamti; t: number; strana: number }
+/** Kapa i predmet (ili čelični oklop) sloja koji je upravo skinut; okreću se oko visine `cy`. */
+interface Skinuto { kljuc: string; x: number; y: number; z: number; ugao: number; skala: number; duzina: number; cy: number; t: number; strana: number }
 
-const TRAJE_PAD = 0.75;
+const TRAJE_PAD = 0.75, TRAJE_SKINUTO = 0.7, TRAJE_ISKOCI = 0.3;
+/** Model onoga što odleti s lika. */
+const SKIDA = 'skida:';
+/** Razmak u stranu za dvojicu iz istog protivnika i najviše koliko se smije od sredine puta (m). */
+const BOK = 2, NAJVISE_BOK = 3;
 const _z = new THREE.Matrix4(), _o = new THREE.Matrix4();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler();
 const razlika = (a: number, b: number) => ((((a - b) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
@@ -81,6 +90,10 @@ export class Protivnici {
   private iza: [number, number][][];
   private stanja = new Map<number, Pamti>();
   private padovi: Pad[] = [];
+  private skinuti: Skinuto[] = [];
+  /** Ko je iz koga izašao: pomak u stranu, i koliko ih je već izašlo iz istog. */
+  private bokovi = new Map<number, number>();
+  private braca = new Map<number, number[]>();
   private kadar = 0;
   private pokret: Pokret = { ...MIRUJE };
   /** Niska grafika: meke mrlje umjesto pravih sjenki, manje čestica. */
@@ -95,6 +108,7 @@ export class Protivnici {
       gomila.dodaj(k + d, l.model, true, 16, OBRIS);
       if (zaklanja) gomila.dodaj(k + d + IZA, l.model, true, 16, { ...OBRIS, kroz: '#ffe45c' });
     }
+    for (const [k, l] of this.laksi) if (l.skida) gomila.dodaj(SKIDA + k, l.skida.model, false, 16, OBRIS);
     for (const [d, detalj] of [['', undefined], [LAKO, DETALJ_GUZVE]] as const) {
       for (const [k, m] of napraviOpremu(detalj)) gomila.dodaj(k + d, m, false, 16, OBRIS);
       for (const [k, m] of napraviZnakove(detalj)) gomila.dodaj(ZNAK[k] + d, m, false, 16, OBRIS);
@@ -110,13 +124,33 @@ export class Protivnici {
   /** Mjesto, smjer i veličina nacrtanog modela (za ono što vozi na sebi). */
   poza(id: number): { x: number; y: number; z: number; ugao: number; skala: number } | null { return this.stanja.get(id) ?? null; }
 
-  /** Protivnik je oboren: padne prije nego nestane. */
-  pao(id: number): void {
+  /**
+   * Protivnik je oboren. Posljednji sloj, vozilo i boss padnu prije nego nestanu; ostalima samo odleti kapa ili
+   * oklop, jer na istom mjestu izlazi sljedeći (`izasao`).
+   */
+  pao(id: number, sloj = false, oprema = false): void {
     const p = this.stanja.get(id);
     if (!p) return;
     this.stanja.delete(id);
+    const skida = this.laksi.get(p.kljuc)?.skida, oklop = oprema && p.lik.oprema !== 'nista';
+    if (oklop || (sloj && skida && !PROTIVNICI[p.vrsta].boss)) {
+      if (this.skinuti.length > 40) this.skinuti.shift();
+      this.skinuti.push({
+        kljuc: oklop ? OPREMA[p.lik.oprema] + LAKO : SKIDA + p.kljuc, x: p.x, y: p.y, z: p.z, ugao: p.ugao, skala: p.skala, duzina: oklop ? p.lik.duzina : 1,
+        cy: oklop ? 1.1 : skida!.y, t: 0, strana: hsh(id) > 0.5 ? 1 : -1,
+      });
+      return;
+    }
+    if (oprema) return; // helikopter i dron nemaju ploče: oklop samo prsne (`Efekti.skini`)
     if (this.padovi.length > 40) this.padovi.shift();
     this.padovi.push({ p, t: 0, strana: hsh(id) > 0.5 ? 1 : -1 });
+  }
+
+  /** Iz oborenog je izašao sljedeći: ako ih je više, razmaknu se u stranu da se vidi koliko ih je. */
+  izasao(id: number, iz: number): void {
+    const b = this.braca.get(iz) ?? [], sredina = this.bokovi.get(iz) ?? 0;
+    b.push(id); this.braca.set(iz, b);
+    b.forEach((q, i) => { const bok = b.length > 1 ? sredina + (i % 2 ? BOK : -BOK) : sredina; this.bokovi.set(q, Math.max(-NAJVISE_BOK, Math.min(NAJVISE_BOK, bok))); });
   }
 
   /** Koliko trouglova bi protivnici tražili s punim modelima, pa po tome puni ili lakši. */
@@ -144,7 +178,8 @@ export class Protivnici {
     if (p.oprema && p.lik.oprema !== 'nista') this.gomila.postavi(OPREMA[p.lik.oprema] + lako, _m.scale(_s.set(1, 1, p.lik.duzina)), this.pokret, boja);
   }
 
-  crtaj(st: Stanje, t: number, dt: number, zum: number): void {
+  /** `dtSloj` je vrijeme za skidanje slojeva: na ×3 ide sporije od igre, da se stigne vidjeti. */
+  crtaj(st: Stanje, t: number, dt: number, zum: number, dtSloj = dt): void {
     this.kadar++;
     const k = this.pokret, uveco = Math.sqrt(zum);
     this.prebroj(st);
@@ -153,18 +188,20 @@ export class Protivnici {
       let a = this.stanja.get(p.id);
       if (!a) {
         const kljuc = kljucModela(p);
-        a = { kljuc, lik: this.likovi.get(kljuc)!, vrsta: p.vrsta, oprema: p.oprema, znakovi: [...(p.civil ? ['naocale' as const] : []), ...(p.termosica ? ['termosica' as const] : [])], skriven: false, x: p.x, y: 0, z: p.z, ugao: p.ugao, faza: hsh(p.id) * 6, skala: 0, hp: p.hp, kasni: p.hp, ceka: 0, bljesak: 0, alfa: 0, dx: 0, dz: 0, spust: 0, iskra: hsh(p.id) * 0.2, kadar: 0, iza: false };
+        a = { kljuc, lik: this.likovi.get(kljuc)!, vrsta: p.vrsta, oprema: p.oprema, znakovi: [...(p.civil ? ['naocale' as const] : []), ...(p.termosica ? ['termosica' as const] : [])], skriven: false, x: p.x, y: 0, z: p.z, ugao: p.ugao, faza: hsh(p.id) * 6, skala: 0, hp: p.hp, kasni: p.hp, ceka: 0, bljesak: 0, alfa: 0, dx: 0, dz: 0, bok: 0, iskoci: p.izSloja ? 0 : TRAJE_ISKOCI, spust: 0, iskra: hsh(p.id) * 0.2, kadar: 0, iza: false };
         a.skala = a.lik.skala * (p.oprema ? 1.15 : 1);
+        if (p.izSloja) a.bljesak = 0.55;
         this.stanja.set(p.id, a);
       }
       a.kadar = this.kadar;
       if (nevidljiv(p)) { a.kljuc = kljucModela(p); a.skriven = !pod.nevidljiv && !p.otkriven; } // otkriven se crta neprozirno
       // vraćen ili odgurnut: klizi umjesto da skoči
-      const px = a.x - a.dx, pz = a.z - a.dz;
+      const px = a.x - a.dx - Math.cos(a.ugao) * a.bok, pz = a.z - a.dz + Math.sin(a.ugao) * a.bok;
       if (Math.hypot(p.x - px, p.z - pz) > 2.5 + p.brzina * dt * 2) { a.dx = a.x - p.x; a.dz = a.z - p.z; }
       const g = Math.exp(-dt * 6); a.dx *= g; a.dz *= g;
-      a.x = p.x + a.dx; a.z = p.z + a.dz;
       a.ugao += razlika(p.ugao, a.ugao) * Math.min(1, dt * 9);
+      a.bok += ((this.bokovi.get(p.id) ?? 0) - a.bok) * Math.min(1, dtSloj * 10);
+      a.x = p.x + a.dx + Math.cos(a.ugao) * a.bok; a.z = p.z + a.dz - Math.sin(a.ugao) * a.bok;
       // pogodak: kratak bljesak, a bijeli dio trake stiže za zdravljem
       if (p.hp < a.hp - 0.001) { if (a.bljesak <= 0.15) a.bljesak = pod.boss ? 0.35 : 0.6; a.ceka = 0.22; }
       a.hp = p.hp;
@@ -194,9 +231,15 @@ export class Protivnici {
         k.okret = p.s / (a.lik.tocak || 1);
         if (!stoji) y += Math.abs(Math.sin(p.s * 1.7)) * 0.05 * a.skala;
       }
+      // tek izašao: naraste iz oblaka malo preko svoje veličine i skoči
+      let raste = 1;
+      if (a.iskoci < TRAJE_ISKOCI) {
+        const u = (a.iskoci = Math.min(TRAJE_ISKOCI, a.iskoci + dtSloj)) / TRAJE_ISKOCI, luk = Math.sin(u * Math.PI);
+        raste = 0.5 + 0.5 * u + 0.3 * luk; if (!pod.leti) y += luk * (hoda ? 2.6 : 1.4);
+      }
       a.y = y; a.faza = k.faza;
       const boja = led ? BOJA.bez : p.gori > 0 ? BOJA.vatra : p.oznacen > 0 ? BOJA.oznaka : p.usporen > 0 ? BOJA.sporo : BOJA.bez;
-      this.stavi(a, y, nagib, valjanje, a.skala, boja);
+      this.stavi(a, y, nagib, valjanje, a.skala * raste, boja);
 
       // oznake na tlu
       if (this.nisko) this.krugovi.postavi(a.x, a.z, hoda ? a.skala * 0.75 : a.skala * 1.9, '#1c1420', pod.leti ? 0.35 : 0.55, OBLIK.sjenka, 0.3);
@@ -216,11 +259,11 @@ export class Protivnici {
       }
 
       // traka: pogođeni uvijek, jaki i kad su netaknuti
-      const jak = pod.hp * (p.oprema ? 2 : 1) >= 16, vidi = jak || p.hp < p.maxHp;
+      const zdravlje = zdravljeSloja(p.vrsta), jak = zdravlje >= 16, vidi = jak || p.hp < p.maxHp;
       a.alfa = Math.min(1, Math.max(0, a.alfa + (vidi ? dt * 8 : -dt * 4)));
       if (a.alfa > 0 && p.hp > 0) {
         const dijelova = p.maxHp <= 8 ? p.maxHp : 0;
-        const w = pod.boss ? 54 : Math.max(Math.min(44, Math.max(20, 16 + 2.6 * Math.sqrt(pod.hp * (p.oprema ? 2 : 1)))), dijelova * 3.4);
+        const w = pod.boss ? 54 : Math.max(Math.min(44, Math.max(20, 16 + 2.6 * Math.sqrt(zdravlje))), dijelova * 3.4);
         this.trake.postavi({
           x: a.x, y: y - (pod.leti ? a.lik.visina : 0) + a.lik.vrh * (a.skala / a.lik.skala) + 1.2, z: a.z, w: w * uveco, h: (pod.boss ? 6.5 : jak ? 5 : 4) * uveco,
           zdravlje: Math.max(0, p.hp / p.maxHp), kasni: Math.max(0, a.kasni / p.maxHp), crtica: dijelova, obrub: pod.boss ? 1 : p.oprema ? 2 : 0, alfa: a.alfa,
@@ -228,7 +271,25 @@ export class Protivnici {
       }
     }
     for (const [id, a] of this.stanja) if (a.kadar !== this.kadar) this.stanja.delete(id);
+    for (const id of this.bokovi.keys()) if (!this.stanja.has(id)) this.bokovi.delete(id);
+    this.braca.clear();
     this.pada(dt);
+    this.odlijecu(dtSloj);
+  }
+
+  /** Kapa, štit ili oklop odleti uvis i u stranu, okrene se i nestane. */
+  private odlijecu(dt: number): void {
+    this.skinuti = this.skinuti.filter((d) => {
+      d.t += dt;
+      const t = d.t, u = Math.min(1, t / TRAJE_SKINUTO), s = d.skala * 1.3 * (u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4);
+      if (s <= 0) return false;
+      _m.compose(
+        _p.set(d.x + d.strana * 9 * t, d.y + d.cy * d.skala + 27 * t - 42 * t * t, d.z - 5 * t),
+        _q.setFromEuler(_e.set(-5 * t, d.ugao, d.strana * 6 * t, 'YXZ')), _s.set(s, s, s * d.duzina),
+      ).multiply(_o.makeTranslation(0, -d.cy, 0));
+      this.gomila.postavi(d.kljuc, _m, MIRUJE, BOJA.bez);
+      return u < 1;
+    });
   }
 
   private pada(dt: number): void {
@@ -258,5 +319,5 @@ export class Protivnici {
     });
   }
 
-  ocisti(): void { this.stanja.clear(); this.padovi = []; }
+  ocisti(): void { this.stanja.clear(); this.bokovi.clear(); this.braca.clear(); this.padovi = []; this.skinuti = []; }
 }

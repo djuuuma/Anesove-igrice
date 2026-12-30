@@ -379,7 +379,7 @@ function padni(st: Stanje, p: Protivnik, toranj: Toranj | undefined, mn: number,
   }
   st.novac += km;
   if (toranj && !p.izSloja) toranj.pobijedio++;
-  ev.push({ t: 'pao', id: p.id, vrsta: p.vrsta, km, x: p.x, z: p.z, sloj: sljedeci.length > 0 });
+  ev.push({ t: 'pao', id: p.id, vrsta: p.vrsta, km, x: p.x, z: p.z, sloj: sljedeci.length > 0, oprema: p.oprema });
   const pocetak = stazeMape(st.mapa)[p.put].pocetak;
   let k = 0;
   for (const n of sljedeci) for (let i = 0; i < n.broj; i++) {
