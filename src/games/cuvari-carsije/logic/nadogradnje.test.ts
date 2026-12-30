@@ -372,6 +372,12 @@ describe('Suvenirnica', () => {
     expect(zavrsiTalas(st)).toContainEqual(expect.objectContaining({ t: 'kraj-talasa', zarada: 480 + 80 }));
   });
 
+  it('uz Mjenjačnicu važi širi krug ture', () => {
+    expect(statistika('suvenirnica', [3, 0]).domet).toBe(30);
+    expect(statistika('suvenirnica', [0, 2]).domet).toBe(25);
+    expect(statistika('suvenirnica', [3, 2])).toMatchObject({ domet: 30, mjenjacnica: 1, tura: { iznos: 25, vrsta: 4 } });
+  });
+
   it('tura ostaje i uz Sezonu, uvećana kao i ostala zarada, a uz Kasu ide u kasu', () => {
     const st = novaIgra(M, 'srednje');
     const a = toranj(st, 'suvenirnica', [4, 0]), b = toranj(st, 'suvenirnica', [3, 1], 86);
