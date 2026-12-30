@@ -213,7 +213,7 @@ export class Prirucnik {
     return `
       <section class="cc-pk-kartica cc-pk-slojevi"><h3>Slojevi</h3><p>Svaki jači protivnik krije slabijeg. Kad ga oboriš, kapa odleti, a na istom mjestu izađe sljedeći, sve do Parking kontrolora.</p>
         <p class="cc-lanac"><span>${this.slika(kljucP(od), '', PROTIVNICI[od].naziv)}</span>${this.niz(od)}</p>
-        <p>Jedan pogodak skida jedan sloj, a šteta koja preostane pređe na sljedećeg. Slabiji razbije manje fildžana, pa se isplati skinuti i samo dio slojeva.</p></section>`;
+        <p>Šteta koja preostane pređe na sljedećeg, pa jak pogodak skine i više slojeva odjednom. Slabiji razbije manje fildžana, pa se isplati skinuti i samo dio slojeva.</p></section>`;
   }
 
   /** „U civilu“ i „S termosicom“, kad ih je igrač sreo. */
