@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { NADOGRADNJE, type KodSposobnosti } from '../data/nadogradnje';
-import { CIJENA_PARKINGA, PROTIVNICI, ukupno } from '../data/protivnici';
+import { CIJENA_PARKINGA, PROTIVNICI, ispod, ukupno } from '../data/protivnici';
 import { TORNJEVI } from '../data/tornjevi';
 import {
   DT, cijenaNadogradnje, cijenaTornja, isprazniKasu, isprazniSveKase, kase, korak, nadogradi, nastaviSlobodno, novaIgra, platiParking, postaviToranj,
@@ -22,7 +22,7 @@ import { prviDodaci, prviTalasi, sastavTalasa, talas } from '../data/talasi';
 import { opisMape } from '../maps';
 import { nazivCetvrti } from '../maps/cetvrti';
 import type { Mapa } from '../maps/types';
-import type { Grafika, SacuvanaPartija } from './cuvanje';
+import { type Grafika, type SacuvanaPartija, upisiSlojeve, vidioSlojeve } from './cuvanje';
 import { Cestice } from './cestice';
 import { Efekti } from './fx';
 import { Geste } from './geste';
@@ -262,6 +262,7 @@ export class Partija {
         this.fx.km(e.x, y + 8, e.z, e.km, e.sloj && !veliki);
         if (e.oprema || (e.sloj && !veliki)) this.o.zvuk.skini(e.oprema);
         else this.o.zvuk.puf(veliki);
+        if (e.sloj && !e.oprema) this.savjetSlojevi(e.vrsta);
       } else if (e.t === 'pogodak') this.fx.pogodak(this.protivnici.gdje(e.cilj), e.tip);
       else if (e.t === 'odbijeno') this.fx.pogodak(this.protivnici.gdje(e.cilj), 'udarac', true);
       else if (e.t === 'prosao') {
@@ -541,7 +542,16 @@ export class Partija {
     el.innerHTML = `<img alt="" src="${this.slike.protivnici[v]}"><span><b>Novo: ${PROTIVNICI[v].naziv}</b>${SAVJET_PROTIVNIKA[v]}</span>`;
   }
 
-  /** Protivnik i sličice svih koji iz njega izađu (dodir na najavu). */
+  /** Prvi put na ovom uređaju: iz oborenog je izašao slabiji. Sačeka ako se upravo najavljuje nov protivnik. */
+  private savjetSlojevi(v: VrstaProtivnika): void {
+    const el = this.q('[data-poruka]');
+    if (vidioSlojeve() || (!el.hidden && el.classList.contains('cc-novi'))) return;
+    upisiSlojeve();
+    const [d] = ispod(v);
+    this.oProtivniku(v, 'Nije gotovo!', `Kad ${PROTIVNICI[v].naziv} padne, ${d.broj > 1 ? `izađu ${d.broj} × ` : 'izađe '}${PROTIVNICI[d.vrsta].naziv}. Svaki jači protivnik krije slabijeg.`, {}, 7000);
+  }
+
+  /** Protivnik i sličice svih koji iz njega izađu (dodir na najavu, savjet o slojevima). */
   private oProtivniku(v: VrstaProtivnika, naslov: string, tekst: string, d: Dodaci, ms: number): void {
     this.javi('', ms);
     const el = this.q('[data-poruka]'), slika = (x: VrstaProtivnika, opis: string) => `<img alt="${opis}" src="${this.slike.protivnici[x]}">`;

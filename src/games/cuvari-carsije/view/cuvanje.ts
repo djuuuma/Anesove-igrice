@@ -65,6 +65,11 @@ export function citajGrafiku(): Grafika | null {
 
 export const pisiGrafiku = (g: Grafika) => pisi(kGrafika, g);
 
+const kSlojevi = 'cuvari-carsije.savjet-slojevi';
+/** Je li na ovom uređaju već pokazan savjet o slojevima (kad prvi put iz nekoga izađe slabiji). */
+export const vidioSlojeve = (): boolean => citaj(kSlojevi) === '1';
+export const upisiSlojeve = () => pisi(kSlojevi, '1');
+
 const kTempo = 'cuvari-carsije.tempo';
 
 /** Brzina i „Sam pusti talase“, kako ih je igrač posljednji put ostavio. */
