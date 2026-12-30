@@ -1,6 +1,6 @@
 /**
  * Ekran igre: 3D mapa sa zumom, gornja traka (KM, fildžani, talas), traka tornjeva, „Pusti ih!“, brzina,
- * „Sam pusti talase“, najava talasa, pauza, panel tornja s nadogradnjama, dugmad sposobnosti, sitniš i kraj partije. Logika ide u fiksnim
+ * „Sam pusti talase“, najava talasa, pauza, panel tornja s nadogradnjama, dugmad sposobnosti i kraj partije. Logika ide u fiksnim
  * koracima (`korak`, 60 u sekundi igre), a prikaz samo čita stanje: protivnike crta `protivnici.ts`,
  * tornjeve `majstori.ts`, a projektile i sposobnosti `fx.ts`.
  */
@@ -9,8 +9,8 @@ import { NADOGRADNJE, type KodSposobnosti } from '../data/nadogradnje';
 import { CIJENA_PARKINGA, PROTIVNICI } from '../data/protivnici';
 import { TORNJEVI } from '../data/tornjevi';
 import {
-  DT, cijenaNadogradnje, cijenaTornja, isprazniKasu, korak, nadogradi, nastaviSlobodno, novaIgra, platiParking, pokupiSitnis, postaviToranj,
-  prodajToranj, promijeniMetu, pustiTalas, sacuvaj, slobodnoMjesto, sposobnosti, ucitaj, upotrijebi, type Snimak,
+  DT, cijenaNadogradnje, cijenaTornja, isprazniKasu, isprazniSveKase, kase, korak, nadogradi, nastaviSlobodno, novaIgra, platiParking, postaviToranj,
+  prodajToranj, promijeniMetu, pustiTalas, sacuvaj, slobodnoMjesto, sposobnosti, ucitaj, upotrijebi, zaradaTornja, type Snimak,
 } from '../logic/igra';
 import { POD_KROVOM_R } from '../logic/mete';
 import type { Novo } from '../logic/napredak';
@@ -161,6 +161,7 @@ export class Partija {
       <div class="cc-mapa" data-mapa>
         <div class="cc-fx" data-fx></div>
         <div class="cc-zum" role="group" aria-label="Zum"><button data-zum="1" aria-label="Približi mapu">${IKONE.plus}</button><button data-zum="-1" aria-label="Udalji mapu">${IKONE.minus}</button></div>
+        <button class="cc-sve-kase" data-sve-kase hidden>${IKONE.km}<b></b></button>
         <div class="cc-boss" data-boss hidden><b></b><em></em><i><span></span></i></div>
         <div class="cc-dolje"><div class="cc-poruka" data-poruka role="status" hidden></div><div class="cc-najava" data-najava hidden></div></div>
         <div class="cc-sposobnosti" data-sposobnosti></div>
@@ -340,7 +341,6 @@ export class Partija {
     this.ptice.crtaj(st, t, dt);
     this.fx.projektili(st, tornjevi);
     this.fx.zone(st.zone, tornjevi);
-    this.fx.sitnis(st.sitnis);
     this.fx.omamljeni(st.tornjevi, st.protivnici);
     this.fx.tick(dt, Math.min(0.1, dtStvarno));
     this.gomila.zavrsi(); this.krugovi.zavrsi(); this.trake.zavrsi();
@@ -436,6 +436,7 @@ export class Partija {
           b.title = gdjeSeOtkljucava(v) ?? 'Zaključan';
         } else b.removeAttribute('title');
       });
+      this.osvjeziKase();
       if (this.odabran !== null) this.popuniPanel();
     }
     this.osvjeziSposobnosti();
@@ -450,6 +451,23 @@ export class Partija {
       b.disabled = st.faza !== 'priprema';
       b.textContent = pusti;
     }
+  }
+
+  /** Dugme za sve kase odjednom; ima ga tek kad kasu imaju bar dvije Suvenirnice. */
+  private osvjeziKase(): void {
+    const { broj, ukupno } = kase(this.st), b = this.q<HTMLButtonElement>('[data-sve-kase]');
+    b.hidden = broj < 2;
+    b.disabled = ukupno <= 0;
+    b.title = `Pokupi iz svih kasa: ${fmt(ukupno)} KM`;
+    b.setAttribute('aria-label', b.title);
+    b.querySelector('b')!.textContent = fmt(ukupno);
+  }
+
+  private pokupiSve(): void {
+    const iznos = isprazniSveKase(this.st);
+    if (!iznos) return;
+    this.javi(`Iz svih kasa: +${fmt(iznos)} KM`);
+    this.o.zvuk.pare();
   }
 
   /** Ko dolazi u sljedećem talasu; skloni se dok se toranj postavlja ili je otvoren njegov panel. */
@@ -611,6 +629,7 @@ export class Partija {
       zum: () => this.osvjeziZum(),
     });
     this.el.querySelectorAll<HTMLButtonElement>('[data-zum]').forEach((b) => b.addEventListener('click', () => this.zumiraj(Number(b.dataset.zum))));
+    this.q('[data-sve-kase]').addEventListener('click', () => { if (!this.pauza) this.pokupiSve(); });
     window.addEventListener('keydown', this.tipka);
     document.addEventListener('visibilitychange', this.skriveno);
     this.q('[data-panel]').addEventListener('click', (e) => this.panelKlik(e));
@@ -758,12 +777,6 @@ export class Partija {
     if (this.izabrana) { this.spusti(cx, cy); return; }
     const p = this.scena.naTlu(cx, cy);
     if (!p) return;
-    const c = this.st.sitnis.find((n) => Math.hypot(n.x - p.x, n.z - p.z) < 5);
-    if (c) {
-      const iznos = pokupiSitnis(this.st, c.id);
-      if (iznos !== null) { this.fx.km(c.x, 4, c.z, iznos); this.o.zvuk.pare(); }
-      return;
-    }
     let naj: Toranj | null = null, d = 7.5;
     for (const tw of this.st.tornjevi) { const dd = Math.hypot(tw.x - p.x, tw.z - p.z); if (dd < d) { d = dd; naj = tw; } }
     if (naj) this.otvoriPanel(naj.id); else this.zatvoriPanel();
@@ -816,6 +829,13 @@ export class Partija {
     this.q('[data-panel]').hidden = true;
   }
 
+  /** Šta Suvenirnica donosi na kraju talasa, s turom i sezonom. */
+  private opisZarade(tw: Toranj): string {
+    const s = statTornja(tw), { iznos, vrsta } = zaradaTornja(this.st, tw);
+    const tura = s.tura ? ` Tura: ${vrsta} od ${s.tura.vrsta} vrste majstora (+${vrsta * s.tura.iznos} KM).` : '';
+    return `${s.kasa ? `U kasu stavi ${fmt(iznos)} KM` : `Donosi ${fmt(iznos)} KM`} na kraju talasa.${tura}`;
+  }
+
   private popuniPanel(): void {
     const tw = this.st.tornjevi.find((t) => t.id === this.odabran);
     if (!tw) { this.zatvoriPanel(); return; }
@@ -826,9 +846,10 @@ export class Partija {
       : s.takt ? '<p class="cc-opis">Svira svima u krugu odjednom, pa ne bira koga gađa.</p>'
       : s.meta > 0
       ? `<div class="cc-mete" role="group" aria-label="Koga gađa">${METE.map((m) => `<button data-meta="${m}" aria-pressed="${tw.meta === m}">${NAZIV_METE[m]}</button>`).join('')}</div>`
-      : `<p class="cc-opis">${s.kasa ? 'Zarada ide u kasu' : `Donosi ${fmt(s.zarada)} KM`} na kraju svakog talasa.</p>`;
+      : `<p class="cc-opis">${this.opisZarade(tw)}</p>`;
+    const sve = kase(st);
     const kasa = s.kasa
-      ? `<div class="cc-kasa"><span>Kasa: <b>${fmt(tw.kasa)}</b> / ${fmt(s.kasa.max)} KM · raste ${Math.round(s.kasa.rast * 100)} % po talasu</span><button data-kasa ${tw.kasa > 0 ? '' : 'disabled'}>Pokupi</button></div>`
+      ? `<div class="cc-kasa"><span>Kasa: <b>${fmt(tw.kasa)}</b> / ${fmt(s.kasa.max)} KM · raste ${Math.round(s.kasa.rast * 100)} % po talasu</span><button data-kasa ${tw.kasa > 0 ? '' : 'disabled'}>Pokupi</button>${sve.broj > 1 ? `<button class="cc-sve" data-kase ${sve.ukupno > 0 ? '' : 'disabled'}>Pokupi iz svih kasa (${sve.broj}) · ${fmt(sve.ukupno)} KM</button>` : ''}</div>`
       : '';
     const grane = NADOGRADNJE[tw.vrsta].map((g, i) => {
       const nivo = tw.grane[i], druga = tw.grane[1 - i];
@@ -871,7 +892,8 @@ export class Partija {
       if (platiParking(this.st, this.odabran) !== null) { this.javi('Vraćen s parkinga: do kraja talasa ga više ne dira'); this.o.zvuk.pare(); this.o.zvuk.postavi(); }
       else { this.o.zvuk.ne(); this.javi('Nema dovoljno KM'); }
       this.popuniPanel();
-    } else if (b.dataset.kasa !== undefined) {
+    } else if (b.dataset.kase !== undefined) { this.pokupiSve(); this.popuniPanel(); }
+    else if (b.dataset.kasa !== undefined) {
       const tw = this.st.tornjevi.find((t) => t.id === this.odabran);
       const iznos = isprazniKasu(this.st, this.odabran);
       if (iznos !== null && tw) { this.fx.km(tw.x, 10, tw.z, iznos); this.o.zvuk.pare(); }

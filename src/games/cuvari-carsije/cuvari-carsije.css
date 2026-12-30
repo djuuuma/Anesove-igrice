@@ -187,6 +187,12 @@
 .cc-zum button:disabled { opacity: 0.35; cursor: default; }
 .cc-zum button:focus-visible { outline-offset: -3px; }
 .cc-zum svg { width: 20px; height: 20px; }
+/* sve kase Suvenirnica odjednom, iznad zuma */
+.cc-sve-kase { position: absolute; z-index: 1; left: 8px; bottom: 106px; min-width: 44px; padding: 5px 7px 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; border-radius: 12px; color: #ffd45a; background: rgba(36, 23, 15, 0.88); box-shadow: inset 0 0 0 1.5px #ffd45a, 0 2px 8px rgba(0, 0, 0, 0.35); touch-action: manipulation; }
+.cc-sve-kase[hidden] { display: none; }
+.cc-sve-kase:disabled { opacity: 0.55; box-shadow: inset 0 0 0 1px var(--cc-bakar); }
+.cc-sve-kase svg { width: 22px; height: 22px; }
+.cc-sve-kase b { font-size: 0.78rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 /* poruka i najava talasa, desno od dugmadi za zum; dodir prolazi kroz njih na mapu */
 .cc-dolje { position: absolute; left: 58px; right: 8px; bottom: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
 .cc-najava { padding: 2px 7px 4px; border-radius: 12px; background: rgba(36, 23, 15, 0.82); box-shadow: inset 0 0 0 1px rgba(194, 123, 69, 0.6); text-align: center; }
@@ -226,9 +232,11 @@
 .cc-parking b { display: block; font-size: 0.92rem; }
 .cc-parking .cc-kupi { flex: none; margin: 0 0 0 auto; height: 44px; padding: 0 10px; }
 .cc-prodaj-ne { margin-left: auto; }
-.cc-kasa { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
+.cc-kasa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.85rem; }
+.cc-kasa span { flex: 1 1 0; min-width: 0; line-height: 1.25; }
 .cc-kasa button { margin-left: auto; height: 34px; padding: 0 12px; border-radius: 10px; font-weight: 800; background: rgba(224, 161, 96, 0.3) !important; box-shadow: inset 0 0 0 1px var(--cc-bakar2); }
 .cc-kasa button:disabled { opacity: 0.45; }
+.cc-kasa .cc-sve { flex: 1 0 100%; margin: 0; height: 44px; font-size: 0.95rem; color: #2b1407; background: linear-gradient(#ffd98a, #e9a94a) !important; }
 .cc-grane { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .cc-grana { display: flex; flex-direction: column; gap: 3px; padding: 7px 8px; border-radius: 12px; background: rgba(0, 0, 0, 0.26); min-width: 0; }
 .cc-gnaslov { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: var(--cc-bakar2); }

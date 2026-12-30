@@ -168,7 +168,7 @@ export class CcZvuk {
   postavi(): void { this.ton(190, 90, 'triangle', 0.08, 0, 0.6); this.sum_(60, 1400, 0.05, 0, 1.2); }
   /** Nadogradnja: dva tona gore. */
   nadogradi(): void { this.ton(523, 110, 'triangle', 0.05); this.ton(784, 160, 'triangle', 0.05, 90); }
-  /** KM: sitniš, kasa, prodaja. */
+  /** KM: kasa, prodaja. */
   pare(): void { if (this.smije('pare', 70)) { this.ton(1568, 90, 'square', 0.02); this.ton(2093, 140, 'square', 0.018, 60); } }
   /** Ne može (nema KM, loše mjesto). */
   ne(): void { if (this.smije('ne', 200)) this.ton(160, 140, 'square', 0.03); }

@@ -14,7 +14,7 @@ Postoje proba podataka (`mockups/cuvari-carsije-osm-proba.html`), tri smjera diz
 **Jezgro simulacije je gotovo** (korak 3, §12): čista logika s testovima, bez prikaza.
 **Prikaz i kontrole su gotovi** (korak 4): partija se može odigrati od početka do kraja na sve tri
 mape. **Nadogradnje i sposobnosti su gotove** (korak 5): svih 40 nadogradnji pet tornjeva,
-7 dugmadi sposobnosti, sitniš i kasa, svaka nadogradnja vidljiva na modelu. **Bot za balans je
+7 dugmadi sposobnosti, kasa, svaka nadogradnja vidljiva na modelu. **Bot za balans je
 gotov** (korak 6): igra svaku mapu i naštimao je bossove, Pauka i Helikopter (§12). **Medalje,
 otključavanje i čuvanje partije su gotovi** (korak 7, §8). **Prva verzija je gotova** (korak 8):
 napredak na nalogu i rang-lista (migracija 0040, §9), zvuk i uvod (§11), igra je u launcheru za
@@ -200,7 +200,7 @@ Na kraju svakog talasa donese KM. Ne mora stajati uz put.
 |---|---|---|
 | 1 | **Razglednice:** +60 KM po talasu | **Kasa:** zarada ide u kasu i svaki talas raste 10 %; igrač je pokupi dodirom (do 3000 KM) |
 | 2 | **Džezve i fildžani:** +150 KM po talasu | **Mjenjačnica:** svaki pobijeđeni protivnik u dometu daje +1 KM |
-| 3 | **Turistički autobus:** +300 KM, a turisti usput ostave sitniš po mapi (kupi se dodirom) | **Zlatarska radnja:** kasa do 10 000 KM, raste 15 % |
+| 3 | **Turistička tura:** +300 KM i još 25 KM za svaku drugu vrstu majstora u krugu, najviše 100 KM (do 2026-12-30: sitniš po mapi) | **Zlatarska radnja:** kasa do 10 000 KM, raste 15 % |
 | 4 | **Sezona na čaršiji:** +700 KM, a sve Suvenirnice na mapi zarađuju 20 % više | **Pazarni dan** (dugme): odmah isplati 1500 KM; puni se 5 talasa |
 
 Okvirne cijene: Ćevabdžija 200, Golubar 250, Kazandžija 300, Nana 350, Sebilj 400,
@@ -381,7 +381,7 @@ i puta iz tih smjerova su odbijeni.
     - `logic/types.ts` tipovi stanja; `logic/put.ts` staza po pređenom putu; `logic/mete.ts`
       izbor mete (prvi, zadnji, najjači, najbliži; leteće i nevidljive); `logic/igra.ts`
       partija: `novaIgra`, `postaviToranj`, `prodajToranj`, `nadogradi`, `upotrijebi`
-      (sposobnost), `pokupiSitnis`, `isprazniKasu`, `pustiTalas`, `korak` (1/60 s, vraća
+      (sposobnost), `isprazniKasu`, `pustiTalas`, `korak` (1/60 s, vraća
       događaje za efekte), `doKrajaTalasa`, `sacuvaj`/`ucitaj` (snimak između talasa).
     - `logic/statistika.ts` statistika tornja iz nadogradnji (`statistika(vrsta, grane)`) i
       pravilo 4/2; `data/nadogradnje.ts` grane, koraci, cijene i sposobnosti.
@@ -396,7 +396,7 @@ i puta iz tih smjerova su odbijeni.
       dodaje predmet na model; model se pravi po ključu vrsta:A:B), `view/spoji.ts` spajanje mreža i crtanje svih protivnika iste vrste
       jednim pozivom (noge i ruke se pomjeraju po instanci).
     - `view/fx.ts` projektili po obliku (ćevap, somun, žar, pite, papuča, voda, mlaz, golub,
-      pismo, paket), krug pogotka, plamen, sposobnosti koje traju, sitniš, dim, „puf“, KM.
+      pismo, paket), krug pogotka, plamen, sposobnosti koje traju, dim, „puf“, KM.
     - `view/scena.ts` kamera, svjetlo dan → sumrak → noć po talasima, kvalitet prikaza.
     - `view/partija.ts` ekran igre i kontrole, `view/App.ts` izbor mape i težine,
       `view/prirucnik.ts` priručnik (tornjevi, protivnici, pravila; tekstovi u `view/tekst.ts`).
@@ -443,8 +443,9 @@ i puta iz tih smjerova su odbijeni.
   - Golubar: „Golubije oko“ otkriva SIPU svim tornjevima u dometu Golubara; ubrzanje tornjeva
     se ne sabira (vrijedi najveće).
   - Suvenirnica: zarada po koraku je ukupna (140 / 230 / 380 / 780 KM), ne dodaje se na
-    prethodnu. Sitniš (4 × 25 KM) padne uz put na kraju talasa i **ostaje dok se ne pokupi**
-    (odluka 2026-12-11). Kasa raste po talasu i ne može preko svog maksimuma.
+    prethodnu. A3 je do 2026-12-30 bacao sitniš po mapi, a sada je Turistička tura: 25 KM za
+    svaku drugu vrstu majstora do 30 m od Suvenirnice, najviše četiri vrste. Kasa raste po talasu i ne može preko svog maksimuma.
+    Kad kasu imaju bar dvije Suvenirnice, jedno dugme (na mapi i u panelu) prazni sve.
   - Papuča (Nana A2), kao i vatra, prekida Dežurnom obnavljanje na 3 s (§5).
   - **Sposobnosti:** nova je odmah spremna. Pune se samo dok traje talas (Pazarni dan
     se puni 5 talasa) i rade samo dok ima protivnika (Pazarni dan uvijek). Ako ih ima više
@@ -462,7 +463,7 @@ i puta iz tih smjerova su odbijeni.
 - **Balans:** skripta-bot igra svaku mapu jednostavnim strategijama. Test pada ako mapa na
   Lakom nije pobjediva ili je Teško prelako.
   - Bot (`logic/bot.ts`) gradi po redoslijedu iz strategije, tornjeve stavlja na mjesto koje
-    pokriva najviše puta, kupuje između talasa i svake 3 s u talasu, kupi sitniš, a kasu
+    pokriva najviše puta, kupuje između talasa i svake 3 s u talasu, a kasu
     prazni tek kad mu zatreba. Dugmad koristi kad je tu boss ili gužva.
   - Strategije: **Početnik** (samo osnovni Ćevabdžije), **Mješavina** (prosječan igrač: miješa
     tornjeve i nadograđuje) i **Jaka** (rana Suvenirnica, pa jaki tornjevi).

@@ -44,7 +44,6 @@ const { PORT = '5199', GRAFIKA = 'visoka', DIJELOVI } = process.env;
         const igraj = (kraj, naTaktu) => {
           const st = L.novaIgra(P.o.mapa, doT > 40 ? 'tesko' : 'srednje', { seed: 1 }), bot = new Bot(st, STRATEGIJE[s]);
           while (st.faza === 'priprema' && st.talas < kraj) {
-            for (const c of st.sitnis.slice()) L.pokupiSitnis(st, c.id);
             st.zivoti = 9999;
             bot.kupuj(); L.pustiTalas(st);
             for (let t = 0; st.faza === 'talas' && t < 54000; t++) {

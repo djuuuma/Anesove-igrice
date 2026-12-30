@@ -77,13 +77,13 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     around the tower and straight projectiles ask `zaklonjen(st, p, x, z)`. Ability buttons and splash work under the roof.
   - `igra.ts`: `novaIgra`, `postaviToranj`, `prodajToranj` (+ kasa), `promijeniMetu`,
     `nadogradi`, `cijenaNadogradnje`, `sposobnosti` (button list), `upotrijebi` (ability →
-    events), `pokupiSitnis`, `isprazniKasu`, `pustiTalas`, `nastaviSlobodno`, `korak` (one
+    events), `zaradaTornja` (what a Suvenirnica will bring, incl. Turistička tura and Sezona; also shown in its panel), `isprazniKasu` / `isprazniSveKase` / `kase` (the gold „sve kase“ button shows from two kase on), `pustiTalas`, `nastaviSlobodno`, `korak` (one
     1/60 s step → events), `doKrajaTalasa`, `dodajProtivnika`, `nanesiStetu`, `brzinaSada`,
     `platiParking` / `zaParking` (Veliki pauk: every 15 s the nearest tower within 45 m gets `Toranj.odnesen`; at most 3 and
     never more than half; a paid-for tower is safe until the wave ends; all return at wave end). **A taken tower must do
     nothing**: new code that walks `st.tornjevi` has to skip `odnesen`; upgrading it is allowed, selling is not.
-    `sacuvaj`/`ucitaj` (snapshot only between waves, incl. upgrades, kasa, ability charge and
-    coins; towers reset reload at wave end so a loaded game plays exactly like an uninterrupted one).
+    `sacuvaj`/`ucitaj` (snapshot only between waves, incl. upgrades, kasa and ability charge;
+    `sitnis` exists only in old snapshots and is paid out on load; towers reset reload at wave end so a loaded game plays exactly like an uninterrupted one).
   - `napredak.ts`: player progress (plan §8–9), pure: `Napredak` {medalje per map: won
     difficulties, najvisiTalas per map}; `brava` (what still locks a map: in the first district the previous map,
     later districts open whole after 2 wins in the previous one), `mapaOtkljucana`, `medaljeCetvrti`,
@@ -110,7 +110,7 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     abilities → ability zones (kiša, ljuta nana, sofra) → movement/leaks (→ `poraz`) → Golubar
     reveal + speed buff → towers fire (main + extra attacks) and abilities charge → projectiles
     (homing, or straight with pierce; somun bursts into ćevapi) → wave end (bonus 50 + n,
-    Suvenirnica income or kasa, coins (they stay until tapped), Pazarni dan charge, `pobjeda` after the last wave).
+    Suvenirnica income or kasa, Pazarni dan charge, `pobjeda` after the last wave).
   - Tests: `igra.test.ts` (core), `nadogradnje.test.ts` (every upgrade and ability),
     `dodaci.test.ts` and `veliki-pauk.test.ts` (add-ons and the boss, also against the new towers), `kazandzija.test.ts` and `harmonikas.test.ts` (the same for the two new towers; **a new tower gets its own test file**),
     `pravila.test.ts` (map rules), `natkriveno.majstori.test.ts` (the roof rule for the new towers), `balans.novi.test.ts`
@@ -161,7 +161,7 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     bar (tap-then-tap or drag; with more than `MJESTA_U_TRACI` towers a sideways swipe scrolls it), ghost + green
     free-ground overlay (map slides when dragging near the edge while zoomed), snap to a free spot within 4 m, tower panel (target, sell, two upgrade
     branches with padlocks, kasa), ability buttons (top right, at most 6: `dugmad.ts` shows 5 and a „+“ that turns to
-    the next group and glows when a hidden one is ready; keys 1–9 work for all), zoom buttons (keys + − 0 and arrows), tap coins, enemy
+    the next group and glows when a hidden one is ready; keys 1–9 work for all), zoom buttons (keys + − 0 and arrows), enemy
     status tints, tower model rebuilt when its upgrades change, pause,
     win/lose dialogs (one "continue from last wave" per game via `sacuvaj` before each wave;
     the snapshot also goes to `o.sacuvaj` → device; win dialog shows the medal and unlocks;
@@ -222,7 +222,7 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     (in-game detail `DETALJ_IGRE`): Kazandžija 3,345–5,854, Harmonikaš 2,899–4,809.
     `majstori.ts`: `Majstori` — turning, throwing arm, placement bounce, upgrade flash, smoke, rings, circling trays,
     Harmonikaš swaying with notes above him.
-  - `fx.ts`: `Efekti` — projectiles and trails, hits, abilities (`sposobnost`), Harmonikaš's beat (`note`), coins, stun stars,
+  - `fx.ts`: `Efekti` — projectiles and trails, hits, abilities (`sposobnost`), Harmonikaš's beat (`note`), stun stars,
     chimney smoke, victory fireworks, merged „+KM“ pop-ups (DOM) and screen flashes.
     `cestice.ts`: one particle pool, one draw call (900; 260 on low). `krugovi.ts`: ground rings and
     blobs, one draw call. `ptice.ts`: pigeons on the square that take off.

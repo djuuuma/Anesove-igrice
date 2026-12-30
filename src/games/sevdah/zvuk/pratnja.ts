@@ -14,6 +14,10 @@ type Doba = readonly (readonly [number, number, number])[];
 const OBRASCI: Readonly<Record<number, readonly Doba[]>> = {
   2: [[[0, 0, 0.62], [0, 2, 0.3], [0.5, 3, 0.26]], [[0, 1, 0.42], [0, 4, 0.32], [0.5, 3, 0.24], [0.75, 4, 0.15]]],
   3: [[[0, 0, 0.62], [0.5, 2, 0.24]], [[0, 3, 0.34], [0, 4, 0.26], [0.5, 2, 0.2]], [[0, 4, 0.32], [0.5, 3, 0.22]]],
+  // šest osmina: dvije velike dobe, a između njih žice redom
+  6: [[[0, 0, 0.62]], [[0, 2, 0.24]], [[0, 3, 0.26]], [[0, 1, 0.46]], [[0, 4, 0.26]], [[0, 3, 0.22]]],
+  // sedam osmina: 3 + 2 + 2
+  7: [[[0, 0, 0.62]], [[0, 2, 0.22]], [[0, 3, 0.26]], [[0, 1, 0.46]], [[0, 4, 0.26]], [[0, 0, 0.44]], [[0, 3, 0.26]]],
   4: [[[0, 0, 0.62], [0, 2, 0.34], [0.5, 3, 0.24]], [[0, 4, 0.34], [0.5, 2, 0.24]], [[0, 1, 0.55], [0, 3, 0.34], [0.5, 4, 0.24]], [[0, 4, 0.34], [0.5, 3, 0.24], [0.75, 4, 0.16]]],
 };
 
@@ -27,7 +31,7 @@ const SPORI: Readonly<Record<number, readonly Doba[]>> = {
 /** Uvod su cijeli taktovi, najmanje dvije sekunde, da se uđe u ritam i nađe početak trake. */
 export function uvodDoba({ pjesma: { takt, predtakt = 0 }, doba }: Izvedba): number {
   let b = takt - predtakt;
-  while (b * doba < 2.2) b += takt;
+  while (b * doba < 2.1) b += takt;
   return b;
 }
 

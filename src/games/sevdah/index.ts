@@ -6,7 +6,7 @@ export const sevdah: GameModule = {
   /** Ne mijenjati: na njega su vezani adresa, rezultati u bazi i lokalni zapisi. */
   slug: 'sevdah',
   name: 'Sevdah',
-  description: 'Pjevaj prstom: prati traku melodije uz saz, a pjesma koju pogodiš procvjeta u vez.',
+  description: 'Zapjevaj u mikrofon: pogodi visinu melodije, a pjesma koju pogodiš procvjeta u vez.',
   accent: 'linear-gradient(135deg, #a81c42 0%, #5c0b22 100%)',
   logo,
   /** Rekord je zbir najboljih meraka svih pjesama, do 1000 po pjesmi. */
