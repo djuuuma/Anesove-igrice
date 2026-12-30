@@ -23,6 +23,7 @@ import { opisMape } from '../maps';
 import { nazivCetvrti } from '../maps/cetvrti';
 import type { Mapa } from '../maps/types';
 import { type Grafika, type SacuvanaPartija, upisiSlojeve, vidioSlojeve } from './cuvanje';
+import { uSlojeve } from '../savedRun';
 import { Cestice } from './cestice';
 import { Efekti } from './fx';
 import { Geste } from './geste';
@@ -140,14 +141,14 @@ export class Partija {
   private q = <T extends HTMLElement = HTMLElement>(s: string) => this.el.querySelector<T>(s)!;
 
   constructor(roditelj: HTMLElement, private o: PartijaOpcije) {
-    const snimak = o.sacuvana?.snimak ?? null;
+    const sacuvana = o.sacuvana ? uSlojeve(o.sacuvana) : null, snimak = sacuvana?.snimak ?? null;
     this.tempo = { ...(o.tempo ?? OBICAN_TEMPO) };
     this.st = this.nova(snimak);
-    if (o.sacuvana) {
+    if (sacuvana) {
       this.snimak = snimak;
       // nastavak poslije poraza je jedini povratak u toj partiji
-      this.povratakIskoristen = o.sacuvana.povratak || o.sacuvana.poraz;
-      if (o.sacuvana.poraz) o.sacuvaj({ snimak: snimak!, povratak: true, poraz: false });
+      this.povratakIskoristen = sacuvana.povratak || sacuvana.poraz;
+      if (sacuvana.poraz || sacuvana.stara) o.sacuvaj({ snimak: snimak!, povratak: this.povratakIskoristen, poraz: false });
     }
     this.el = document.createElement('div');
     this.el.className = 'cc-igra';
@@ -206,6 +207,7 @@ export class Partija {
     // za probu u pregledniku (samo razvojni server)
     if (import.meta.env.DEV) (window as unknown as { ccPartija: Partija }).ccPartija = this;
     if (!snimak) this.javi('Postavi majstore uz put, pa „Pusti ih!“', 3500);
+    else if (sacuvana!.stara) this.javi('Protivnici sada imaju slojeve: kad padnu, iz njih izađe slabiji. Zato opet imaš jedan povratak poslije poraza.', 8000);
     else this.javi(`Nastavak prije talasa ${snimak.talas + 1}`);
   }
 

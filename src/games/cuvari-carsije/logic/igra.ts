@@ -923,6 +923,8 @@ export interface Snimak {
   zivoti: number;
   rng: number;
   tornjevi: Pick<Toranj, 'vrsta' | 'x' | 'z' | 'meta' | 'ulozeno' | 'pobijedio' | 'grane' | 'sposobnost' | 'kasa'>[];
+  /** Partija je počela (ili se već nastavila) sa slojevitim protivnicima; starije nemaju ovo polje. */
+  slojevi?: true;
   /** Samo u starim snimcima: novčići s mape, kojih više nema; `ucitaj` ih isplati. */
   sitnis?: { iznos: number }[];
 }
@@ -931,7 +933,7 @@ export interface Snimak {
 export function sacuvaj(st: Stanje): Snimak | null {
   if (st.faza !== 'priprema') return null;
   return {
-    verzija: 1, mapa: st.mapa.id, tezina: st.tezina, dostupni: [...st.dostupni], talas: st.talas, slobodna: st.slobodna,
+    verzija: 1, slojevi: true, mapa: st.mapa.id, tezina: st.tezina, dostupni: [...st.dostupni], talas: st.talas, slobodna: st.slobodna,
     novac: st.novac, zivoti: st.zivoti, rng: st.rng,
     tornjevi: st.tornjevi.map(({ vrsta, x, z, meta, ulozeno, pobijedio, grane, sposobnost, kasa }) => ({ vrsta, x, z, meta, ulozeno, pobijedio, grane: [grane[0], grane[1]], sposobnost, kasa })),
   };
