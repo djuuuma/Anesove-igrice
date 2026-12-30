@@ -9,11 +9,11 @@ import { TORNJEVI } from '../data/tornjevi';
 import { mozeToranj, naEkranu } from '../maps/tlo';
 import type { Mapa } from '../maps/types';
 import {
-  DT, cijenaNadogradnje, cijenaTornja, isprazniKasu, korak, nadogradi, novaIgra, pokupiSitnis, postaviToranj,
+  DT, cijenaNadogradnje, cijenaTornja, isprazniKasu, korak, nadogradi, novaIgra, postaviToranj,
   pustiTalas, slobodnoMjesto, sposobnosti, upotrijebi,
 } from './igra';
 import { polozaj, stazeMape } from './put';
-import { statTornja } from './statistika';
+import { statTornja, statistika } from './statistika';
 import type { Protivnik, Stanje, Tezina, Toranj, VrstaProtivnika, VrstaTornja } from './types';
 
 /**
@@ -89,14 +89,21 @@ function pokrivenost(m: Mapa, d: number): Float64Array {
   return r;
 }
 
-/** Najbolje slobodno mjesto za toranj (Suvenirnica ide na najlošije, da ne zauzme dobro). */
+/** Koliko daleko od Suvenirnice stiže Turistička tura. */
+const TURA_R = statistika('suvenirnica', [3, 0]).domet;
+
+/** Najbolje slobodno mjesto za toranj. Suvenirnica ide među majstore, zbog ture, ali na najlošije takvo mjesto uz put. */
 function mjestoZa(st: Stanje, vrsta: VrstaTornja): [number, number] | null {
-  const mj = mjesta(st.mapa);
-  const pk = pokrivenost(st.mapa, vrsta === 'suvenirnica' ? 27 : TORNJEVI[vrsta].domet);
-  const znak = vrsta === 'suvenirnica' ? -1 : 1;
+  const mj = mjesta(st.mapa), radnja = vrsta === 'suvenirnica';
+  const pk = pokrivenost(st.mapa, radnja ? 27 : TORNJEVI[vrsta].domet);
+  const ocjena = (i: number) => {
+    if (!radnja) return pk[i];
+    const majstori = new Set(st.tornjevi.filter((t) => t.vrsta !== vrsta && Math.hypot(t.x - mj.x[i], t.z - mj.z[i]) <= TURA_R).map((t) => t.vrsta));
+    return majstori.size * 1e6 - pk[i];
+  };
   let best = -1, bv = -Infinity;
   for (let i = 0; i < pk.length; i++) {
-    const v = pk[i] * znak;
+    const v = ocjena(i);
     if (v > bv && slobodnoMjesto(st, mj.x[i], mj.z[i])) { bv = v; best = i; }
   }
   return best < 0 ? null : [mj.x[best], mj.z[best]];
@@ -204,7 +211,6 @@ export function odigraj(mapa: Mapa, tezina: Tezina, s: Strategija, o: { seed?: n
   const zdravlje = new Map<number, number>();
   const kraj = o.doTalasa ?? st.brojTalasa;
   while (st.faza === 'priprema' && st.talas < kraj) {
-    for (const c of st.sitnis.slice()) pokupiSitnis(st, c.id);
     bot.kupuj();
     pustiTalas(st);
     for (let tik = 0; uTalasu(st) && tik < 900 / DT; tik++) {

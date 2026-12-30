@@ -167,14 +167,6 @@ export interface Projektil {
   skokova?: number;
 }
 
-/** Sitniš koji turisti ostave po mapi (Suvenirnica A3); ostaje dok se ne pokupi dodirom. */
-export interface Sitnis {
-  id: number;
-  x: number;
-  z: number;
-  iznos: number;
-}
-
 /** Sposobnost koja traje (kiša ćevapa, ljuta nana, sofra). */
 export interface Zona {
   id: number;
@@ -235,7 +227,6 @@ export interface Stanje {
   izaslo: number[];
   /** Redni broj izlaska u talasu (za naizmjenične puteve). */
   izlazak: number;
-  sitnis: Sitnis[];
   zone: Zona[];
   sljedeciId: number;
   rng: number;

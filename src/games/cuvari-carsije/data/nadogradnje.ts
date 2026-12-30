@@ -116,8 +116,8 @@ export interface Statistika {
   kasa?: { rast: number; max: number };
   /** Svaki protivnik koji padne u dometu daje toliko KM više. */
   mjenjacnica: number;
-  /** Na kraju talasa turisti ostave sitniš po mapi (kupi se dodirom). */
-  sitnis?: { broj: number; iznos: number };
+  /** Turisti obilaze majstore: svaka druga vrsta tornja u dometu donosi `iznos` više po talasu, najviše za `vrsta` vrsta. */
+  tura?: { iznos: number; vrsta: number };
   /** Sve Suvenirnice zarađuju toliko više (0,2 = 20 %); ne sabira se. */
   sezona: number;
   sposobnost?: Sposobnost;
@@ -287,7 +287,7 @@ export const NADOGRADNJE: Record<VrstaTornja, [Grana, Grana]> = {
       koraci: [
         { naziv: 'Razglednice', opis: '140 KM po talasu.', cijena: 300, izmjene: { zarada: 140 } },
         { naziv: 'Džezve i fildžani', opis: '230 KM po talasu.', cijena: 650, izmjene: { zarada: 230 } },
-        { naziv: 'Turistički autobus', opis: '380 KM; turisti ostave sitniš po mapi (kupi se dodirom).', cijena: 1500, izmjene: { zarada: 380, sitnis: { broj: 4, iznos: 25 } } },
+        { naziv: 'Turistička tura', opis: '380 KM i još 25 KM za svaku drugu vrstu majstora u krugu (do 100 KM).', cijena: 1500, izmjene: { zarada: 380, domet: 25, tura: { iznos: 25, vrsta: 4 } } },
         { naziv: 'Sezona na čaršiji', opis: '780 KM, a sve Suvenirnice zarađuju 20 % više.', cijena: 5500, izmjene: { zarada: 780, sezona: 0.2 } },
       ],
     },

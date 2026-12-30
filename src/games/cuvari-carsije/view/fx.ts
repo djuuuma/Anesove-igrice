@@ -1,13 +1,13 @@
 /**
  * Efekti: projektili po obliku (ćevap, somun, žar, pite, papuča, voda, mlaz, golub, pismo, paket, tacna, čekić),
  * iskre i prah pri pogotku, krug pogotka, plamen mangala, sposobnosti (kiša ćevapa, ljuta nana, sofra,
- * zima, poplava, jato, pazar, kazan, sevdalinka, koncert), takt Harmonikaša, sitniš na mapi, dim iz dimnjaka, vatromet i iskakanje KM.
+ * zima, poplava, jato, pazar, kazan, sevdalinka, koncert), takt Harmonikaša, dim iz dimnjaka, vatromet i iskakanje KM.
  * Projektile vodi logika; ovdje se samo crtaju.
  */
 import * as THREE from 'three';
 import { type KodSposobnosti, type Oblik, SPOSOBNOSTI } from '../data/nadogradnje';
 import { polozaj, stazeMape } from '../logic/put';
-import type { Protivnik, Sitnis, Stanje, Toranj, VrstaStete, Zona } from '../logic/types';
+import type { Protivnik, Stanje, Toranj, VrstaStete, Zona } from '../logic/types';
 import type { Mapa } from '../maps/types';
 import { type Cestice, SLIKA } from './cestice';
 import { M, MT, RB, T, gold, kapsula, kugla, mesh, obruc, sitno, uzDetalj, valjak } from './kit';
@@ -106,13 +106,6 @@ function modelProjektila(o: Oblik): Model {
   return spoji(omot, { zglobovi: zg });
 }
 
-function modelNovcica(): Model {
-  const g = new THREE.Group(), z = M('#f0c040', { metalness: 0.6, roughness: 0.25, emissive: '#8a6210', emissiveIntensity: 0.8 });
-  mesh(valjak(1.25, 1.25, 0.26, 24), z, 0, 0, 0, g).rotation.x = Math.PI / 2;
-  sitno(mesh(valjak(0.95, 0.95, 0.32, 24), M('#d99f22', { metalness: 0.6, roughness: 0.3, emissive: '#6a4a0c', emissiveIntensity: 0.6 }), 0, 0, 0, g)).rotation.x = Math.PI / 2;
-  sitno(mesh(new THREE.BoxGeometry(0.3, 1.1, 0.4), z, 0, 0, 0, g));
-  return spoji(g);
-}
 function modelZvijezde(): Model { const g = new THREE.Group(); mesh(new THREE.OctahedronGeometry(0.7), M('#ffd24a', { emissive: '#ffb800', emissiveIntensity: 1 }), 0, 0, 0, g); return spoji(g); }
 function modelOklagije(): Model {
   const g = new THREE.Group();
@@ -156,7 +149,7 @@ export class Efekti {
   constructor(private scena: Scena, private sloj: HTMLElement, private gomila: Gomila, private krugovi: Krugovi, private c: Cestice, private mapa: Mapa) {
     uzDetalj(0.7, () => {
       for (const o of Object.keys(VRTI) as Oblik[]) gomila.dodaj(`pr:${o}`, modelProjektila(o), !['voda', 'mlaz', 'nota', 'suze'].includes(o));
-      gomila.dodaj('novcic', modelNovcica()); gomila.dodaj('zvijezda', modelZvijezde(), false); gomila.dodaj('oklagija', modelOklagije()); gomila.dodaj('sofra', modelSofre(), true, 4);
+      gomila.dodaj('zvijezda', modelZvijezde(), false); gomila.dodaj('oklagija', modelOklagije()); gomila.dodaj('sofra', modelSofre(), true, 4);
     });
   }
 
@@ -364,16 +357,6 @@ export class Efekti {
         this.gomila.postavi('sofra', _m.compose(_p.set(z.x, 0, z.z), _q.identity(), _s.setScalar(k)));
         if (this.c.r() > 0.93) this.c.dodaj({ x: z.x + (this.c.r() - 0.5) * 2, y: 2, z: z.z, vy: 3, traje: 1, r0: 0.5, r1: 1.6, boja: '#ffffff', slika: SLIKA.dim, a: 0.45 });
       }
-    }
-  }
-
-  /** Sitniš na mapi: zlatni novčići koji se vrte (kupe se dodirom). */
-  sitnis(lista: Sitnis[]): void {
-    for (const c of lista) {
-      const y = 2.4 + Math.abs(Math.sin(this.vrijeme * 2.6 + c.id)) * 0.9;
-      this.gomila.postavi('novcic', _m.compose(_p.set(c.x, y, c.z), _q.setFromEuler(_e.set(0, this.vrijeme * 2.5 + c.id, 0, 'XYZ')), _s.setScalar(1.15)));
-      this.krugovi.postavi(c.x, c.z, 2.6, '#ffd45a', 0.55 + 0.25 * Math.sin(this.vrijeme * 4 + c.id), OBLIK.prsten);
-      if (this.c.r() > 0.985) this.c.dodaj({ x: c.x + (this.c.r() - 0.5) * 2, y: y + 1, z: c.z, vy: 1, traje: 0.5, r0: 0.9, r1: 0.1, boja: '#fff0b0', slika: SLIKA.zvijezda, sjaj: 1, vokret: 3 });
     }
   }
 
