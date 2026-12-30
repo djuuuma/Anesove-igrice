@@ -9,8 +9,14 @@ const MAPE = (await ucitajSveMape()).filter((m) => m.cetvrt === 'stari-grad');
 /** Balans Starog grada, kao `balans.test.ts` za Čaršiju; po fajl za četvrt, da idu istovremeno. */
 describe('balans: Stari grad', () => {
   for (const m of MAPE) {
-    it(`${m.naziv}: Lako je pobjedivo i s tornjevima s kojima se prvi put dođe`, () => {
+    it(`${m.naziv}: Lako se dobije s bar 50 fildžana i s tornjevima s kojima se prvi put dođe`, () => {
       const r = odigraj(m, 'lako', STRATEGIJE.mjesavina, { dostupni: tornjeviPrviPut(m.id) });
+      expect(r.pobjeda, JSON.stringify(r.gubici)).toBe(true);
+      expect(r.zivoti).toBeGreaterThanOrEqual(50);
+    }, 60_000);
+
+    it(`${m.naziv}: iskusan igrač dobije Srednje`, () => {
+      const r = odigraj(m, 'srednje', STRATEGIJE.iskusna);
       expect(r.pobjeda, JSON.stringify(r.gubici)).toBe(true);
     }, 60_000);
 

@@ -11,7 +11,7 @@
  */
 import * as THREE from 'three';
 import type { Protivnik, VrstaProtivnika } from '../logic/types';
-import { M, MT, RB, SKIN, T, glossBlack, gold, kapsula, kugla, kupa, mesh, naljepnica, obruc, sitno, tex, textTex, uzDetalj, valjak } from './kit';
+import { M, MT, RB, SKIN, T, glossBlack, gold, kapsula, kugla, kupa, mesh, naljepnica, obruc, sitno, tex, textTex, uGuzvi, uzDetalj, valjak } from './kit';
 import { DIO, KANAL } from './materijal';
 import { type Model, type Zglob, spoji } from './spoji';
 import { termosica } from './znakovi';
@@ -228,6 +228,8 @@ export interface Lik {
   /** Koji oklop dobije u punoj opremi (`OPREMA`) i dužina vozila za njega. */
   oprema: keyof typeof OPREMA;
   duzina: number;
+  /** Kapa i glavni predmet: odlete kad se skine sloj, a `y` je visina oko koje se okreću. Ima ga samo lakši model. */
+  skida?: { model: Model; y: number };
 }
 
 /** Oklop „u punoj opremi“: poseban model koji se crta preko lika, istim pokretom. */
@@ -251,15 +253,22 @@ function sviLikovi(): Map<string, Lik> {
     BD: { jacket: '#2f5cc4', sleeve: PLAVA, pants: '#24386e', hatColor: PLAVA, band: '#9ec2ee', collar: '#a9c8ea', patch: P.BD },
   };
   const officer = (ag: string, ex: Partial<Osoba> = {}) => person({ ...UNI[ag], hat: UNI[ag].hat || 'police', label: UNI[ag].label || LBL.pol, belt: true, holster: true, radio: true, epaulets: true, stern: true, ...ex });
-  /** `siri` = deblji lik; `vrh` = visina najvišeg dijela modela. */
-  const jedan = (c: Covjek, skala = 1, o: { siri?: number; vrh?: number } = {}): Lik => {
+  /** Dijelovi lika na svom mjestu, kao poseban model. Poziva se tek kad je lik spojen, jer mu ih oduzme. */
+  const skidaj = (g: THREE.Group, dijelovi: THREE.Object3D[]): Lik['skida'] => {
+    if (!uGuzvi()) return undefined;
+    const s = new THREE.Group(); g.updateMatrixWorld(true);
+    for (const d of dijelovi) s.attach(d);
+    return { model: spoji(s, { sitno: SITNO / SKALA_LJUDI }), y: new THREE.Box3().setFromObject(s).getCenter(new THREE.Vector3()).y };
+  };
+  /** `siri` = deblji lik; `vrh` = visina najvišeg dijela modela; `skida` = šta uz kapu odleti kad se skine sloj. */
+  const jedan = (c: Covjek, skala = 1, o: { siri?: number; vrh?: number; skida?: THREE.Object3D[] } = {}): Lik => {
     const g = new THREE.Group(); g.add(c); c.scale.set(o.siri ?? 1, 1, o.siri ?? 1);
-    return { model: spoji(g, { zglobovi: zgloboviCovjeka(c), sitno: SITNO / SKALA_LJUDI }), skala: SKALA_LJUDI * skala, visina: 0, tocak: 0, vrh: (o.vrh ?? 2.25) * SKALA_LJUDI * skala, oprema: 'covjek', duzina: 1 };
+    return { model: spoji(g, { zglobovi: zgloboviCovjeka(c), sitno: SITNO / SKALA_LJUDI }), skala: SKALA_LJUDI * skala, visina: 0, tocak: 0, vrh: (o.vrh ?? 2.25) * SKALA_LJUDI * skala, oprema: 'covjek', duzina: 1, skida: skidaj(g, [c.userData.kapa, ...(o.skida ?? [])]) };
   };
   const par = (a: Covjek, b: Covjek, o: { razmak?: number; skala?: number; vrh?: number; uz?: THREE.Object3D } = {}): Lik => {
     const g = new THREE.Group(), r = o.razmak ?? 0.36, skala = SKALA_LJUDI * (o.skala ?? 1); a.position.x = -r; b.position.set(r, 0, -0.15); g.add(a, b);
     if (o.uz) g.add(o.uz);
-    return { model: spoji(g, { zglobovi: [...zgloboviCovjeka(a), ...zgloboviCovjeka(b, true)], sitno: SITNO / SKALA_LJUDI }), skala, visina: 0, tocak: 0, vrh: (o.vrh ?? 2.25) * skala, oprema: o.uz ? 'specijalci' : 'par', duzina: 1 };
+    return { model: spoji(g, { zglobovi: [...zgloboviCovjeka(a), ...zgloboviCovjeka(b, true)], sitno: SITNO / SKALA_LJUDI }), skala, visina: 0, tocak: 0, vrh: (o.vrh ?? 2.25) * skala, oprema: o.uz ? 'specijalci' : 'par', duzina: 1, skida: skidaj(g, [a.userData.kapa, b.userData.kapa, ...(o.uz ? [o.uz] : [])]) };
   };
   /** Točkovi vozila koje se upravo gradi. */
   let tockovi: Zglob[] = [];
@@ -313,7 +322,7 @@ function sviLikovi(): Map<string, Lik> {
     mesh(valjak(0.34, 0.34, 0.07, 24), M('#e01f2d', { roughness: 0.4 }), 0, 0, 0, krug).rotation.x = Math.PI / 2;
     for (const s of [0, Math.PI]) sitno(mesh(new THREE.PlaneGeometry(0.6, 0.6), naljepnica(LBL.stop, '#e01f2d'), 0, 0, Math.cos(s) * 0.04, krug)).rotation.y = s;
     tabla.position.y = -0.62; tabla.rotation.x = Math.PI;
-    v.set('saobracajac', jedan(person({ jacket: b, sleeve: b, pants: '#1b2747', pantStripe: '#e01f2d', hat: 'traffic', band: '#e01f2d', kapaVelika: 1.2, collar: '#1b2747', belt: true, gloves: '#ffffff', stern: true, badge: true, patch: P.KS, poza: [null, -2.75], hold: ruka(tabla) }), 1.04, { vrh: 2.95 }));
+    v.set('saobracajac', jedan(person({ jacket: b, sleeve: b, pants: '#1b2747', pantStripe: '#e01f2d', hat: 'traffic', band: '#e01f2d', kapaVelika: 1.2, collar: '#1b2747', belt: true, gloves: '#ffffff', stern: true, badge: true, patch: P.KS, poza: [null, -2.75], hold: ruka(tabla) }), 1.04, { vrh: 2.95, skida: [tabla] }));
   }
   // SIPA u civilu: ljubičasti mantil i šešir, viri preko novina. Proziran je dok ga Golubar ne otkrije
   {
@@ -324,7 +333,7 @@ function sviLikovi(): Map<string, Lik> {
       for (const sx of [-1, 1]) mesh(new THREE.PlaneGeometry(0.44, 0.56), mat, 0.21 * sx, 0, 0.05, novine).rotation.y = -0.28 * sx;
       const c = person({ jacket: b, mantil: b, pants: '#3a2140', sunglasses: true, hat: 'sesir', hatColor: '#7d2a94', band: '#1b1428', hair: '#2a2018', hairCap: true, poza: [-1.2, -1.2], opacity });
       c.add(novine);
-      return jedan(c, 1, { vrh: 2.2 });
+      return jedan(c, 1, { vrh: 2.2, skida: [novine] });
     };
     v.set('sipa', agent(0.62)); v.set('sipa-otkriven', agent());
   }
@@ -335,7 +344,7 @@ function sviLikovi(): Map<string, Lik> {
     const solja = ruka(mesh(valjak(0.12, 0.09, 0.16, 12), M('#fbf7ee'), 0, -0.52, 0.12));
     const c = person({ jacket: b, sleeve: b, pants: '#5a5f6b', collar: '#f3ecdc', shoes: '#8a2f2a', hat: 'pletena', hatColor: b, hair: '#8f877d', mustache: true, stomak: true, hold: solja, poza: [null, -1.15] });
     c.add(termos);
-    v.set('dezurni', jedan(c, 1.06, { siri: 1.16, vrh: 2.3 }));
+    v.set('dezurni', jedan(c, 1.06, { siri: 1.16, vrh: 2.3, skida: [termos] }));
   }
   // Specijalci: crni par pod „kornjačom“ od štitova, jedan sprijeda i jedan nad glavama
   {
@@ -359,7 +368,7 @@ function sviLikovi(): Map<string, Lik> {
     papiri.position.set(0, 1.02, 0.52);
     const c = person({ jacket: b, mantil: b, dugmad: true, pants: '#1c3b2b', siriti: true, hat: 'police', hatColor: b, band: '#e0b040', kapaVelika: 1.42, collar: '#f3ecdc', mustache: true, hair: '#d8d2c8', stomak: true, stern: true, poza: [-0.95, -0.95] });
     c.add(papiri);
-    v.set('sef', jedan(c, 1.28, { siri: 1.12, vrh: 2.35 }));
+    v.set('sef', jedan(c, 1.28, { siri: 1.12, vrh: 2.35, skida: [papiri] }));
   }
   // Komandir: skoro dvostruko veći od svih, crveni ogrtač i ogroman megafon
   {

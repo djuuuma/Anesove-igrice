@@ -20,8 +20,8 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Veliki zadaci
 
-- [ ] **Čuvari čaršije:** slojeviti protivnici, jači kad padne pusti slabijeg
-  ([`docs/plan-cuvari-carsije-slojevi.md`](docs/plan-cuvari-carsije-slojevi.md)). Plan je odobren 2026-12-29 (jačina 1,15).
+- [ ] **Čuvari čaršije:** slojeviti protivnici, jači kad padne pusti slabijeg — `igra/cuvari-carsije-slojevi`
+  ([`docs/plan-cuvari-carsije-slojevi.md`](docs/plan-cuvari-carsije-slojevi.md)). Urađeno na grani 2026-12-30, čeka spajanje.
 - [ ] **Čuvari čaršije:** veliko proširenje u sedam izdanja: 18 mapa, 12 tornjeva, novi protivnici i 54 kratka
   zadatka ([`docs/plan-cuvari-carsije-prosirenje.md`](docs/plan-cuvari-carsije-prosirenje.md)). Izdanja 1 i 2 su gotova; poslije slojeva je izdanje 3 („Zadaci“).
 
@@ -29,8 +29,8 @@ odavde; šta je urađeno piše u [CHANGELOG.md](CHANGELOG.md).
 
 - [ ] **Block Escape:** mapa stalno troši procesor zbog animacija u SVG-u
   ([`docs/plan-100x.md`](docs/plan-100x.md), korak 5).
-- [ ] **Čuvari čaršije:** isprobati novi izgled na pravom telefonu (brzina i grijanje u kasnim talasima); po potrebi
-  smanjiti Visoku grafiku ([`docs/plan-cuvari-carsije-izgled.md`](docs/plan-cuvari-carsije-izgled.md) §2).
+- [ ] **Čuvari čaršije:** isprobati novi izgled i slojeve na pravom telefonu (brzina i grijanje u kasnim talasima, vidi li se
+  skidanje sloja); po potrebi smanjiti Visoku grafiku ([`docs/plan-cuvari-carsije-izgled.md`](docs/plan-cuvari-carsije-izgled.md) §2).
 - [ ] **Čuvari čaršije:** tende na vjetru, prigušeno svjetlo kad dođe boss i trzaj pogođenog protivnika (isti plan, §5).
 - [ ] **Zajedničko:** čišćenje poslije objave znački (plan §12, korak 4): ukloniti prekidač
   `DOSTIGNUCA_UKLJUCENA` i stari izgled Postavki (nalog i statistika su na profilu).

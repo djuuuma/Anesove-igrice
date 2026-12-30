@@ -295,7 +295,65 @@ export const STRATEGIJE = {
     ],
     ponavljaj: [{ t: 'cevabdzija', a: 3, b: 0 }, { t: 'sebilj', a: 0, b: 3 }, { t: 'harmonikas', a: 0, b: 4 }],
   },
+  /**
+   * Igrač koji zna igru sa slojevima: rano jedan jak Ćevabdžija, Kazandžije za oklope i štitove, drugi Golubar s „Jatom“, a
+   * kasnije novi tornjevi do 4. koraka umjesto mnogo osnovnih. Dobije Srednje na svim mapama i Teško u Čaršiji.
+   */
+  iskusna: {
+    naziv: 'Iskusna',
+    sposobnosti: true,
+    red: [
+      T('cevabdzija'), T('cevabdzija'), N(0, 1), N(1, 3, 2), T('golubar'), N(0, 2), T('nana'), T('kazandzija'),
+      N(4, 0, 2), T('sebilj'), N(5, 0, 1), N(2, 2), T('suvenirnica'), N(3, 1), T('kazandzija'), N(7, 2),
+      N(6, 1), T('cevabdzija'), N(8, 0, 3), N(5, 0, 2), N(0, 2, 4), T('sebilj'), N(9, 2), N(3, 3),
+      T('golubar'), N(10, 0, 4), N(2, 3, 2), N(6, 2), N(4, 0, 3), N(7, 3), N(5, 0, 3), N(4, 2, 4),
+    ],
+    ponavljaj: [{ t: 'kazandzija', a: 2, b: 4 }, { t: 'cevabdzija', a: 4, b: 2 }, { t: 'sebilj', a: 0, b: 3 }],
+  },
 } satisfies Record<string, Strategija>;
+
+/**
+ * Po jedan redoslijed gradnje koji dobije Teško na svakoj mapi (`balans.tesko.test.ts`): dokaz da se svaka medalja može
+ * osvojiti. Čaršiju dobije „Iskusna“, a mape Starog grada imaju svoje. Kad promjena brojki neki pokvari, nađi nov.
+ */
+export const RJESENJA_TESKO: Record<string, Strategija> = {
+  bascarsija: STRATEGIJE.iskusna,
+  ferhadija: STRATEGIJE.iskusna,
+  obala: STRATEGIJE.iskusna,
+  bezistan: {
+    naziv: 'Teško: Bezistan',
+    sposobnosti: true,
+    red: [
+      T('cevabdzija'), T('cevabdzija'), N(0, 1), N(1, 3, 2), T('golubar'), N(0, 2), T('nana'), T('kazandzija'),
+      N(4, 0, 2), T('sebilj'), N(5, 0, 1), N(2, 2), T('golubar'), N(3, 1), T('nana'), N(7, 2),
+      N(6, 1), N(5, 2, 3), T('cevabdzija'), N(8, 0, 3), N(0, 3), T('sebilj'), N(9, 2), T('golubar'),
+      N(10, 0, 4), N(3, 3), N(2, 2, 2), N(6, 2), N(4, 0, 3), N(0, 4), N(7, 3), N(4, 2, 4),
+    ],
+    ponavljaj: STRATEGIJE.kazandzija.ponavljaj,
+  },
+  vijecnica: {
+    naziv: 'Teško: Vijećnica',
+    sposobnosti: true,
+    red: [
+      T('cevabdzija'), N(0, 1, 4), T('golubar'), T('cevabdzija'), N(0, 2, 4), T('nana'), T('kazandzija'), N(4, 0, 2),
+      T('sebilj'), N(5, 0, 1), N(1, 2), T('suvenirnica'), N(3, 1), T('kazandzija'), T('suvenirnica'), N(7, 2),
+      N(6, 1), T('cevabdzija'), N(9, 0, 3), N(5, 0, 2), N(2, 3), T('sebilj'), N(10, 2), N(3, 3),
+      N(1, 3), N(6, 2), N(4, 0, 3), N(2, 4), N(7, 3), N(5, 0, 3), N(4, 2, 4),
+    ],
+    ponavljaj: STRATEGIJE.kazandzija.ponavljaj,
+  },
+  drvenija: {
+    naziv: 'Teško: Drvenija',
+    sposobnosti: true,
+    red: [
+      T('cevabdzija'), T('cevabdzija'), N(0, 1), N(1, 1, 3), T('golubar'), N(0, 2), N(1, 2, 3), T('nana'),
+      T('cevabdzija'), N(4, 2), T('sebilj'), N(5, 0, 1), N(2, 2), T('suvenirnica'), N(3, 1), T('nana'),
+      N(7, 0, 2), N(6, 1), T('sebilj'), N(8, 1, 2), T('cevabdzija'), N(9, 0, 3), N(5, 0, 2), N(0, 3),
+      T('sebilj'), N(10, 2), N(3, 3), N(2, 3), N(6, 2), N(4, 3), N(0, 4), N(7, 0, 3), N(5, 0, 3), N(3, 4),
+    ],
+    ponavljaj: STRATEGIJE.iskusna.ponavljaj,
+  },
+};
 
 /** Kolika je zarada svih Suvenirnica po talasu (za izvještaj). */
 export const zaradaPoTalasu = (st: Stanje) => st.tornjevi.reduce((s, t) => s + statTornja(t).zarada, 0);

@@ -7,7 +7,7 @@
  */
 import type * as THREE from 'three';
 import { NADOGRADNJE, SPOSOBNOSTI, type Sposobnost } from '../data/nadogradnje';
-import { CIJENA_PARKINGA, OBNOVA_TERMOSICE, PROTIVNICI } from '../data/protivnici';
+import { CIJENA_PARKINGA, OBNOVA_TERMOSICE, PROTIVNICI, ukupno } from '../data/protivnici';
 import { prviTalasi, sastavTalasa, talas } from '../data/talasi';
 import { PRODAJA, TEZINE_PODACI, TORNJEVI, cijena } from '../data/tornjevi';
 import { type Napredak, POCETNI_TORNJEVI, ZA_NOVU_CETVRT, trebaZaToranj } from '../logic/napredak';
@@ -21,7 +21,7 @@ import { type Lik, napraviProtivnike } from './likovi';
 import { Slikar } from './slicice';
 import { kaoGrupa } from './spoji';
 import {
-  DODATAK, gdjeSeOtkljucava, IKONE, NAZIV_TEZINE, OPIS_PROTIVNIKA, OPIS_TEME, PRAVILA_MAPA, SAVJET_PROTIVNIKA, ULOGA_TORNJA, nabroj, saDodacima, znakDodataka,
+  DODATAK, gdjeSeOtkljucava, IKONE, NAZIV_TEZINE, OPIS_PROTIVNIKA, OPIS_TEME, PRAVILA_MAPA, SAVJET_PROTIVNIKA, ULOGA_TORNJA, nabroj, nizSlojeva, saDodacima, znakDodataka,
 } from './tekst';
 import { toranjKaoGrupa } from './tornjevi';
 
@@ -82,7 +82,6 @@ function osobine(v: VrstaProtivnika): string[] {
   if (p.izbacuje) o.push(`Usput izbacuje: ${naziv(p.izbacuje.vrsta)} svake ${broj(p.izbacuje.svakih)} s.`);
   if (p.omamljuje) o.push(`Svakih ${p.omamljuje.svakih} s omami tornjeve u ${p.omamljuje.r} m na ${p.omamljuje.trajanje} s.`);
   if (p.odnosi) o.push(`Svakih ${p.odnosi.svakih} s odnese na parking najbliži toranj u ${p.odnosi.r} m, najviše ${p.odnosi.najvise} odjednom i nikad više od pola tvojih. Toranj se vrati kad platiš ${km(CIJENA_PARKINGA)} ili na kraju talasa.`);
-  for (const n of p.naPadu ?? []) o.push(`Kad padne, izađu ${n.broj} × ${naziv(n.vrsta)}.`);
   return o;
 }
 
@@ -183,14 +182,14 @@ export class Prirucnik {
     const redom = svi.filter((v) => poznati.has(v)).sort((a, b) => prvi[a]! - prvi[b]! || (a === 'dzip' ? 1 : b === 'dzip' ? -1 : 0));
     const otvorene = CETVRTI.filter((c) => c.id === this.o.cetvrt || otvoreneCetvrti(n, POPIS).includes(c.id)), vise = otvorene.length > 1;
     const filter = vise ? `<div class="cc-pk-filter" role="group" aria-label="Četvrt">${otvorene.map((c) => `<button data-cetvrt="${c.id}" aria-pressed="${c.id === this.cetvrt}">${c.naziv}</button>`).join('')}</div>` : '';
-    const uvod = '<p class="cc-pk-napomena">Zdravlje je na početku igre; kroz talase raste. U kasnijim talasima dolaze i protivnici <b>u punoj opremi</b>, s čeličnim oklopom i plavim svjetlom: dvostruko zdravlje i dvostruko KM.</p>';
+    const uvod = '<p class="cc-pk-napomena">Zdravlje i nagrada su za sve slojeve zajedno. U kasnijim talasima dolaze i protivnici <b>u punoj opremi</b>: čelični oklop s plavim svjetlom je još jedan sloj, a nagrada je dvostruka.</p>';
     const talasi = `<details class="cc-pk-kartica cc-pk-talasi" data-talasi><summary>Ko dolazi u kojem talasu${vise ? `: ${nazivCetvrti(this.cetvrt)}` : ''}${dokle > 1 ? ` (1–${dokle})` : ''}</summary><ol></ol></details>`;
     const jos = svi.length - redom.length;
     const skriveni = jos ? `<p class="cc-pk-jos"><b>?</b>${jos === 1 ? 'U kasnijim talasima se krije još jedan protivnik. Pojaviće se ovdje kad dođeš do njega.' : `U kasnijim talasima se krije još ${jos} protivnika. Pojaviće se ovdje kad dođeš do njih.`}</p>` : '';
-    return filter + uvod + this.dodaci() + talasi + redom.map((v) => {
-      const p = PROTIVNICI[v];
+    return filter + uvod + this.slojevi(poznati) + this.dodaci() + talasi + redom.map((v) => {
+      const p = PROTIVNICI[v], u = ukupno(v);
       const stat = [
-        ['Zdravlje', broj(p.hp)], ['Brzina', brzinaRijecima(p.brzina)], ['Nagrada', km(p.km)],
+        ['Zdravlje', broj(u.hp)], ['Slojeva', String(u.slojeva)], ['Brzina', brzinaRijecima(p.brzina)], ['Nagrada', km(u.km)],
         ['Fildžani', p.zivoti === 'sve' ? 'svi' : String(p.zivoti)], ['Dolazi od', v === 'dzip' ? 'iz kolone' : `${prvi[v]}. talasa`],
       ];
       const os = osobine(v);
@@ -198,10 +197,23 @@ export class Prirucnik {
         <section class="cc-pk-kartica${p.boss ? ' cc-pk-boss' : ''}">
           <header>${this.slika(kljucP(v), 'cc-pk-velika')}<div><h3>${p.naziv}</h3><p>${OPIS_PROTIVNIKA[v]}</p></div></header>
           <dl class="cc-pk-stat">${stat.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+          ${u.slojeva > 1 ? `<p class="cc-lanac"><small>Kad padne, izađe:</small>${this.niz(v)}</p>` : ''}
           ${os.length ? `<ul class="cc-pk-osobine">${os.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
           <p class="cc-pk-savjet"><b>Savjet:</b> ${SAVJET_PROTIVNIKA[v]}</p>
         </section>`;
     }).join('') + skriveni;
+  }
+
+  /** Sličice onih koji izađu iz protivnika. */
+  private niz(v: VrstaProtivnika): string { return nizSlojeva(v, {}, (x, opis) => this.slika(kljucP(x), '', opis)); }
+
+  /** Glavni lanac od najjačeg kojeg je igrač sreo. */
+  private slojevi(poznati: ReadonlySet<VrstaProtivnika> = new Set()): string {
+    const od = (['specijalci', 'dezurni'] as const).find((v) => poznati.has(v)) ?? 'saobracajac';
+    return `
+      <section class="cc-pk-kartica cc-pk-slojevi"><h3>Slojevi</h3><p>Svaki jači protivnik krije slabijeg. Kad ga oboriš, kapa odleti, a na istom mjestu izađe sljedeći, sve do Parking kontrolora.</p>
+        <p class="cc-lanac"><span>${this.slika(kljucP(od), '', PROTIVNICI[od].naziv)}</span>${this.niz(od)}</p>
+        <p>Jedan pogodak skida jedan sloj, a šteta koja preostane pređe na sljedećeg. Slabiji razbije manje fildžana, pa se isplati skinuti i samo dio slojeva.</p></section>`;
   }
 
   /** „U civilu“ i „S termosicom“, kad ih je igrač sreo. */
@@ -237,9 +249,10 @@ export class Prirucnik {
     return [
       dio('Cilj', '<p>Policija ide putem kroz čaršiju. Postavi majstore uz put i ne daj nikome da prođe. Svaki protivnik koji prođe razbije nekoliko fildžana (životi). Kad se razbiju svi, partija je gotova.</p>'),
       dio('Tornjevi', '<p>Izaberi toranj u traci dole pa dodirni mjesto na mapi, ili ga prevuci na mapu. Zelena polja pokazuju gdje može stati. Dodirni postavljeni toranj da biraš koga gađa (Prvi, Zadnji, Najjači, Najbliži), da ga nadogradiš ili prodaš.</p>'),
-      dio('Talasi', '<p>„Pusti ih!“ pokreće sljedeći talas. Između talasa gradiš i nadograđuješ na miru, a možeš i dok talas traje. Iznad tornjeva piše ko dolazi u sljedećem talasu; plava ivica znači punu opremu. Neki talasi u Starom gradu imaju temu i ime, npr. „Smjena“.</p><p>×2 i ×3 ubrzavaju igru. Dugme s kružnom strelicom pušta talase samo, a stane pred bossom i kad neko prođe. Talasi su sve jači, a poslije posljednjeg slijedi slobodna igra bez kraja.</p>'),
+      this.slojevi(sreo(this.napredak)),
+      dio('Talasi', '<p>„Pusti ih!“ pokreće sljedeći talas. Između talasa gradiš i nadograđuješ na miru, a možeš i dok talas traje. Iznad tornjeva piše ko dolazi u sljedećem talasu; plava ivica znači punu opremu, a dodir na sličicu pokaže ko sve izađe iz protivnika. Neki talasi u Starom gradu imaju temu i ime, npr. „Smjena“.</p><p>×2 i ×3 ubrzavaju igru. Dugme s kružnom strelicom pušta talase samo, a stane pred bossom i kad neko prođe. Talasi su sve jači, a poslije posljednjeg slijedi slobodna igra bez kraja.</p>'),
       dio('Zum', '<p>Raširi dva prsta (ili okreni točkić miša) da približiš mapu, a jednim prstom je povuci. Dugmad + i − su dolje lijevo na mapi. Na tastaturi: +, −, strelice i 0 za cijelu mapu.</p>'),
-      dio('Trake zdravlja', '<p>Traka iznad protivnika pokazuje koliko mu je zdravlja ostalo, a bijeli dio koliko je skinuo posljednji pogodak. Obični protivnici je dobiju kad ih pogodiš, jaki je imaju uvijek. Plava ivica (i čelični oklop na protivniku) znači punu opremu, a zlatna bossa.</p>'),
+      dio('Trake zdravlja', '<p>Traka iznad protivnika pokazuje koliko je zdravlja ostalo sloju koji je na putu, a bijeli dio koliko je skinuo posljednji pogodak. Obični protivnici je dobiju kad ih pogodiš, jaki je imaju uvijek. Plava ivica (i čelični oklop na protivniku) znači punu opremu, a zlatna bossa.</p>'),
       dio('KM (novac)', '<p>KM dobiješ za svakog oborenog protivnika, kao bonus na kraju talasa (50 KM + broj talasa) i od Suvenirnica. Kad kasu imaju bar dvije Suvenirnice, zlatno dugme lijevo na mapi pokupi KM iz svih.</p>'),
       dio('Nadogradnje', '<p>Svaki toranj ima dvije grane po 4 koraka. Obje grane mogu do 2, a 3. i 4. korak samo jedna grana (4/2 ili 2/4). Svaka nadogradnja se vidi i na tornju.</p>'),
       dio('Sposobnosti (dugmad)', '<p>Neki 4. koraci daju dugme gore desno na mapi. Dugme svijetli kad je spremno. Puni se samo dok traje talas, a radi dok ima protivnika. Pazarni dan se puni 5 talasa i radi bilo kad. Ako ih je više od šest, ostale otvara dugme +. Na tastaturi su tipke 1–9.</p>'),

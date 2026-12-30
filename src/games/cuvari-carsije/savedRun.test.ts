@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { novaIgra, sacuvaj } from './logic/igra';
+import { doKrajaTalasa, novaIgra, postaviToranj, pustiTalas, sacuvaj, slobodnoMjesto, ucitaj } from './logic/igra';
 import { ucitajSveMape } from './maps';
-import { hasSavedRun, imaPartiju, kljucPartije, procitajPartiju } from './savedRun';
+import { hasSavedRun, imaPartiju, kljucPartije, procitajPartiju, uSlojeve } from './savedRun';
 
 const [prva, druga] = await ucitajSveMape();
 const zapis = (mapa = prva, p: { povratak?: boolean; poraz?: boolean } = {}) =>
@@ -43,5 +43,40 @@ describe('„Nastavi“ (hasSavedRun)', () => {
     vi.stubGlobal('localStorage', { length: kljucevi.length, key: (i: number) => kljucevi[i] ?? null, getItem: (k: string) => zapisi[k] ?? null });
     expect(hasSavedRun('ana')).toBe(true);
     expect(hasSavedRun(null)).toBe(false);
+  });
+});
+
+describe('partija započeta prije slojevitih protivnika', () => {
+  /** Zapis kakav je pravila verzija 1.8.0: srednje, prije 19. talasa, s novčićem na mapi. */
+  const stari = (p: { povratak: boolean; poraz: boolean }) => {
+    const st = novaIgra(prva, 'srednje');
+    st.talas = 18; st.zivoti = 61; st.novac = 5000;
+    const [px, pz] = prva.putevi[0].tacke[Math.floor(prva.putevi[0].tacke.length / 2)];
+    const okolo = Array.from({ length: 400 }, (_, i) => [px + Math.sin(i) * i * 0.1, pz + Math.cos(i) * i * 0.1]);
+    for (const [x, z] of okolo) if (st.tornjevi.length < 6 && slobodnoMjesto(st, x, z)) postaviToranj(st, 'cevabdzija', x, z);
+    for (const t of st.tornjevi) t.grane = [3, 1];
+    const { slojevi: _, ...snimak } = sacuvaj(st)!;
+    return JSON.stringify({ snimak: { ...snimak, sitnis: [{ x: 1, z: 2, iznos: 40 }] }, ...p });
+  };
+
+  it.each([{ povratak: true, poraz: false }, { povratak: false, poraz: true }, { povratak: false, poraz: false }])('otvori se, igraču se kaže i dobije nov povratak (%o)', (p) => {
+    const zapisana = procitajPartiju(stari(p), prva.id)!, nova = uSlojeve(zapisana);
+    expect(nova).toMatchObject({ stara: true, povratak: false, poraz: false, snimak: { talas: 18, zivoti: 61, slojevi: true } });
+    // poruka i povratak idu samo jednom
+    expect(uSlojeve({ snimak: nova.snimak, povratak: true, poraz: false })).toMatchObject({ stara: false, povratak: true });
+  });
+
+  it('nastavlja se po novim pravilima i odigra talas do kraja', () => {
+    const st = ucitaj(prva, uSlojeve(procitajPartiju(stari({ povratak: true, poraz: false }), prva.id)!).snimak);
+    pustiTalas(st);
+    const ev = doKrajaTalasa(st);
+    expect(ev.some((e) => e.t === 'pao' && e.sloj)).toBe(true);
+    expect(st.faza).not.toBe('talas');
+    expect(st.talas).toBe(19);
+  });
+
+  it('partija započeta sada ne mijenja povratak ni poraz', () => {
+    const p = procitajPartiju(zapis(prva, { poraz: true }), prva.id)!;
+    expect(uSlojeve(p)).toEqual({ ...p, stara: false });
   });
 });

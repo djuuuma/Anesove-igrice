@@ -146,6 +146,13 @@ export class CcZvuk {
     this.sum_(veliki ? 380 : 170, veliki ? 500 : 900, veliki ? 0.16 : 0.07, 0, 0.7, 0.4);
     this.ton(veliki ? 110 : 220, veliki ? 260 : 120, 'sine', veliki ? 0.09 : 0.04, 0, 0.5);
   }
+  /** Skinut sloj: tiši i viši „puf“ koji ide naviše (nije gotovo, neko izlazi); oklop zvecne kao lim. */
+  skini(oklop = false): void {
+    if (oklop && this.smije('oklop', 90)) { this.ton(880, 160, 'triangle', 0.03, 0, 0.7); this.ton(1420, 120, 'square', 0.008, 20, 0.7); }
+    if (!this.smije('skini', 60)) return;
+    this.sum_(110, 1500, 0.035, 0, 0.9, 1.5);
+    this.ton(330, 90, 'sine', 0.028, 0, 1.7);
+  }
   /** Neko je prošao: zvecne fildžan. */
   fildzan(): void {
     if (!this.smije('fildzan', 120)) return;
