@@ -9,7 +9,7 @@ import { TORNJEVI } from '../data/tornjevi';
 import { mozeToranj, naEkranu } from '../maps/tlo';
 import type { Mapa } from '../maps/types';
 import {
-  DT, cijenaNadogradnje, cijenaTornja, isprazniKasu, korak, nadogradi, novaIgra, postaviToranj,
+  DT, cijenaNadogradnje, cijenaTornja, isprazniSveKase, kase, korak, nadogradi, novaIgra, postaviToranj,
   pustiTalas, slobodnoMjesto, sposobnosti, upotrijebi,
 } from './igra';
 import { polozaj, stazeMape } from './put';
@@ -155,9 +155,8 @@ export class Bot {
       if (c === null) { this.i++; continue; }
       if (this.st.novac < c) {
         // kasa Suvenirnice se prazni tek kad zatreba
-        const uKasi = this.st.tornjevi.reduce((s, t) => s + t.kasa, 0);
-        if (this.st.novac + uKasi < c) return;
-        for (const t of this.st.tornjevi) if (t.kasa > 0) isprazniKasu(this.st, t.id);
+        if (this.st.novac + kase(this.st).ukupno < c) return;
+        isprazniSveKase(this.st);
       }
       if ('t' in p && !this.st.dostupni.includes(p.t)) { this.moji.push(null); this.i++; continue; }
       if ('t' in p) {

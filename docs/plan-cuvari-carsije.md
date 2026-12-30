@@ -445,6 +445,7 @@ i puta iz tih smjerova su odbijeni.
   - Suvenirnica: zarada po koraku je ukupna (140 / 230 / 380 / 780 KM), ne dodaje se na
     prethodnu. A3 je do 2026-12-30 bacao sitniš po mapi, a sada je Turistička tura: 25 KM za
     svaku drugu vrstu majstora do 30 m od Suvenirnice, najviše četiri vrste. Kasa raste po talasu i ne može preko svog maksimuma.
+    Kad kasu imaju bar dvije Suvenirnice, jedno dugme (na mapi i u panelu) prazni sve.
   - Papuča (Nana A2), kao i vatra, prekida Dežurnom obnavljanje na 3 s (§5).
   - **Sposobnosti:** nova je odmah spremna. Pune se samo dok traje talas (Pazarni dan
     se puni 5 talasa) i rade samo dok ima protivnika (Pazarni dan uvijek). Ako ih ima više

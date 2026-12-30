@@ -180,6 +180,18 @@ export function isprazniKasu(st: Stanje, id: number): number | null {
   return iznos;
 }
 
+/** Tornjevi s kasom i koliko je KM ukupno u njima. */
+export function kase(st: Stanje): { broj: number; ukupno: number } {
+  let broj = 0, ukupno = 0;
+  for (const t of st.tornjevi) if (statTornja(t).kasa) { broj++; ukupno += t.kasa; }
+  return { broj, ukupno };
+}
+
+/** Isprazni sve kase odjednom; vrati ukupan iznos (0 ako su sve prazne). */
+export function isprazniSveKase(st: Stanje): number {
+  return st.tornjevi.reduce((n, t) => n + (isprazniKasu(st, t.id) ?? 0), 0);
+}
+
 // ---------------- sposobnosti (4. korak, dugme) ----------------
 
 export const KODOVI: KodSposobnosti[] = ['kisa-cevapa', 'nana-ljuta', 'sofra', 'zima', 'poplava', 'jato', 'pazar', 'kazan', 'sevdalinka', 'koncert'];

@@ -5,7 +5,7 @@ import { talas } from '../data/talasi';
 import { cijena } from '../data/tornjevi';
 import { ucitajMapu } from '../maps';
 import {
-  DT, brzinaSada, cijenaNadogradnje, dodajProtivnika, isprazniKasu, korak, nadogradi, nanesiStetu, novaIgra,
+  DT, brzinaSada, cijenaNadogradnje, dodajProtivnika, isprazniKasu, isprazniSveKase, kase, korak, nadogradi, nanesiStetu, novaIgra,
   prodajToranj, pustiTalas, sacuvaj, sposobnosti, ucitaj, upotrijebi, zaradaTornja,
 } from './igra';
 import { mozeGadjati } from './mete';
@@ -400,6 +400,22 @@ describe('Suvenirnica', () => {
     expect(t.kasa).toBe(0);
     zavrsiTalas(st);
     expect(prodajToranj(st, t.id)).toBe(80);
+  });
+
+  it('sve kase se prazne odjednom, a tornjevi bez kase se ne broje', () => {
+    const st = novaIgra(M, 'srednje');
+    toranj(st, 'suvenirnica', [0, 1]);
+    toranj(st, 'suvenirnica', [2, 1], 40);
+    const prazna = toranj(st, 'suvenirnica', [0, 2], 60);
+    toranj(st, 'suvenirnica', [1, 0], 100);
+    zavrsiTalas(st);
+    isprazniKasu(st, prazna.id);
+    expect(kase(st)).toEqual({ broj: 3, ukupno: 80 + 230 });
+    const novac = st.novac;
+    expect(isprazniSveKase(st)).toBe(310);
+    expect(st.novac).toBe(novac + 310);
+    expect(kase(st)).toEqual({ broj: 3, ukupno: 0 });
+    expect(isprazniSveKase(st)).toBe(0);
   });
 
   it('B2 Mjenjačnica: +1 KM za svakog ko padne u dometu', () => {

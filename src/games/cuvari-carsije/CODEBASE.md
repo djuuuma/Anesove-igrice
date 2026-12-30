@@ -77,7 +77,7 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     around the tower and straight projectiles ask `zaklonjen(st, p, x, z)`. Ability buttons and splash work under the roof.
   - `igra.ts`: `novaIgra`, `postaviToranj`, `prodajToranj` (+ kasa), `promijeniMetu`,
     `nadogradi`, `cijenaNadogradnje`, `sposobnosti` (button list), `upotrijebi` (ability →
-    events), `zaradaTornja` (what a Suvenirnica will bring, incl. Turistička tura and Sezona; also shown in its panel), `isprazniKasu`, `pustiTalas`, `nastaviSlobodno`, `korak` (one
+    events), `zaradaTornja` (what a Suvenirnica will bring, incl. Turistička tura and Sezona; also shown in its panel), `isprazniKasu` / `isprazniSveKase` / `kase` (the gold „sve kase“ button shows from two kase on), `pustiTalas`, `nastaviSlobodno`, `korak` (one
     1/60 s step → events), `doKrajaTalasa`, `dodajProtivnika`, `nanesiStetu`, `brzinaSada`,
     `platiParking` / `zaParking` (Veliki pauk: every 15 s the nearest tower within 45 m gets `Toranj.odnesen`; at most 3 and
     never more than half; a paid-for tower is safe until the wave ends; all return at wave end). **A taken tower must do
