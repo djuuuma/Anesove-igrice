@@ -62,6 +62,8 @@ export interface Protivnik extends Dodaci {
   brzina: number;
   /** U punoj opremi: ovaj sloj je oklop, a ispod je isti protivnik bez nje. */
   oprema: boolean;
+  /** Izašao je iz drugog kad je ovaj pao; toranj i Mjenjačnica broje samo one koji su sami došli. */
+  izSloja?: true;
   /** Saobraćajac je već zazviždao i ubrzao. */
   ubrzan: boolean;
   /** Služba (samo Patrola). */
@@ -121,7 +123,7 @@ export interface Toranj {
   ugao: number;
   /** Ukupno plaćeno za toranj i nadogradnje; prodaja vraća 70 %. */
   ulozeno: number;
-  /** Broj protivnika koje je oborio. */
+  /** Broj protivnika koje je oborio (cijeli protivnik je jedan, bez obzira na slojeve). */
   pobijedio: number;
   /** Nivoi nadogradnji na granama A i B (0–4, najviše 4/2 ili 2/4). */
   grane: [number, number];

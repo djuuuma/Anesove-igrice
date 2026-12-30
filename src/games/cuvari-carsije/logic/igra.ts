@@ -372,18 +372,19 @@ function preuzmi(d: Protivnik, p: Protivnik) {
 function padni(st: Stanje, p: Protivnik, toranj: Toranj | undefined, mn: number, ev: Dogadjaj[], visak = 0, tip: VrstaStete = 'udarac'): number {
   const sljedeci = ispod(p.vrsta, p);
   let km = nagrada(p.vrsta, p);
-  // Mjenjačnica: +KM za svakog ko padne u njenom dometu
-  for (const t of st.tornjevi) {
+  // Mjenjačnica: +KM za svakog ko padne u njenom dometu; jednom za cijelog protivnika, inače bi svaki sloj plaćao
+  if (!p.izSloja) for (const t of st.tornjevi) {
     const s = statTornja(t);
     if (!t.odnesen && s.mjenjacnica > 0 && Math.hypot(t.x - p.x, t.z - p.z) <= s.domet) km += s.mjenjacnica;
   }
   st.novac += km;
-  if (toranj) toranj.pobijedio++;
+  if (toranj && !p.izSloja) toranj.pobijedio++;
   ev.push({ t: 'pao', id: p.id, vrsta: p.vrsta, km, x: p.x, z: p.z, sloj: sljedeci.length > 0 });
   const pocetak = stazeMape(st.mapa)[p.put].pocetak;
   let k = 0;
   for (const n of sljedeci) for (let i = 0; i < n.broj; i++) {
     const d = dodaj(st, n.vrsta, p.put, Math.max(pocetak, p.s - k++ * RAZMAK_SLOJEVA), n, mn, ev, p);
+    d.izSloja = true;
     preuzmi(d, p);
     // što je već letjelo prema njemu, stigne prvog koji izađe
     if (k === 1) for (const pr of st.projektili) if (pr.cilj === p.id) pr.cilj = d.id;

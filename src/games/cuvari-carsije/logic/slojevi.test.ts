@@ -3,8 +3,9 @@ import { SPOSOBNOSTI } from '../data/nadogradnje';
 import { JACINA_SLOJEVA, PROTIVNICI, ispod, nagrada, ukupno, zdravljeSloja } from '../data/protivnici';
 import { talas } from '../data/talasi';
 import { ucitajMapu } from '../maps';
-import { DT, LED_IMUN, RAZMAK_SLOJEVA, dodajProtivnika, korak, nanesiStetu, novaIgra, pustiTalas, upotrijebi } from './igra';
+import { DT, LED_IMUN, RAZMAK_SLOJEVA, bonusTalasa, dodajProtivnika, korak, nanesiStetu, novaIgra, pustiTalas, upotrijebi } from './igra';
 import { polozaj, stazeMape } from './put';
+import { statistika } from './statistika';
 import { VRSTE_PROTIVNIKA, type Dodaci, type Dogadjaj, type Protivnik, type Stanje, type Toranj, type VrstaProtivnika, type VrstaTornja } from './types';
 
 // Lanac protivnika i pravila skidanja sloja (docs/plan-cuvari-carsije-slojevi.md §4 i §6).
@@ -185,6 +186,26 @@ describe('šta pređe na sljedeći sloj', () => {
       expect(q).toMatchObject({ zaledjen: 0, omamljen: 0, bezOklopa: false, prizemljen: 0, ledImun: LED_IMUN });
       expect(q.bezStitaDo).toBeUndefined();
     }
+  });
+});
+
+describe('jednom za cijelog protivnika', () => {
+  it('Mjenjačnica plati jednom, a toranj broji jednog, bez obzira na slojeve', () => {
+    const st = uTalasu(), novac = st.novac;
+    toranj(st, 'suvenirnica', [2, 0]);
+    const c = toranj(st, 'cevabdzija', [2, 0]);
+    na(st, 'saobracajac');
+    for (let i = 0; i < 3000 && st.protivnici.length; i++) korak(st);
+    expect(st.protivnici).toEqual([]);
+    expect(c.pobijedio).toBe(1);
+    expect(st.novac - novac).toBe(ukupno('saobracajac').km + statistika('suvenirnica', [2, 0]).mjenjacnica + bonusTalasa(1) + statistika('suvenirnica', [2, 0]).zarada);
+  });
+
+  it('Patrola koju Marica usput izbaci je novi protivnik, pa se broji', () => {
+    const st = uTalasu();
+    na(st, 'marica').tajmer = 0.01;
+    korak(st);
+    expect(st.protivnici.map((p) => [p.vrsta, p.izSloja])).toEqual([['marica', undefined], ['patrola', undefined]]);
   });
 });
 
