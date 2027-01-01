@@ -17,6 +17,16 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.12.0] – 2027-01-01
+
+- Čuvari čaršije: 18 zadataka, po tri na svakoj mapi. Kratki su (5–15 talasa), svaki ima jedno neobično pravilo, a otvore
+  se poslije prve pobjede na mapi.
+- Za riješen zadatak se dobije pečat. Pečati se čuvaju na nalogu i na rang-listi se broje zajedno s medaljama (trofeji).
+- Novi majstor: Šahisti s Trga iznose velike figure na put i čekaju da policija naleti, i nevidljiva. Imaju dvije grane
+  nadogradnji, s Damom koja šeta putem i dugmetom „Šah-mat“. Otključavaju se pobjedom na Drveniji.
+- Nova značka „Pečati“ (5 / 20 / 54).
+- Baza: migracija `0056_cuvari_zadaci.sql` (na živoj bazi od 2027-01-01).
+
 ## [1.11.0] – 2026-12-30
 
 - Čuvari čaršije: protivnici sada imaju slojeve. Kad jači padne, iz njega izađe slabiji, sve do Parking kontrolora:

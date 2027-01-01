@@ -1,8 +1,9 @@
 /**
- * Napredak igrača (plan §8–9): medalje po mapi i težini, otključane mape i tornjevi, najveći
- * talas po mapi. Čista logika; čuvanje na uređaju je u `view/cuvanje.ts`, a na nalogu u
- * `net/nalog.ts` (migracija 0040).
+ * Napredak igrača (plan §8–9): medalje po mapi i težini, pečati za zadatke, otključane mape i
+ * tornjevi, najveći talas po mapi. Čista logika; čuvanje na uređaju je u `view/cuvanje.ts`, a na
+ * nalogu u `net/nalog.ts` (migracija 0040).
  */
+import { zadaciMape } from '../data/zadaci';
 import { POPIS } from '../maps/popis';
 import { MAX_TALAS } from './bodovi';
 import { TEZINE, VRSTE_TORNJEVA, type Tezina, type VrstaTornja } from './types';
@@ -14,7 +15,7 @@ export const POCETNI_TORNJEVI: readonly VrstaTornja[] = ['cevabdzija', 'nana', '
  * Prva pobjeda na mapi (bilo koja težina) otključava ovaj toranj. Mapa ne mora još postojati: dok je
  * nema u spisku mapa, ne može se pobijediti, pa toranj ostaje zaključan.
  */
-export const OTKLJUCAVA: Readonly<Record<string, VrstaTornja>> = { bascarsija: 'sebilj', ferhadija: 'suvenirnica', obala: 'kazandzija', bezistan: 'harmonikas' };
+export const OTKLJUCAVA: Readonly<Record<string, VrstaTornja>> = { bascarsija: 'sebilj', ferhadija: 'suvenirnica', obala: 'kazandzija', bezistan: 'harmonikas', drvenija: 'sahisti' };
 
 export interface Napredak {
   verzija: 1;
@@ -22,9 +23,11 @@ export interface Napredak {
   medalje: Record<string, Tezina[]>;
   /** Najveći preživljeni talas po mapi (bilo koja težina, i Slobodna igra). */
   najvisiTalas: Record<string, number>;
+  /** Uspješni zadaci po mapi (id iz `data/zadaci.ts`; svaki je jedan pečat). */
+  pecati: Record<string, string[]>;
 }
 
-export const noviNapredak = (): Napredak => ({ verzija: 1, medalje: {}, najvisiTalas: {} });
+export const noviNapredak = (): Napredak => ({ verzija: 1, medalje: {}, najvisiTalas: {}, pecati: {} });
 
 export const pobijedjena = (n: Napredak, mapa: string) => (n.medalje[mapa]?.length ?? 0) > 0;
 
@@ -56,6 +59,12 @@ export const mapaOtkljucana = (n: Napredak, mapa: string, popis: Popis = POPIS) 
 export function medaljeCetvrti(n: Napredak, cetvrt: string, popis: Popis = POPIS): { ima: number; ukupno: number } {
   const mape = popis.filter((m) => m.cetvrt === cetvrt);
   return { ima: mape.reduce((s, m) => s + (n.medalje[m.id]?.length ?? 0), 0), ukupno: mape.length * TEZINE.length };
+}
+
+/** Osvojeni i svi pečati jedne četvrti. */
+export function pecatiCetvrti(n: Napredak, cetvrt: string, popis: Popis = POPIS): { ima: number; ukupno: number } {
+  const mape = popis.filter((m) => m.cetvrt === cetvrt);
+  return { ima: mape.reduce((s, m) => s + (n.pecati[m.id]?.length ?? 0), 0), ukupno: mape.reduce((s, m) => s + zadaciMape(m.id).length, 0) };
 }
 
 /** Na kojoj se mapi otključava toranj (null ako je otključan od početka). */
@@ -90,6 +99,8 @@ export interface Novo {
   /** Mape i tornjevi koji su se upravo otvorili. */
   mape: string[];
   tornjevi: VrstaTornja[];
+  /** Otvorili su se zadaci ove mape (prva pobjeda na njoj). */
+  zadaci: boolean;
 }
 
 /** Upiši pobjedu; vraća novi napredak i šta se upravo otključalo. Ne mijenja ulaz. */
@@ -103,7 +114,21 @@ export function upisiPobjedu(n: Napredak, mapa: string, tezina: Tezina, popis: P
   const mape = popis.filter((m) => !mapaOtkljucana(n, m.id, popis) && mapaOtkljucana(napredak, m.id, popis)).map((m) => m.id);
   const prije = dostupniTornjevi(n);
   const tornjevi = dostupniTornjevi(napredak).filter((v) => !prije.includes(v));
-  return { napredak, novo: { medalja, mape, tornjevi } };
+  return { napredak, novo: { medalja, mape, tornjevi, zadaci: !imala.length && zadaciMape(mapa).length > 0 } };
+}
+
+/** Zadaci mape se otvore poslije prve pobjede na njoj (bilo koja težina). */
+export const zadaciOtkljucani = pobijedjena;
+
+export const imaPecat = (n: Napredak, mapa: string, zadatak: string) => !!n.pecati[mapa]?.includes(zadatak);
+
+/** Spisak pečata mape redom zadataka, bez ponavljanja i bez nepoznatih. */
+const srediPecate = (mapa: string, ...imaju: (readonly string[] | undefined)[]) => zadaciMape(mapa).map((z) => z.id).filter((id) => imaju.some((x) => x?.includes(id)));
+
+/** Upiši pečat za uspješan zadatak; `nov` = prvi put. Ne mijenja ulaz. */
+export function upisiPecat(n: Napredak, mapa: string, zadatak: string): { napredak: Napredak; nov: boolean } {
+  if (imaPecat(n, mapa, zadatak)) return { napredak: n, nov: false };
+  return { napredak: { ...n, pecati: { ...n.pecati, [mapa]: srediPecate(mapa, n.pecati[mapa], [zadatak]) } }, nov: true };
 }
 
 /** Upiši preživljen talas (pamti se najveći). Ne mijenja ulaz. */
@@ -113,14 +138,15 @@ export function upisiTalas(n: Napredak, mapa: string, talas: number): Napredak {
 }
 
 export const brojMedalja = (n: Napredak) => Object.values(n.medalje).reduce((s, t) => s + t.length, 0);
+export const brojPecata = (n: Napredak) => Object.values(n.pecati).reduce((s, t) => s + t.length, 0);
 
 /** Najveći preživljen talas na bilo kojoj mapi. */
 export const najvisiTalas = (n: Napredak) => Math.min(MAX_TALAS, Math.max(0, ...Object.values(n.najvisiTalas)));
 
-/** Bodovi za rang-listu i lični rekord (plan §9): medalje × 1000 + najveći talas na bilo kojoj mapi. */
-export const bodovi = (n: Napredak) => brojMedalja(n) * 1000 + najvisiTalas(n);
+/** Bodovi za rang-listu i lični rekord (plan §9): trofeji (medalje i pečati) × 1000 + najveći talas na bilo kojoj mapi. */
+export const bodovi = (n: Napredak) => (brojMedalja(n) + brojPecata(n)) * 1000 + najvisiTalas(n);
 
-/** Spoji dva napretka (npr. s uređaja i s naloga): sve medalje iz oba, veći talas. Ne mijenja ulaze. */
+/** Spoji dva napretka (npr. s uređaja i s naloga): sve medalje i pečati iz oba, veći talas. Ne mijenja ulaze. */
 export function spojiNapredak(a: Napredak, b: Napredak): Napredak {
   const n = noviNapredak();
   for (const m of POPIS) {
@@ -128,6 +154,8 @@ export function spojiNapredak(a: Napredak, b: Napredak): Napredak {
     if (t.length) n.medalje[m.id] = t;
     const w = Math.max(a.najvisiTalas[m.id] ?? 0, b.najvisiTalas[m.id] ?? 0);
     if (w > 0) n.najvisiTalas[m.id] = w;
+    const p = srediPecate(m.id, a.pecati[m.id], b.pecati[m.id]);
+    if (p.length) n.pecati[m.id] = p;
   }
   return n;
 }
@@ -139,14 +167,16 @@ export interface RedNapretka {
   srednje: boolean;
   tesko: boolean;
   talas: number;
+  /** Pečati: id-jevi riješenih zadataka (migracija 0056); baza ih samo dodaje. */
+  zadaci?: string[];
 }
 
 /** Napredak kao redovi za bazu, samo mape na kojima nešto ima. */
 export function uRedove(n: Napredak): RedNapretka[] {
   return POPIS.flatMap((m) => {
-    const t = n.medalje[m.id] ?? [], talas = Math.min(MAX_TALAS, n.najvisiTalas[m.id] ?? 0);
-    if (!t.length && !talas) return [];
-    return [{ map_id: m.id, lako: t.includes('lako'), srednje: t.includes('srednje'), tesko: t.includes('tesko'), talas }];
+    const t = n.medalje[m.id] ?? [], talas = Math.min(MAX_TALAS, n.najvisiTalas[m.id] ?? 0), zadaci = n.pecati[m.id] ?? [];
+    if (!t.length && !talas && !zadaci.length) return [];
+    return [{ map_id: m.id, lako: t.includes('lako'), srednje: t.includes('srednje'), tesko: t.includes('tesko'), talas, zadaci }];
   });
 }
 
@@ -158,6 +188,7 @@ export function izRedova(redovi: unknown): Napredak {
     if (!r || typeof r.map_id !== 'string') continue;
     x.medalje[r.map_id] = TEZINE.filter((t) => r[t] === true);
     if (typeof r.talas === 'number') x.najvisiTalas[r.map_id] = r.talas;
+    if (Array.isArray(r.zadaci)) x.pecati[r.map_id] = r.zadaci;
   }
   return procitajNapredak(x);
 }
@@ -172,6 +203,8 @@ export function procitajNapredak(x: unknown): Napredak {
     if (Array.isArray(t)) { const ok = TEZINE.filter((z) => t.includes(z)); if (ok.length) n.medalje[m.id] = ok; }
     const w = o.najvisiTalas?.[m.id];
     if (typeof w === 'number' && Number.isInteger(w) && w > 0) n.najvisiTalas[m.id] = w;
+    const p = o.pecati?.[m.id];
+    if (Array.isArray(p)) { const ok = srediPecate(m.id, p); if (ok.length) n.pecati[m.id] = ok; }
   }
   return n;
 }

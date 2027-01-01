@@ -14,6 +14,7 @@ import {
 } from './igra';
 import { polozaj, stazeMape } from './put';
 import { statTornja, statistika } from './statistika';
+import type { Zadatak } from './zadaci';
 import type { Protivnik, Stanje, Tezina, Toranj, VrstaProtivnika, VrstaTornja } from './types';
 
 /**
@@ -163,6 +164,7 @@ export class Bot {
         const m = mjestoZa(this.st, p.t);
         if (!m) { if (this.i >= this.s.red.length) this.gotovo = true; this.i++; continue; }
         const r = postaviToranj(this.st, p.t, m[0], m[1]);
+        if (!r.ok && (r.razlog === 'previse' || r.razlog === 'jedan')) { this.gotovo = this.i >= this.s.red.length; this.moji.push(null); this.i++; continue; }
         if (!r.ok) return;
         this.moji.push(r.toranj);
         this.i++;
@@ -201,8 +203,8 @@ export class Bot {
 const uTalasu = (st: Stanje) => st.faza === 'talas';
 
 /** Odigraj partiju do pobjede, poraza ili talasa `doTalasa`. */
-export function odigraj(mapa: Mapa, tezina: Tezina, s: Strategija, o: { seed?: number; doTalasa?: number; dostupni?: VrstaTornja[]; trag?: (st: Stanje) => void } = {}): RezultatBota {
-  const st = novaIgra(mapa, tezina, { seed: o.seed ?? 1, dostupni: o.dostupni });
+export function odigraj(mapa: Mapa, tezina: Tezina, s: Strategija, o: { seed?: number; doTalasa?: number; dostupni?: VrstaTornja[]; zadatak?: Zadatak; trag?: (st: Stanje) => void } = {}): RezultatBota {
+  const st = novaIgra(mapa, tezina, { seed: o.seed ?? 1, dostupni: o.dostupni, zadatak: o.zadatak });
   const bot = new Bot(st, s);
   const vrsta = new Map<number, VrstaProtivnika>();
   const gubici: Partial<Record<VrstaProtivnika, number>> = {};
@@ -236,8 +238,8 @@ export function odigraj(mapa: Mapa, tezina: Tezina, s: Strategija, o: { seed?: n
 // ---------------- strategije ----------------
 
 
-const T = (t: VrstaTornja): Potez => ({ t });
-const N = (n: number, a: number, b = 0): Potez => ({ n, a, b });
+export const T = (t: VrstaTornja): Potez => ({ t });
+export const N = (n: number, a: number, b = 0): Potez => ({ n, a, b });
 
 /** Strategije za balans. Indeksi u `N` su redom postavljanja tornjeva. */
 export const STRATEGIJE = {
@@ -294,6 +296,18 @@ export const STRATEGIJE = {
       N(3, 3), N(2, 3), N(1, 3), N(6, 2), N(4, 3), N(0, 4), N(7, 0, 3), N(8, 0, 3), N(5, 0, 3), N(3, 4),
     ],
     ponavljaj: [{ t: 'cevabdzija', a: 3, b: 0 }, { t: 'sebilj', a: 0, b: 3 }, { t: 'harmonikas', a: 0, b: 4 }],
+  },
+  /** Mješavina u kojoj su Šahisti umjesto obje Nane i petog Ćevabdžije: figure za zemlju, a ostali drže zrak. */
+  sahisti: {
+    naziv: 'Sa Šahistima',
+    sposobnosti: true,
+    red: [
+      T('cevabdzija'), T('cevabdzija'), N(0, 1), N(1, 1), T('golubar'), N(0, 2), N(1, 2), T('sahisti'),
+      T('cevabdzija'), N(4, 2), T('sebilj'), N(5, 0, 1), N(2, 2), T('suvenirnica'), N(3, 1), T('sahisti'),
+      N(7, 0, 2), N(6, 1), T('cevabdzija'), N(8, 0, 3), N(5, 0, 2), N(0, 3), T('sebilj'), N(9, 2),
+      N(3, 3), N(2, 3), N(1, 3), N(6, 2), N(4, 3), N(0, 4), N(7, 0, 3), N(5, 0, 3), N(3, 4),
+    ],
+    ponavljaj: [{ t: 'cevabdzija', a: 3, b: 0 }, { t: 'sebilj', a: 0, b: 3 }, { t: 'sahisti', a: 0, b: 4 }],
   },
   /**
    * Igrač koji zna igru sa slojevima: rano jedan jak Ćevabdžija, Kazandžije za oklope i štitove, drugi Golubar s „Jatom“, a

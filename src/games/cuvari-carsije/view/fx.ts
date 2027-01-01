@@ -1,5 +1,5 @@
 /**
- * Efekti: projektili po obliku (ćevap, somun, žar, pite, papuča, voda, mlaz, golub, pismo, paket, tacna, čekić),
+ * Efekti: projektili po obliku (ćevap, somun, žar, pite, papuča, voda, mlaz, golub, pismo, paket, tacna, čekić, figura),
  * iskre i prah pri pogotku, krug pogotka, plamen mangala, sposobnosti (kiša ćevapa, ljuta nana, sofra,
  * zima, poplava, jato, pazar, kazan, sevdalinka, koncert), takt Harmonikaša, dim iz dimnjaka, vatromet i iskakanje KM.
  * Projektile vodi logika; ovdje se samo crtaju.
@@ -11,6 +11,7 @@ import type { Protivnik, Stanje, Toranj, VrstaStete, Zona } from '../logic/types
 import type { Mapa } from '../maps/types';
 import { type Cestice, SLIKA } from './cestice';
 import { M, MT, RB, T, gold, kapsula, kugla, mesh, obruc, sitno, uzDetalj, valjak } from './kit';
+import { figura } from './figure';
 import { type Krugovi, OBLIK } from './krugovi';
 import { U } from './materijal';
 import { visinaMete } from './protivnici';
@@ -31,17 +32,17 @@ const BOJA_KRUGA: Record<Oblik, string> = {
   cevap: '#ffc070', somun: '#f6d79c', zar: '#ff7a2a', burek: '#ffc070', sirnica: '#fbf0cf', krompirusa: '#ffcf6a',
   papuca: '#ff6a5a', voda: '#8fdcf5', mlaz: '#8fdcf5', golub: '#ffffff', pismo: '#ffffff', paket: '#fff4d6',
   tacna: '#ffb46a', cekic: '#ffc98a', kazan: '#ffb46a',
-  nota: '#c89bff', suze: '#8fb8ff',
+  nota: '#c89bff', suze: '#8fb8ff', figura: '#ffe9b0',
 };
 
 const VRTI: Record<Oblik, Vrti> = {
   cevap: 'kotrlja', zar: 'kotrlja', papuca: 'kotrlja', somun: 'frizbi', burek: 'frizbi', sirnica: 'frizbi', krompirusa: 'frizbi',
-  voda: 'ne', mlaz: 'ne', golub: 'ne', pismo: 'ne', paket: 'ne', tacna: 'frizbi', cekic: 'kotrlja', kazan: 'ne', nota: 'ne', suze: 'ne',
+  voda: 'ne', mlaz: 'ne', golub: 'ne', pismo: 'ne', paket: 'ne', tacna: 'frizbi', cekic: 'kotrlja', kazan: 'ne', nota: 'ne', suze: 'ne', figura: 'ne',
 };
 /** Trag koji projektil ostavlja u letu: boja, sličica, veličina, sjaj. */
 const TRAG: Partial<Record<Oblik, [boja: string, slika: number, r: number, sjaj: number]>> = {
   cevap: ['#d8c8b4', SLIKA.dim, 0.5, 0], somun: ['#f3e2bf', SLIKA.prah, 0.5, 0], zar: ['#ff8a2a', SLIKA.iskra, 0.9, 1],
-  voda: ['#a8e6fa', SLIKA.kap, 0.4, 0], mlaz: ['#c8f0fc', SLIKA.kap, 0.6, 0], tacna: ['#ffcf96', SLIKA.iskra, 0.55, 0.6], cekic: ['#ffb060', SLIKA.iskra, 0.6, 0.8], papuca: ['#ffd0c4', SLIKA.prah, 0.5, 0],
+  voda: ['#a8e6fa', SLIKA.kap, 0.4, 0], mlaz: ['#c8f0fc', SLIKA.kap, 0.6, 0], tacna: ['#ffcf96', SLIKA.iskra, 0.55, 0.6], cekic: ['#ffb060', SLIKA.iskra, 0.6, 0.8], papuca: ['#ffd0c4', SLIKA.prah, 0.5, 0], figura: ['#fff0cc', SLIKA.prah, 0.8, 0],
 };
 
 /** Veliki bakreni kazan (oko 5 m širok), dno je na y = 0. */
@@ -99,6 +100,7 @@ function modelProjektila(o: Oblik): Model {
       const z = mesh(RB(0.75, 0.24, 0.16, 0.06), m, 0.82, 1.68, 0, g); z.rotation.z = -0.6;
       break;
     }
+    case 'figura': g.add(figura('skakac')); g.scale.setScalar(4.7); break;
     case 'suze': mesh(kugla(0.4, 10, 8), voda(0.85), 0, 0, 0, g).scale.y = 1.4; break;
   }
   // spoji gleda prostor korijena, pa umotaj da se skala zadrži
@@ -310,7 +312,8 @@ export class Efekti {
       if (pr.ravno) {
         // pravo: spusti se s visine tornja na visinu protivnika
         const preslo = Math.hypot(pr.x - l.x0, pr.z - l.z0);
-        y = 4 + (l.y0 - 4) * Math.max(0, 1 - preslo / 10);
+        // figura skače kao konj, ostalo se spusti na visinu protivnika
+        y = pr.oblik === 'figura' ? Math.abs(Math.sin(preslo * 0.3)) * 5 : 4 + (l.y0 - 4) * Math.max(0, 1 - preslo / 10);
         ugao = Math.atan2(pr.dx, pr.dz);
       } else {
         const d = Math.hypot(pr.cx - pr.x, pr.cz - pr.z);

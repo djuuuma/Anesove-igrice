@@ -113,7 +113,7 @@ src/
     sestoboj/               „Slagalica“: live 1v1 duel or 2–6 player group of six mini-games (slug `sestoboj`)
     soliter/                solitaire: modes Klasični (slug `soliter`) and Spider (`soliter-spider`)
     block-escape/           100-level sliding-block puzzle with a journey map (slug `block-escape`, DB 0026)
-    cuvari-carsije/         3D tower defense on real Sarajevo streets (slug `cuvari-carsije`, DB 0040)
+    cuvari-carsije/         3D tower defense on real Sarajevo streets (slug `cuvari-carsije`, DB 0040, 0056)
     ludi-spust/             3D sledding game (three.js), 50 levels in 5 worlds, all sound synthesized (DB 0039)
     salter/                 3D incremental game about Bosnian bureaucracy, career only, no leaderboard (slug `salter`, DB 0051)
     sudoku/                 classic sudoku, 20 levels, own leaderboard by stars (slug `sudoku`, DB 0052)
@@ -328,10 +328,15 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   migration. Errors `invalid_pjesme`, `too_many_pjesme`. Badges `sevdah.pjesme`, `.merak` (baza, private `_sevdah_mjere`) and
   `.bez-daha` (igra, `granica` 1). It re-creates `_dostignuca_sve_mjere` with everything in 0054: after re-running 0047, 0052 or
   0054, run 0055 again. Test: `scripts/sql-tests/sevdah.mjs`.
+- **Čuvari čaršije, seals** (`0056_cuvari_zadaci.sql`; on the live DB since 2027-01-01): `cuvari_carsije_progress.zadaci text[]` (ids of won
+  challenges, ≤ 10 per map, only added). `cuvari_carsije_sync` takes an optional `zadaci` per map (older apps don't send it and lose nothing)
+  and returns it; errors `invalid_maps`, `too_many_maps`, `too_many_zadaci`. The leaderboard's `medalje` and `get_my_cuvari_carsije_bodovi` count medals + seals.
+  Badge `cuvari-carsije.pecati` (baza, private `_cuvari_mjere`). It re-creates `_dostignuca_sve_mjere` with everything in 0055: after
+  re-running 0047, 0052, 0054 or 0055, run 0056 again; 0040 can't be re-run any more. Test: `scripts/sql-tests/cuvari-carsije.mjs`.
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
-  can hold a number, e.g. 0039 = Ludi spust). 0041–0055 are taken (weekly lists, stats, admin,
+  can hold a number, e.g. 0039 = Ludi spust). 0041–0056 are taken (weekly lists, stats, admin,
   Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge, daily goal, Šalter, Sudoku,
-  Slagalica speed, Klikeri, Sevdah; 0045–0046 are described in the games' CODEBASE.md), so the next free one is **0056**. Keep
+  Slagalica speed, Klikeri, Sevdah, Čuvari seals; 0045–0046 are described in the games' CODEBASE.md), so the next free one is **0057**. Keep
   `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
   password first).

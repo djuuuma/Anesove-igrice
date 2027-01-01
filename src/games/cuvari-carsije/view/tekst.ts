@@ -14,6 +14,9 @@ export function gdjeSeOtkljucava(v: VrstaTornja, popis: readonly { id: string; n
 }
 
 /** Ikonice okvira (smjer A „Sumrak na čaršiji“). */
+/** Obrub pečata: krug sa zupcima. */
+const ZUPCI = Array.from({ length: 48 }, (_, i) => { const a = (i * Math.PI) / 24, r = i % 2 ? 19.2 : 21.8; return `${(24 + Math.sin(a) * r).toFixed(1)} ${(24 - Math.cos(a) * r).toFixed(1)}`; }).join(' ');
+
 export const IKONE = {
   km: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="currentColor"/><circle cx="10" cy="10" r="5.6" fill="none" stroke="#2b1d14" stroke-width="1.4"/></svg>',
   fildzan: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12l-1.6 8.2a3 3 0 0 1-3 2.4H8.6a3 3 0 0 1-3-2.4z" fill="currentColor"/><path d="M5 18h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 3.4c0 1 1 1 1 2M11.4 3c0 1 1 1 1 2" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>',
@@ -24,6 +27,8 @@ export const IKONE = {
   minus: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   razbijen: '<svg viewBox="0 0 80 64" aria-hidden="true"><path d="M12 14h24l-5 12 9 6-6 20h-4c-9 0-13-5-14.5-12z" fill="#f4e8d2"/><path d="m44 16 24 5-6.5 26c-2 7-8 10-15 8l-4-1 7-20-9-7z" fill="#e6d3b3"/><path d="M14.5 24h18M46 27l18 4" stroke="#b8743f" stroke-width="3" fill="none"/><path d="M8 58h30M46 60h26" stroke="#e0a160" stroke-width="3" stroke-linecap="round"/><path d="m38 10 2 5M43 7l-1 6" stroke="#e0a160" stroke-width="2" stroke-linecap="round"/></svg>',
   sam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12.4a8 8 0 1 1-2.5-6.2M20 2.8v4.4h-4.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 8.6v6.8l5.6-3.4z" fill="currentColor"/></svg>',
+  /** Pečat za uspješan zadatak: fildžan u krugu sa zupcima. */
+  pecat: `<svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="${ZUPCI}" fill="currentColor"/><circle cx="24" cy="24" r="15.6" fill="none" stroke="#fff3d8" stroke-width="1.5"/><path d="M16 18.5h16l-1.7 9a5 5 0 0 1-5 4h-2.6a5 5 0 0 1-5-4z" fill="#fff3d8"/><path d="M18 34.5h12" stroke="#fff3d8" stroke-width="2" stroke-linecap="round"/></svg>`,
   brava: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="9" rx="2" fill="currentColor"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
 };
 
@@ -76,6 +81,7 @@ export const IKONA_SPOSOBNOSTI: Record<KodSposobnosti, string> = {
   pazar: ik('<circle cx="12" cy="12" r="9"/><path d="M8.5 8v8M8.5 12.5 12 8M10 11l2.5 5M14.5 16V8l1.7 4L18 8v8" stroke-width="1.7"/>'),
   kazan: ik('<path d="M4.5 10h15l-1.6 6.5a4 4 0 0 1-3.9 3H10a4 4 0 0 1-3.9-3z" fill="currentColor"/><path d="M3 10h18M6.5 10a5.5 5 0 0 1 11 0M12 2v2.5"/>'),
   sevdalinka: ik('<path d="M9 17V5l10-2v12"/><ellipse cx="6.4" cy="17.2" rx="2.7" ry="2.2" fill="currentColor"/><ellipse cx="16.4" cy="15.2" rx="2.7" ry="2.2" fill="currentColor"/><path d="M9 8.6l10-2"/>'),
+  'sah-mat': ik('<path d="M12 2v5.4M9.6 4.3h4.8"/><path d="M7 20.5h10l-.9-4.6c2.6-1.5 3.7-4 2.6-5.8-1.2-2-4.7-1.9-6.7 1.1-2-3-5.5-3.1-6.7-1.1-1.1 1.8 0 4.3 2.6 5.8z" fill="currentColor"/>'),
   koncert: ik('<rect x="3" y="4" width="8" height="16" rx="1.6"/><circle cx="7" cy="8.2" r="1.5" fill="currentColor"/><circle cx="7" cy="14.6" r="2.7"/><path d="M14.5 9.5a4 4 0 0 1 0 5M17.6 7a8 8 0 0 1 0 10"/>'),
 };
 
@@ -96,6 +102,12 @@ export const opisPravila = (pravila: readonly PraviloMape[]) => pravila.map((p) 
 /** „a, b i c“ */
 export const nabroj = (x: readonly string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} i ${x[x.length - 1]}` : x.join(''));
 
+/** 4808 → „4.808“ (ne oslanja se na jezik preglednika). */
+export const fmt = (n: number): string => String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+/** „1 fildžan“, „25 fildžana“, „21 fildžan“ */
+export const fildzanRijec = (n: number): string => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'fildžan' : 'fildžana'}`;
+
 /** Uloga tornja u jednom redu (priručnik, plan §6). */
 export const ULOGA_TORNJA: Record<VrstaTornja, string> = {
   cevabdzija: 'Osnovni bacač ćevapa. Udarac; gađa zemlju i zrak.',
@@ -105,6 +117,7 @@ export const ULOGA_TORNJA: Record<VrstaTornja, string> = {
   suvenirnica: 'Zarada od turista na kraju svakog talasa. Ne napada.',
   kazandzija: 'Baca bakrene tacne koje prolaze kroz protivnike. Udarac; gađa zemlju i zrak.',
   harmonikas: 'Muzika koju čuju svi u krugu, i oni iza štita. Zvuk; zemlja i zrak.',
+  sahisti: 'Iznose figure na put: ko naleti, i nevidljiv, primi udarac, a figura padne. Udarac; samo zemlja.',
 };
 
 /** Kratak opis protivnika (plan §5). */
@@ -131,7 +144,7 @@ export const SAVJET_PROTIVNIKA: Record<VrstaProtivnika, string> = {
   parking: 'Lepeza ćevapa ili Nanin široki zamah ih brzo počiste.',
   patrola: 'Običan protivnik: svaki toranj ga može srušiti.',
   saobracajac: 'Udari ga jako odmah, jer poslije prvog pogotka trči brže.',
-  sipa: 'Vide ga samo Golubar s „Golubijim okom“ i Harmonikaš s „Rasplakanima“, a oni ga otkriju i ostalim tornjevima u svom dometu.',
+  sipa: 'Vide ga samo Golubar s „Golubijim okom“ i Harmonikaš s „Rasplakanima“, a oni ga otkriju i ostalim tornjevima u svom dometu. Na figure Šahista nalete i nevidljivi.',
   dezurni: 'Vatra (Ćevabdžija „Vrelo s roštilja“) i papuča prekidaju obnavljanje na 3 s.',
   dron: 'Gađaju ga Ćevabdžija, Golubar i Sebilj s „Mlazom“. Sebilj s „Prizemljeno“ ga odmah obori.',
   specijalci: 'Koristi vodu (Sebilj, duplo jače) ili vatru (Ćevabdžija „Žar“).',

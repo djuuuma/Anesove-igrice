@@ -297,6 +297,8 @@ export const kugla = (r: number, a = 16, b = 12, ...o: [phi?: number, phiL?: num
 export const valjak = (gore: number, dolje: number, h: number, a = 16, b = 1, ...o: [otvoren?: boolean, teta?: number, tetaL?: number]) => new THREE.CylinderGeometry(gore, dolje, h, strana(a), b, ...o);
 export const kupa = (r: number, h: number, a = 16) => new THREE.ConeGeometry(r, h, strana(a));
 export const kapsula = (r: number, h: number, a = 4, b = 12) => new THREE.CapsuleGeometry(r, h, uz(a, 2), uz(b, 6));
+/** Okrugli oblik iz profila [poluprečnik, visina], kao na strugu. */
+export const strug = (profil: [number, number][], a = 16) => new THREE.LatheGeometry(profil.map(([x, y]) => new THREE.Vector2(x, y)), strana(a));
 export const obruc = (r: number, d: number, a = 8, b = 20) => new THREE.TorusGeometry(r, d, uz(a, 4), uz(b, 10));
 
 /** Naljepnica (natpis, amblem): providna slika preko boje podloge, bez providnog materijala. */

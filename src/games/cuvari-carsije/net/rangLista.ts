@@ -1,5 +1,5 @@
 /**
- * Rang-lista (migracija 0040, plan §9): broj medalja, pa najveći preživljen talas. Launcher je
+ * Rang-lista (migracije 0040 i 0056, plan §9): broj trofeja (medalje i pečati), pa najveći preživljen talas. Launcher je
  * učitava odmah, pa ovdje nema mapa ni three.js.
  */
 import { withTimeout } from '../../../lib/async';
@@ -34,7 +34,7 @@ async function ucitajRangListu(limit: number): Promise<LeaderboardRow[]> {
   }));
 }
 
-/** Moji bodovi (medalje × 1000 + najveći talas) za karticu igre; null = još ništa. */
+/** Moji bodovi (trofeji × 1000 + najveći talas) za karticu igre; null = još ništa. */
 async function ucitajMoje(): Promise<number | null> {
   if (!supabase) return null;
   const { data, error } = await withTimeout(supabase.rpc('get_my_cuvari_carsije_bodovi'), RANG_MS);
@@ -44,7 +44,7 @@ async function ucitajMoje(): Promise<number | null> {
 }
 
 export const rangLista: CustomLeaderboard = {
-  note: 'Broj medalja, pa najveći preživljen talas',
+  note: 'Broj trofeja (medalje i pečati), pa najveći preživljen talas',
   load: ucitajRangListu,
   loadMine: ucitajMoje,
   format: opisBodova,

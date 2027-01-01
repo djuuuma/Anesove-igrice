@@ -14,7 +14,8 @@ export type Oblik =
   | 'cevap' | 'somun' | 'zar' | 'burek' | 'sirnica' | 'krompirusa' | 'papuca'
   | 'voda' | 'mlaz' | 'golub' | 'pismo' | 'paket'
   | 'tacna' | 'cekic' | 'kazan'
-  | 'nota' | 'suze';
+  | 'nota' | 'suze'
+  | 'figura';
 
 /** Šta pogodak uradi protivniku (i svima u krugu, ako je `krug` > 0). */
 export interface Udar {
@@ -56,7 +57,7 @@ export interface Udar {
   sredina?: number;
 }
 
-export type KodSposobnosti = 'kisa-cevapa' | 'nana-ljuta' | 'sofra' | 'zima' | 'poplava' | 'jato' | 'pazar' | 'kazan' | 'sevdalinka' | 'koncert';
+export type KodSposobnosti = 'kisa-cevapa' | 'nana-ljuta' | 'sofra' | 'zima' | 'poplava' | 'jato' | 'pazar' | 'kazan' | 'sevdalinka' | 'koncert' | 'sah-mat';
 
 export interface Sposobnost {
   kod: KodSposobnosti;
@@ -106,7 +107,13 @@ export interface Statistika {
   dert?: number;
   /** Tacne koje stalno kruže oko tornja i udaraju sve u dometu. */
   tacne?: Dodatni;
-  /** Pravi projektil se od pogođenog odbije ka sljedećem, najviše toliko puta. */
+  /** Zamke na putu: najviše `najvise` figura odjednom, a svaki put iznese `odjednom`. `probija` je koliko protivnika figura izdrži. */
+  figure?: { najvise: number; odjednom: number };
+  /** Savjetnici: ko je uz figuru, ide toliko sporije (0,25 = 25 %). */
+  savjetnici?: number;
+  /** Dama stalno šeta putem (`brzina` je u m/s) i udara sve na zemlji do `domet` metara od sebe. */
+  dama?: Dodatni;
+  /** Pravi projektil (ili figura kad padne) se od pogođenog odbije ka sljedećem, najviše toliko puta. */
   skokova?: number;
   /** Uz svaki pravi projektil ide i jedan na suprotnu stranu. */
   suprotno?: boolean;
@@ -356,6 +363,32 @@ export const NADOGRADNJE: Record<VrstaTornja, [Grana, Grana]> = {
       ],
     },
   ],
+  sahisti: [
+    {
+      naziv: 'Otvaranje',
+      koraci: [
+        { naziv: 'Dva pješaka', opis: 'Iznose po dvije figure odjednom.', cijena: 250, izmjene: { figure: { najvise: 6, odjednom: 2 } } },
+        { naziv: 'Top', opis: 'Figura izdrži tri protivnika prije nego što padne.', cijena: 400, izmjene: { probija: 3 } },
+        { naziv: 'Lovac', opis: 'Udarac figure ide u krug 5 m.', cijena: 850, izmjene: {} },
+        {
+          naziv: 'Dama', opis: 'Jedna velika figura stalno šeta cijelim putem i udara sve.', cijena: 2800,
+          izmjene: { dama: { domet: 3.5, interval: 0.5, brzina: 9, oblik: 'figura', zrak: false, udar: udar(8) } },
+        },
+      ],
+    },
+    {
+      naziv: 'Publika',
+      koraci: [
+        { naziv: 'Savjetnici', opis: 'Uz svaku figuru se neko raspravlja: protivnici tu idu 25 % sporije.', cijena: 200, izmjene: { savjetnici: 0.25 } },
+        { naziv: 'Skakač', opis: 'Kad padne, figura skoči na sljedećeg protivnika, do 2 puta.', cijena: 350, izmjene: { skokova: 2 } },
+        { naziv: 'Pat', opis: 'Ko naleti na figuru, stane 1,5 s (boss samo uspori).', cijena: 800, izmjene: {} },
+        {
+          naziv: 'Šah-mat', opis: 'Dugme: najjači običan protivnik na zemlji pada sa svima u sebi, a bossovi gube 15 % zdravlja.', cijena: 2800,
+          izmjene: { sposobnost: { kod: 'sah-mat', naziv: 'Šah-mat', punjenje: 50 } },
+        },
+      ],
+    },
+  ],
 };
 
 /** Brojke sposobnosti (prvi prijedlog). */
@@ -370,13 +403,14 @@ export const SPOSOBNOSTI = {
   kazan: { steta: 150, okolo: 30, r: 7 },
   sevdalinka: { trajanje: 6, sporije: 0.5 },
   koncert: { steta: 80, r: 45, omama: 2, bezStita: 3 },
+  'sah-mat': { boss: 0.15 },
 } as const;
 
 /**
  * Udari koji zavise od obje grane (kombinacije), da se ne prepisuju jedan drugom:
  * Ćevabdžija (pali, luk, žar), Nana (pite + tepsija, odgurni), Golubar (oznaka),
  * Sebilj (led, zaleđivanje, vraćanje, prizemljenje), Kazandžija (težina, oklop, iskre, zakivanje),
- * Harmonikaš (usporavanje, jačina, odgurivanje, štitovi).
+ * Harmonikaš (usporavanje, jačina, odgurivanje, štitovi), Šahisti (krug, zadržavanje).
  */
 export function udariGrana(vrsta: VrstaTornja, a: number, b: number, s: Statistika): void {
   if (vrsta === 'cevabdzija') {
@@ -412,6 +446,12 @@ export function udariGrana(vrsta: VrstaTornja, a: number, b: number, s: Statisti
     if (a >= 3) u.prekiniObnovu = true;
     if (b >= 2) u.odgurni = 4;
     if (b >= 3) { u.bezStita = 3; u.topiOklop = true; }
+    s.udar = u;
+  } else if (vrsta === 'sahisti') {
+    const u: Udar = { ...s.udar };
+    if (a >= 3) u.krug = 5;
+    // boss ne stane, samo uspori
+    if (b >= 3) { u.zakuj = { obicni: 1.5, boss: 0 }; u.uspori = { k: 0.4, trajanje: 1.5 }; }
     s.udar = u;
   }
 }

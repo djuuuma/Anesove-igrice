@@ -191,13 +191,16 @@ export function prviDodaci(c: Cetvrt): Partial<Record<Dodatak, number>> {
 
 export interface DioTalasa extends Dodaci { vrsta: VrstaProtivnika; broj: number; oprema: boolean; boss: boolean; novo: boolean }
 
-/** Ko dolazi u talasu n, za najavu: bossovi, pa novi protivnici, pa od najjačeg ka najslabijem. */
-export function sastavTalasa(c: Cetvrt, n: number): DioTalasa[] {
+/** Ko dolazi u talasu n četvrti, za najavu. */
+export const sastavTalasa = (c: Cetvrt, n: number): DioTalasa[] => sastav(talas(c, n), (v) => prviTalasi(c)[v] === n);
+
+/** Ko je u talasu: bossovi, pa novi protivnici, pa od najjačeg ka najslabijem. */
+export function sastav(t: Talas, novo: (v: VrstaProtivnika) => boolean = () => false): DioTalasa[] {
   const dijelovi = new Map<string, DioTalasa>();
-  for (const { vrsta, broj, oprema = false, civil, termosica } of talas(c, n).grupe) {
+  for (const { vrsta, broj, oprema = false, civil, termosica } of t.grupe) {
     const k = [vrsta, oprema, !!civil, !!termosica].join(), d = dijelovi.get(k);
     if (d) d.broj += broj;
-    else dijelovi.set(k, { vrsta, broj, oprema, ...(civil && { civil }), ...(termosica && { termosica }), boss: !!PROTIVNICI[vrsta].boss, novo: prviTalasi(c)[vrsta] === n });
+    else dijelovi.set(k, { vrsta, broj, oprema, ...(civil && { civil }), ...(termosica && { termosica }), boss: !!PROTIVNICI[vrsta].boss, novo: novo(vrsta) });
   }
   const snaga = (d: DioTalasa) => ukupno(d.vrsta, d).hp;
   return [...dijelovi.values()].sort((a, b) => Number(b.boss) - Number(a.boss) || Number(b.novo) - Number(a.novo) || snaga(b) - snaga(a));
