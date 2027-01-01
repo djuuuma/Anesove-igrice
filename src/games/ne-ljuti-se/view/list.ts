@@ -27,6 +27,7 @@ const PRAVILA: readonly (readonly [string, string])[] = [
   ['Kutije', 'Ko stane na kutiju, zavrti kolo i dobije šta ispadne. Na početku biraš hoćeš li ih, a u Ludnici ih je duplo više.'],
   ['Kraj', 'U brzoj partiji pobjeđuje ko prvi uvede dvije figure, a u punoj sve četiri.'],
   ['Zajedno', 'Na početku dodirni mjesto i stavi prijatelja. Telefon neka leži na stolu: ko sjedi gore, njemu se kocka okrene.'],
+  ['Uživo', 'Napravi sobu i pošalji kod, pa svako igra na svom telefonu. Za odluku imaš 20 sekundi, a poslije toga umjesto tebe odigra računar. Pobjede uživo idu na rang-listu.'],
   ['Žurba', 'Dodirni tablu dok igraju računari i igraće brže.'],
 ];
 const moci = (naslov: string, vrsta: Moc['vrsta']) => `<h3>${naslov}</h3><ul>${MOCI.filter((m) => m.vrsta === vrsta).map((m) => `<li>${slicica(m.id)}<span><b>${m.ime}</b>${m.opis}</span></li>`).join('')}</ul>`;

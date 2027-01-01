@@ -8,8 +8,8 @@ sreće izvuče moć ili nevolju. Ko je stalno vraćan kući puni živac i smije 
 Igrivi prijedlog (jedan fajl, radi na telefonu i bez interneta):
 [`mockups/ne-ljuti-se.html`](../mockups/ne-ljuti-se.html).
 
-**Status (2027-01-01):** plan je odobren (odluke su u §13). Koraci 1, 2 i 3 iz §11 (osnova, kutije i table) su napravljeni u
-`src/games/ne-ljuti-se/`; slijedi igra uživo. Poređenje s ostala tri
+**Status (2027-01-01):** plan je odobren (odluke su u §13). Svi koraci iz §11 su napravljeni, u
+`src/games/ne-ljuti-se/`. Poređenje s ostala tri
 prijedloga i način mjerenja: [`plan-nove-igre-2.md`](plan-nove-igre-2.md).
 
 ## 1. Šta je novo u ovoj verziji
@@ -133,7 +133,7 @@ pomjere najviše za 4 poena gore ili 8 dole, pa nijedna sama ne odluči partiju.
 
 - **Računari su likovi:** Amra igra na sigurno, Dedo juri u kuću, Komšija vraća koga god stigne i skuplja kutije. Kocka i kolo
   su svima isti. U prijedlogu još svi igraju isto.
-- **Broje se pobjede uživo**, kao u Šestoboju, i broji ih server. Pobjede protiv računara se vide samo na tvom ekranu.
+- **Broje se pobjede uživo**, kao u Šestoboju, i upisuje ih baza (§8). Pobjede protiv računara se vide samo na tvom ekranu.
 - **Početak:** velika slika table, četiri table za izbor, kutije, Brza / Puna, „Igraj“ i „?“ sa spiskom moći. Ovdje dolazi i
   izbor ko sjedi gdje, te „Uživo“.
 - **Igra:** tabla preko cijele širine, dole ploča u boji igrača na redu, s kockom i jednim dugmetom.
@@ -167,20 +167,20 @@ pomjere najviše za 4 poena gore ili 8 dole, pa nijedna sama ne odluči partiju.
 
 ## 8. Baza, igra uživo i značke
 
-Sljedeći slobodan broj migracije (sad je to 0057); broj se uzima tek kad se migracija priprema. Tabele i kod su svoji, igra
-ne uvozi tuđi kod.
+Migracija `0057_ne_ljuti_se_uzivo.sql`. Tabele i kod su svoji, igra ne uvozi tuđi kod.
 
-- `nlj_partije(id, kod, tabla, kutije, stanje, verzija, na_redu, rok, status)`. `stanje` je JSON s figurama, živcima,
-  kutijama, zamkama i moćima koje čekaju.
-- **Pravila su samo na jednom mjestu.** Prvi plan ih je imao dvaput, u TypeScriptu i SQL-u. S 13 moći i četiri table to je
-  previše mjesta za grešku. Zato potez uživo računa **Edge Function** istim fajlom `logic/pravila.ts`, a baza samo čuva stanje
-  i broj verzije. Jednu takvu funkciju aplikacija već ima (`admin-lozinka`).
-- **Kocku, kolo i mjesto kutije bira server.** Klijent pošalje „bacam“, „figura 2“ ili „zamka na polje 17“ i
-  verziju koju vidi. Zastario ili nemoguć potez se odbija.
-- **Rok od 20 s** po odluci, i za izbor moći. Kad istekne, za odsutnog odigra računar. Ko izađe, može se vratiti dok partija
-  traje.
-- **Prije početka rada na igri uživo** treba izmjeriti koliko funkcija kasni pri prvom pozivu. Ako je to preko 1 s, vraćamo
-  se na SQL i test od 500 istih partija u oba.
+- **Pravila su samo na jednom mjestu**, u `logic/pravila.ts`. Baza ih ne zna: čuva redom upisane odluke („bacam“, „figura 2“,
+  „zamka na polje 17“) i uz svaku svjež slučajni broj. Svaki telefon iz toga računa istu partiju.
+- **Zašto ne Edge Function, kako je prvo planirano:** funkcija bi pri prvom pozivu kasnila na svakom potezu i morala bi se ručno
+  objavljivati uz svaku promjenu pravila. Ovako je potez jedan kratak upis u bazu, a objava igre je dovoljna.
+- **Kocku, kolo i mjesto kutije bira server.** Broj se izvuče tek kad je odluka upisana, pa niko ne zna unaprijed šta će pasti.
+  Baza pazi da svako upisuje samo za sebe i redom, a nemoguć upis svi telefoni jednako preskoče.
+- **Rok od 20 s** po odluci, i za izbor moći. Kad istekne, za odsutnog odigra računar; poslije dva propuštena računar igra bez
+  čekanja. Ko izađe, može se vratiti dok partija traje.
+- **Kraj:** svaki telefon pošalje svoj sažetak. Ako se ne slažu, partija se ne broji nikome. Ne broji se ni ako barem dvoje
+  ljudi nije samo odigralo pet odluka, pa se pobjede ne mogu skupljati u praznoj sobi.
+- **Ista verzija pravila u sobi:** kad se pravila promijene, povećava se `VERZIJA_PRAVILA`, a ko ima staru verziju dobije
+  poruku da zatvori i ponovo otvori aplikaciju.
 
 | ID | Broji | Pragovi |
 |---|---|---|
@@ -199,8 +199,10 @@ src/games/ne-ljuti-se/
   logic/moci.ts      13 moći: uslov, učinak, tekst
   logic/table.ts     četiri table kao podaci
   logic/racunar.ts   tri lika kao tri skupa faktora
+  logic/uzivo.ts     ista partija iz odluka upisanih u bazi
   view/table/*.ts    crtež svake table; view/figura.ts, view/kocka.ts, view/kolo.ts, view/slicice.ts
-  net/partijaApi.ts  pozivi i Realtime; net/lokalno.ts sačuvana partija po igraču
+  net/               api.ts pozivi i Realtime; veza.ts jedna soba; rang.ts rang-lista
+  sacuvano.ts        sačuvana partija po igraču
   zvuk.ts, ne-ljuti-se.css, font/, logo.svg, CODEBASE.md
 ```
 
@@ -210,7 +212,7 @@ Pravila su u prijedlogu već napisana ovako: isti generator vodi ekran i simulac
 
 - **Vitest:** svaka moć posebno (i uslov kad je nema), čamac i led u zauzeto polje, zaštićena šara, tačan ulaz u kuću, tri
   pokušaja; 2.000 partija po tabli se završi, a onaj ko počinje dobije 23–28 %.
-- **Edge Function:** cijela partija u četvero, istekao rok, izlazak i povratak, dvostruko slanje, tuđi potez.
+- **Baza (SQL test):** cijela partija u četvero, istekao rok, izlazak i povratak, dvostruko slanje, tuđi potez.
 - **Chromium:** cijela partija dodirom na svakoj tabli, na 360 × 640, 390 × 844 i 430 × 932; dva preglednika uživo.
 - **Telefon:** četvero ljudi za stolom i četvero uživo. Prijedlog to nije mogao pokazati.
 
@@ -225,14 +227,14 @@ Svaka stavka je jedan commit.
    partije · zvuk.
 2. **Gotovo.** `igra/ne-ljuti-se-kutije`: moći s testovima · kutije i kolo · izbor polja i figure · spisak moći.
 3. **Gotovo.** `igra/ne-ljuti-se-table`: Jezero · Bjelašnica · Ćilim · izbor table.
-4. `igra/ne-ljuti-se-uzivo`: migracija i funkcija s testom · veza i sobe · ekran uživo · rang-lista i značke.
-5. `igra/zajednicko-ne-ljuti-se-pocetna`: sličica i uvod na početnoj (odvojeno, zajednički kod).
+4. **Gotovo.** `igra/ne-ljuti-se-uzivo`: migracija s testom · veza i sobe · ekran uživo · rang-lista i značke.
+5. **Gotovo.** `igra/zajednicko-ne-ljuti-se-pocetna`: sličica i uvod na početnoj (odvojeno, zajednički kod).
 
-Prvi put se izdaje poslije koraka 3, bez rang-liste.
+Izdaje se sve odjednom, poslije koraka 5 (odluka vlasnika).
 
 ## 12. Rizici
 
-- **Igra uživo je i dalje najveći dio posla.** Zato je zadnja.
+- **Igra uživo vjeruje telefonima.** Dvoje koji se dogovore mogu lažirati pobjedu. Za igru među poznatima je to prihvatljivo.
 - **Previše sreće.** Kutije su pojačivač, ne pravilo: mogu se isključiti, a kolo nema moć koja sama dobija partiju.
 - **Duga puna partija** (oko 17 minuta). Brza je prva ponuđena, računari se mogu ubrzati, a partija se čuva.
 - **Kolo dosadi.** Zato je za računar kraće. Ako na telefonu i dalje smeta, skraćuje se poslije prvih nekoliko kutija.
@@ -242,6 +244,6 @@ Prvi put se izdaje poslije koraka 3, bez rang-liste.
 1. Svih 13 moći ostaje, s ovim imenima.
 2. Ostaju ove četiri table: Klasična, Jezero, Bjelašnica i Ćilim.
 3. Vraćanje figure nije obavezno i nema kazne za onoga ko ga propusti.
-4. Prvo izlazi igra protiv računara i za istim telefonom, a igra uživo kasnije.
+4. Igra protiv računara, za istim telefonom i uživo izlaze zajedno.
 
 **Nije u prvoj verziji:** pet i šest igrača, birani izgled figura, poruke, turniri.
