@@ -8,9 +8,9 @@ export const JA: Strana = 3;
 export const POCETNI: Sastav = ['racunar', 'racunar', 'racunar', 'ja'];
 
 const LIKOVI: readonly { ime: string; opis: string; prvi: string }[] = [
-  { ime: 'Amra', opis: 'na sigurno', prvi: 'Amra je prva!' },
+  { ime: 'Amra', opis: 'oprezna', prvi: 'Amra je prva!' },
   { ime: 'Dedo', opis: 'žuri kući', prvi: 'Dedo je prvi!' },
-  { ime: 'Komšija', opis: 'svakog vraća', prvi: 'Komšija je prvi!' },
+  { ime: 'Komšija', opis: 'sve vraća', prvi: 'Komšija je prvi!' },
 ];
 const BOJE = ['Plava', 'Žuta', 'Zelena', 'Crvena'] as const;
 
