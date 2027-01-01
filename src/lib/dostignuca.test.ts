@@ -4,6 +4,7 @@ import migracijaSudoku from '../../supabase/migrations/0052_sudoku.sql?raw';
 import migracijaKlikeri from '../../supabase/migrations/0054_klikeri.sql?raw';
 import migracijaSevdah from '../../supabase/migrations/0055_sevdah.sql?raw';
 import migracijaCuvari from '../../supabase/migrations/0056_cuvari_zadaci.sql?raw';
+import migracijaNlj from '../../supabase/migrations/0057_ne_ljuti_se_uzivo.sql?raw';
 import { describe, expect, it } from 'vitest';
 import type { GameAchievement } from '../games/types';
 import { games } from '../games/registry';
@@ -38,7 +39,7 @@ import {
 
 /** Redovi `dostignuca_spisak` iz svih migracija: id → pragovi, tajna. */
 const SPISAK = new Map(
-  [...(migracija + migracijaSalter + migracijaSudoku + migracijaKlikeri + migracijaSevdah + migracijaCuvari).matchAll(/\('([a-z0-9-]+\.[a-z0-9-]+)',\s*\d+,\s*'(?:baza|igra)',\s*'\{([\d,]+)\}',\s*(?:true|false),\s*(?:\d+|null),\s*(true|false)\)/g)].map(
+  [...(migracija + migracijaSalter + migracijaSudoku + migracijaKlikeri + migracijaSevdah + migracijaCuvari + migracijaNlj).matchAll(/\('([a-z0-9-]+\.[a-z0-9-]+)',\s*\d+,\s*'(?:baza|igra)',\s*'\{([\d,]+)\}',\s*(?:true|false),\s*(?:\d+|null),\s*(true|false)\)/g)].map(
     (m) => [m[1], { pragovi: m[2].split(',').map(Number), tajna: m[3] === 'true' }],
   ),
 );
@@ -122,15 +123,15 @@ describe('spisak znački', () => {
     }
   });
 
-  it('baza ima 45 znački, tajne su tajne', () => {
-    expect(SPISAK.size).toBe(45);
+  it('baza ima 49 znački, tajne su tajne', () => {
+    expect(SPISAK.size).toBe(49);
     for (const t of TAJNE) expect(SPISAK.get(t.id)?.tajna).toBe(true);
     for (const z of ZAJEDNICKE) expect(SPISAK.get(z.id)?.tajna).toBe(false);
     const bodovi = [...SPISAK.values()].reduce(
       (s, p) => s + p.pragovi.reduce((t, _, i) => t + bodoviStepena(p.pragovi.length, i + 1), 0),
       0,
     );
-    expect(bodovi).toBe(2745);
+    expect(bodovi).toBe(3025);
   });
 
   it('grupe: igre redom, pa „Sve igre“ i „Tajne“', () => {

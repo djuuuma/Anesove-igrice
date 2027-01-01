@@ -119,6 +119,7 @@ src/
     sudoku/                 classic sudoku, 20 levels, own leaderboard by stars (slug `sudoku`, DB 0052)
     klikeri/                marbles in a chalk circle: vs computer, 40 challenges, two players (slug `klikeri`, DB 0054)
     sevdah/                 sing into the microphone: 16 well-known public-domain songs, all sound synthesized (slug `sevdah`, DB 0055)
+    ne-ljuti-se/            ludo-like board game: three computer characters, one phone, or live in a room with a code (slug `ne-ljuti-se`, DB 0057)
 ```
 
 ## Routes (`src/main.tsx`)
@@ -332,10 +333,17 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   and returns it; errors `invalid_maps`, `too_many_maps`, `too_many_zadaci`. The leaderboard's `medalje` and `get_my_cuvari_carsije_bodovi` count medals + seals.
   Badge `cuvari-carsije.pecati` (baza, private `_cuvari_mjere`). It re-creates `_dostignuca_sve_mjere` with everything in 0055: after
   re-running 0047, 0052, 0054 or 0055, run 0056 again; 0040 can't be re-run any more. Test: `scripts/sql-tests/cuvari-carsije.mjs`.
+- **Ne ljuti se, live play** (`0057_ne_ljuti_se_uzivo.sql`; on the live DB since 2027-01-01): `nlj_partije` (rooms, code of 4 characters), `nlj_potezi` (ordered log of decisions,
+  each with a server random number) and `nlj_rezultati`; the first two are in the Realtime publication, members read their own rooms, writes
+  only through RPCs: `nlj_napravi`, `nlj_udji`, `nlj_racunar`, `nlj_pocni`, `nlj_izadji`, `nlj_opet`, `nlj_moja`, `nlj_stanje`, `nlj_potez`,
+  `nlj_istek`, `nlj_vrati`, `nlj_kraj`. The DB does not know the rules: phones compute the game from the log and a game counts only if their
+  summaries agree (see the game's CODEBASE.md). Leaderboard `get_nlj_leaderboard` / `get_my_nlj_pobjede` (wins). Badges `ne-ljuti-se.pobjede`,
+  `.vracene`, `.kutije`, `.mirna` (baza, private `_nlj_mjere`). It re-creates `_dostignuca_sve_mjere` with everything in 0056: after re-running
+  0047, 0052, 0054, 0055 or 0056, run 0057 again. Test: `scripts/sql-tests/ne-ljuti-se.mjs`.
 - Any schema change → new migration with the next free number (one shared sequence; unmerged work
-  can hold a number, e.g. 0039 = Ludi spust). 0041–0056 are taken (weekly lists, stats, admin,
+  can hold a number, e.g. 0039 = Ludi spust). 0041–0057 are taken (weekly lists, stats, admin,
   Slagalica revanš and group record, Soliter modes, badges, badges on, daily challenge, daily goal, Šalter, Sudoku,
-  Slagalica speed, Klikeri, Sevdah, Čuvari seals; 0045–0046 are described in the games' CODEBASE.md), so the next free one is **0057**. Keep
+  Slagalica speed, Klikeri, Sevdah, Čuvari seals, Ne ljuti se live; 0045–0046 are described in the games' CODEBASE.md), so the next free one is **0058**. Keep
   `scoreUtils.ts` limits in sync.
 - Users change their own password in Settings (`changePassword` in AuthProvider re-checks the old
   password first).
@@ -369,6 +377,7 @@ them such as `logic/…` and `view/…` are relative to the game folder; `src/�
 | Sudoku | `sudoku` | [`src/games/sudoku/CODEBASE.md`](src/games/sudoku/CODEBASE.md) |
 | Klikeri | `klikeri` | [`src/games/klikeri/CODEBASE.md`](src/games/klikeri/CODEBASE.md) |
 | Sevdah | `sevdah` | [`src/games/sevdah/CODEBASE.md`](src/games/sevdah/CODEBASE.md) |
+| Ne ljuti se | `ne-ljuti-se` | [`src/games/ne-ljuti-se/CODEBASE.md`](src/games/ne-ljuti-se/CODEBASE.md) |
 
 ## Conventions / gotchas
 

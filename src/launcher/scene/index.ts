@@ -3,6 +3,7 @@ import { blockEscape } from './block-escape';
 import { cuvariCarsije } from './cuvari-carsije';
 import { klikeri } from './klikeri';
 import { ludiSpust } from './ludi-spust';
+import { neLjutiSe } from './ne-ljuti-se';
 import { salter } from './salter';
 import { sestoboj } from './sestoboj';
 import { sevdah } from './sevdah';
@@ -25,6 +26,7 @@ const SCENE: Readonly<Record<string, ScenaIgre>> = {
   sudoku,
   klikeri,
   sevdah,
+  'ne-ljuti-se': neLjutiSe,
 };
 
 /** Scena igre; igra koja je još nema dobije svoj logo na svojim bojama. */

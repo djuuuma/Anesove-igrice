@@ -262,6 +262,13 @@
   @keyframes r-se-zica { from { transform: translateX(-.8px); } to { transform: translateX(.8px); } }
   @keyframes r-se-traka { 0%,100% { transform: none; } 30% { transform: translateX(3px) skewY(-3deg); } 65% { transform: translateX(-2px) skewY(2deg); } }
   @keyframes r-se-ruza { 0% { transform: none; } 18%,30% { transform: scale(0) rotate(-70deg); } 75%,100% { transform: none; } }
+  /* Ne ljuti se: kocka se dokotrlja, a figura dvaput poskoči od ljutnje */
+  .zivi .r-nlj-figura { transform-origin: 30px 72px; animation: r-nlj-figura 1s both; }
+  .zivi .r-nlj-para { animation: r-nlj-para .34s .2s 2 ease-out both; }
+  .zivi .r-nlj-kocka { transform-origin: 50px 50px; animation: r-nlj-kocka .5s both; }
+  @keyframes r-nlj-figura { 0%,18% { transform: none; } 28% { transform: scale(1.1,.84); } 42% { transform: translateY(-13px) scale(.95,1.07); } 56% { transform: scale(1.1,.86); } 70% { transform: translateY(-8px) scale(.97,1.04); } 84% { transform: scale(1.05,.94); } 100% { transform: none; } }
+  @keyframes r-nlj-para { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-9px); } }
+  @keyframes r-nlj-kocka { 0% { transform: translate(90px,-40px) rotate(-300deg); animation-timing-function: cubic-bezier(.3,.6,.6,1); } 62% { transform: translate(-8px,0) rotate(14deg); } 82% { transform: translate(-4px,-14px) rotate(5deg); } 100% { transform: none; } }
 }
 
 /* ---- Slavlje, jednom kad se izazov ispuni (launcher/useSlavlje.ts) ------- */

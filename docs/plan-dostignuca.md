@@ -202,6 +202,15 @@ skriveni igrač) niz ne prekidaju. Isto pravilo kao pobjede/porazi u statistici 
 | `cuvari-carsije.tesko` | Zlatni čuvar | podvig: pobjeda na Teškom (bilo koja mapa) | baza |
 | `cuvari-carsije.pecati` | Pečati | 5 / 20 / 54 pečata za riješene zadatke (`0056_cuvari_zadaci.sql`) | baza |
 
+### Ne ljuti se (`ne-ljuti-se`) — samo partije uživo
+
+| ID | Ime | Uslov | Izvor |
+|---|---|---|---|
+| `ne-ljuti-se.pobjede` | Prvi u kući | 5 / 25 / 100 pobjeda uživo (`0057_ne_ljuti_se_uzivo.sql`) | baza |
+| `ne-ljuti-se.vracene` | Marš kući | 25 / 150 / 600 tuđih figura vraćenih kući | baza |
+| `ne-ljuti-se.kutije` | Šta li je unutra | 25 / 150 / 600 otvorenih kutija | baza |
+| `ne-ljuti-se.mirna` | Bez ljutnje | podvig: dobijena puna partija u kojoj ti niko nije vratio figuru | baza |
+
 ### Ludi spust (`ludi-spust`) — stari napredak se priznaje
 
 Napredak (nivoi, zvjezdice, sanke) je samo na telefonu, pa sve tri značke javlja igra: ukupne
@@ -309,8 +318,8 @@ Sva pravila su u bazi: tabela `dostignuca_spisak` (ID, igra, pragovi, izvor, gra
 smjer „više/manje je bolje“) i funkcija `_dostignuca_mjere(uid)` koja za igrača izračuna trenutnu
 vrijednost svake mjere iz postojećih tabela (`scores`, `duels`, `grupe`,
 `block_escape_progress`, `cuvari_carsije_progress`), uz filter „od početka“ gdje vrijedi (§2).
-Sudoku, Klikeri, Sevdah i Čuvarevi pečati imaju svoje funkcije `_sudoku_mjere(uid)` (0052), `_klikeri_mjere(uid)` (0054),
-`_sevdah_mjere(uid)` (0055) i `_cuvari_mjere(uid)` (0056), a `_dostignuca_sve_mjere` spaja sve.
+Sudoku, Klikeri, Sevdah, Čuvarevi pečati i Ne ljuti se imaju svoje funkcije `_sudoku_mjere(uid)` (0052), `_klikeri_mjere(uid)` (0054),
+`_sevdah_mjere(uid)` (0055), `_cuvari_mjere(uid)` (0056) i `_nlj_mjere(uid)` (0057), a `_dostignuca_sve_mjere` spaja sve.
 `dostignuca_provjeri()` uporedi vrijednosti s pragovima, upiše nove stepene i vrati ih.
 
 Launcher je zove:

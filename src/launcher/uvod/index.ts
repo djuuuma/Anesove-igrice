@@ -2,6 +2,7 @@ import { blockEscape } from './block-escape';
 import { cuvariCarsije } from './cuvari-carsije';
 import { klikeri } from './klikeri';
 import { ludiSpust } from './ludi-spust';
+import { neLjutiSe } from './ne-ljuti-se';
 import { salter } from './salter';
 import { sestoboj } from './sestoboj';
 import { sevdah } from './sevdah';
@@ -24,6 +25,7 @@ const UVODI: Readonly<Record<string, Uvod>> = {
   sudoku,
   klikeri,
   sevdah,
+  'ne-ljuti-se': neLjutiSe,
 };
 
 /** Uvod igre; igra koja ga još nema dobije ime na pločicama i krug, bez svojih slika. */

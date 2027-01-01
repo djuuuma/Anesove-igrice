@@ -17,6 +17,17 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.13.0] – 2027-01-01
+
+- **Nova igra: Ne ljuti se.** Krug, četiri figure i kocka, po uzoru na „Čovječe, ne ljuti se“. Figure imaju lica i ljute se,
+  a ko je stalno vraćan kući napuni živac, udari o sto i baca ponovo.
+- Četiri table: Klasična, Jezero (čamci), Bjelašnica (led) i Ćilim (sigurna šara).
+- Kutije iznenađenja s kolom sreće i 13 moći. Mogu se isključiti, a u Ludnici ih je duplo više.
+- Protiv tri računara (Amra, Dedo, Komšija), s prijateljima za istim telefonom ili uživo: 2–4 igrača, soba s kodom ili linkom.
+  Ko se ne javi 20 sekundi, umjesto njega odigra računar, a u partiju se može vratiti.
+- Rang-lista pobjeda uživo i četiri nove značke (ukupno 49). Baza: migracija 0057.
+- Početna: pločica i uvod za novu igru.
+
 ## [1.12.0] – 2027-01-01
 
 - Čuvari čaršije: 18 zadataka, po tri na svakoj mapi. Kratki su (5–15 talasa), svaki ima jedno neobično pravilo, a otvore

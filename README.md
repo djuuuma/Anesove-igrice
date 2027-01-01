@@ -2,7 +2,7 @@
 
 Kolekcija mobilnih igrica (PWA). Vite + React + TypeScript.
 
-Trenutna verzija: **1.12.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
+Trenutna verzija: **1.13.0** — šta je mijenjano po verzijama piše u [CHANGELOG.md](CHANGELOG.md).
 
 ## Igre
 
@@ -18,6 +18,7 @@ Trenutna verzija: **1.12.0** — šta je mijenjano po verzijama piše u [CHANGEL
 | Sudoku | [`src/games/sudoku/`](src/games/sudoku/) | `/sudoku` |
 | Klikeri | [`src/games/klikeri/`](src/games/klikeri/) | `/klikeri` |
 | Sevdah | [`src/games/sevdah/`](src/games/sevdah/) | `/sevdah` |
+| Ne ljuti se | [`src/games/ne-ljuti-se/`](src/games/ne-ljuti-se/) | `/ne-ljuti-se` |
 
 Svaka igra živi u svom folderu `src/games/<ime-igre>/` (njen `index.ts` izvozi `GameModule`)
 i dodaje se u spisak u [`src/games/registry.ts`](src/games/registry.ts). Bilješke o kodu igre su

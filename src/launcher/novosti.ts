@@ -13,6 +13,15 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.13.0',
+    date: '2027-01-01',
+    items: [
+      'Nova igra: Ne ljuti se! Obiđi krug prije ostalih, na četiri različite table i s figurama koje se stvarno ljute.',
+      'Kutije iznenađenja: zavrti kolo i dobij jednu od 13 moći, dobru ili lošu.',
+      'Igraj protiv Amre, Dede i Komšije, s prijateljima za istim telefonom ili uživo preko koda.',
+    ],
+  },
+  {
     version: '1.12.0',
     date: '2027-01-01',
     items: [
