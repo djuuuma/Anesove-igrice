@@ -1,5 +1,5 @@
 /**
- * Rang-lista (migracija 0040, plan §9): broj trofeja (medalje i pečati), pa najveći preživljen talas. Launcher je
+ * Rang-lista (migracije 0040 i 0056, plan §9): broj trofeja (medalje i pečati), pa najveći preživljen talas. Launcher je
  * učitava odmah, pa ovdje nema mapa ni three.js.
  */
 import { withTimeout } from '../../../lib/async';

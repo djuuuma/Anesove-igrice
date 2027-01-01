@@ -167,7 +167,7 @@ export interface RedNapretka {
   srednje: boolean;
   tesko: boolean;
   talas: number;
-  /** Pečati; baza bez kolone `zadaci` ovo polje preskoči i ne vrati, pa pečati ostanu na uređaju. */
+  /** Pečati: id-jevi riješenih zadataka (migracija 0056); baza ih samo dodaje. */
   zadaci?: string[];
 }
 

@@ -14,10 +14,10 @@ export const cuvariCarsije: GameModule = {
   description: 'Odbrani Baščaršiju: postavi ćevabdžije, nane i golubare uz put i zaustavi policiju.',
   accent: 'linear-gradient(135deg, #a35b2b 0%, #3a2719 100%)',
   logo,
-  /** Rang-lista po broju medalja, pa najvećem talasu (RPC get_cuvari_carsije_leaderboard, migracija 0040). */
+  /** Rang-lista po broju medalja i pečata, pa najvećem talasu (RPC get_cuvari_carsije_leaderboard, migracija 0056). */
   leaderboard: rangLista,
   hasSavedRun,
-  /** Značke (docs/plan-dostignuca.md §6): sve tri računa baza iz cuvari_carsije_progress, i stari napredak. */
+  /** Značke (docs/plan-dostignuca.md §6): sve računa baza iz cuvari_carsije_progress, i stari napredak. */
   achievements: [
     {
       id: 'cuvari-carsije.medalje',
@@ -40,6 +40,14 @@ export const cuvariCarsije: GameModule = {
       icon: 'rekord',
       description: 'pobjeda na Teškom',
       goal: 'pobjeda na Teškom (bilo koja mapa)',
+    },
+    {
+      id: 'cuvari-carsije.pecati',
+      name: 'Pečati',
+      icon: 'pecat',
+      description: 'pečati za riješene zadatke',
+      goal: '{n} {w}',
+      words: ['pečat', 'pečata', 'pečata'],
     },
   ],
   mount(container, ctx) {
