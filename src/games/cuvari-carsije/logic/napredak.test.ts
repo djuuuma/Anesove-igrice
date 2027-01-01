@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { POPIS } from '../maps';
 import {
-  bodovi, brava, brojMedalja, dostupniTornjevi, izRedova, mapaOtkljucana, medaljeCetvrti, noviNapredak, procitajNapredak,
-  spojiNapredak, tornjeviPrviPut, uRedove, upisiPobjedu, upisiTalas,
+  bodovi, brava, brojMedalja, brojPecata, dostupniTornjevi, imaPecat, izRedova, mapaOtkljucana, medaljeCetvrti, noviNapredak, pecatiCetvrti, procitajNapredak,
+  spojiNapredak, tornjeviPrviPut, uRedove, upisiPecat, upisiPobjedu, upisiTalas, zadaciOtkljucani,
 } from './napredak';
-import { medaljaRijec, opisBodova } from './bodovi';
+import { opisBodova, trofejRijec } from './bodovi';
 
 describe('napredak (plan §8–9)', () => {
   it('na početku: prva mapa i tri tornja', () => {
@@ -41,7 +41,7 @@ describe('napredak (plan §8–9)', () => {
 
   it('pobjeda na bilo kojoj težini otvara sljedeću mapu i toranj', () => {
     const { napredak: n1, novo } = upisiPobjedu(noviNapredak(), 'bascarsija', 'tesko');
-    expect(novo).toEqual({ medalja: true, mape: ['ferhadija'], tornjevi: ['sebilj'] });
+    expect(novo).toEqual({ medalja: true, mape: ['ferhadija'], tornjevi: ['sebilj'], zadaci: true });
     expect(mapaOtkljucana(n1, 'ferhadija')).toBe(true);
     expect(mapaOtkljucana(n1, 'obala')).toBe(false);
     const { napredak: n2, novo: novo2 } = upisiPobjedu(n1, 'ferhadija', 'lako');
@@ -53,7 +53,7 @@ describe('napredak (plan §8–9)', () => {
     let n = noviNapredak();
     n = upisiPobjedu(n, 'bascarsija', 'srednje').napredak;
     const r = upisiPobjedu(n, 'bascarsija', 'srednje');
-    expect(r.novo).toEqual({ medalja: false, mape: [], tornjevi: [] });
+    expect(r.novo).toEqual({ medalja: false, mape: [], tornjevi: [], zadaci: false });
     n = upisiPobjedu(r.napredak, 'bascarsija', 'lako').napredak;
     expect(n.medalje.bascarsija).toEqual(['lako', 'srednje']);
     expect(brojMedalja(n)).toBe(2);
@@ -89,40 +89,62 @@ describe('napredak (plan §8–9)', () => {
     const n = procitajNapredak({
       medalje: { bascarsija: ['tesko', 'nesto', 'lako'], nepostoji: ['lako'], ferhadija: 'lako' },
       najvisiTalas: { bascarsija: 14, obala: -3, ferhadija: 2.5 },
+      pecati: { bascarsija: ['fildzan', 'nema-ga', 'nane', 'nane'], nepostoji: ['nane'], obala: 'nocna', ferhadija: ['nane'] },
     });
-    expect(n).toEqual({ verzija: 1, medalje: { bascarsija: ['lako', 'tesko'] }, najvisiTalas: { bascarsija: 14 } });
+    expect(n).toEqual({ verzija: 1, medalje: { bascarsija: ['lako', 'tesko'] }, najvisiTalas: { bascarsija: 14 }, pecati: { bascarsija: ['nane', 'fildzan'] } });
+    // zapis iz verzije prije zadataka nema pečata
+    expect(procitajNapredak({ verzija: 1, medalje: { obala: ['lako'] }, najvisiTalas: {} })).toEqual({ ...noviNapredak(), medalje: { obala: ['lako'] } });
   });
 
   it('spajanje s nalogom: sve medalje iz oba, veći talas', () => {
-    const a = { verzija: 1 as const, medalje: { bascarsija: ['lako' as const] }, najvisiTalas: { bascarsija: 30, obala: 4 } };
-    const b = { verzija: 1 as const, medalje: { bascarsija: ['tesko' as const], ferhadija: ['srednje' as const] }, najvisiTalas: { bascarsija: 12 } };
+    const a = { verzija: 1 as const, medalje: { bascarsija: ['lako' as const] }, najvisiTalas: { bascarsija: 30, obala: 4 }, pecati: { bascarsija: ['roj'] } };
+    const b = { verzija: 1 as const, medalje: { bascarsija: ['tesko' as const], ferhadija: ['srednje' as const] }, najvisiTalas: { bascarsija: 12 }, pecati: { bascarsija: ['nane', 'roj'], obala: ['nocna'] } };
     const n = spojiNapredak(a, b);
     expect(n.medalje).toEqual({ bascarsija: ['lako', 'tesko'], ferhadija: ['srednje'] });
     expect(n.najvisiTalas).toEqual({ bascarsija: 30, obala: 4 });
+    expect(n.pecati).toEqual({ bascarsija: ['nane', 'roj'], obala: ['nocna'] });
     expect(spojiNapredak(n, noviNapredak())).toEqual(n);
     expect(a.medalje.bascarsija).toEqual(['lako']);
   });
 
   it('redovi za bazu i nazad', () => {
-    const n = { verzija: 1 as const, medalje: { bascarsija: ['lako' as const, 'tesko' as const] }, najvisiTalas: { bascarsija: 31, obala: 5000 } };
+    const n = { verzija: 1 as const, medalje: { bascarsija: ['lako' as const, 'tesko' as const] }, najvisiTalas: { bascarsija: 31, obala: 5000 }, pecati: { bascarsija: ['nane'] } };
     const r = uRedove(n);
     expect(r).toEqual([
-      { map_id: 'bascarsija', lako: true, srednje: false, tesko: true, talas: 31 },
-      { map_id: 'obala', lako: false, srednje: false, tesko: false, talas: 999 },
+      { map_id: 'bascarsija', lako: true, srednje: false, tesko: true, talas: 31, zadaci: ['nane'] },
+      { map_id: 'obala', lako: false, srednje: false, tesko: false, talas: 999, zadaci: [] },
     ]);
     expect(uRedove(noviNapredak())).toEqual([]);
     const nazad = izRedova([...r, { map_id: 'mapa-iz-buducnosti', lako: true, srednje: false, tesko: false, talas: 3 }, null, 7]);
-    expect(nazad).toEqual({ verzija: 1, medalje: { bascarsija: ['lako', 'tesko'] }, najvisiTalas: { bascarsija: 31, obala: 999 } });
+    expect(nazad).toEqual({ verzija: 1, medalje: { bascarsija: ['lako', 'tesko'] }, najvisiTalas: { bascarsija: 31, obala: 999 }, pecati: { bascarsija: ['nane'] } });
+    // baza prije migracije ne vraća pečate
+    expect(izRedova(r.map(({ zadaci: _, ...red }) => red)).pecati).toEqual({});
     expect(izRedova('x')).toEqual(noviNapredak());
   });
 
   it('bodovi i njihov opis', () => {
-    expect(bodovi({ verzija: 1, medalje: {}, najvisiTalas: { obala: 5000 } })).toBe(999);
-    expect([1, 2, 4, 5, 11, 12, 21, 22].map(medaljaRijec)).toEqual([
-      '1 medalja', '2 medalje', '4 medalje', '5 medalja', '11 medalja', '12 medalja', '21 medalja', '22 medalje',
+    expect(bodovi({ ...noviNapredak(), najvisiTalas: { obala: 5000 } })).toBe(999);
+    expect([0, 1, 2, 5, 11, 21, 22, 111].map(trofejRijec)).toEqual([
+      '0 trofeja', '1 trofej', '2 trofeja', '5 trofeja', '11 trofeja', '21 trofej', '22 trofeja', '111 trofeja',
     ]);
-    expect(opisBodova(7042)).toBe('7 medalja · talas 42');
-    expect(opisBodova(3000)).toBe('3 medalje');
-    expect(opisBodova(17)).toBe('0 medalja · talas 17');
+    expect(opisBodova(21062)).toBe('21 trofej · talas 62');
+    expect(opisBodova(3000)).toBe('3 trofeja');
+    expect(opisBodova(17)).toBe('0 trofeja · talas 17');
+  });
+
+  it('pečati: zadaci se otvore prvom pobjedom, a svaki pečat vrijedi kao medalja', () => {
+    const n0 = noviNapredak();
+    expect(zadaciOtkljucani(n0, 'bascarsija')).toBe(false);
+    const prva = upisiPobjedu(n0, 'bascarsija', 'lako'), druga = upisiPobjedu(prva.napredak, 'bascarsija', 'tesko');
+    expect([prva.novo.zadaci, druga.novo.zadaci]).toEqual([true, false]);
+    expect(zadaciOtkljucani(prva.napredak, 'bascarsija')).toBe(true);
+    const a = upisiPecat(druga.napredak, 'bascarsija', 'roj'), b = upisiPecat(a.napredak, 'bascarsija', 'nane');
+    expect([a.nov, b.nov]).toEqual([true, true]);
+    expect(b.napredak.pecati).toEqual({ bascarsija: ['nane', 'roj'] });
+    expect(druga.napredak.pecati).toEqual({});
+    expect(upisiPecat(b.napredak, 'bascarsija', 'roj')).toEqual({ napredak: b.napredak, nov: false });
+    expect([imaPecat(b.napredak, 'bascarsija', 'roj'), imaPecat(b.napredak, 'ferhadija', 'suprotno')]).toEqual([true, false]);
+    expect([brojMedalja(b.napredak), brojPecata(b.napredak), bodovi(b.napredak)]).toEqual([2, 2, 4000]);
+    expect([pecatiCetvrti(b.napredak, 'carsija'), pecatiCetvrti(b.napredak, 'stari-grad')]).toEqual([{ ima: 2, ukupno: 9 }, { ima: 0, ukupno: 9 }]);
   });
 });
