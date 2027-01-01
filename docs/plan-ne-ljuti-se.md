@@ -8,8 +8,8 @@ sreće izvuče moć ili nevolju. Ko je stalno vraćan kući puni živac i smije 
 Igrivi prijedlog (jedan fajl, radi na telefonu i bez interneta):
 [`mockups/ne-ljuti-se.html`](../mockups/ne-ljuti-se.html).
 
-**Status (2027-01-01):** plan je odobren (odluke su u §13). Korak 1 iz §11 (osnova) je napravljen u
-`src/games/ne-ljuti-se/`; slijede kutije. Poređenje s ostala tri
+**Status (2027-01-01):** plan je odobren (odluke su u §13). Koraci 1 i 2 iz §11 (osnova i kutije) su napravljeni u
+`src/games/ne-ljuti-se/`; slijede ostale table. Poređenje s ostala tri
 prijedloga i način mjerenja: [`plan-nove-igre-2.md`](plan-nove-igre-2.md).
 
 ## 1. Šta je novo u ovoj verziji
@@ -90,7 +90,7 @@ pomjere najviše za 4 poena gore ili 8 dole, pa nijedna sama ne odluči partiju.
 - Zamka je jedna po igraču i svi je vide. Zato je dobra: tjera druge da biraju drugu figuru.
 - Hamajlija i šara na Ćilimu štite i od Pauka i od Zamjene, ali ne od Zamke, Pegle i Propuha.
 
-**Izbor prije partije:** Bez kutija / Obično (do 3) / Ludnica (do 6). Klasična bez kutija je prava stara igra.
+**Izbor prije partije:** Bez kutija / Kutije (do 3, u tabelama „Obično“) / Ludnica (do 6). Klasična bez kutija je prava stara igra.
 
 ### Šta kaže simulacija
 
@@ -167,7 +167,7 @@ pomjere najviše za 4 poena gore ili 8 dole, pa nijedna sama ne odluči partiju.
 
 ## 8. Baza, igra uživo i značke
 
-Sljedeći slobodan broj migracije (sad je to 0056); broj se uzima tek kad se migracija priprema. Tabele i kod su svoji, igra
+Sljedeći slobodan broj migracije (sad je to 0057); broj se uzima tek kad se migracija priprema. Tabele i kod su svoji, igra
 ne uvozi tuđi kod.
 
 - `nlj_partije(id, kod, tabla, kutije, stanje, verzija, na_redu, rok, status)`. `stanje` je JSON s figurama, živcima,
@@ -223,7 +223,7 @@ Svaka stavka je jedan commit.
 
 1. **Gotovo.** `igra/ne-ljuti-se-osnova`: pravila s testovima · Klasična tabla i figure · kocka · tri lika · početak i kraj · čuvanje
    partije · zvuk.
-2. `igra/ne-ljuti-se-kutije`: moći s testovima · kutije i kolo · izbor polja i figure · spisak moći.
+2. **Gotovo.** `igra/ne-ljuti-se-kutije`: moći s testovima · kutije i kolo · izbor polja i figure · spisak moći.
 3. `igra/ne-ljuti-se-table`: Jezero · Bjelašnica · Ćilim · izbor table.
 4. `igra/ne-ljuti-se-uzivo`: migracija i funkcija s testom · veza i sobe · ekran uživo · rang-lista i značke.
 5. `igra/zajednicko-ne-ljuti-se-pocetna`: sličica i uvod na početnoj (odvojeno, zajednički kod).
