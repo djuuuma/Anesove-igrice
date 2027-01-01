@@ -4,6 +4,7 @@
  */
 import type { KodSposobnosti, Oblik, Udar } from '../data/nadogradnje';
 import type { Mapa } from '../maps/types';
+import type { Zadatak } from './zadaci';
 
 export const VRSTE_STETE = ['udarac', 'vatra', 'voda', 'zvuk'] as const;
 /** Vrsta štete (plan §5): bačene stvari, vatra, voda, zvuk. */
@@ -232,6 +233,12 @@ export interface Stanje {
   zone: Zona[];
   sljedeciId: number;
   rng: number;
+  /** Partija je zadatak: kratka, sa svojim pravilima i ciljem. */
+  zadatak?: Zadatak;
+  /** Sav KM zarađen u partiji (za protivnike, talase i iz Suvenirnica; bez prodaje tornjeva). */
+  zaradjeno: number;
+  /** Koliko je zdravlja do sada skinuto kojom vrstom štete. */
+  steta: Record<VrstaStete, number>;
 }
 
 export type Dogadjaj =
