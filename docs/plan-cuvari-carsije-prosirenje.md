@@ -5,7 +5,8 @@ treba imati još puno nivoa, mapa, tornjeva, sadržaja općenito“.
 
 **Status (2026-12-29):** vlasnik je odgovorio na pitanja 2–5 (§12) i dao znak za početak. **Izdanje 1 („Temelj“)
 je u verziji 1.6.0**. **Izdanje 2 („Stari grad“) je u verziji 1.8.0**: tri mape, Kazandžija i Harmonikaš,
-dodaci „U civilu“ i „S termosicom“, Veliki pauk i svoji talasi (kako tačno rade piše u `CODEBASE.md` igre). Poslije njega su
+dodaci „U civilu“ i „S termosicom“, Veliki pauk i svoji talasi (kako tačno rade piše u `CODEBASE.md` igre). **Izdanje 3
+(„Zadaci“) je napisano**: 18 zadataka, pečati i Šahisti; pečati na nalogu i značka čekaju migraciju (§9). Poslije izdanja 2 su
 urađeni **slojeviti protivnici** na svim mapama ([`plan-cuvari-carsije-slojevi.md`](plan-cuvari-carsije-slojevi.md)), pa brojke
 bota u §1 i §2 važe za igru prije slojeva. Prije toga je urađeno mjerenje
 tadašnje igre (§1) i proba ruta za svih 15 novih mapa (§2). Osnovna pravila igre su u
@@ -246,7 +247,7 @@ Prvih 18:
 |---|---|---|---|
 | Baščaršija | **Samo nane** (12 talasa) | **Roj nad Sebiljem:** samo leteći (10) | **Jedan fildžan:** niko ne smije proći (10) |
 | Ferhadija | **Suprotan smjer** (12) | **Racija:** talasi idu bez pauze (12) | **Sezona:** zaradi 5.000 KM do 12. talasa |
-| Obala Miljacke | **Četiri majstora:** najviše 4 tornja (15) | **Dva komandira:** pripremi se za jedan veliki talas (5) | **Noćna smjena:** počni od 20. talasa sa 6.000 KM (10) |
+| Obala Miljacke | **Četiri majstora:** najviše 4 tornja (15) | **Dva komandira:** pripremi se za jedan veliki talas (5) | **Noćna smjena:** počni od 20. talasa sa 5.000 KM (10) |
 | Bezistan | **Golubarev dan:** samo Golubari (12) | **Skupa čaršija:** cijene duple (12) | **Suprotan smjer** (12) |
 | Vijećnica | **Bez nadogradnji** (10) | **Ministar dolazi:** jedna kolona, 8.000 KM (5) | **Nema povratka:** bez prodaje, a svaki toranj samo jednom (12) |
 | Drvenija | **Svirka:** barem pola štete zvukom (12) | **Tajna služba:** svi u civilu (10) | **Žurba:** svi 30 % brži (12) |
@@ -256,6 +257,9 @@ tornjevi, pravila i cilj. Osam pravila (`obrnuto`, `bezPauze`, `najviseTornjeva`
 `bezNadogradnji`, `poJedan`, `mnozilacCijena`, `mnozilacBrzine`) i tri vrste cilja (preživi, zaradi, šteta
 određenom vrstom) dovoljni su za svih 54. Za svaki zadatak test ima zapisan redoslijed gradnje kojim ga bot
 prođe, pa nijedan ne može izaći nerješiv.
+
+Novac i fildžani su naštimani botom: nasumične gradnje većinom izgube, a zapisano rješenje prođe. „Noćna smjena“
+je zato dobila 5.000 KM umjesto prvobitnih 6.000.
 
 ## 8. Meni i udobnost
 
@@ -293,7 +297,7 @@ Svako izdanje je jedna ili više grana `igra/cuvari-carsije-<naziv>` i poslije n
 |---|---|---|---|
 | 1 | **Temelj** (`-temelj`), **gotovo** | mape se učitavaju jedna po jedna, pravila mapa kao podaci, talasi po četvrti, meni po četvrtima, traka tornjeva, najava talasa, ×3 i „Sam pusti talase“ | srednje |
 | 2 | **Stari grad** (`-stari-grad`) | mape 4–6; Kazandžija i Harmonikaš; „U civilu“ i „S termosicom“; Veliki pauk | veliko |
-| 3 | **Zadaci** (`-zadaci`) | 18 zadataka za mape 1–6, migracija, pečati, značke; Šahisti | srednje |
+| 3 | **Zadaci** (`-zadaci`), **napisano** | 18 zadataka za mape 1–6, migracija, pečati, značke; Šahisti | srednje |
 | 4 | **Mahale** (`-mahale`) | mape 7–9; Kafedžija i Mačke; Motociklista, Vodič sa psom, Inspektor; Načelnik; 9 zadataka | veliko |
 | 5 | **Grad** (`-grad`) | mape 10–12; Tramvaj; Komunalac, Vodeni top, Kordon; 9 zadataka | veliko |
 | 6 | **Izletišta** (`-izletista`) | mape 13–15; Ribar (i mjesta na vodi na Obali i Vijećnici); Crni kombi, Nosač dronova; Bob četverac; 9 zadataka | veliko |
