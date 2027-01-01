@@ -1,7 +1,8 @@
 /** Partija u toku: generator iz pravila javlja šta se desilo, a ovdje se to vidi, čuje i, kad je red na čovjeka, pita. */
-import { cilj, partija, type Dogadjaj, type Odgovor, type Pitanje, type Stanje } from '../logic/pravila';
+import { partija, type Dogadjaj, type Odgovor, type Pitanje } from '../logic/pravila';
 import { odluci } from '../logic/racunar';
 import { ime, jeCovjek, jeSam, okrenut, type Sastav } from '../logic/sastav';
+import { cilj, type Stanje } from '../logic/stanje';
 import { BROJ_POLJA, STRANE, tablaPo, type Strana } from '../logic/table';
 import type { Zvuk } from '../zvuk';
 import { MENI, SAKA } from './izgled';

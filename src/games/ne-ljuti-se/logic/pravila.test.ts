@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { cekaSesticu, cilj, izZapisa, novaPartija, partija, poredak, potezi, prijetnji, tudja, type Dogadjaj, type Odgovor, type Pitanje, type Stanje } from './pravila';
+import { partija, type Dogadjaj, type Odgovor, type Pitanje } from './pravila';
 import { odluci } from './racunar';
+import { cekaSesticu, cilj, izZapisa, novaPartija, poredak, potezi, prijetnji, tudja, type Stanje } from './stanje';
 import { KLASICNA, mjesto, STRANE, TABLE, tablaPo, type Strana } from './table';
 
 const stanje = (figure: number[][], jos: Partial<Stanje> = {}): Stanje => ({ tabla: 'klasicna', igraju: [0, 1, 2, 3], cilj: 4, naRedu: 3, figure, zivci: [0, 0, 0, 0], rng: 1, ...jos });

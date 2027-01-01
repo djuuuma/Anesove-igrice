@@ -13,9 +13,10 @@ computers are counted only on the device.
   from its own start, 40–43 in the goal.
   - `table.ts`: boards as data, in units of one field (9 × 13). Every board has 40 path fields and 10 between starts, so the
     rules never depend on the board.
+  - `stanje.ts`: the game state and everything computed from it (who can go where, threats, `izZapisa` = checked saved state).
   - `pravila.ts`: `partija(stanje)` is a **generator**: it yields what happened (`baci`, `palo`, `korak`, `vracena`, …) and stops
     at `biraj` until it gets an answer. UI, computers and tests all drive the same generator. Dice come from `stanje.rng`, so
-    a resumed game throws the same numbers. Capturing is **not mandatory** (owner's decision). `izZapisa` checks a saved state.
+    a resumed game throws the same numbers. Capturing is **not mandatory** (owner's decision).
   - `racunar.ts`: three characters = one scoring function with different weights (`NARAVI`). Measured over 8,000 quick games:
     Amra 27, Dedo 27, Komšija 24, neutral 22 % wins; a quick 4-player game is about 185 throws. Re-measure after changing rules.
   - `sastav.ts`: who sits where (`ja`, `prijatelj`, `racunar`, `niko`) and all names. Alone you are „Ti“; with friends everyone

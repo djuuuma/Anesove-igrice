@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { novaPartija } from './logic/pravila';
 import { POCETNI, type Sastav } from './logic/sastav';
+import { novaPartija } from './logic/stanje';
 import { hasSavedRun, sacuvajPartiju, sacuvajPostavke, ucitajPartiju, ucitajPostavke } from './sacuvano';
 
 const mapa = new Map<string, string>();

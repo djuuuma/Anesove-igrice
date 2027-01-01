@@ -1,6 +1,6 @@
 /** Tabla na ekranu: crtež se nacrta jednom, a figure se pomjeraju samo s `transform`. */
 import { BROJ_POLJA, FIGURA, mjesto, STRANE, type Mjesto, type Strana, type Tabla } from '../logic/table';
-import { prijetnji, PUN_ZIVAC, type Stanje } from '../logic/pravila';
+import { prijetnji, PUN_ZIVAC, type Stanje } from '../logic/stanje';
 import { figura, type Lice } from './figura';
 import { INK } from './izgled';
 import type { Ritam } from './ritam';

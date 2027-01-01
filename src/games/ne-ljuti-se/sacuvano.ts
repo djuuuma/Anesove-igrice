@@ -1,6 +1,6 @@
 /** Sve što se pamti na uređaju, po igraču (null = gost). Nikad ne baca grešku. */
-import { izZapisa, type Stanje } from './logic/pravila';
 import { igraju, POCETNI, procitajSastav, type Sastav } from './logic/sastav';
+import { izZapisa, type Stanje } from './logic/stanje';
 import { KLASICNA, tablaPo } from './logic/table';
 
 const VERZIJA = 1;

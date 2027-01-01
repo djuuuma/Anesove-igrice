@@ -1,6 +1,6 @@
 /** Kraj: postolje u bojama strana. Zadnji se puši. */
-import { poredak, type Stanje } from '../logic/pravila';
 import { ime, jeSam, prviTekst, type Sastav } from '../logic/sastav';
+import { poredak, type Stanje } from '../logic/stanje';
 import { figura } from './figura';
 
 /** Visina stepenice po mjestu, u procentima. */

@@ -1,7 +1,7 @@
 /** Ne ljuti se u launcheru: ekrani i čuvanje. */
 import type { GameContext } from '../types';
-import { novaPartija, type Stanje } from './logic/pravila';
 import { igraju, jeCovjek, jeSam, type Sastav } from './logic/sastav';
+import { novaPartija, type Stanje } from './logic/stanje';
 import type { Strana } from './logic/table';
 import { sacuvajPartiju, sacuvajPostavke, ucitajPartiju, ucitajPostavke, type Postavke } from './sacuvano';
 import { Kraj } from './view/Kraj';

@@ -2,7 +2,8 @@
  * Računari su likovi: ista ocjena poteza, a svako drugačije važe razloge. Kocka je svima ista i niko ne
  * gleda unaprijed. Mjereno na 8.000 brzih partija u četvero: Amra 27, Dedo 27, Komšija 24, četvrti 22 %.
  */
-import { cilj, prijetnji, tudja, type Odgovor, type Pitanje, type Stanje } from './pravila';
+import type { Odgovor, Pitanje } from './pravila';
+import { cilj, prijetnji, tudja, type Stanje } from './stanje';
 import { BROJ_POLJA, type Strana } from './table';
 
 export interface Narav {
