@@ -290,10 +290,12 @@ export class Partija {
         else if (tw?.vrsta === 'harmonikas') this.o.zvuk.takt(tw.grane[1] > 0, tw.grane[0] > 1 && tw.ciklus % 4 === 0);
       } else if (e.t === 'figura') {
         this.majstori.napad(e.toranj);
+        this.o.zvuk.figura();
         if (this.odabran === e.toranj) this.popuniPanel();
       } else if (e.t === 'figura-pala') {
         // skočila je dalje ako odavde leti (`cx`, `cz` je mjesto s kojeg je krenula)
         this.figure.pala(e.id, e.x, e.z, this.st.projektili.some((p) => p.oblik === 'figura' && p.cx === e.x && p.cz === e.z));
+        this.o.zvuk.figuraPala();
         if (this.odabran === e.toranj) this.popuniPanel();
       } else if (e.t === 'omama') {
         const k = this.st.protivnici.find((p) => p.id === e.od);
