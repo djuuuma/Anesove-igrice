@@ -14,6 +14,7 @@ import {
 } from './igra';
 import { polozaj, stazeMape } from './put';
 import { statTornja, statistika } from './statistika';
+import type { Zadatak } from './zadaci';
 import type { Protivnik, Stanje, Tezina, Toranj, VrstaProtivnika, VrstaTornja } from './types';
 
 /**
@@ -163,6 +164,7 @@ export class Bot {
         const m = mjestoZa(this.st, p.t);
         if (!m) { if (this.i >= this.s.red.length) this.gotovo = true; this.i++; continue; }
         const r = postaviToranj(this.st, p.t, m[0], m[1]);
+        if (!r.ok && (r.razlog === 'previse' || r.razlog === 'jedan')) { this.gotovo = this.i >= this.s.red.length; this.moji.push(null); this.i++; continue; }
         if (!r.ok) return;
         this.moji.push(r.toranj);
         this.i++;
@@ -201,8 +203,8 @@ export class Bot {
 const uTalasu = (st: Stanje) => st.faza === 'talas';
 
 /** Odigraj partiju do pobjede, poraza ili talasa `doTalasa`. */
-export function odigraj(mapa: Mapa, tezina: Tezina, s: Strategija, o: { seed?: number; doTalasa?: number; dostupni?: VrstaTornja[]; trag?: (st: Stanje) => void } = {}): RezultatBota {
-  const st = novaIgra(mapa, tezina, { seed: o.seed ?? 1, dostupni: o.dostupni });
+export function odigraj(mapa: Mapa, tezina: Tezina, s: Strategija, o: { seed?: number; doTalasa?: number; dostupni?: VrstaTornja[]; zadatak?: Zadatak; trag?: (st: Stanje) => void } = {}): RezultatBota {
+  const st = novaIgra(mapa, tezina, { seed: o.seed ?? 1, dostupni: o.dostupni, zadatak: o.zadatak });
   const bot = new Bot(st, s);
   const vrsta = new Map<number, VrstaProtivnika>();
   const gubici: Partial<Record<VrstaProtivnika, number>> = {};
@@ -236,8 +238,8 @@ export function odigraj(mapa: Mapa, tezina: Tezina, s: Strategija, o: { seed?: n
 // ---------------- strategije ----------------
 
 
-const T = (t: VrstaTornja): Potez => ({ t });
-const N = (n: number, a: number, b = 0): Potez => ({ n, a, b });
+export const T = (t: VrstaTornja): Potez => ({ t });
+export const N = (n: number, a: number, b = 0): Potez => ({ n, a, b });
 
 /** Strategije za balans. Indeksi u `N` su redom postavljanja tornjeva. */
 export const STRATEGIJE = {
