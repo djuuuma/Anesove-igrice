@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <!-- Ne ljuti se: ljuta crvena figura na sredini table -->
+  <defs><clipPath id="r"><rect width="96" height="96" rx="26"/></clipPath><clipPath id="f"><path d="M19 43C18 50 8 54 8 64 8 70 13 72.500 18 72.500H42C47 72.500 52 70 52 64 52 54 42 50 41 43Z"/><circle cx="30" cy="25" r="20.500"/></clipPath></defs>
+  <g clip-path="url(#r)">
+    <path d="M0 0h96v96H0z" fill="#f1eefa"/>
+    <path d="M0 0h36v36H0z" fill="#2467e8"/><path d="M60 0h36v36H60z" fill="#ffbe1a"/><path d="M60 60h36v36H60z" fill="#1c9c58"/><path d="M0 60h36v36H0z" fill="#e8352b"/>
+  </g>
+  <g transform="translate(13.800 4.200) scale(1.140)">
+    <g stroke-linejoin="round" fill="#fff" stroke="#fff" stroke-width="11"><path d="M19 43C18 50 8 54 8 64 8 70 13 72.500 18 72.500H42C47 72.500 52 70 52 64 52 54 42 50 41 43Z"/><circle cx="30" cy="25" r="20.500"/></g>
+    <g stroke-linejoin="round" fill="#1d1a2f" stroke="#1d1a2f" stroke-width="5.500"><path d="M19 43C18 50 8 54 8 64 8 70 13 72.500 18 72.500H42C47 72.500 52 70 52 64 52 54 42 50 41 43Z"/><circle cx="30" cy="25" r="20.500"/></g>
+    <path d="M19 43C18 50 8 54 8 64 8 70 13 72.500 18 72.500H42C47 72.500 52 70 52 64 52 54 42 50 41 43Z" fill="#e8352b"/><circle cx="30" cy="25" r="20.500" fill="#ff2a1a"/>
+    <g clip-path="url(#f)"><path d="M40 40H60V78H30C40 66 40 52 40 40Z" fill="#ad1a17"/><path d="M44 5C57 16 54 40 33 45.500H60V0Z" fill="#ad1a17" opacity=".5"/><path d="M14.500 20Q17 11 25.500 8.500" fill="none" stroke="#ff9a8f" stroke-width="4" stroke-linecap="round"/></g>
+    <ellipse cx="22" cy="25" rx="6.300" ry="7.300" fill="#fff"/><circle cx="23.8" cy="26" r="3.200" fill="#1d1a2f"/><ellipse cx="38" cy="25" rx="6.300" ry="7.300" fill="#fff"/><circle cx="36.2" cy="26" r="3.200" fill="#1d1a2f"/>
+    <path d="M13 13.500 27 20M47 13.500 33 20" stroke="#1d1a2f" stroke-width="4.600" stroke-linecap="round"/>
+    <path d="M21 39.500 25.500 36 30 39.500 34.500 36 39 39.500" fill="none" stroke="#1d1a2f" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M30 54 36.500 61 30 68 23.500 61Z" fill="#fff"/>
+  </g>
+</svg>
