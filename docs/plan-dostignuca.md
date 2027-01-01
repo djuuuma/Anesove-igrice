@@ -200,6 +200,7 @@ skriveni igrač) niz ne prekidaju. Isto pravilo kao pobjede/porazi u statistici 
 | `cuvari-carsije.medalje` | Čuvar | 1 / 4 / 9 medalja | baza |
 | `cuvari-carsije.talas` | Talas za talasom | preživljen 25. / 50. / 75. talas | baza |
 | `cuvari-carsije.tesko` | Zlatni čuvar | podvig: pobjeda na Teškom (bilo koja mapa) | baza |
+| `cuvari-carsije.pecati` | Pečati | 5 / 20 / 54 pečata za riješene zadatke (`0056_cuvari_zadaci.sql`) | baza |
 
 ### Ludi spust (`ludi-spust`) — stari napredak se priznaje
 
@@ -308,8 +309,8 @@ Sva pravila su u bazi: tabela `dostignuca_spisak` (ID, igra, pragovi, izvor, gra
 smjer „više/manje je bolje“) i funkcija `_dostignuca_mjere(uid)` koja za igrača izračuna trenutnu
 vrijednost svake mjere iz postojećih tabela (`scores`, `duels`, `grupe`,
 `block_escape_progress`, `cuvari_carsije_progress`), uz filter „od početka“ gdje vrijedi (§2).
-Sudoku, Klikeri i Sevdah imaju svoje funkcije `_sudoku_mjere(uid)` (0052), `_klikeri_mjere(uid)` (0054) i
-`_sevdah_mjere(uid)` (0055), a `_dostignuca_sve_mjere` spaja sve.
+Sudoku, Klikeri, Sevdah i Čuvarevi pečati imaju svoje funkcije `_sudoku_mjere(uid)` (0052), `_klikeri_mjere(uid)` (0054),
+`_sevdah_mjere(uid)` (0055) i `_cuvari_mjere(uid)` (0056), a `_dostignuca_sve_mjere` spaja sve.
 `dostignuca_provjeri()` uporedi vrijednosti s pragovima, upiše nove stepene i vrati ih.
 
 Launcher je zove:

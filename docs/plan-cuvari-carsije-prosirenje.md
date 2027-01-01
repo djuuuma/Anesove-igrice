@@ -6,7 +6,7 @@ treba imati još puno nivoa, mapa, tornjeva, sadržaja općenito“.
 **Status (2026-12-29):** vlasnik je odgovorio na pitanja 2–5 (§12) i dao znak za početak. **Izdanje 1 („Temelj“)
 je u verziji 1.6.0**. **Izdanje 2 („Stari grad“) je u verziji 1.8.0**: tri mape, Kazandžija i Harmonikaš,
 dodaci „U civilu“ i „S termosicom“, Veliki pauk i svoji talasi (kako tačno rade piše u `CODEBASE.md` igre). **Izdanje 3
-(„Zadaci“) je napisano**: 18 zadataka, pečati i Šahisti; pečati na nalogu i značka čekaju migraciju (§9). Poslije izdanja 2 su
+(„Zadaci“) je napisano**: 18 zadataka, pečati i Šahisti, a migracija 0056 je na živoj bazi (§9); čeka spajanje. Poslije izdanja 2 su
 urađeni **slojeviti protivnici** na svim mapama ([`plan-cuvari-carsije-slojevi.md`](plan-cuvari-carsije-slojevi.md)), pa brojke
 bota u §1 i §2 važe za igru prije slojeva. Prije toga je urađeno mjerenje
 tadašnje igre (§1) i proba ruta za svih 15 novih mapa (§2). Osnovna pravila igre su u
@@ -279,12 +279,13 @@ Bez ovoga se 18 mapa i 12 tornjeva ne može koristiti na telefonu:
 
 - **Mape i medalje ne traže migraciju.** Tabela `cuvari_carsije_progress` prima bilo koji `map_id`, do 50
   mapa po igraču, a starija aplikacija nepoznate mape preskoči.
-- **Pečati traže jednu migraciju** (sljedeći slobodan broj, sada `0055`; provjeriti prije pravljenja):
+- **Pečati su tražili jednu migraciju**, `0056_cuvari_zadaci.sql` (na živoj bazi od 2027-01-01):
   kolona `zadaci text[]`, `cuvari_carsije_sync` je prima i vraća, pečat se samo dodaje. Stara aplikacija ga ne
   šalje i ne smije ga obrisati. Test u `scripts/sql-tests/cuvari-carsije.mjs`.
 - **Rang-lista** broji medalje i pečate zajedno, pa najveći talas. Red piše „21 trofej · talas 62“. Oblik broja
   (× 1000 + talas) ostaje isti, pa stari rekordi vrijede.
-- **Značke** (ista migracija): „Pečati“ 5 / 20 / 54 i podvig „Cijeli grad“ za pobjedu na svih 18 mapa. Pragovi
+- **Značke** (ista migracija): „Pečati“ 5 / 20 / 54 i podvig „Cijeli grad“ za pobjedu na svih 18 mapa
+  (dodaje se tek u izdanju 7, kad mape postoje). Pragovi
   za „Čuvar“ se ne diraju.
 - **Dnevni izazov:** Čuvara danas nema na spisku jer baza ne zna šta je odigrano danas. S pečatima bi se moglo
   („Osvoji jedan pečat“), ali tek kad ih ima dovoljno; to je zajednički kod i poseban zadatak.

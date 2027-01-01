@@ -6,7 +6,7 @@ steps 2–8 (first version: 3 maps, 5 towers). Expansion (18 maps, 12 towers, sh
 „Temelj“ done, release 2 „Stari grad“: 3 maps, Kazandžija and Harmonikaš, two add-ons, boss Veliki pauk, own waves; release 3 „Zadaci“: 18 short challenges with seals, Šahisti; §10 lists the rest): `docs/plan-cuvari-carsije-prosirenje.md`;
 **layered enemies** (each one that falls lets out a weaker one; done on all maps): `docs/plan-cuvari-carsije-slojevi.md`; `scripts/data/cuvari-carsije/prijedlog-ruta.json` holds its
 trial routes and is read by no script. Registered in `registry.ts` for everyone.
-DB: migration `0040_cuvari_carsije.sql` (table `cuvari_carsije_progress`, RPCs
+DB: migrations `0040_cuvari_carsije.sql` and `0056_cuvari_zadaci.sql` (seals) (table `cuvari_carsije_progress`, RPCs
 `cuvari_carsije_sync`, `get_cuvari_carsije_leaderboard`, `get_my_cuvari_carsije_bodovi`); PGlite
 test `scripts/sql-tests/cuvari-carsije.mjs`.
 
@@ -24,7 +24,7 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
   `opisBodova` („7 trofeja · talas 42“); Home card from `get_my_cuvari_carsije_bodovi`. Loaded
   with the launcher, so it imports only `logic/bodovi.ts` (no maps).
 - `net/nalog.ts` — `uskladiNapredak(sb, n)`: sends `uRedove(n)` to `cuvari_carsije_sync` and
-  returns the merged progress (`izRedova`). The DB only adds medals and keeps the bigger wave.
+  returns the merged progress (`izRedova`). The DB only adds medals and seals and keeps the bigger wave.
 - `cuvari-carsije.css` — all classes prefixed `cc-`; imported by `view/App.ts`, so it is lazy too.
 
 - `maps/` — **generated** by `scripts/build_cuvari_carsije_mape.mjs` from
@@ -168,7 +168,7 @@ test `scripts/sql-tests/cuvari-carsije.mjs`.
     `ctx.onGameOver` only when it beats the best reported so far (after a win, back to the menu,
     exit, or a sync that brought more), so waves don't each write a score row. After every
     successful sync: `ctx.onProgressSaved()` (launcher checks badges; the DB counts
-    `cuvari-carsije.medalje` / `.talas` / `.tesko` from `cuvari_carsije_progress`; text in
+    `cuvari-carsije.medalje` / `.talas` / `.tesko` / `.pecati` from `cuvari_carsije_progress`; text in
     `index.ts` `achievements`). It owns the `CcZvuk` (unlocked on first pointerdown).
   - `zvuk.ts`: `CcZvuk` — Web Audio synth, no files; off when `ctx.soundOn` is false. Whistle
     (wave start, Komandir's stun), siren (boss appears), accordion (win, loss), tram bell
