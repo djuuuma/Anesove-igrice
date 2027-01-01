@@ -89,6 +89,24 @@ export class Zvuk {
     this.dah(240, 130, 0.6, 0, 110, 0.7);
     this.dah(3200, 70, 0.1, 50);
   }
+  /** Kutija padne na tablu. */
+  kutija() { this.ton(330, 90, 0.07, 330, 'triangle', 180); this.dah(500, 60, 0.2, 340); this.ton(300, 60, 0.03, 480, 'triangle', 200); }
+  /** Kolo škljoca kad kazaljka pređe u novu plohu; `kad` su trenuci u milisekundama. */
+  kolo(kad: readonly number[]) {
+    let zadnji = -100;
+    for (const t of kad) {
+      if (t - zadnji < 32) continue; // na početku je prebrzo da bi se razaznalo
+      zadnji = t;
+      this.ton(1250, 22, 0.05, t, 'square', 700);
+    }
+  }
+  izaslo(vrsta: 'dobro' | 'lose' | 'haos') {
+    const tonovi = vrsta === 'dobro' ? [659, 880, 1319] : vrsta === 'lose' ? [311, 262, 196] : [523, 740, 622];
+    tonovi.forEach((hz, n) => this.ton(hz, 240, 0.08, n * 95));
+  }
+  /** Prebačena figura: naprijed ili nazad kroz zrak. */
+  hujanje(gore: boolean) { this.dah(gore ? 500 : 2200, 420, 0.22, 0, gore ? 2600 : 400, 1.4); }
+  skljoc() { this.dah(3400, 40, 0.35); this.ton(190, 120, 0.16, 0, 'square', 90); }
   pobjeda() { [523, 659, 784, 1047, 1319].forEach((hz, n) => this.ton(hz, 420, 0.08, 80 + n * 105)); }
   poraz() { [392, 370, 349, 262].forEach((hz, n) => this.ton(hz, 300, 0.07, 80 + n * 170)); }
 
