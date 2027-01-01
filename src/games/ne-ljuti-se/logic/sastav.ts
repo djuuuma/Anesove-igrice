@@ -8,7 +8,7 @@ export type Sastav = readonly [Sjedi, Sjedi, Sjedi, Sjedi];
 export const JA: Strana = 3;
 export const POCETNI: Sastav = ['racunar', 'racunar', 'racunar', 'ja'];
 
-const LIKOVI: readonly { ime: string; opis: string; prvi: string }[] = [
+export const LIKOVI: readonly { ime: string; opis: string; prvi: string }[] = [
   { ime: 'Amra', opis: 'oprezna', prvi: 'Amra je prva!' },
   { ime: 'Dedo', opis: 'žuri kući', prvi: 'Dedo je prvi!' },
   { ime: 'Komšija', opis: 'sve vraća', prvi: 'Komšija je prvi!' },

@@ -1,13 +1,20 @@
 /** Ne ljuti se u launcheru: ekrani i čuvanje. */
+import { supabase } from '../../lib/supabase';
 import type { GameContext } from '../types';
-import { igraju, jeCovjek, jeSam, zaStolom, type Sastav } from './logic/sastav';
+import { bezKoda, izAdrese } from './logic/poziv';
+import { igraju, jeCovjek, jeSam, naDaljinu, zaStolom, type Sastav } from './logic/sastav';
 import { novaPartija, type Stanje } from './logic/stanje';
-import type { Strana } from './logic/table';
+import { STRANE, type Strana } from './logic/table';
+import { jeIgrac, ljudi, pocetnoStanje, sazetak } from './logic/uzivo';
+import { Api } from './net/api';
+import type { Veza } from './net/veza';
 import { sacuvajPartiju, sacuvajPostavke, ucitajPartiju, ucitajPostavke, type Postavke } from './sacuvano';
 import { Kraj } from './view/Kraj';
+import { list } from './view/list';
 import { VISINA } from './view/Ploca';
 import { Pocetak } from './view/Pocetak';
 import { Stol } from './view/Stol';
+import { Uzivo, type Ulaz } from './view/Uzivo';
 import { Zvuk } from './zvuk';
 
 interface Ekran {
@@ -26,17 +33,24 @@ export class NljApp {
   private postavke: Postavke;
   private ekran: Ekran | null = null;
   private c = 40;
+  /** Igra uživo traži nalog. */
+  private readonly api: Api | null;
 
   constructor(kamo: HTMLElement, private readonly ctx: GameContext) {
     this.postavke = ucitajPostavke(ctx.playerId);
     this.zvuk = new Zvuk(ctx.soundOn);
+    this.api = supabase && ctx.playerId ? new Api(supabase) : null;
     this.korijen.className = 'nlj';
     this.korijen.addEventListener('pointerdown', this.dodir);
     kamo.append(this.korijen);
     this.velicina = new ResizeObserver(this.mjere);
     this.velicina.observe(this.korijen);
     this.mjere();
-    this.pocetak();
+    const kod = izAdrese(location.search);
+    if (kod && this.api) {
+      history.replaceState(history.state, '', bezKoda(location.href));
+      this.uzivo({ kod });
+    } else this.pocetak();
   }
 
   unisti() {
@@ -66,16 +80,71 @@ export class NljApp {
     ekran.mjere?.(this.c);
   }
 
-  private pocetak = () => this.otvori(new Pocetak(this.postavke, {
-    zapoceta: ucitajPartiju(this.ctx.playerId) !== null,
-    promjena: (p) => this.pamti(p),
-    nova: () => this.nova(),
-    nastavi: () => {
-      const z = ucitajPartiju(this.ctx.playerId);
-      if (z) this.igraj(z.stanje, z.sastav);
-      else this.nova();
-    },
-  }));
+  private pocetak = () => {
+    const ekran = new Pocetak(this.postavke, {
+      zapoceta: ucitajPartiju(this.ctx.playerId) !== null,
+      promjena: (p) => this.pamti(p),
+      nova: () => this.nova(),
+      nastavi: () => {
+        const z = ucitajPartiju(this.ctx.playerId);
+        if (z) this.igraj(z.stanje, z.sastav);
+        else this.nova();
+      },
+      uzivo: this.api && (() => this.uzivo(null)),
+    });
+    this.otvori(ekran);
+    // ko je slučajno izašao iz aplikacije, odmah vidi da ga partija čeka
+    this.api?.moja().then((p) => { if (p?.soba.status === 'igra') ekran.ceka(); }, () => { /* bez veze se igra kao i inače */ });
+  };
+
+  private uzivo(ulaz: Ulaz) {
+    this.otvori(new Uzivo({ api: this.api!, igrac: this.ctx.playerId!, postavke: this.postavke, ulaz, nazad: this.pocetak, igraj: (v) => this.igrajUzivo(v) }));
+  }
+
+  private igrajUzivo(veza: Veza) {
+    const { soba } = veza, api = this.api!, ja = STRANE.find((s) => { const m = soba.mjesta[s]; return jeIgrac(m) && m.id === this.ctx.playerId; });
+    if (ja === undefined) return veza.ugasi();
+    const kolege = naDaljinu(soba.mjesta, ja);
+    const izadji = () => {
+      void api.izadji(soba.id).catch((e: unknown) => console.warn('Ne ljuti se, izlazak iz partije:', e));
+      this.pocetak();
+    };
+    this.otvori(new Stol({
+      stanje: pocetnoStanje(soba),
+      ljudi: kolege,
+      zvuk: this.zvuk,
+      vibriraj: this.vibriraj,
+      sacuvaj: () => {},
+      meni: () => list(this.korijen, 'Izaći iz partije?', '<p>Umjesto tebe će igrati računar. Dok partija traje, možeš se vratiti.</p>', [{ tekst: 'Ostajem' }, { tekst: 'Izađi', klik: izadji }]),
+      kraj: (st, pobjednik) => {
+        void this.javiKraj(veza);
+        if (pobjednik === ja) this.zvuk.pobjeda();
+        else this.zvuk.poraz();
+        this.otvori(new Kraj(st, kolege, 0, () => this.uzivo({ opet: soba.id }), this.pocetak));
+      },
+      uzivo: {
+        veza, ja, igraci: ljudi(soba.mjesta),
+        prekid: () => {
+          this.pocetak();
+          list(this.korijen, 'Partija je stala', '<p>Predugo niko nije igrao.</p>', [{ tekst: 'U redu' }]);
+        },
+      },
+    }));
+  }
+
+  /** Sažetak ide u bazu (pobjede i značke); bez interneta se proba još koji put. */
+  private async javiKraj({ soba, upisi }: Veza) {
+    const s = sazetak(soba, upisi);
+    for (let n = 0; n < 5; n++) {
+      try {
+        await this.api!.kraj(soba.id, s);
+        return this.ctx.onProgressSaved();
+      } catch (e) {
+        console.warn('Ne ljuti se, kraj partije:', e);
+        await new Promise((r) => setTimeout(r, 3000 * (n + 1)));
+      }
+    }
+  }
 
   private pamti(p: Postavke) {
     this.postavke = p;

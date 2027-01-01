@@ -27,9 +27,11 @@ export class Pocetak {
     promjena: (p: Postavke) => void;
     nova: () => void;
     nastavi: () => void;
+    /** Null kad nema prijave ili baze. */
+    uzivo: (() => void) | null;
   }) {
     this.el.className = 'nlj-pocetak';
-    this.el.innerHTML = `<div class="nlj-slika"></div>
+    this.el.innerHTML = `<div class="nlj-slika"></div>${o.uzivo ? '<button type="button" class="nlj-uzivo" data-sta="uzivo">Uživo</button>' : ''}
 <div class="nlj-table" role="radiogroup" aria-label="Tabla">${TABLE.map((t) => `<button type="button" role="radio" data-tabla="${t.id}" aria-label="${t.ime}">${malaTabla(t)}</button>`).join('')}</div>
 <div class="nlj-ko"><h2></h2><p></p></div>
 <div class="nlj-mjesta"></div>
@@ -48,6 +50,7 @@ ${izbor('Kutije', 'kutija', KUTIJE)}${izbor('Partija', 'cilj', PARTIJE)}
     else if (cilj) this.promijeni({ cilj: cilj === '4' ? 4 : 2 });
     else if (kutija) this.promijeni({ kutija: +kutija as Kutija });
     else if (sta === 'pravila') pravila(this.el);
+    else if (sta === 'uzivo') this.o.uzivo?.();
     else if (sta === 'nastavi') this.o.nastavi();
     else if (sta === 'nova' && this.o.zapoceta) list(this.el, 'Nova partija?', '<p>Započeta partija se briše.</p>', [{ tekst: 'Počni novu', klik: this.o.nova }, { tekst: 'Ipak ne' }]);
     else if (sta === 'nova') this.o.nova();
@@ -79,6 +82,9 @@ ${izbor('Kutije', 'kutija', KUTIJE)}${izbor('Partija', 'cilj', PARTIJE)}
     this.el.querySelectorAll<HTMLElement>('[data-kutija]').forEach((b) => b.setAttribute('aria-checked', String(+b.dataset.kutija! === kutija)));
     if (fokus) this.el.querySelector<HTMLElement>(`[data-mjesto="${fokus}"]`)?.focus();
   }
+
+  /** Partija uživo još traje. */
+  ceka() { const b = this.el.querySelector('.nlj-uzivo'); if (b) b.textContent = 'Partija uživo te čeka'; }
 
   unisti() { this.el.remove(); }
 }

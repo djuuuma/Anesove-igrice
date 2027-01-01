@@ -8,6 +8,7 @@ import { procitajSobu, procitajUpis, tekstGreske, type Api, type Paket, type Sob
 /** Koliko često se provjerava, s javljanjem izmjena i bez njega. */
 const PROVJERA_MS = { ima: 15_000, nema: 2500 } as const;
 const PONOVO_MS = 1500;
+const pauza = () => new Promise((r) => setTimeout(r, PONOVO_MS));
 
 export class Veza {
   soba: SobaUzivo;
@@ -53,11 +54,14 @@ export class Veza {
   async posalji(n: number, sta: Odgovoreno): Promise<void> {
     while (!this.ugasena && this.upisi.length < n) {
       if (await this.probaj(() => this.api.potez(this.soba.id, n, sta))) return;
-      await new Promise((r) => setTimeout(r, PONOVO_MS));
+      await pauza();
     }
   }
+  /** Opet igram ja, a ne računar umjesto mene. */
+  async vrati(): Promise<void> {
+    while (!this.ugasena && !(await this.probaj(() => this.api.vrati(this.soba.id, this.upisi.length)))) await pauza();
+  }
   istek(n: number) { void this.probaj(() => this.api.istek(this.soba.id, n)); }
-  vrati() { void this.probaj(() => this.api.vrati(this.soba.id, this.upisi.length)); }
   provjeri() { return this.probaj(() => this.api.stanje(this.soba.id, this.upisi.length)); }
 
   /** False samo kad nema veze, pa ima smisla pokušati ponovo. */

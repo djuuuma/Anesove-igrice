@@ -45,7 +45,8 @@ export type DogadjajUzivo =
   | Dogadjaj
   /** Partija stoji dok ne stigne sljedeći upis; `pitanje` je null kad se baca kocka. `ponovo`: prošli upis nije odgovorio na njega. */
   | { vrsta: 'ceka'; strana: Strana; pitanje: Pitanje | null; ponovo: boolean }
-  | { vrsta: 'otisao' | 'vratio'; strana: Strana };
+  | { vrsta: 'otisao'; strana: Strana }
+  | { vrsta: 'vratio'; strana: Strana };
 /** `prekid`: niko od ljudi više ne igra. */
 export type TokUzivo = Generator<DogadjajUzivo, 'kraj' | 'prekid', Upis | undefined>;
 

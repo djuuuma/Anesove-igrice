@@ -4,6 +4,8 @@ import { odluci } from '../logic/racunar';
 import type { Ljudi } from '../logic/sastav';
 import { cilj, type Stanje } from '../logic/stanje';
 import { BROJ_POLJA, STRANE, tablaPo, type Strana } from '../logic/table';
+import { ROK_S, uzivo, type DogadjajUzivo, type Odgovoreno, type Upis } from '../logic/uzivo';
+import type { Veza } from '../net/veza';
 import type { Zvuk } from '../zvuk';
 import { MOCI } from '../logic/moci';
 import { MENI, SAKA } from './izgled';
@@ -14,6 +16,10 @@ import { Ritam } from './ritam';
 
 /** Koliko traje jedan korak figure. */
 const KORAK_MS = { covjek: 165, racunar: 125 } as const;
+/** Uživo: kad toliko upisa čeka, prikaz se preskoči i odmah stigne do sadašnjeg trenutka. */
+const ZAOSTATAK = 4;
+/** Koliko duže od onoga ko je na potezu čekaju ostali prije nego jave da je rok istekao (on možda još gleda animaciju). */
+const DODATNO_S = 10;
 
 export interface StolOpcije {
   stanje: Stanje;
@@ -24,6 +30,8 @@ export interface StolOpcije {
   sacuvaj: (st: Stanje | null) => void;
   kraj: (st: Stanje, pobjednik: Strana) => void;
   meni: () => void;
+  /** Igra uživo: odluke idu kroz bazu. `prekid` = niko više ne igra. */
+  uzivo?: { veza: Veza; ja: Strana; igraci: readonly Strana[]; prekid: () => void };
 }
 
 export class Stol {
@@ -39,6 +47,12 @@ export class Stol {
   private gledam = false;
   /** Dodir na kocku, kad se čeka bacanje. */
   private naKocku: (() => void) | null = null;
+  /** Skloni ono što je ponuđeno na tabli. */
+  private cisti: () => void = () => {};
+  /** Uživo: predugo me nije bilo, pa umjesto mene igra računar. */
+  private odsutan = false;
+  /** Uživo: otkucavanje roka. */
+  private rok = 0;
 
   constructor(private readonly o: StolOpcije) {
     const { stanje: st, ljudi } = o;
@@ -55,20 +69,32 @@ export class Stol {
     this.el.addEventListener('click', () => { if (this.gledam) this.ritam.ubrzaj(); });
     this.ploca.postavi(st);
     this.strana(st.naRedu);
-    void this.tok();
+    if (o.uzivo) {
+      const nema = document.createElement('p');
+      nema.className = 'nlj-veza';
+      nema.textContent = 'Nema veze, pokušavam ponovo';
+      nema.hidden = true;
+      this.el.append(nema);
+      o.uzivo.veza.naVezu = (ima) => { nema.hidden = ima; };
+      void this.tokUzivo(o.uzivo);
+      document.addEventListener('visibilitychange', this.vidljiv);
+    } else void this.tok();
   }
 
   mjere(c: number) { this.ploca.mjere(c); }
 
   unisti() {
     this.gotovo = true;
+    document.removeEventListener('visibilitychange', this.vidljiv);
+    clearInterval(this.rok);
+    this.o.uzivo?.veza.ugasi();
     this.ritam.ugasi();
     this.el.remove();
   }
 
   private ime(s: Strana) { return this.o.ljudi.ime(s); }
-  private covjek(s: Strana) { return this.o.ljudi.naTelefonu(s); }
-  private poruka(t: string) { this.tekst.textContent = t; }
+  private covjek(s: Strana) { return !this.odsutan && this.o.ljudi.naTelefonu(s); }
+  private poruka(t: string) { if (!this.odsutan) this.tekst.textContent = t; }
 
   private strana(s: Strana) {
     this.ploca.naRedu(s);
@@ -101,30 +127,124 @@ export class Stol {
     }
   }
 
-  private async biraj(p: Pitanje): Promise<Odgovor> {
-    const st = this.o.stanje, { ploca } = this, s = p.strana;
-    if (!this.covjek(s)) {
-      await this.ritam.cekaj(130);
-      return odluci(st, p);
+  /** Uživo: partija ide dalje kad stigne sljedeći upis, moj ili tuđi. */
+  private async tokUzivo({ veza, ja, igraci, prekid }: NonNullable<StolOpcije['uzivo']>) {
+    const g = uzivo(this.o.stanje, igraci);
+    let upis: Upis | undefined, n = 0, brzo = veza.upisi.length > 0, moje: Odgovoreno | undefined, broj = 6;
+    while (!this.gotovo) {
+      const { value: d, done } = g.next(upis);
+      upis = undefined;
+      if (done) return d === 'prekid' ? prekid() : undefined;
+      if (d.vrsta === 'ceka') {
+        n++;
+        if (veza.upisi.length - n >= ZAOSTATAK) brzo = true;
+        if (brzo) {
+          this.odustani();
+          upis = veza.upisi[n - 1]!;
+          if (n < veza.upisi.length) continue;
+          // stigli smo: dalje se opet sve vidi
+          brzo = false;
+          this.ploca.postavi(this.o.stanje);
+          this.strana(this.o.stanje.naRedu);
+          this.kocka.pokazi(broj);
+          if (this.odsutan) this.vratiSe();
+          continue;
+        }
+        if (!d.ponovo) {
+          moje = undefined;
+          this.pocniRok(d.strana, () => veza.istek(n));
+          if (this.covjek(d.strana)) void (d.pitanje ? this.pitajZa(d.pitanje) : this.cekajBacanje().then(() => 'baci' as const)).then((o) => { moje = o; this.poruka(''); void veza.posalji(n, o); });
+          else this.cekamo(d);
+        } else if (moje !== undefined) void veza.posalji(n, moje); // neko je u međuvremenu izašao ili se vratio
+        upis = await veza.upis(n) ?? undefined;
+        if (!upis) return;
+        continue;
+      }
+      if (d.vrsta === 'otisao' || d.vrsta === 'vratio') {
+        if (d.strana === ja) this.odsutan = d.vrsta === 'otisao';
+        if (!brzo) this.ispisiOdlazak(d.vrsta, d.strana, d.strana === ja);
+        continue;
+      }
+      if (d.vrsta === 'palo') broj = d.broj;
+      if (brzo && d.vrsta !== 'kraj') continue;
+      this.odustani();
+      await this.prikazi(d);
     }
+  }
+
+  private cekamo(d: Extract<DogadjajUzivo, { vrsta: 'ceka' }>) {
+    const ime = this.ime(d.strana), v = d.pitanje?.vrsta;
+    this.ploca.postavi(this.o.stanje);
+    if (v) this.poruka(v === 'namjesti' ? `${ime} namješta kocku` : v === 'gdje' ? `${ime} traži mjesto za zamku` : v === 'koga' ? `${ime} bira koga će` : `${ime} bira figuru`);
+  }
+  private ispisiOdlazak(sta: 'otisao' | 'vratio', s: Strana, ja: boolean) {
+    if (!ja) return this.poruka(sta === 'otisao' ? `${this.ime(s)} nije tu, igra računar` : `${this.ime(s)} ponovo igra`);
+    this.odustani();
+    this.tekst.textContent = sta === 'otisao' ? 'Umjesto tebe igra računar' : 'Ponovo igraš';
+    if (sta === 'otisao') void this.pitaj([['Igram ja']]).then(() => this.vratiSe());
+  }
+  private vratiSe() {
+    this.tekst.textContent = 'Vraćaš se u igru';
+    void this.o.uzivo?.veza.vrati();
+  }
+  private vidljiv = () => { if (!document.hidden && this.odsutan) this.vratiSe(); };
+
+  /** Crta koja se smanjuje dok teče rok; na kraju javi da je isteklo, i ponavlja dok baza ne primi. */
+  private pocniRok(s: Strana, istek: () => void) {
+    const moj = this.covjek(s), ms = (ROK_S + (moj ? 0 : DODATNO_S)) * 1000, crta = document.createElement('div'), pocetak = performance.now();
+    this.skloniRok();
+    if (moj) {
+      crta.className = 'nlj-rok';
+      this.dolje.append(crta);
+      crta.animate([{ scale: '1 1' }, { scale: '0 1' }], { duration: ms, fill: 'forwards' });
+    }
+    this.rok = window.setInterval(() => { if (performance.now() - pocetak > ms) istek(); }, 2000);
+  }
+  private skloniRok() {
+    clearInterval(this.rok);
+    this.dolje.querySelector('.nlj-rok')?.remove();
+  }
+  /** Odgovor je stigao ili više ne treba: skloni sve što je ponuđeno. */
+  private odustani() {
+    this.skloniRok();
+    this.naKocku = null;
+    this.cisti();
+    this.cisti = () => {};
+    if (!this.odsutan) this.skloniDugmad();
+  }
+
+  private async biraj(p: Pitanje): Promise<Odgovor> {
+    if (this.covjek(p.strana)) return this.pitajZa(p);
+    await this.ritam.cekaj(130);
+    return odluci(this.o.stanje, p);
+  }
+
+  private async cekajBacanje() {
+    await Promise.race([this.pitaj([['Baci kockicu']]), new Promise<void>((r) => { this.naKocku = r; })]);
+    this.naKocku = null;
+    this.skloniDugmad();
+    this.poruka('');
+  }
+
+  private async pitajZa(p: Pitanje): Promise<Odgovor> {
+    const st = this.o.stanje, { ploca } = this, s = p.strana;
     ploca.postavi(st);
     if (p.vrsta === 'namjesti') {
       this.poruka('Biraj broj, kocka je namještena');
       return 1 + await this.pitaj([1, 2, 3, 4, 5, 6].map((n) => [String(n)] as const), 'nlj-brojevi');
     }
     return new Promise((r) => {
-      const uzmi = (o: Odgovor) => { cisti(); this.skloniDugmad(); r(o); };
-      let cisti: () => void;
+      const uzmi = (o: Odgovor) => { this.cisti(); this.cisti = () => {}; this.skloniDugmad(); r(o); };
       if (p.vrsta === 'gdje') {
         this.poruka('Dodirni polje za zamku');
-        cisti = ploca.birajPolje(s, p.polja, uzmi);
+        this.cisti = ploca.birajPolje(s, p.polja, uzmi);
       } else if (p.vrsta === 'koga') {
         this.poruka(p.moc === 'pauk' ? 'Koga da pauk odveze?' : 'S kim mijenjaš mjesto?');
-        cisti = ploca.birajTudju(p.mete, STRANE.map((x) => this.ime(x)), uzmi);
+        this.cisti = ploca.birajTudju(p.mete, STRANE.map((x) => this.ime(x)), uzmi);
         if (p.moc === 'zamjena') void this.pitaj([['Ostajem gdje sam']]).then(() => uzmi(null));
       } else {
         this.poruka(!p.figure.length ? `Pala je ${p.broj}. Imaš pun živac` : st.feferon[s] ? `Izaberi figuru, ide ${p.broj * 2}` : 'Izaberi figuru');
-        cisti = ploca.biraj(s, p.figure.map((i) => ({ figura: i, do: cilj(st, s, i, p.broj)! })), uzmi);
+        this.cisti = ploca.biraj(s, p.figure.map((i) => ({ figura: i, do: cilj(st, s, i, p.broj)! })), uzmi);
         const udri = [`${SAKA}Udri o sto`, 'nlj-saka'] as const;
         if (p.udarac) void this.pitaj(p.figure.length ? [udri] : [udri, ['Neka, dalje']]).then((n) => uzmi(n ? null : 'udari'));
       }
@@ -145,15 +265,12 @@ export class Stol {
       case 'baci': {
         if (!covjek) {
           this.poruka(`${this.ime(s)} baca`);
+          ploca.postavi(st);
           return ritam.cekaj(d.zasto === 'prvo' ? 200 : 160);
         }
         ploca.postavi(st);
         this.poruka(d.zasto === 'sestica' ? 'Šestica! Bacaš opet' : d.zasto === 'pokusaj' ? 'Probaj opet, treba ti šestica' : `${ja ? 'Ti bacaš' : `${this.ime(s)} baca`}${st.feferon[s] ? ', vrijedi duplo' : ''}`);
-        const dugme = this.pitaj([['Baci kockicu']]);
-        await Promise.race([dugme, new Promise<void>((r) => { this.naKocku = r; })]);
-        this.naKocku = null;
-        this.skloniDugmad();
-        return this.poruka('');
+        return this.o.uzivo ? undefined : this.cekajBacanje();
       }
 
       case 'palo': {
