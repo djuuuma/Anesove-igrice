@@ -11,7 +11,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const sastav: Sastav = ['niko', 'prijatelj', 'racunar', 'ja'];
-const stanje = () => novaPartija({ tabla: 'klasicna', igraju: [1, 2, 3], cilj: 4, seed: 9 });
+const stanje = () => novaPartija({ tabla: 'klasicna', igraju: [1, 2, 3], cilj: 4, kutija: 6, seed: 9 });
 
 describe('čuvanje na uređaju', () => {
   it('svaki igrač ima svoju partiju, a gost svoju', () => {
@@ -26,9 +26,9 @@ describe('čuvanje na uređaju', () => {
     expect(ucitajPartiju(null)).toBeNull();
   });
   it('postavke imaju razumne početne vrijednosti', () => {
-    expect(ucitajPostavke(null)).toEqual({ tabla: 'klasicna', cilj: 2, sastav: POCETNI, pobjede: 0 });
-    sacuvajPostavke(null, { tabla: 'klasicna', cilj: 4, sastav, pobjede: 3 });
-    expect(ucitajPostavke(null)).toEqual({ tabla: 'klasicna', cilj: 4, sastav, pobjede: 3 });
+    expect(ucitajPostavke(null)).toEqual({ tabla: 'klasicna', cilj: 2, kutija: 3, sastav: POCETNI, pobjede: 0 });
+    sacuvajPostavke(null, { tabla: 'klasicna', cilj: 4, kutija: 0, sastav, pobjede: 3 });
+    expect(ucitajPostavke(null)).toEqual({ tabla: 'klasicna', cilj: 4, kutija: 0, sastav, pobjede: 3 });
   });
   it('pokvaren zapis i zabranjen localStorage ne bacaju grešku', () => {
     for (const k of ['partija', 'postavke']) mapa.set(`ne-ljuti-se.${k}.gost`, '{"v":1,"stanje":3,"sastav":[1');

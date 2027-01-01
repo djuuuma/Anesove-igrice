@@ -3,6 +3,8 @@ import { Rng } from '../../../lib/rng';
 import { BROJ_POLJA, STRANE, ZADNJI, type Strana } from './table';
 
 export const PUN_ZIVAC = 3;
+/** Koliko krugova štiti hamajlija. */
+export const STIT = 3;
 
 export interface Stanje {
   tabla: string;
@@ -15,13 +17,34 @@ export interface Stanje {
   figure: number[][];
   /** 0–3; kad je pun, smije se udariti o sto. */
   zivci: number[];
+  /** Najviše kutija na tabli odjednom; 0 = partija bez kutija. */
+  kutija: Kutija;
+  /** Ko je počeo: pred svaki njegov potez (jedan krug) padne nova kutija. */
+  prvi: Strana;
+  /** Polja na kojima su kutije. */
+  kutije: number[];
+  /** Najviše jedna zamka po strani. */
+  zamke: { polje: number; strana: Strana }[];
+  /** Po figuri: koliko je još krugova štiti hamajlija. */
+  stit: number[][];
+  /** Moći koje čekaju sljedeći potez, po strani. */
+  kafa: boolean[];
+  feferon: boolean[];
+  namjestena: boolean[];
   rng: number;
 }
+export type Kutija = 0 | 3 | 6;
+export const KUTIJE: readonly Kutija[] = [0, 3, 6];
 
-export function novaPartija(o: { tabla: string; igraju: readonly Strana[]; cilj: 2 | 4; seed: number }): Stanje {
+export function novaPartija(o: { tabla: string; igraju: readonly Strana[]; cilj: 2 | 4; kutija: Kutija; seed: number }): Stanje {
   const rng = new Rng(o.seed | 0), igraju = STRANE.filter((s) => o.igraju.includes(s)), naRedu = igraju[rng.int(igraju.length)]!;
   // prva figura je već na startu, da igra odmah krene
-  return { tabla: o.tabla, igraju, cilj: o.cilj, naRedu, figure: STRANE.map((s) => (igraju.includes(s) ? [0, -1, -1, -1] : [-1, -1, -1, -1])), zivci: [0, 0, 0, 0], rng: rng.state };
+  const figure = STRANE.map((s) => (igraju.includes(s) ? [0, -1, -1, -1] : [-1, -1, -1, -1])), niko = () => STRANE.map(() => false);
+  return {
+    tabla: o.tabla, igraju, cilj: o.cilj, naRedu, figure, zivci: [0, 0, 0, 0],
+    kutija: o.kutija, prvi: naRedu, kutije: [], zamke: [], stit: STRANE.map(() => [0, 0, 0, 0]), kafa: niko(), feferon: niko(), namjestena: niko(),
+    rng: rng.state,
+  };
 }
 
 /** Polje na putu (0–39) na kojem je figura s tim korakom, ili -1 kad nije na putu. */
@@ -39,12 +62,21 @@ export function tudja(st: Stanje, strana: Strana, korak: number): [Strana, numbe
   return null;
 }
 
-/** Gdje bi figura stala s tim brojem, ili null kad ne može: u kuću se ulazi tačno, a na svoju se ne staje. */
+/** Tuđi potez, Pauk i Zamjena je ne mogu pomaći. */
+export const zasticena = (st: Stanje, strana: Strana, figura: number) => st.stit[strana]![figura]! > 0;
+
+/** Smije li strana stati tu: ne na svoju figuru, ne na zaštićenu i ne preko kraja kuće. */
+export function smije(st: Stanje, strana: Strana, korak: number): boolean {
+  if (korak > ZADNJI || st.figure[strana]!.includes(korak)) return false;
+  const t = tudja(st, strana, korak);
+  return !t || !zasticena(st, ...t);
+}
+/** Gdje bi figura stala s tim brojem, ili null kad ne može. Feferon broj udvostruči. */
 export function cilj(st: Stanje, strana: Strana, figura: number, broj: number): number | null {
-  const svoje = st.figure[strana]!, korak = svoje[figura]!;
+  const korak = st.figure[strana]![figura]!;
   if (korak < 0 && broj !== 6) return null;
-  const novi = korak < 0 ? 0 : korak + broj;
-  return novi > ZADNJI || svoje.includes(novi) ? null : novi;
+  const novi = korak < 0 ? 0 : korak + broj * (st.feferon[strana] ? 2 : 1);
+  return smije(st, strana, novi) ? novi : null;
 }
 export const potezi = (st: Stanje, strana: Strana, broj: number): number[] => [0, 1, 2, 3].filter((i) => cilj(st, strana, i, broj) !== null);
 
@@ -70,15 +102,28 @@ export function prijetnji(st: Stanje, strana: Strana, korak: number): number {
   }).length), 0);
 }
 
+/** Polje na koje može pasti kutija, zamka ili prebačena figura: nije start i na njemu nema ničega. */
+export const prazno = (st: Stanje, gdje: number): boolean =>
+  gdje % 10 !== 0 && !st.kutije.includes(gdje) && !st.zamke.some((z) => z.polje === gdje) && !st.igraju.some((s) => st.figure[s]!.some((k) => polje(s, k) === gdje));
+export const praznaPolja = (st: Stanje): number[] => Array.from({ length: BROJ_POLJA }, (_, n) => n).filter((n) => prazno(st, n));
+
 /** Stanje iz zapisa na uređaju; null kad je pokvareno ili je partija već gotova. */
 export function izZapisa(z: unknown, tabla: (id: string) => unknown): Stanje | null {
   const o = z as Stanje | null, cio = (n: unknown, od: number, kraj: number) => Number.isInteger(n) && (n as number) >= od && (n as number) <= kraj;
-  if (!o || typeof o !== 'object' || typeof o.tabla !== 'string' || !tabla(o.tabla) || !(o.cilj === 2 || o.cilj === 4) || !Number.isInteger(o.rng)) return null;
-  if (!Array.isArray(o.igraju) || o.igraju.length < 2 || !STRANE.filter((s) => o.igraju.includes(s)).every((s, i) => o.igraju[i] === s) || !o.igraju.every((s) => cio(s, 0, 3)) || !o.igraju.includes(o.naRedu)) return null;
-  const niz = (n: unknown, f: (x: unknown) => boolean) => Array.isArray(n) && n.length === 4 && n.every(f);
-  if (!niz(o.zivci, (n) => cio(n, 0, PUN_ZIVAC)) || !niz(o.figure, (l) => niz(l, (k) => cio(k, -1, ZADNJI)))) return null;
-  const st: Stanje = { tabla: o.tabla, igraju: [...o.igraju], cilj: o.cilj, naRedu: o.naRedu, figure: o.figure.map((l) => [...l]), zivci: [...o.zivci], rng: o.rng };
-  const jedinstveno = (l: number[]) => new Set(l).size === l.length;
-  if (!st.figure.every((l) => jedinstveno(l.filter((k) => k >= 0))) || !jedinstveno(STRANE.flatMap((s) => st.figure[s]!.map((k) => polje(s, k)).filter((p) => p >= 0)))) return null;
-  return st.igraju.some((s) => gotova(st, s)) ? null : st;
+  if (!o || typeof o !== 'object' || typeof o.tabla !== 'string' || !tabla(o.tabla) || !(o.cilj === 2 || o.cilj === 4) || !KUTIJE.includes(o.kutija) || !Number.isInteger(o.rng)) return null;
+  const igraju = Array.isArray(o.igraju) ? STRANE.filter((s) => o.igraju.includes(s)) : [];
+  if (igraju.length < 2 || igraju.join() !== o.igraju.join() || !igraju.includes(o.naRedu) || !igraju.includes(o.prvi)) return null;
+  const niz = (n: unknown, f: (x: unknown) => boolean) => Array.isArray(n) && n.length === 4 && n.every(f), istina = (x: unknown) => typeof x === 'boolean';
+  if (!niz(o.zivci, (n) => cio(n, 0, PUN_ZIVAC)) || !niz(o.figure, (l) => niz(l, (k) => cio(k, -1, ZADNJI))) || !niz(o.stit, (l) => niz(l, (n) => cio(n, 0, STIT)))) return null;
+  if (!niz(o.kafa, istina) || !niz(o.feferon, istina) || !niz(o.namjestena, istina)) return null;
+  const naPutu = (n: unknown) => cio(n, 0, BROJ_POLJA - 1), jedinstveno = (l: number[]) => new Set(l).size === l.length;
+  if (!Array.isArray(o.kutije) || o.kutije.length > o.kutija || !o.kutije.every(naPutu) || !jedinstveno(o.kutije)) return null;
+  if (!Array.isArray(o.zamke) || !o.zamke.every((x) => x && naPutu(x.polje) && igraju.includes(x.strana)) || !jedinstveno(o.zamke.map((x) => x.strana))) return null;
+  if (!o.figure.every((l) => jedinstveno(l.filter((k) => k >= 0))) || !jedinstveno(STRANE.flatMap((s) => o.figure[s]!.map((k) => polje(s, k)).filter((p) => p >= 0)))) return null;
+  const st: Stanje = {
+    tabla: o.tabla, igraju, cilj: o.cilj, naRedu: o.naRedu, figure: o.figure.map((l) => [...l]), zivci: [...o.zivci],
+    kutija: o.kutija, prvi: o.prvi, kutije: [...o.kutije], zamke: o.zamke.map((x) => ({ polje: x.polje, strana: x.strana })),
+    stit: o.stit.map((l) => [...l]), kafa: [...o.kafa], feferon: [...o.feferon], namjestena: [...o.namjestena], rng: o.rng,
+  };
+  return igraju.some((s) => gotova(st, s)) ? null : st;
 }

@@ -1,37 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { partija, type Dogadjaj, type Odgovor, type Pitanje } from './pravila';
-import { odluci } from './racunar';
-import { cekaSesticu, cilj, izZapisa, novaPartija, poredak, potezi, prijetnji, tudja, type Stanje } from './stanje';
+import type { Dogadjaj } from './pravila';
+import { cekaSesticu, cilj, izZapisa, novaPartija, poredak, potezi, prijetnji, tudja } from './stanje';
 import { KLASICNA, mjesto, STRANE, TABLE, tablaPo, type Strana } from './table';
-
-const stanje = (figure: number[][], jos: Partial<Stanje> = {}): Stanje => ({ tabla: 'klasicna', igraju: [0, 1, 2, 3], cilj: 4, naRedu: 3, figure, zivci: [0, 0, 0, 0], rng: 1, ...jos });
-const KUCI = [-1, -1, -1, -1];
-
-/** Seed kod kojeg prva bacanja budu baš ova. */
-function seedZa(...brojevi: number[]): number {
-  for (let rng = 0; rng < 500_000; rng++) {
-    const st = stanje([KUCI, KUCI, KUCI, [0, 10, 20, 30]].map((l) => [...l]), { rng }), g = partija(st);
-    let n = 0;
-    for (let e = g.next(); n < brojevi.length; e = g.next(0)) {
-      if (e.done) break;
-      if (e.value.vrsta === 'palo' && e.value.broj !== brojevi[n++]) { n = Infinity; break; }
-      if (n === brojevi.length) return rng;
-    }
-  }
-  throw new Error('nema takvog seeda');
-}
-/** Odigraj jedan potez i vrati šta se desilo. */
-function odigraj(st: Stanje, bira: (p: Pitanje) => Odgovor = (p) => p.figure[0] ?? null): Dogadjaj[] {
-  const g = partija(st), l: Dogadjaj[] = [];
-  let odgovor: Odgovor | undefined;
-  for (;;) {
-    const { value, done } = g.next(odgovor);
-    if (done || (value.vrsta === 'red' && l.length)) return l;
-    l.push(value);
-    odgovor = value.vrsta === 'biraj' ? bira(value) : undefined;
-  }
-}
-const vrste = (l: Dogadjaj[]) => l.map((d) => d.vrsta);
+import { cijela, KUCI, odigraj, seedZa, stanje, vrste } from './probe';
 
 describe('table', () => {
   it.each(TABLE.map((t) => [t.ime, t] as const))('%s: 40 različitih polja u krug, kuća kreće uz zadnje polje', (_, t) => {
@@ -80,7 +51,7 @@ describe('potez', () => {
   it('figure u kućama niko ne dira, ni kad je korak isti', () => expect(tudja(stanje([[40, -1, -1, -1], KUCI, KUCI, KUCI]), 3, 40)).toBeNull());
   it('šestica daje novo bacanje', () => {
     const st = stanje([KUCI, KUCI, KUCI, [0, -1, -1, -1]], { rng: seedZa(6, 2) });
-    expect(odigraj(st, () => 0).filter((d) => d.vrsta === 'baci').map((d) => d.zasto)).toEqual(['prvo', 'sestica']);
+    expect(odigraj(st, () => 0).filter((d): d is Extract<Dogadjaj, { vrsta: 'baci' }> => d.vrsta === 'baci').map((d) => d.zasto)).toEqual(['prvo', 'sestica']);
     expect(st.figure[3]![0]).toBe(8);
   });
 });
@@ -101,8 +72,8 @@ describe('tri pokušaja i živci', () => {
   });
   it('pun živac daje još jedno bacanje i padne na nulu', () => {
     const st = stanje([KUCI, KUCI, KUCI, [0, -1, -1, -1]], { rng: seedZa(1, 5), zivci: [0, 0, 0, 3] });
-    const l = odigraj(st, (p) => (p.udarac ? 'udari' : 0));
-    expect(l.filter((d) => d.vrsta === 'palo')).toEqual([{ vrsta: 'palo', strana: 3, broj: 1, udarac: false }, { vrsta: 'palo', strana: 3, broj: 5, udarac: true }]);
+    const l = odigraj(st, (p) => (p.vrsta === 'biraj' && p.udarac ? 'udari' : 0));
+    expect(l.filter((d) => d.vrsta === 'palo')).toEqual([{ vrsta: 'palo', strana: 3, broj: 1, kako: 'bacanje' }, { vrsta: 'palo', strana: 3, broj: 5, kako: 'udarac' }]);
     expect(st.figure[3]![0]).toBe(5);
     expect(st.zivci[3]).toBe(0);
   });
@@ -121,19 +92,7 @@ it('prijetnja je tuđa figura do šest polja iza, koja još ne skreće u kuću',
 });
 
 describe('cijela partija računara', () => {
-  function igraj(igraju: Strana[], koliko: 2 | 4, seed: number, zapis = false) {
-    const st = novaPartija({ tabla: 'klasicna', igraju, cilj: koliko, seed }), prvi = st.naRedu, g = partija(st);
-    let odgovor: Odgovor | undefined, bacanja = 0;
-    for (;;) {
-      const { value: d, done } = g.next(odgovor);
-      if (done) throw new Error('partija je stala bez pobjednika');
-      if (d.vrsta === 'palo' && ++bacanja > 5000) throw new Error('partija se ne završava');
-      if (d.vrsta === 'kraj') return { pobjednik: d.strana, prvi, bacanja, st };
-      if (zapis && d.vrsta === 'red') expect(izZapisa(JSON.parse(JSON.stringify(st)), tablaPo)).toEqual(st);
-      odgovor = d.vrsta === 'biraj' ? odluci(st, d) : undefined;
-    }
-  }
-  const mnogo = (igraju: Strana[], koliko: 2 | 4, n: number) => Array.from({ length: n }, (_, i) => igraj(igraju, koliko, i * 7919 + 13, i < 10));
+  const mnogo = (igraju: Strana[], koliko: 2 | 4, n: number) => Array.from({ length: n }, (_, i) => cijela({ igraju, cilj: koliko, seed: i * 7919 + 13, zapis: i < 10 }));
 
   it('u četvero: završi se, ko počinje nema prednost i nijedan lik ne odskače', () => {
     const l = mnogo([0, 1, 2, 3], 2, 1200), dio = (f: (x: (typeof l)[number]) => boolean) => l.filter(f).length / l.length;
@@ -152,11 +111,11 @@ describe('cijela partija računara', () => {
     for (const x of mnogo([0, 1, 2, 3], 4, 60)) expect(x.st.figure[x.pobjednik]!.every((k) => k >= 40)).toBe(true);
     for (const x of mnogo([1, 3], 2, 200)) expect([1, 3]).toContain(x.pobjednik);
   });
-  it('isti seed i isti izbori daju istu partiju', () => expect(igraj([0, 2, 3], 2, 42)).toEqual(igraj([0, 2, 3], 2, 42)));
+  it('isti seed i isti izbori daju istu partiju', () => expect(cijela({ igraju: [0, 2, 3], kutija: 6, seed: 42 })).toEqual(cijela({ igraju: [0, 2, 3], kutija: 6, seed: 42 })));
 });
 
 describe('zapis', () => {
-  const dobar = () => novaPartija({ tabla: 'klasicna', igraju: [3, 1], cilj: 2, seed: 5 });
+  const dobar = () => novaPartija({ tabla: 'klasicna', igraju: [3, 1], cilj: 2, kutija: 3, seed: 5 });
   it('strane se poredaju, a ko ne igra nema figuru na putu', () => {
     expect(dobar().igraju).toEqual([1, 3]);
     expect(dobar().figure[0]).toEqual(KUCI);
@@ -168,6 +127,10 @@ describe('zapis', () => {
     ['na redu neko ko ne igra', () => ({ ...dobar(), naRedu: 0 })],
     ['korak izvan table', () => ({ ...dobar(), figure: [KUCI, [44, -1, -1, -1], KUCI, KUCI] })],
     ['dvije figure na istom polju', () => ({ ...dobar(), figure: [KUCI, [20, -1, -1, -1], KUCI, [0, -1, -1, -1]] })],
+    ['zapis iz vremena prije kutija', () => { const { kutije: _, ...z } = dobar(); return z; }],
+    ['više kutija nego što smije', () => ({ ...dobar(), kutije: [1, 2, 3, 4] })],
+    ['dvije zamke iste strane', () => ({ ...dobar(), zamke: [{ polje: 1, strana: 3 }, { polje: 2, strana: 3 }] })],
+    ['zamka onoga ko ne igra', () => ({ ...dobar(), zamke: [{ polje: 1, strana: 0 }] })],
     ['završena partija', () => ({ ...dobar(), figure: [KUCI, [43, 42, -1, -1], KUCI, KUCI] })],
   ])('odbija: %s', (_, z) => expect(izZapisa(z(), tablaPo)).toBeNull());
 });

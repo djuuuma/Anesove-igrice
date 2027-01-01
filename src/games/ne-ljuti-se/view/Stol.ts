@@ -1,5 +1,5 @@
 /** Partija u toku: generator iz pravila javlja šta se desilo, a ovdje se to vidi, čuje i, kad je red na čovjeka, pita. */
-import { partija, type Dogadjaj, type Odgovor, type Pitanje } from '../logic/pravila';
+import { jePitanje, partija, type Dogadjaj, type Odgovor, type Pitanje } from '../logic/pravila';
 import { odluci } from '../logic/racunar';
 import { ime, jeCovjek, jeSam, okrenut, type Sastav } from '../logic/sastav';
 import { cilj, type Stanje } from '../logic/stanje';
@@ -94,13 +94,13 @@ export class Stol {
     while (!this.gotovo) {
       const { value: d, done } = g.next(odgovor);
       if (done) return;
-      odgovor = d.vrsta === 'biraj' ? await this.biraj(d) : (await this.prikazi(d), undefined);
+      odgovor = jePitanje(d) ? await this.biraj(d) : (await this.prikazi(d), undefined);
     }
   }
 
   private async biraj(p: Pitanje): Promise<Odgovor> {
     const st = this.o.stanje;
-    if (!this.covjek(p.strana)) {
+    if (p.vrsta !== 'biraj' || !this.covjek(p.strana)) {
       await this.ritam.cekaj(130);
       return odluci(st, p);
     }
@@ -114,7 +114,7 @@ export class Stol {
     });
   }
 
-  private async prikazi(d: Exclude<Dogadjaj, Pitanje>): Promise<void> {
+  private async prikazi(d: Dogadjaj): Promise<void> {
     const { stanje: st, zvuk, vibriraj, sastav } = this.o, { ritam, ploca } = this, s = d.strana, covjek = this.covjek(s), ja = covjek && jeSam(sastav);
     switch (d.vrsta) {
       case 'red':
@@ -139,8 +139,8 @@ export class Stol {
       }
 
       case 'palo': {
-        const kako = d.udarac ? 'udarac' : covjek ? 'covjek' : 'racunar', ms = BACANJE_MS[kako] / ritam.brzina;
-        if (d.udarac) {
+        const kako = d.kako === 'udarac' ? 'udarac' : covjek ? 'covjek' : 'racunar', ms = BACANJE_MS[kako] / ritam.brzina;
+        if (d.kako === 'udarac') {
           ploca.postavi(st);
           if (!covjek) this.poruka(`${this.ime(s)} udara o sto!`);
           zvuk.sto();
@@ -149,7 +149,7 @@ export class Stol {
           if (!ritam.mirno) this.el.animate([{ translate: '0 0' }, { translate: '0 9px' }, { translate: '0 -6px' }, { translate: '0 3px' }, { translate: '0 0' }], 300);
         }
         zvuk.kocka(ms);
-        if (covjek && !d.udarac) setTimeout(() => vibriraj(8), ms * 0.6);
+        if (covjek && d.kako !== 'udarac') setTimeout(() => vibriraj(8), ms * 0.6);
         return this.kocka.baci(d.broj, kako);
       }
 
@@ -165,7 +165,7 @@ export class Stol {
       }
 
       case 'vracena':
-        this.poruka(ja ? `${this.ime(d.ko)} te vraća kući` : this.covjek(d.ko) ? `${this.ime(s)} ide ispočetka` : `${this.ime(d.ko)} vraća figuru kući`);
+        this.poruka(ja && d.ko !== null ? `${this.ime(d.ko)} te vraća kući` : d.ko === null || this.covjek(d.ko) ? `${this.ime(s)} ide ispočetka` : `${this.ime(d.ko)} vraća figuru kući`);
         zvuk.ljutnja();
         vibriraj(20);
         await ploca.vrati(s, d.figura, d.od);

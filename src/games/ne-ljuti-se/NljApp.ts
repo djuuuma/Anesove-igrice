@@ -82,8 +82,8 @@ export class NljApp {
     sacuvajPostavke(this.ctx.playerId, p);
   }
 
-  private nova = ({ tabla, cilj, sastav }: Pick<Postavke, 'tabla' | 'cilj' | 'sastav'> = this.postavke) => {
-    this.igraj(novaPartija({ tabla, cilj, igraju: igraju(sastav), seed: Math.floor(Math.random() * 2 ** 31) }), sastav);
+  private nova = ({ tabla, cilj, kutija, sastav }: Pick<Postavke, 'tabla' | 'cilj' | 'kutija' | 'sastav'> = this.postavke) => {
+    this.igraj(novaPartija({ tabla, cilj, kutija: kutija && 0, igraju: igraju(sastav), seed: Math.floor(Math.random() * 2 ** 31) }), sastav);
   };
 
   private igraj(stanje: Stanje, sastav: Sastav) {

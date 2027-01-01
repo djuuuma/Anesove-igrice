@@ -1,6 +1,6 @@
 /** Sve što se pamti na uređaju, po igraču (null = gost). Nikad ne baca grešku. */
 import { igraju, POCETNI, procitajSastav, type Sastav } from './logic/sastav';
-import { izZapisa, type Stanje } from './logic/stanje';
+import { izZapisa, KUTIJE, type Kutija, type Stanje } from './logic/stanje';
 import { KLASICNA, tablaPo } from './logic/table';
 
 const VERZIJA = 1;
@@ -30,6 +30,7 @@ export const sacuvajPartiju = (igrac: string | null, z: Zapoceta | null) => pisi
 export interface Postavke {
   tabla: string;
   cilj: 2 | 4;
+  kutija: Kutija;
   sastav: Sastav;
   /** Pobjede protiv računara; vidi ih samo igrač na ovom uređaju. */
   pobjede: number;
@@ -39,6 +40,7 @@ export function ucitajPostavke(igrac: string | null): Postavke {
   return {
     tabla: typeof o.tabla === 'string' && tablaPo(o.tabla) ? o.tabla : KLASICNA.id,
     cilj: o.cilj === 4 ? 4 : 2,
+    kutija: KUTIJE.find((k) => k === o.kutija) ?? 3,
     sastav: procitajSastav(o.sastav) ?? POCETNI,
     pobjede: Number.isInteger(n) && (n as number) > 0 ? (n as number) : 0,
   };
