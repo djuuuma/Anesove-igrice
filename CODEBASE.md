@@ -333,7 +333,7 @@ slug must match `^[a-z0-9-]{1,40}$`). Version bump = minor.
   and returns it; errors `invalid_maps`, `too_many_maps`, `too_many_zadaci`. The leaderboard's `medalje` and `get_my_cuvari_carsije_bodovi` count medals + seals.
   Badge `cuvari-carsije.pecati` (baza, private `_cuvari_mjere`). It re-creates `_dostignuca_sve_mjere` with everything in 0055: after
   re-running 0047, 0052, 0054 or 0055, run 0056 again; 0040 can't be re-run any more. Test: `scripts/sql-tests/cuvari-carsije.mjs`.
-- **Ne ljuti se, live play** (`0057_ne_ljuti_se_uzivo.sql`): `nlj_partije` (rooms, code of 4 characters), `nlj_potezi` (ordered log of decisions,
+- **Ne ljuti se, live play** (`0057_ne_ljuti_se_uzivo.sql`; on the live DB since 2027-01-01): `nlj_partije` (rooms, code of 4 characters), `nlj_potezi` (ordered log of decisions,
   each with a server random number) and `nlj_rezultati`; the first two are in the Realtime publication, members read their own rooms, writes
   only through RPCs: `nlj_napravi`, `nlj_udji`, `nlj_racunar`, `nlj_pocni`, `nlj_izadji`, `nlj_opet`, `nlj_moja`, `nlj_stanje`, `nlj_potez`,
   `nlj_istek`, `nlj_vrati`, `nlj_kraj`. The DB does not know the rules: phones compute the game from the log and a game counts only if their
