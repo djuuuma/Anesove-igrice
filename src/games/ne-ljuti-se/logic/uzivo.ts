@@ -17,7 +17,9 @@ export const ROK_S = 20;
 const PROPUSTA = 2;
 
 /** `istek`, `izlaz` i `povratak` upisuje samo baza, a ostalo igrač. */
-export type Odluka = Odgovor | 'baci' | 'istek' | 'izlaz' | 'povratak';
+export type Odluka = Odgovoreno | 'istek' | 'izlaz' | 'povratak';
+/** Ono što igrač sam odluči. */
+export type Odgovoreno = Odgovor | 'baci';
 export interface Upis {
   /** Redni broj od 1. */
   n: number;
@@ -61,7 +63,7 @@ export function* uzivo(st: Stanje, igraci: readonly Strana[]): TokUzivo {
       if (d.vrsta !== 'baci') continue;
     }
     const s = d.strana;
-    let sta: Odgovor | 'baci' | 'istek' = 'istek', ponovo = false;
+    let sta: Odgovoreno | 'istek' = 'istek', ponovo = false;
     while (igraci.includes(s) && !odsutni.has(s)) {
       const u = yield { vrsta: 'ceka', strana: s, pitanje, ponovo };
       ponovo = true;
