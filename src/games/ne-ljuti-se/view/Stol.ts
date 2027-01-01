@@ -5,8 +5,10 @@ import { ime, jeCovjek, jeSam, okrenut, type Sastav } from '../logic/sastav';
 import { cilj, type Stanje } from '../logic/stanje';
 import { BROJ_POLJA, STRANE, tablaPo, type Strana } from '../logic/table';
 import type { Zvuk } from '../zvuk';
+import { MOCI } from '../logic/moci';
 import { MENI, SAKA } from './izgled';
 import { BACANJE_MS, Kocka } from './Kocka';
+import { zavrti } from './kolo';
 import { Ploca } from './Ploca';
 import { Ritam } from './ritam';
 
@@ -74,8 +76,9 @@ export class Stol {
   }
 
   /** Dugmad ispod poruke; odgovor je redni broj dodirnutog. */
-  private pitaj(l: readonly (readonly [html: string, klasa?: string])[]): Promise<number> {
+  private pitaj(l: readonly (readonly [html: string, klasa?: string])[], raspored = ''): Promise<number> {
     const fokus = this.dugmad.dataset.fokus === '1';
+    this.dugmad.className = `nlj-dug ${raspored}`;
     this.dugmad.innerHTML = l.map(([t, k]) => `<button type="button" class="${k ?? ''}">${t}</button>`).join('');
     const svi = [...this.dugmad.querySelectorAll('button')];
     if (fokus) svi[0]?.focus({ preventScroll: true });
@@ -99,18 +102,32 @@ export class Stol {
   }
 
   private async biraj(p: Pitanje): Promise<Odgovor> {
-    const st = this.o.stanje;
-    if (p.vrsta !== 'biraj' || !this.covjek(p.strana)) {
+    const st = this.o.stanje, { ploca } = this, s = p.strana;
+    if (!this.covjek(s)) {
       await this.ritam.cekaj(130);
       return odluci(st, p);
     }
-    this.poruka(p.figure.length ? 'Izaberi figuru' : `Pala je ${p.broj}. Imaš pun živac`);
+    ploca.postavi(st);
+    if (p.vrsta === 'namjesti') {
+      this.poruka('Biraj broj, kocka je namještena');
+      return 1 + await this.pitaj([1, 2, 3, 4, 5, 6].map((n) => [String(n)] as const), 'nlj-brojevi');
+    }
     return new Promise((r) => {
       const uzmi = (o: Odgovor) => { cisti(); this.skloniDugmad(); r(o); };
-      const cisti = this.ploca.biraj(p.strana, p.figure.map((i) => ({ figura: i, do: cilj(st, p.strana, i, p.broj)! })), uzmi);
-      if (!p.udarac) return;
-      const udri = [`${SAKA}Udri o sto`, 'nlj-saka'] as const;
-      void this.pitaj(p.figure.length ? [udri] : [udri, ['Neka, dalje']]).then((n) => uzmi(n ? null : 'udari'));
+      let cisti: () => void;
+      if (p.vrsta === 'gdje') {
+        this.poruka('Dodirni polje za zamku');
+        cisti = ploca.birajPolje(s, p.polja, uzmi);
+      } else if (p.vrsta === 'koga') {
+        this.poruka(p.moc === 'pauk' ? 'Koga da pauk odveze?' : 'S kim mijenjaš mjesto?');
+        cisti = ploca.birajTudju(p.mete, STRANE.map((x) => this.ime(x)), uzmi);
+        if (p.moc === 'zamjena') void this.pitaj([['Ostajem gdje sam']]).then(() => uzmi(null));
+      } else {
+        this.poruka(!p.figure.length ? `Pala je ${p.broj}. Imaš pun živac` : st.feferon[s] ? `Izaberi figuru, ide ${p.broj * 2}` : 'Izaberi figuru');
+        cisti = ploca.biraj(s, p.figure.map((i) => ({ figura: i, do: cilj(st, s, i, p.broj)! })), uzmi);
+        const udri = [`${SAKA}Udri o sto`, 'nlj-saka'] as const;
+        if (p.udarac) void this.pitaj(p.figure.length ? [udri] : [udri, ['Neka, dalje']]).then((n) => uzmi(n ? null : 'udari'));
+      }
     });
   }
 
@@ -130,7 +147,8 @@ export class Stol {
           this.poruka(`${this.ime(s)} baca`);
           return ritam.cekaj(d.zasto === 'prvo' ? 200 : 160);
         }
-        this.poruka(d.zasto === 'sestica' ? 'Šestica! Bacaš opet' : d.zasto === 'pokusaj' ? 'Probaj opet, treba ti šestica' : ja ? 'Ti bacaš' : `${this.ime(s)} baca`);
+        ploca.postavi(st);
+        this.poruka(d.zasto === 'sestica' ? 'Šestica! Bacaš opet' : d.zasto === 'pokusaj' ? 'Probaj opet, treba ti šestica' : `${ja ? 'Ti bacaš' : `${this.ime(s)} baca`}${st.feferon[s] ? ', vrijedi duplo' : ''}`);
         const dugme = this.pitaj([['Baci kockicu']]);
         await Promise.race([dugme, new Promise<void>((r) => { this.naKocku = r; })]);
         this.naKocku = null;
@@ -147,6 +165,10 @@ export class Stol {
           vibriraj(30);
           ploca.poskoci();
           if (!ritam.mirno) this.el.animate([{ translate: '0 0' }, { translate: '0 9px' }, { translate: '0 -6px' }, { translate: '0 3px' }, { translate: '0 0' }], 300);
+        }
+        if (d.kako === 'izbor') {
+          ploca.postavi(st);
+          if (!covjek) this.poruka(`${this.ime(s)} bira ${d.broj}`);
         }
         zvuk.kocka(ms);
         if (covjek && d.kako !== 'udarac') setTimeout(() => vibriraj(8), ms * 0.6);
@@ -165,11 +187,53 @@ export class Stol {
       }
 
       case 'vracena':
-        this.poruka(ja && d.ko !== null ? `${this.ime(d.ko)} te vraća kući` : d.ko === null || this.covjek(d.ko) ? `${this.ime(s)} ide ispočetka` : `${this.ime(d.ko)} vraća figuru kući`);
+        this.poruka(d.ko === null ? (ja ? 'Tvoja figura trči kući' : `${this.ime(s)} trči kući`) : ja ? `${this.ime(d.ko)} te vraća kući` : this.covjek(d.ko) ? `${this.ime(s)} ide ispočetka` : `${this.ime(d.ko)} vraća figuru kući`);
         zvuk.ljutnja();
         vibriraj(20);
         await ploca.vrati(s, d.figura, d.od);
         return ritam.cekaj(650);
+
+      case 'pala':
+        zvuk.kutija();
+        return ploca.padne(st, d.polje);
+
+      case 'preskace':
+        ploca.postavi(st);
+        this.poruka(ja ? 'Piješ kafu, preskačeš krug' : `${this.ime(s)} pije kafu`);
+        return ritam.cekaj(1000);
+
+      case 'kutija': {
+        const moc = MOCI.find((m) => m.id === d.moc)!.ime;
+        this.poruka(ja ? 'Kutija! Šta li je unutra?' : `${this.ime(s)} otvara kutiju`);
+        await ploca.poskoci1(s, d.figura);
+        if (this.gotovo) return;
+        await zavrti(this.ploca.el, d.moc, { covjek, okrenuto: okrenut(sastav, s), ritam, zvuk, vibriraj, stalo: () => this.poruka(ja ? moc : `${this.ime(s)}: ${moc}`) });
+        return ploca.postavi(st);
+      }
+
+      case 'zamka':
+        this.poruka(ja ? 'Zamka! Figura ide kući' : `${this.ime(s)} upada u zamku`);
+        zvuk.skljoc();
+        vibriraj(20);
+        return ploca.upadne(s, d.figura);
+
+      case 'postavljena':
+        this.poruka(ja ? 'Zamka čeka' : `${this.ime(s)} postavlja zamku`);
+        zvuk.skljoc();
+        await ploca.postaviZamku(st, d.polje);
+        return ritam.cekaj(350);
+
+      case 'prebacena':
+        zvuk.hujanje(d.do > d.od);
+        await ploca.prebaci(s, d.figura, d.od, d.do, d.kako);
+        ploca.postavi(st);
+        return ritam.cekaj(250);
+
+      case 'zamjena':
+        zvuk.hujanje(true);
+        await ploca.zamijeni(s, d.figura, d.od, d.s, d.sOd);
+        ploca.postavi(st);
+        return ritam.cekaj(250);
 
       case 'nista':
         this.poruka(covjek ? 'Ne možeš nigdje' : `${this.ime(s)} ne može nigdje`);

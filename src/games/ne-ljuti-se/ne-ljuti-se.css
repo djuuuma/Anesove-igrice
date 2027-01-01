@@ -3,7 +3,7 @@
 @font-face { font-family: 'Grandstander Nlj'; src: url('./font/grandstander-latin.woff2') format('woff2'); font-weight: 400 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-26FF; }
 
 .nlj {
-  --c: 40px; --ink: #1d1a2f; --papir: #fff3dc; --crta: rgba(29, 26, 47, .28);
+  --c: 40px; --ink: #1d1a2f; --papir: #fff3dc; --kutija: #8b3ff0; --crta: rgba(29, 26, 47, .28);
   position: relative; height: 100%; overflow: hidden; background: var(--ink); color: #fff;
   font: 600 17px/1.3 'Grandstander Nlj', system-ui, sans-serif;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
@@ -40,18 +40,29 @@
 .nlj-ime u { display: flex; gap: .14em; margin-top: -.22em; text-decoration: none; }
 .nlj-ime i { width: .43em; height: .86em; border-radius: .22em; background: rgba(20, 14, 40, .32); }
 .nlj-ime i.nlj-pun { background: var(--n); }
+/* moći koje čekaju stoje uz ime, između njega i dvorišta */
+.nlj-ime s { position: absolute; left: 50%; translate: -50% 0; display: flex; gap: .2em; text-decoration: none; }
+.nlj-ime .nlj-ispod { top: 100%; margin-top: .22em; }
+.nlj-ime .nlj-iznad { bottom: 100%; margin-bottom: -.1em; }
+.nlj-ime s svg { width: 1.95em; height: 1.95em; padding: .2em; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--ink); }
 
 /* ---------- figura ---------- */
 .nlj-f { position: absolute; left: 0; top: 0; width: calc(var(--c) * 1.1); height: calc(var(--c) * 1.42); margin: calc(var(--c) * -1.17) 0 0 calc(var(--c) * -.55); pointer-events: none; will-change: transform; }
 .nlj-f svg { width: 100%; height: 100%; overflow: visible; display: block; transform-origin: 50% 92%; }
-.nlj-lice, .nlj-para { display: none; }
+.nlj-lice, .nlj-para, .nlj-stit { display: none; }
+.nlj-ima .nlj-stit { display: block; }
 [data-l=mirno] .nlj-l-mirno, [data-l=strah] .nlj-l-strah, [data-l=sretno] .nlj-l-sretno, [data-l=ljuto] .nlj-l-ljuto, [data-l=ljuto] .nlj-para { display: block; }
 [data-l=ljuto] .nlj-glava { fill: #ff2a1a; }
 .nlj-usta { fill: none; stroke: var(--ink); stroke-width: 3.400; stroke-linecap: round; stroke-linejoin: round; }
-.nlj-f.nlj-moze { pointer-events: auto; cursor: pointer; outline-offset: 4px; }
-.nlj-moze::before { content: ''; position: absolute; inset: -6px -4px -10px; }
-.nlj-moze::after { content: ''; position: absolute; left: -8%; bottom: -7%; width: 116%; height: 52%; border-radius: 50%; background: #fff; border: 4px solid var(--ink); z-index: -1; }
+.nlj-f.nlj-moze, .nlj-f.nlj-meta { pointer-events: auto; cursor: pointer; outline-offset: 4px; }
+.nlj-moze::before, .nlj-meta::before { content: ''; position: absolute; inset: -6px -4px -10px; }
+.nlj-moze::after, .nlj-meta::after { content: ''; position: absolute; left: -8%; bottom: -7%; width: 116%; height: 52%; border-radius: 50%; background: #fff; border: 4px solid var(--ink); z-index: -1; }
+.nlj-meta::after { background: var(--kutija); }
 .nlj-cilj { position: absolute; left: 0; top: 0; z-index: 4; width: calc(var(--c) * .98); height: calc(var(--c) * .98); margin: calc(var(--c) * -.49); border-radius: 50%; border: 4px dashed var(--ink); background: color-mix(in srgb, var(--b) 45%, transparent); cursor: pointer; }
+/* kutija, zamka i ponuđeno polje za zamku */
+.nlj-predmet { position: absolute; left: 0; top: 0; width: calc(var(--c) * 1.02); height: calc(var(--c) * 1.02); margin: calc(var(--c) * -.6) 0 0 calc(var(--c) * -.51); pointer-events: none; }
+.nlj-predmet svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.nlj-tacka { position: absolute; left: 0; top: 0; z-index: 4; width: calc(var(--c) * .52); height: calc(var(--c) * .52); margin: calc(var(--c) * -.26); border-radius: 50%; background: var(--b); border: 3px solid var(--ink); cursor: pointer; }
 .nlj-oblak { position: absolute; z-index: 90; left: 0; top: 0; width: 96px; height: 62px; margin: -112px 0 0 -30px; pointer-events: none; font-weight: 900; font-size: 25px; }
 .nlj-oblak svg { width: 100%; height: 100%; overflow: visible; }
 
@@ -65,6 +76,9 @@
 .nlj-dug button:active { translate: 0 4px; box-shadow: 0 1px 0 rgba(20, 14, 40, .28); }
 .nlj-dug .nlj-saka { display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--ink); color: #fff; }
 .nlj-saka svg { width: 26px; height: 26px; margin-top: -4px; }
+.nlj-dug.nlj-brojevi { grid-template-columns: repeat(3, 1fr); gap: 9px 8px; }
+.nlj-dug.nlj-brojevi button { height: 46px; font-size: 24px; }
+.nlj-uz-kocku:has(.nlj-brojevi > *) p { min-height: 0; }
 .nlj .nlj-meni { position: absolute; right: -8px; top: -4px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; }
 .nlj-kocka { --z: 39px; width: 104px; height: 104px; display: grid; place-items: center; perspective: 700px; }
 .nlj-kocka > div { position: relative; width: calc(var(--z) * 2); height: calc(var(--z) * 2); transform-style: preserve-3d; }
@@ -77,8 +91,21 @@
 .nlj-kocka i:nth-child(5) { transform: rotateY(-90deg) translateZ(var(--z)); }
 .nlj-kocka i:nth-child(6) { transform: rotateY(180deg) translateZ(var(--z)); }
 
+/* ---------- kolo sreće ---------- */
+.nlj-sjena { position: absolute; inset: 0; z-index: 95; display: grid; place-items: center; background: rgba(20, 14, 40, .62); }
+.nlj-sjena.nlj-okrenuto { rotate: 180deg; }
+.nlj-kolo { position: relative; width: min(88%, calc(var(--c) * 8.4)); aspect-ratio: 1; }
+.nlj-kolo > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; will-change: transform; }
+.nlj-karta { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(300px, 86%); padding: 20px 20px 18px; border-radius: 26px; background: #fff; color: var(--ink); text-align: center; box-shadow: 0 0 0 5px var(--ink), 0 12px 0 5px rgba(20, 14, 40, .5); }
+.nlj-karta svg { width: 104px; height: 104px; overflow: visible; }
+.nlj-karta b { display: block; margin: 8px 0 7px; font-weight: 900; font-size: 32px; line-height: 1; }
+.nlj-karta p { font-size: 18px; line-height: 1.25; text-wrap: balance; }
+.nlj-karta.nlj-lose svg, .nlj-karta.nlj-haos svg { padding: 13px; border-radius: 50%; background: #fff; }
+.nlj-karta.nlj-lose { background: var(--ink); color: #fff; box-shadow: 0 0 0 5px #fff, 0 12px 0 5px rgba(20, 14, 40, .5); }
+.nlj-karta.nlj-haos { background: var(--kutija); color: #fff; }
+
 /* ---------- početak ---------- */
-.nlj-pocetak { background: var(--papir); color: var(--ink); display: grid; grid-template-rows: minmax(0, 1fr) repeat(4, auto); gap: 14px; padding: 0 max(16px, calc(50% - 230px)) max(16px, env(safe-area-inset-bottom)); }
+.nlj-pocetak { background: var(--papir); color: var(--ink); display: grid; grid-template-rows: minmax(0, 1fr) repeat(5, auto); gap: 12px; padding: 0 max(16px, calc(50% - 230px)) max(16px, env(safe-area-inset-bottom)); }
 .nlj-slika { min-height: 0; margin: 0 calc(-1 * max(16px, 50vw - 230px)); overflow: hidden; border-bottom: 5px solid var(--ink); }
 .nlj-slika > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .nlj-ko h2 { font-size: 32px; }
@@ -93,10 +120,10 @@
 .nlj-mjesto b { margin-top: 5px; font-weight: 800; font-size: 16px; }
 .nlj-mjesto small { font-size: 13px; white-space: nowrap; }
 .nlj-prazno span { opacity: .22; filter: grayscale(1); }
-.nlj-partija { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: rgba(29, 26, 47, .12); }
-.nlj-partija button { height: 44px; border-radius: 12px; padding-top: 3px; font-weight: 800; font-size: 17px; line-height: 1; }
-.nlj-partija small { margin-left: 7px; font-weight: 600; font-size: 14px; }
-.nlj-partija [aria-checked=true] { background: var(--ink); color: #fff; }
+.nlj-izbor { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: rgba(29, 26, 47, .12); }
+.nlj-izbor button { height: 44px; border-radius: 12px; padding-top: 3px; font-weight: 800; font-size: 17px; line-height: 1; }
+.nlj-izbor small { margin-left: 7px; font-weight: 600; font-size: 14px; }
+.nlj-izbor [aria-checked=true] { background: var(--ink); color: #fff; }
 .nlj-dno { display: grid; grid-auto-flow: column; gap: 10px; }
 .nlj-dno button, .nlj-list footer button { height: 58px; padding: 4px 20px 0; border-radius: 16px; background: #fff; color: var(--ink); font-weight: 800; font-size: 21px; box-shadow: 0 5px 0 var(--crta); transition: translate .08s, box-shadow .08s; }
 .nlj-dno button:active, .nlj-list footer button:active { translate: 0 4px; box-shadow: 0 1px 0 var(--crta); }
@@ -114,6 +141,12 @@
 .nlj-list dl { margin: 18px 0 0; }
 .nlj-list dt { margin-top: 13px; font-weight: 800; font-size: 19px; line-height: 1.2; }
 .nlj-list dd { margin: 1px 0 0; font-size: 16px; line-height: 1.35; text-wrap: pretty; }
+.nlj-list dl + h2 { margin-top: 30px; font-size: 28px; }
+.nlj-list h3 { margin: 16px 0 4px; font-weight: 800; font-size: 19px; }
+.nlj-list ul { margin: 0; padding: 0; list-style: none; }
+.nlj-list li { display: grid; grid-template-columns: 46px 1fr; gap: 13px; align-items: center; padding: 7px 0; font-size: 15px; line-height: 1.25; }
+.nlj-list li svg { width: 46px; height: 46px; overflow: visible; }
+.nlj-list li b { display: block; font-weight: 800; font-size: 17px; }
 .nlj-list footer { display: grid; gap: 12px; padding: 12px max(20px, calc(50% - 230px)) max(18px, env(safe-area-inset-bottom)); }
 
 /* ---------- kraj ---------- */
@@ -134,11 +167,15 @@
 .nlj-nisko .nlj-uz-kocku p { min-height: 20px; margin-bottom: 6px; font-size: 16px; }
 .nlj-nisko .nlj-dug { min-height: 44px; }
 .nlj-nisko .nlj-dug button { height: 44px; font-size: 17px; }
+.nlj-nisko .nlj-okret:has(.nlj-brojevi > *) { grid-template-columns: 1fr; }
+.nlj-nisko .nlj-okret:has(.nlj-brojevi > *) .nlj-kocka { display: none; }
+.nlj-nisko .nlj-dug.nlj-brojevi { grid-template-columns: repeat(6, 1fr); }
 .nlj-nisko .nlj-meni { top: -10px; }
 .nlj-nisko .nlj-kocka { --z: 29px; width: 78px; height: 78px; }
 .nlj-nisko .nlj-kocka i { padding: 8px; border-radius: 13px; }
 .nlj-nisko .nlj-kocka u { width: 11px; height: 11px; }
-.nlj-nisko .nlj-pocetak { gap: 10px; padding-bottom: 14px; }
+.nlj-nisko .nlj-izbor button { height: 38px; }
+.nlj-nisko .nlj-pocetak { gap: 9px; padding-bottom: 14px; }
 .nlj-nisko .nlj-ko h2 { font-size: 26px; }
 .nlj-nisko .nlj-ko p { margin-top: 3px; font-size: 15px; }
 .nlj-nisko .nlj-mjesto { padding: 7px 2px 5px !important; }
@@ -152,13 +189,15 @@
 
 /* poziv igraču: stane sam poslije šest sekundi */
 @media (prefers-reduced-motion: no-preference) {
+  .nlj-tacka { animation: nlj-blijedi .7s ease-in-out 9 alternate; }
   .nlj-moze svg { animation: nlj-skoci .52s cubic-bezier(.3, 0, .5, 1) 12 alternate; }
-  .nlj-moze::after { animation: nlj-prsten 1.04s ease-in-out 6; }
+  .nlj-moze::after, .nlj-meta::after { animation: nlj-prsten 1.04s ease-in-out 6; }
   [data-l=ljuto] .nlj-para { animation: nlj-para .5s ease-out 5; }
   .nlj-oblak svg { animation: nlj-oblak .26s ease-out; }
 }
 @media (prefers-reduced-motion: reduce) { .nlj *, .nlj-list { transition: none !important; animation: none !important; } }
 @keyframes nlj-skoci { from { transform: translateY(0) scale(1.05, .95); } to { transform: translateY(-10px); } }
+@keyframes nlj-blijedi { to { opacity: .45; } }
 @keyframes nlj-prsten { 50% { scale: 1.16; } }
 @keyframes nlj-para { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 -9px; } }
 @keyframes nlj-oblak { from { transform: scale(0); } 60% { transform: scale(1.15); } }

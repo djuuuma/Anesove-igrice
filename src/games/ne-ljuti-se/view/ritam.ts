@@ -31,16 +31,19 @@ export class Ritam {
     });
   }
 
+  /** Ne čekaj više ono što se upravo čeka; brzina ostaje ista. */
+  preskoci() { for (const kraj of [...this.cekanja]) kraj(); }
+
   ubrzaj() {
     if (this.brzina > 1) return;
     this.brzina = BRZO;
     for (const a of this.zive) a.updatePlaybackRate(BRZO);
-    for (const kraj of [...this.cekanja]) kraj();
+    this.preskoci();
   }
 
   ugasi() {
     this.ugasen = true;
     for (const a of this.zive) a.cancel();
-    for (const kraj of [...this.cekanja]) kraj();
+    this.preskoci();
   }
 }

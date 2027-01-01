@@ -6,7 +6,7 @@ export type Lice = 'mirno' | 'strah' | 'sretno' | 'ljuto';
 
 const TIJELO = 'M19 43C18 50 8 54 8 64 8 70 13 72.500 18 72.500H42C47 72.500 52 70 52 64 52 54 42 50 41 43Z';
 const OBRIS = `<path d="${TIJELO}"/><circle cx="30" cy="25" r="20.500"/>`;
-const oko = (x: number, dx: number, dy: number, r = 6.3) => `<ellipse cx="${x}" cy="25" rx="${r}" ry="${r + 1}" fill="#fff"/><circle cx="${x + dx}" cy="${25 + dy}" r="3.200" fill="${INK}"/>`;
+const oko = (x: number, dx: number, dy: number, r = 6.3) => `<ellipse cx="${x}" cy="25" rx="${r}" ry="${r + 1}" fill="#fff"/><circle cx="${x + dx}" cy="${25 + dy}" r="3.2" fill="${INK}"/>`;
 const LICA: Record<Lice, string> = {
   mirno: `${oko(22, 1, 0.6)}${oko(38, 1, 0.6)}<path d="M24 37Q30 41 36 37" class="nlj-usta"/>`,
   strah: `${oko(22, -1.6, 0, 7)}${oko(38, -1.6, 0, 7)}<ellipse cx="30" cy="39" rx="3.800" ry="3" fill="${INK}"/><path d="M15 14.500 22 12.500M45 14.500 38 12.500" class="nlj-usta"/>`,
@@ -23,7 +23,7 @@ const ZNAK = [
 const SVA_LICA = (Object.entries(LICA) as [Lice, string][]).map(([l, d]) => `<g class="nlj-lice nlj-l-${l}">${d}</g>`).join('');
 
 let broj = 0;
-/** `a` su dodatni atributi za `<svg>` (npr. mjesto, kad je figura dio većeg crteža). */
+/** Hamajlija je nacrtana na svakoj figuri, a vidi se samo uz `.nlj-ima` na roditelju. `a` su dodatni atributi za `<svg>` (npr. mjesto, kad je figura dio većeg crteža). */
 export function figura(strana: Strana, a = ''): string {
   const id = `nlj-f${broj++}`;
   return `<svg viewBox="0 0 60 78" aria-hidden="true" ${a}><defs><clipPath id="${id}">${OBRIS}</clipPath></defs>
@@ -33,5 +33,6 @@ export function figura(strana: Strana, a = ''): string {
 <path d="${TIJELO}" fill="var(--b)"/><circle class="nlj-glava" cx="30" cy="25" r="20.500" fill="var(--b)"/>
 <g clip-path="url(#${id})"><path d="M40 40H60V78H30C40 66 40 52 40 40Z" fill="var(--t)"/><path d="M44 5C57 16 54 40 33 45.500H60V0Z" fill="var(--t)" opacity=".5"/><path d="M14.500 20Q17 11 25.500 8.500" fill="none" stroke="var(--s)" stroke-width="4" stroke-linecap="round"/><path d="M18 45.500H42" stroke="${INK}" stroke-width="3" opacity=".35"/></g>
 <g fill="var(--n)">${ZNAK[strana]}</g>${SVA_LICA}
-<g class="nlj-para" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"><path d="M9 3Q4-2 9-8M51 3Q56-2 51-8"/></g></svg>`;
+<g class="nlj-para" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"><path d="M9 3Q4-2 9-8M51 3Q56-2 51-8"/></g>
+<g class="nlj-stit" fill="none" stroke-linecap="round"><ellipse cx="30" cy="38" rx="33" ry="40" fill="rgba(120,215,255,.1)" stroke="${INK}" stroke-width="7"/><ellipse cx="30" cy="38" rx="33" ry="40" stroke="#5fd4ff" stroke-width="3.2"/><path d="M4 14Q-1 30 0 44M56 14Q61 30 60 44" stroke="#fff" stroke-width="3"/></g></svg>`;
 }
