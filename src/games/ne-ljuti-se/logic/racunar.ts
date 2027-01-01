@@ -4,7 +4,7 @@
  */
 import { korakNa, type Meta } from './moci';
 import type { Odgovor, Pitanje } from './pravila';
-import { cilj, napredak, polje, potezi, prijetnji, tudja, zasticena, type Stanje } from './stanje';
+import { cilj, krajnji, napredak, polje, potezi, prijetnji, sigurno, tudja, type Stanje } from './stanje';
 import { BROJ_POLJA, type Strana } from './table';
 
 export interface Narav {
@@ -28,10 +28,14 @@ export const NARAVI: Readonly<Record<Strana, Narav>> = {
 };
 
 export function ocjena(st: Stanje, strana: Strana, figura: number, broj: number, n: Narav): number {
-  const od = st.figure[strana]![figura]!, novi = cilj(st, strana, figura, broj)!, meta = tudja(st, strana, novi), gdje = polje(strana, novi);
-  let v = novi * 0.3 * n.zurba;
-  if (!zasticena(st, strana, figura)) v += (prijetnji(st, strana, od) - prijetnji(st, strana, novi)) * 16 * n.oprez;
-  if (meta) v += (60 + st.figure[meta[0]]![meta[1]]!) * n.vracanje;
+  const od = st.figure[strana]![figura]!, stane = cilj(st, strana, figura, broj)!, novi = krajnji(st, strana, stane), gdje = polje(strana, novi);
+  const opasno = (korak: number) => (st.stit[strana]![figura]! || sigurno(st, polje(strana, korak)) ? 0 : prijetnji(st, strana, korak));
+  let v = novi * 0.3 * n.zurba + (opasno(od) - opasno(novi)) * 16 * n.oprez;
+  // vrati i onoga na koga stane i onoga kome se doveze
+  for (const korak of new Set([stane, novi])) {
+    const meta = tudja(st, strana, korak);
+    if (meta) v += (60 + st.figure[meta[0]]![meta[1]]!) * n.vracanje;
+  }
   if (od < 0) v += 38;
   if (od >= BROJ_POLJA) v -= 12 + novi * 0.3 * n.zurba; // pomjeranje po kući rijetko pomaže
   else if (novi >= BROJ_POLJA) v += 45;

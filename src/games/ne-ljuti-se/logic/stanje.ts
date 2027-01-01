@@ -1,6 +1,6 @@
 /** Stanje partije i šta se iz njega može izračunati: gdje je ko, ko kud smije i ko kome prijeti. Bez bacanja i bez redoslijeda. */
 import { Rng } from '../../../lib/rng';
-import { BROJ_POLJA, STRANE, ZADNJI, type Strana } from './table';
+import { BROJ_POLJA, STRANE, tablaPo, ZADNJI, type Strana } from './table';
 
 export const PUN_ZIVAC = 3;
 /** Koliko krugova štiti hamajlija. */
@@ -62,8 +62,12 @@ export function tudja(st: Stanje, strana: Strana, korak: number): [Strana, numbe
   return null;
 }
 
-/** Tuđi potez, Pauk i Zamjena je ne mogu pomaći. */
-export const zasticena = (st: Stanje, strana: Strana, figura: number) => st.stit[strana]![figura]! > 0;
+/** Stoji li na tom polju figura sigurno (šara na Ćilimu). */
+export const sigurno = (st: Stanje, gdje: number) => tablaPo(st.tabla)?.sigurna?.includes(gdje) ?? false;
+/** Koliko polja dalje odveze čamac ili led s tog polja; 0 = nigdje. */
+export const prevoz = (st: Stanje, gdje: number) => tablaPo(st.tabla)?.prevoz?.polja[gdje] ?? 0;
+/** Hamajlija ili šara: tuđi potez, Pauk i Zamjena je ne mogu pomaći. */
+export const zasticena = (st: Stanje, strana: Strana, figura: number) => st.stit[strana]![figura]! > 0 || sigurno(st, polje(strana, st.figure[strana]![figura]!));
 
 /** Smije li strana stati tu: ne na svoju figuru, ne na zaštićenu i ne preko kraja kuće. */
 export function smije(st: Stanje, strana: Strana, korak: number): boolean {
@@ -77,6 +81,14 @@ export function cilj(st: Stanje, strana: Strana, figura: number, broj: number): 
   if (korak < 0 && broj !== 6) return null;
   const novi = korak < 0 ? 0 : korak + broj * (st.feferon[strana] ? 2 : 1);
   return smije(st, strana, novi) ? novi : null;
+}
+/** Gdje će figura stvarno završiti kad stane na taj korak: čamac i led je odvezu, ako tamo smije stati. */
+export function krajnji(st: Stanje, strana: Strana, korak: number): number {
+  for (;;) {
+    const jos = prevoz(st, polje(strana, korak));
+    if (!jos || !smije(st, strana, korak + jos)) return korak;
+    korak += jos;
+  }
 }
 export const potezi = (st: Stanje, strana: Strana, broj: number): number[] => [0, 1, 2, 3].filter((i) => cilj(st, strana, i, broj) !== null);
 
@@ -102,9 +114,9 @@ export function prijetnji(st: Stanje, strana: Strana, korak: number): number {
   }).length), 0);
 }
 
-/** Polje na koje može pasti kutija, zamka ili prebačena figura: nije start i na njemu nema ničega. */
+/** Polje na koje može pasti kutija, zamka ili prebačena figura: nije start ni posebno polje i na njemu nema ničega. */
 export const prazno = (st: Stanje, gdje: number): boolean =>
-  gdje % 10 !== 0 && !st.kutije.includes(gdje) && !st.zamke.some((z) => z.polje === gdje) && !st.igraju.some((s) => st.figure[s]!.some((k) => polje(s, k) === gdje));
+  gdje % 10 !== 0 && !prevoz(st, gdje) && !sigurno(st, gdje) && !st.kutije.includes(gdje) && !st.zamke.some((z) => z.polje === gdje) && !st.igraju.some((s) => st.figure[s]!.some((k) => polje(s, k) === gdje));
 export const praznaPolja = (st: Stanje): number[] => Array.from({ length: BROJ_POLJA }, (_, n) => n).filter((n) => prazno(st, n));
 
 /** Stanje iz zapisa na uređaju; null kad je pokvareno ili je partija već gotova. */

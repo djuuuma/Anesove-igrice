@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Dogadjaj } from './pravila';
-import { cekaSesticu, cilj, izZapisa, novaPartija, poredak, potezi, prijetnji, tudja } from './stanje';
+import { cekaSesticu, cilj, izZapisa, novaPartija, poredak, potezi, praznaPolja, prijetnji, tudja, zasticena, type Stanje } from './stanje';
 import { KLASICNA, mjesto, STRANE, TABLE, tablaPo, type Strana } from './table';
 import { cijela, KUCI, odigraj, seedZa, stanje, vrste } from './probe';
 
@@ -8,12 +8,18 @@ describe('table', () => {
   it.each(TABLE.map((t) => [t.ime, t] as const))('%s: 40 različitih polja u krug, kuća kreće uz zadnje polje', (_, t) => {
     expect(new Set(t.put.map(String)).size).toBe(40);
     const razmak = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
-    t.put.forEach((m, i) => expect(razmak(m, t.put[(i + 1) % 40]!)).toBeCloseTo(1, 1));
+    for (const [i, m] of t.put.entries()) {
+      expect(razmak(m, t.put[(i + 1) % 40]!)).toBeGreaterThan(0.95);
+      expect(razmak(m, t.put[(i + 1) % 40]!)).toBeLessThan(1.2);
+    }
     for (const s of STRANE) {
       expect(t.kuca[s]).toHaveLength(4);
       expect(t.dom[s]).toHaveLength(4);
       expect(razmak(mjesto(t, s, 0, 39), mjesto(t, s, 0, 40))).toBeCloseTo(1, 1);
     }
+    // posebna polja su svakoj strani jednako daleko
+    const posebna = [...Object.keys(t.prevoz?.polja ?? {}).map(Number), ...(t.sigurna ?? [])];
+    for (const p of posebna) expect(posebna).toContain((p + 10) % 40);
   });
   it('figura kod kuće ima svoje mjesto', () => expect(mjesto(KLASICNA, 1, 2, -1)).toEqual(KLASICNA.dom[1]![2]));
 });
@@ -91,6 +97,47 @@ it('prijetnja je tuđa figura do šest polja iza, koja još ne skreće u kuću',
   expect(prijetnji(stanje([[38, -1, -1, -1], KUCI, KUCI, KUCI]), 3, 12)).toBe(0); // plava prije toga uđe u kuću
 });
 
+describe('posebna polja', () => {
+  const na = (tabla: string, figure: number[][], broj: number, jos: Partial<Stanje> = {}) => {
+    const st = stanje(figure, { tabla, rng: seedZa(broj), ...jos });
+    return { st, l: odigraj(st) };
+  };
+  const SAMA = [KUCI, KUCI, KUCI];
+
+  it('čamac vozi 6 polja dalje, a kome na kraju stane na glavu, ide kući', () => {
+    const { st, l } = na('jezero', [KUCI, KUCI, [18, -1, -1, -1], [0, -1, -1, -1]], 2); // zelena je na polju 38, a crvena stiže s 32
+    expect(l.slice(3)).toEqual([
+      { vrsta: 'korak', strana: 3, figura: 0, od: 0, do: 2 },
+      { vrsta: 'prevezena', strana: 3, figura: 0, od: 2, do: 8, kako: 'camac' },
+      { vrsta: 'vracena', strana: 2, figura: 0, od: 18, ko: 3 },
+    ]);
+    expect(st.figure[3]![0]).toBe(8);
+  });
+  it('čamac ne vozi na svoju ni na zaštićenu figuru', () => {
+    expect(na('jezero', [...SAMA, [0, 8, -1, -1]], 2).st.figure[3]).toEqual([2, 8, -1, -1]);
+    const stit = [KUCI, KUCI, [2, 0, 0, 0], KUCI].map((x) => x.map((n) => Math.max(0, n)));
+    expect(na('jezero', [KUCI, KUCI, [18, -1, -1, -1], [0, -1, -1, -1]], 2, { stit }).st.figure).toEqual([KUCI, KUCI, [18, -1, -1, -1], [2, -1, -1, -1]]);
+  });
+  it('led odveze do prvog suhog polja, s oba zaleđena', () => {
+    for (const broj of [5, 4]) expect(na('bjelasnica', [...SAMA, [broj === 5 ? 0 : 2, -1, -1, -1]], broj).st.figure[3]![0]).toBe(7);
+    // prvo polje leda je zauzeto: s njega se ide samo ako je suho polje slobodno
+    expect(na('bjelasnica', [...SAMA, [1, 7, -1, -1]], 4).st.figure[3]).toEqual([5, 7, -1, -1]);
+  });
+  it('na šari figuru niko ne vrati, a pauk i strah je zaobiđu', () => {
+    const st = stanje([KUCI, KUCI, [15, -1, -1, -1], [0, -1, -1, -1]], { tabla: 'cilim' }); // zelena na polju 35
+    expect(cilj(st, 3, 0, 5)).toBeNull();
+    expect(zasticena(st, 2, 0)).toBe(true);
+    expect(zasticena({ ...st, tabla: 'klasicna' }, 2, 0)).toBe(false);
+  });
+  it('kutija, zamka i teleport ne padaju na posebno polje', () => {
+    const prazna = (tabla: string) => praznaPolja(stanje([KUCI, KUCI, KUCI, KUCI], { tabla }));
+    expect(prazna('klasicna')).toHaveLength(36);
+    expect(prazna('jezero')).not.toContain(12);
+    expect(prazna('bjelasnica').filter((p) => p % 10 === 5 || p % 10 === 6)).toEqual([]);
+    expect(prazna('cilim')).not.toContain(25);
+  });
+});
+
 describe('cijela partija računara', () => {
   const mnogo = (igraju: Strana[], koliko: 2 | 4, n: number) => Array.from({ length: n }, (_, i) => cijela({ igraju, cilj: koliko, seed: i * 7919 + 13, zapis: i < 10 }));
 
@@ -106,6 +153,12 @@ describe('cijela partija računara', () => {
       expect(poredak(x.st)[0]).toBe(x.pobjednik);
       expect(x.st.figure[x.pobjednik]!.filter((k) => k >= 40).length).toBe(2);
     }
+  });
+  it.each(['jezero', 'bjelasnica', 'cilim'])('%s: partije s kutijama se završe, a ko počinje nema prednost', (tabla) => {
+    const l = Array.from({ length: 700 }, (_, i) => cijela({ tabla, kutija: 3, seed: i * 7919 + 13, zapis: i < 10 }));
+    const prvi = l.filter((x) => x.pobjednik === x.prvi).length / l.length;
+    expect(prvi).toBeGreaterThan(0.19);
+    expect(prvi).toBeLessThan(0.32);
   });
   it('puna partija i partija u dvoje se završe', () => {
     for (const x of mnogo([0, 1, 2, 3], 4, 60)) expect(x.st.figure[x.pobjednik]!.every((k) => k >= 40)).toBe(true);

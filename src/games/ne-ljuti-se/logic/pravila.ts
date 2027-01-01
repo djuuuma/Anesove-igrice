@@ -4,8 +4,8 @@
  */
 import { Rng } from '../../../lib/rng';
 import { BUREK, korakNa, merhamet, metePauka, meteZamjene, moguce, pauk, propuh, type Meta, type MocId } from './moci';
-import { cekaSesticu, cilj, gotova, polje, potezi, praznaPolja, PUN_ZIVAC, STIT, tudja, type Stanje } from './stanje';
-import type { Strana } from './table';
+import { cekaSesticu, cilj, gotova, polje, potezi, praznaPolja, prevoz, PUN_ZIVAC, smije, STIT, tudja, type Stanje } from './stanje';
+import { tablaPo, type Strana } from './table';
 
 /** Pitanja: partija stoji dok ne dobije odgovor (`Odgovor`). Na pogrešan odgovor se uzme prva mogućnost. */
 export type Pitanje =
@@ -30,6 +30,8 @@ export type Dogadjaj =
   | { vrsta: 'baci'; strana: Strana; zasto: 'prvo' | 'pokusaj' | 'sestica' }
   | { vrsta: 'palo'; strana: Strana; broj: number; kako: 'bacanje' | 'udarac' | 'izbor' }
   | { vrsta: 'korak'; strana: Strana; figura: number; od: number; do: number }
+  /** Čamac ili led je odveo figuru dalje. */
+  | { vrsta: 'prevezena'; strana: Strana; figura: number; od: number; do: number; kako: 'camac' | 'led' }
   /** `ko` je null kad je kriva Pegla. */
   | { vrsta: 'vracena'; strana: Strana; figura: number; od: number; ko: Strana | null }
   /** Figura je otvorila kutiju i u njoj je `moc`. */
@@ -64,11 +66,17 @@ function* vrati(st: Stanje, strana: Strana, figura: number, ko: Strana | null): 
   yield { vrsta: 'vracena', strana, figura, od, ko };
 }
 
-/** Figura je stigla kretanjem naprijed (kocka, Burek, Štela): vrati tuđu, upadni u zamku, otvori kutiju. */
+/** Figura je stigla kretanjem naprijed (kocka, Burek, Štela): vrati tuđu, odvezi se, upadni u zamku, otvori kutiju. */
 function* stani(st: Stanje, strana: Strana, figura: number): Tok {
   const korak = st.figure[strana]![figura]!, gdje = polje(strana, korak), meta = tudja(st, strana, korak);
   if (gdje < 0) return;
   if (meta) yield* vrati(st, ...meta, strana);
+  const jos = prevoz(st, gdje);
+  if (jos && smije(st, strana, korak + jos)) {
+    st.figure[strana]![figura] = korak + jos;
+    yield { vrsta: 'prevezena', strana, figura, od: korak, do: korak + jos, kako: tablaPo(st.tabla)!.prevoz!.kako };
+    return yield* stani(st, strana, figura);
+  }
   const zamka = st.zamke.find((z) => z.polje === gdje && z.strana !== strana);
   if (zamka) {
     st.zamke = st.zamke.filter((z) => z !== zamka);
