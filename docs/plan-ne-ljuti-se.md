@@ -8,7 +8,7 @@ sreće izvuče moć ili nevolju. Ko je stalno vraćan kući puni živac i smije 
 Igrivi prijedlog (jedan fajl, radi na telefonu i bez interneta):
 [`mockups/ne-ljuti-se.html`](../mockups/ne-ljuti-se.html).
 
-**Status (2026-12-30):** druga verzija prijedloga, na uvid. U aplikaciji nije napravljeno ništa. Poređenje s ostala tri
+**Status (2027-01-01):** plan je odobren (odluke su u §13). U aplikaciji još nije napravljeno ništa. Poređenje s ostala tri
 prijedloga i način mjerenja: [`plan-nove-igre-2.md`](plan-nove-igre-2.md).
 
 ## 1. Šta je novo u ovoj verziji
@@ -114,7 +114,8 @@ pomjere najviše za 4 poena gore ili 8 dole, pa nijedna sama ne odluči partiju.
 
 1. Svako ima četiri figure. Prva je već na startu, da igra odmah krene.
 2. Šestica izvodi figuru i daje novo bacanje. Ko nema čime pomaći, ima tri pokušaja.
-3. Staneš li na tuđu figuru, ona ide kući. Na svoju ne možeš stati.
+3. Staneš li na tuđu figuru, ona ide kući. Vraćanje **nije obavezno**: uvijek smiješ izabrati drugu figuru. Na svoju ne
+   možeš stati.
 4. U kuću se ulazi tačnim brojem.
 5. **Živci** (0–3) rastu za 1 kad te bilo šta vrati kući i kad promašiš sva tri pokušaja. Kad je pun, dobiješ **„Udri o
    sto“**: figure poskoče, kocka se baci ponovo, a živac padne na 0.
@@ -235,11 +236,11 @@ Prvi put se izdaje poslije koraka 3, bez rang-liste.
 - **Duga puna partija** (oko 17 minuta). Brza je prva ponuđena, računari se mogu ubrzati, a partija se čuva.
 - **Kolo dosadi.** Zato je za računar kraće. Ako na telefonu i dalje smeta, skraćuje se poslije prvih nekoliko kutija.
 
-## 13. Pitanja za tebe
+## 13. Odluke vlasnika (2027-01-01)
 
-1. Koja od 13 moći ti se ne sviđa, ili kojoj bi promijenio ime?
-2. Jesu li ove četiri table prave, ili bi neku zamijenio (Čaršija noću, Neretva s mostom)?
-3. Mora li se kod tebe figura vratiti kad može (ko zaboravi, gubi svoju)?
-4. Može li prvo izaći igra protiv računara i za istim telefonom, a igra uživo kasnije?
+1. Svih 13 moći ostaje, s ovim imenima.
+2. Ostaju ove četiri table: Klasična, Jezero, Bjelašnica i Ćilim.
+3. Vraćanje figure nije obavezno i nema kazne za onoga ko ga propusti.
+4. Prvo izlazi igra protiv računara i za istim telefonom, a igra uživo kasnije.
 
 **Nije u prvoj verziji:** pet i šest igrača, birani izgled figura, poruke, turniri.
