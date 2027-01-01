@@ -6,7 +6,7 @@
  */
 import { jePitanje, partija, type Dogadjaj, type Odgovor, type Pitanje } from './pravila';
 import { odluci } from './racunar';
-import { gotova, novaPartija, poredak, type Kutija, type Stanje } from './stanje';
+import { gotova, novaPartija, type Kutija, type Stanje } from './stanje';
 import { STRANE, type Strana } from './table';
 
 /** Povećati kad se promijeni bilo šta što mijenja tok partije: u jednoj sobi svi moraju imati ista pravila. */
@@ -95,7 +95,7 @@ export function* uzivo(st: Stanje, igraci: readonly Strana[]): TokUzivo {
 export interface Sazetak {
   kraj: 'traje' | 'prekid' | 'kraj';
   /** Prazno dok partija traje. */
-  igraci: { strana: Strana; mjesto: number; pobjeda: boolean; vracene: number; kutije: number; mirna: boolean }[];
+  igraci: { strana: Strana; pobjeda: boolean; vracene: number; kutije: number; mirna: boolean }[];
 }
 /** Cijela partija iz upisa. Mirna = puna partija dobijena a da igrača niko nije vratio kući. */
 export function sazetak(soba: Soba, upisi: readonly Upis[]): Sazetak {
@@ -107,12 +107,11 @@ export function sazetak(soba: Soba, upisi: readonly Upis[]): Sazetak {
     upis = undefined;
     if (done) {
       if (d === 'prekid') return { kraj: d, igraci: [] };
-      const red = poredak(st);
       return {
         kraj: d,
         igraci: igraci.map((s) => {
           const pobjeda = gotova(st, s) && tu.has(s);
-          return { strana: s, mjesto: red.indexOf(s) + 1, pobjeda, vracene: vracene[s]!, kutije: kutije[s]!, mirna: pobjeda && soba.cilj === 4 && !stradao[s] };
+          return { strana: s, pobjeda, vracene: vracene[s]!, kutije: kutije[s]!, mirna: pobjeda && soba.cilj === 4 && !stradao[s] };
         }),
       };
     }
