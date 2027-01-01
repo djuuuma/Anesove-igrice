@@ -105,7 +105,7 @@
 .nlj-karta.nlj-haos { background: var(--kutija); color: #fff; }
 
 /* ---------- početak ---------- */
-.nlj-pocetak { background: var(--papir); color: var(--ink); display: grid; grid-template-rows: minmax(0, 1fr) repeat(5, auto); gap: 12px; padding: 0 max(16px, calc(50% - 230px)) max(16px, env(safe-area-inset-bottom)); }
+.nlj-pocetak { background: var(--papir); color: var(--ink); display: grid; grid-template-rows: minmax(0, 1fr) repeat(5, auto); gap: 12px; padding: 0 max(16px, calc(50% - 230px)) max(16px, env(safe-area-inset-bottom)); overflow: hidden auto; overscroll-behavior: contain; }
 .nlj-slika { min-height: 0; margin: 0 calc(-1 * max(16px, 50vw - 230px)); overflow: hidden; border-bottom: 5px solid var(--ink); }
 .nlj-slika > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .nlj-ko h2 { font-size: 32px; }
