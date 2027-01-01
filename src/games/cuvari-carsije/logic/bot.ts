@@ -297,6 +297,18 @@ export const STRATEGIJE = {
     ],
     ponavljaj: [{ t: 'cevabdzija', a: 3, b: 0 }, { t: 'sebilj', a: 0, b: 3 }, { t: 'harmonikas', a: 0, b: 4 }],
   },
+  /** Mješavina u kojoj su Šahisti umjesto obje Nane i petog Ćevabdžije: figure za zemlju, a ostali drže zrak. */
+  sahisti: {
+    naziv: 'Sa Šahistima',
+    sposobnosti: true,
+    red: [
+      T('cevabdzija'), T('cevabdzija'), N(0, 1), N(1, 1), T('golubar'), N(0, 2), N(1, 2), T('sahisti'),
+      T('cevabdzija'), N(4, 2), T('sebilj'), N(5, 0, 1), N(2, 2), T('suvenirnica'), N(3, 1), T('sahisti'),
+      N(7, 0, 2), N(6, 1), T('cevabdzija'), N(8, 0, 3), N(5, 0, 2), N(0, 3), T('sebilj'), N(9, 2),
+      N(3, 3), N(2, 3), N(1, 3), N(6, 2), N(4, 3), N(0, 4), N(7, 0, 3), N(5, 0, 3), N(3, 4),
+    ],
+    ponavljaj: [{ t: 'cevabdzija', a: 3, b: 0 }, { t: 'sebilj', a: 0, b: 3 }, { t: 'sahisti', a: 0, b: 4 }],
+  },
   /**
    * Igrač koji zna igru sa slojevima: rano jedan jak Ćevabdžija, Kazandžije za oklope i štitove, drugi Golubar s „Jatom“, a
    * kasnije novi tornjevi do 4. koraka umjesto mnogo osnovnih. Dobije Srednje na svim mapama i Teško u Čaršiji.

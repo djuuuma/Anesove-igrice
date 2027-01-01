@@ -100,7 +100,7 @@ describe('podaci', () => {
   });
 
   it('cijene tornjeva su iz plana i mijenjaju se s težinom', () => {
-    expect(VRSTE_TORNJEVA.map((v) => TORNJEVI[v].cijena)).toEqual([200, 350, 250, 400, 600, 300, 450]);
+    expect(VRSTE_TORNJEVA.map((v) => TORNJEVI[v].cijena)).toEqual([200, 350, 250, 400, 600, 300, 450, 350]);
     expect(['lako', 'srednje', 'tesko'].map((t) => cijena(200, t as 'lako'))).toEqual([170, 200, 220]);
   });
 
@@ -262,13 +262,13 @@ describe('partija i novac', () => {
 describe('protivnici', () => {
   const sredina = (st: Stanje) => stazeMape(st.mapa)[0].pocetak + 80;
 
-  it('leteće gađaju samo tornjevi za zrak, nevidljive nijedan osnovni', () => {
+  it('leteće gađaju samo tornjevi za zrak, nevidljive samo figure Šahista', () => {
     const st = uTalasu();
     const dron = dodajProtivnika(st, 'dron', 0, sredina(st));
     const sipa = dodajProtivnika(st, 'sipa', 0, sredina(st));
     const gadja = VRSTE_TORNJEVA.filter((v) => mozeGadjati(toranj(st, v, 0, 0), dron));
     expect(gadja).toEqual(['cevabdzija', 'golubar', 'kazandzija', 'harmonikas']);
-    expect(VRSTE_TORNJEVA.filter((v) => mozeGadjati(toranj(st, v, 0, 0), sipa))).toEqual([]);
+    expect(VRSTE_TORNJEVA.filter((v) => mozeGadjati(toranj(st, v, 0, 0), sipa))).toEqual(['sahisti']);
   });
 
   it('Specijalci: udarac se odbije od štita, voda ×2', () => {

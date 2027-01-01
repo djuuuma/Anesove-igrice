@@ -15,7 +15,7 @@ export const POCETNI_TORNJEVI: readonly VrstaTornja[] = ['cevabdzija', 'nana', '
  * Prva pobjeda na mapi (bilo koja težina) otključava ovaj toranj. Mapa ne mora još postojati: dok je
  * nema u spisku mapa, ne može se pobijediti, pa toranj ostaje zaključan.
  */
-export const OTKLJUCAVA: Readonly<Record<string, VrstaTornja>> = { bascarsija: 'sebilj', ferhadija: 'suvenirnica', obala: 'kazandzija', bezistan: 'harmonikas' };
+export const OTKLJUCAVA: Readonly<Record<string, VrstaTornja>> = { bascarsija: 'sebilj', ferhadija: 'suvenirnica', obala: 'kazandzija', bezistan: 'harmonikas', drvenija: 'sahisti' };
 
 export interface Napredak {
   verzija: 1;

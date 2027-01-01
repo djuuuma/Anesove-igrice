@@ -21,7 +21,7 @@ export const SLUZBE = ['KS', 'FUP', 'RS', 'BD', 'GR'] as const;
 export type Sluzba = (typeof SLUZBE)[number];
 
 /** Tornjevi redom kao u traci: novi idu na kraj, da igrač poznate nađe na istom mjestu (plan §6). */
-export const VRSTE_TORNJEVA = ['cevabdzija', 'nana', 'golubar', 'sebilj', 'suvenirnica', 'kazandzija', 'harmonikas'] as const;
+export const VRSTE_TORNJEVA = ['cevabdzija', 'nana', 'golubar', 'sebilj', 'suvenirnica', 'kazandzija', 'harmonikas', 'sahisti'] as const;
 export type VrstaTornja = (typeof VRSTE_TORNJEVA)[number];
 
 export const METE = ['prvi', 'zadnji', 'najjaci', 'najblizi'] as const;
@@ -130,7 +130,7 @@ export interface Toranj {
   grane: [number, number];
   /** Punjenje dodatnih napada (papuča, pite, prskalica, pismo, paket, mangal, tacne), u sekundama. */
   dodatni: Partial<Record<DodatniNapad, number>>;
-  /** Koja je pita sljedeća (Tri pite), ili koji je takt po redu (Harmonikaš). */
+  /** Koja je pita sljedeća (Tri pite), koji je takt po redu (Harmonikaš), ili koliko koraka je Dama prošetala (Šahisti). */
   ciklus: number;
   /** Do sposobnosti 4. koraka: sekunde (ili talasi za Pazarni dan); 0 = spremna. */
   sposobnost: number;
@@ -138,7 +138,7 @@ export interface Toranj {
   kasa: number;
 }
 
-export type DodatniNapad = 'papuca' | 'pite' | 'prska' | 'pismo' | 'paket' | 'mangal' | 'tacne';
+export type DodatniNapad = 'papuca' | 'pite' | 'prska' | 'pismo' | 'paket' | 'mangal' | 'tacne' | 'dama';
 
 export interface Projektil {
   id: number;
@@ -168,6 +168,21 @@ export interface Projektil {
   pogodjeni: number[];
   /** Koliko se još puta odbije od pogođenog ka sljedećem (tacna). */
   skokova?: number;
+}
+
+/** Šahovska figura na putu: ko naleti na nju, primi udarac njenog tornja, a ona padne. Ostaje i za sljedeći talas. */
+export interface Figura {
+  id: number;
+  toranj: number;
+  /** Put i mjesto na njemu. */
+  put: number;
+  s: number;
+  x: number;
+  z: number;
+  /** Koliko protivnika još može udariti prije nego što padne. */
+  ostalo: number;
+  /** Koga je već udarila, i ko je iz njega izašao. */
+  pogodjeni: number[];
 }
 
 /** Sposobnost koja traje (kiša ćevapa, ljuta nana, sofra). */
@@ -226,6 +241,7 @@ export interface Stanje {
   protivnici: Protivnik[];
   tornjevi: Toranj[];
   projektili: Projektil[];
+  figure: Figura[];
   /** Koliko je iz svake grupe trenutnog talasa već izašlo. */
   izaslo: number[];
   /** Redni broj izlaska u talasu (za naizmjenične puteve). */
@@ -255,6 +271,9 @@ export type Dogadjaj =
   | { t: 'vracen'; toranj: number }
   | { t: 'kraj-talasa'; talas: number; bonus: number; zarada: number }
   | { t: 'krug'; x: number; z: number; r: number; oblik: Oblik }
+  /** Šahisti su iznijeli figuru na put; figura je udarila posljednjeg i pala. */
+  | { t: 'figura'; toranj: number; id: number }
+  | { t: 'figura-pala'; toranj: number; id: number; x: number; z: number }
   | { t: 'plamen'; toranj: number; x: number; z: number }
   | { t: 'sposobnost'; toranj: number; kod: KodSposobnosti; x: number; z: number }
   | { t: 'pobjeda' }

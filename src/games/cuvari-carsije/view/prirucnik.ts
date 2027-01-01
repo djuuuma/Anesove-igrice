@@ -62,6 +62,7 @@ function opisSposobnosti(sp: Sposobnost): string {
     case 'pazar': return `Odmah ${km(S.pazar.iznos)}.`;
     case 'kazan': return `Kazan pada na najjačeg protivnika: ${S.kazan.steta} štete njemu i ${S.kazan.okolo} svima u ${S.kazan.r} m oko njega. Skida i oklop.`;
     case 'sevdalinka': return `Svi protivnici na mapi, i bossovi, idu ${Math.round(S.sevdalinka.sporije * 100)} % sporije ${S.sevdalinka.trajanje} s.`;
+    case 'sah-mat': return `Najjači običan protivnik na zemlji pada, i svi koji bi iz njega izašli. Bossovi na zemlji gube ${Math.round(S['sah-mat'].boss * 100)} % punog zdravlja.`;
     case 'koncert': return `Udarni val u ${S.koncert.r} m: ${S.koncert.steta} štete zvukom, obični protivnici stanu ${S.koncert.omama} s, a Specijalci ${S.koncert.bezStita} s ostanu bez štita.`;
   }
 }
@@ -154,6 +155,7 @@ export class Prirucnik {
       const t = TORNJEVI[v], s = statistika(v, [0, 0]);
       const stat = s.meta > 0
         ? [['Cijena', km(cijena(t.cijena, tz))], ['Domet', `${s.domet} m`], [s.takt ? 'Svira' : 'Napada', `svakih ${broj(s.interval)} s`], ['Šteta', `${broj(s.udar.steta)}${s.takt ? ' svima u krugu' : s.meta > 1 ? ` × ${s.meta} mete` : ''}`]]
+        : s.figure ? [['Cijena', km(cijena(t.cijena, tz))], ['Domet', `${s.domet} m`], ['Iznosi figuru', `svakih ${broj(s.interval)} s`], ['Na putu', `najviše ${s.figure.najvise}`], ['Šteta', `${broj(s.udar.steta)} po figuri`]]
         : [['Cijena', km(cijena(t.cijena, tz))], ['Zarada', `${km(s.zarada)} po talasu`]];
       const grane = NADOGRADNJE[v].map((g, i) => `
         <div class="cc-pk-grana">

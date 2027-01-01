@@ -30,6 +30,7 @@ import { Cestice } from './cestice';
 import { Efekti } from './fx';
 import { Geste } from './geste';
 import { Krugovi, OBLIK } from './krugovi';
+import { Figure } from './figure';
 import { Majstori } from './majstori';
 import { zajednicki } from './materijal';
 import { Parking } from './parking';
@@ -111,6 +112,7 @@ export class Partija {
   private protivnici: Protivnici;
   private parking: Parking;
   private majstori: Majstori;
+  private figure: Figure;
   private ptice: Ptice;
   private spKljuc = '';
   /** Koliko je puta dodirnut „+“ kod sposobnosti: koja se grupa dugmadi vidi. */
@@ -196,6 +198,7 @@ export class Partija {
     this.protivnici = new Protivnici(this.gomila, this.krugovi, this.trake, cestice, mapa);
     this.parking = new Parking(this.gomila, this.krugovi, this.protivnici);
     this.majstori = new Majstori(this.gomila, this.krugovi, cestice);
+    this.figure = new Figure(this.gomila, this.krugovi, cestice);
     this.ptice = new Ptice(this.gomila, mapa);
     this.fx = new Efekti(this.scena, this.q('[data-fx]'), this.gomila, this.krugovi, cestice, mapa);
     this.postaviNisko(!this.scena.visokKvalitet);
@@ -285,6 +288,13 @@ export class Partija {
         const tw = this.st.tornjevi.find((t) => t.id === e.toranj);
         if (tw?.vrsta === 'kazandzija') this.o.zvuk.tacna();
         else if (tw?.vrsta === 'harmonikas') this.o.zvuk.takt(tw.grane[1] > 0, tw.grane[0] > 1 && tw.ciklus % 4 === 0);
+      } else if (e.t === 'figura') {
+        this.majstori.napad(e.toranj);
+        if (this.odabran === e.toranj) this.popuniPanel();
+      } else if (e.t === 'figura-pala') {
+        // skočila je dalje ako odavde leti (`cx`, `cz` je mjesto s kojeg je krenula)
+        this.figure.pala(e.id, e.x, e.z, this.st.projektili.some((p) => p.oblik === 'figura' && p.cx === e.x && p.cz === e.z));
+        if (this.odabran === e.toranj) this.popuniPanel();
       } else if (e.t === 'omama') {
         const k = this.st.protivnici.find((p) => p.id === e.od);
         if (k) { this.fx.oblacic(k.x, 14, k.z, 'Svi stoj!'); this.fx.krug(k.x, k.z, PROTIVNICI[k.vrsta].omamljuje?.r ?? 20, '#ffd45a', 0.8); }
@@ -307,6 +317,7 @@ export class Partija {
         if (tw && naziv) this.fx.oblacic(tw.x, 16, tw.z, `${naziv}!`);
         this.o.zvuk.sposobnost(e.kod);
         this.fx.sposobnost(e.kod, e.x, e.z, tw);
+        if (e.kod === 'sah-mat') this.figure.mat(e.x, e.z);
       } else if (e.t === 'pojavio') {
         // novi protivnik u igri: kratak savjet kad se prvi put pojavi
         const p = this.st.protivnici.find((q) => q.id === e.id);
@@ -359,6 +370,7 @@ export class Partija {
     const naMjestu = st.tornjevi.some((x) => x.odnesen) ? { ...st, tornjevi: st.tornjevi.filter((x) => !x.odnesen) } : st;
     this.majstori.crtaj(naMjestu, t, dt, dtStvarno);
     this.majstori.prstenovi(naMjestu);
+    this.figure.crtaj(st, t, dt, this.odabran);
     this.scena.grad.krosnje.osvjezi(st.tornjevi, dtStvarno);
     this.krovovi(dtStvarno);
     this.protivnici.crtaj(st, t, dt, this.scena.zum.z, dt / this.sporije());
@@ -417,7 +429,7 @@ export class Partija {
   /** Pokreni kratku CSS animaciju iznova. */
   private poskoci(el: HTMLElement, klasa: string): void { el.classList.remove(klasa); void el.offsetWidth; el.classList.add(klasa); }
 
-  private postaviNisko(nisko: boolean): void { this.fx.nisko = this.protivnici.nisko = this.majstori.nisko = nisko; }
+  private postaviNisko(nisko: boolean): void { this.fx.nisko = this.protivnici.nisko = this.majstori.nisko = this.figure.nisko = nisko; }
 
   // ---------------- zum ----------------
 
@@ -920,6 +932,7 @@ export class Partija {
       : s.takt ? '<p class="cc-opis">Svira svima u krugu odjednom, pa ne bira koga gađa.</p>'
       : s.meta > 0
       ? `<div class="cc-mete" role="group" aria-label="Koga gađa">${METE.map((m) => `<button data-meta="${m}" aria-pressed="${tw.meta === m}">${NAZIV_METE[m]}</button>`).join('')}</div>`
+      : s.figure ? `<p class="cc-opis">Na putu: <b>${st.figure.filter((g) => g.toranj === tw.id).length} od ${s.figure.najvise}</b> figura. Koje niko ne obori, ostaju za sljedeći talas.</p>`
       : `<p class="cc-opis">${this.opisZarade(tw)}</p>`;
     const sve = kase(st);
     const kasa = s.kasa
@@ -939,7 +952,7 @@ export class Partija {
       return `<div class="cc-grana"><div class="cc-gnaslov"><span>${g.naziv}</span><span class="cc-tacke" aria-label="${nivo} od 4">${tacke}</span></div>${tijelo}</div>`;
     }).join('');
     const html = `
-      <div class="cc-ph"><img src="${this.slike.tornjevi[tw.vrsta]}" alt=""><div><h4>${pod.naziv}</h4><small>${s.meta > 0 ? `Oborio: ${tw.pobijedio}` : 'Ne napada'} · ${tw.grane[0]}/${tw.grane[1]}</small></div>
+      <div class="cc-ph"><img src="${this.slike.tornjevi[tw.vrsta]}" alt=""><div><h4>${pod.naziv}</h4><small>${s.meta > 0 || s.figure ? `Oborio: ${tw.pobijedio}` : 'Ne napada'} · ${tw.grane[0]}/${tw.grane[1]}</small></div>
       ${tw.odnesen || !smijeProdati(st) ? '<span class="cc-prodaj-ne"></span>' : `<button class="cc-prodaj" data-prodaj>Prodaj · ${fmt(prodaja)} KM</button>`}<button class="cc-ikona cc-zatvori" data-zatvori aria-label="Zatvori">${IKONE.x}</button></div>
       ${mete}${kasa}<div class="cc-grane${bezNadogradnji ? ' cc-bez' : ''}">${grane}</div>`;
     const p = this.q('[data-panel]');
@@ -1095,7 +1108,7 @@ export class Partija {
 
   /** Nova partija na istoj sceni (od početka ili od snimka). */
   private restart(snimak: Snimak | null): void {
-    this.majstori.ocisti(); this.protivnici.ocisti(); this.parking.ocisti(); this.fx.ocisti();
+    this.majstori.ocisti(); this.figure.ocisti(); this.protivnici.ocisti(); this.parking.ocisti(); this.fx.ocisti();
     this.st = this.nova(snimak);
     this.najavljeni.clear();
     this.samZa = 0;
