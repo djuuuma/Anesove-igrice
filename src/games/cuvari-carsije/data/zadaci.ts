@@ -15,7 +15,7 @@ const od = (n: number, prvi: number, svakih = 1, broj = 1): number => (n < prvi 
 const CIVIL: Dodaci = { civil: true };
 
 const OSNOVNI: VrstaTornja[] = ['cevabdzija', 'nana', 'golubar', 'sebilj', 'suvenirnica'];
-const SVI: VrstaTornja[] = [...OSNOVNI, 'kazandzija', 'harmonikas'];
+const SVI: VrstaTornja[] = [...OSNOVNI, 'kazandzija', 'harmonikas', 'sahisti'];
 
 export const ZADACI: readonly Zadatak[] = [
   // ---------------- Baščaršija ----------------
@@ -105,7 +105,7 @@ export const ZADACI: readonly Zadatak[] = [
   },
   {
     id: 'tajna', mapa: 'drvenija', naziv: 'Tajna služba', opis: 'Svi su u civilu. Vide ih samo tornjevi koji znaju gledati.',
-    novac: 3000, zivoti: 40, tornjevi: ['cevabdzija', 'golubar', 'sebilj', 'kazandzija', 'harmonikas'], pravila: {},
+    novac: 3000, zivoti: 40, tornjevi: ['cevabdzija', 'golubar', 'sebilj', 'kazandzija', 'harmonikas', 'sahisti'], pravila: {},
     talasi: talasi(10, (n) => [
       g('parking', 10 + 5 * n, 0.6, 0, CIVIL), g('patrola', 2 * n, 0.9, 4, CIVIL), g('sipa', od(n, 3, 1, 2), 1.1, 6),
       g('saobracajac', od(n, 5, 1, 2), 1.1, 8, CIVIL), g('dezurni', od(n, 7, 1, 2), 1.5, 10, CIVIL), g('pauk', od(n, 9), 5, 12, CIVIL), g('marica', od(n, 10), 5, 14, CIVIL),
