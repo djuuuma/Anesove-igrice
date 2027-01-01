@@ -89,7 +89,8 @@
 .uvod-polja i:nth-child(3n + 1):not(:first-child) { margin-left: 6px; }
 .uvod-polja i:last-child { background: #ffd23e; }
 /* Kutije s pločice se sklone pred većim kutijama uvoda, a talas je i sam kutija. */
-.uvod-nebo ~ .ulaz-scena .r-su-iza { animation: uvod-iza 0.3s both; }
+/* (i staza s pločice pred velikom tablom) */
+.uvod-nebo ~ .ulaz-scena :is(.r-su-iza, .r-nlj-iza) { animation: uvod-iza 0.3s both; }
 @keyframes uvod-iza { to { opacity: 0; } }
 .ulaz:has(.uvod-polja) .uvod-prsten { border-radius: 17%; }
 
@@ -101,6 +102,12 @@
 .uvod-sevdah div { gap: 3px; }
 .uvod-sevdah i { border-radius: 16%; color: #8c1535; background: linear-gradient(100deg, #ffcdb9, #fff4ec 55%, #ffd9c9); box-shadow: 0 5px 10px rgba(74, 10, 28, 0.5); }
 .uvod-sevdah i::after { content: ''; position: absolute; inset: 7%; border: 1.5px dashed #d6506d; border-radius: 12%; }
+/* Naslov je niz polja u bojama četiri strane */
+.uvod-ljutise div { gap: 8px; }
+.uvod-ljutise i { border-radius: 50%; color: #fff; font-size: 0.8em; background: #2467e8; box-shadow: inset 0 0 0 3px #fff, 0 0 0 3px #1d1a2f, 0 calc(var(--v) * 0.13) 0 3px rgba(29, 26, 47, 0.45); }
+.uvod-ljutise i:nth-child(4n + 2) { color: #1d1a2f; background: #ffbe1a; }
+.uvod-ljutise i:nth-child(4n + 3) { background: #1c9c58; }
+.uvod-ljutise i:nth-child(4n) { background: #e8352b; }
 /* Krug od krede na telefonu već nosi scena s pločice; na širokom ekranu nje nema. */
 @media (max-width: 700px) { .uv-kl-krug { display: none; } }
 
