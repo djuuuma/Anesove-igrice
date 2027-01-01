@@ -138,7 +138,7 @@ export class Ploca {
       e.classList.add('nlj-moze');
       e.tabIndex = 0;
       e.setAttribute('role', 'button');
-      e.setAttribute('aria-label', `Figura ${i + 1}, ${novi >= BROJ_POLJA ? 'ide u kuću' : novi === 0 ? 'izlazi na start' : `ide ${novi}. polje od starta`}`);
+      e.setAttribute('aria-label', `Figura ${i + 1}, ${novi >= BROJ_POLJA ? 'ide u kuću' : novi === 0 ? 'izlazi na start' : `ide na ${novi}. polje od starta`}`);
       e.addEventListener('click', uzmi);
       e.addEventListener('keydown', tipka);
       return () => {

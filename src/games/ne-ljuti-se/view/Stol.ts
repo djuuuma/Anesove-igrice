@@ -82,6 +82,7 @@ export class Stol {
   }
   private skloniDugmad() {
     // ko igra tastaturom, sljedeće dugme ga dočeka pod prstima
+    if (!this.dugmad.firstChild) return;
     this.dugmad.dataset.fokus = this.dugmad.contains(document.activeElement) ? '1' : '';
     this.dugmad.replaceChildren();
   }
