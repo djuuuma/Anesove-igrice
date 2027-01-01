@@ -23,6 +23,7 @@ const PRAVILA: readonly (readonly [string, string])[] = [
   ['Vraćanje', 'Staneš li na tuđu figuru, ona ide kući. Ne moraš: uvijek smiješ pomaći neku drugu. Na svoju ne možeš stati.'],
   ['Kuća', 'Obiđi cijeli krug i uđi u svoju boju, tačnim brojem.'],
   ['Živac', 'raste kad te neko vrati i kad tri puta ne dobiješ šesticu. Kad su sve tri crtice pune, udri o sto i baci ponovo.'],
+  ['Table', 'Na Jezeru te čamac kod sidra preveze 6 polja dalje. Na Bjelašnici klizneš preko leda do prvog suhog polja. Na Ćilimu te na šari niko ne može vratiti. Ko te čeka tamo gdje stigneš, ide kući.'],
   ['Kutije', 'Ko stane na kutiju, zavrti kolo i dobije šta ispadne. Na početku biraš hoćeš li ih, a u Ludnici ih je duplo više.'],
   ['Kraj', 'U brzoj partiji pobjeđuje ko prvi uvede dvije figure, a u punoj sve četiri.'],
   ['Zajedno', 'Na početku dodirni mjesto i stavi prijatelja. Telefon neka leži na stolu: ko sjedi gore, njemu se kocka okrene.'],

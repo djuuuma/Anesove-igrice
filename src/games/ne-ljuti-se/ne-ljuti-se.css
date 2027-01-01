@@ -112,9 +112,14 @@
 .nlj-karta.nlj-haos { background: var(--kutija); color: #fff; }
 
 /* ---------- početak ---------- */
-.nlj-pocetak { background: var(--papir); color: var(--ink); display: grid; grid-template-rows: minmax(0, 1fr) repeat(5, auto); gap: 12px; padding: 0 max(16px, calc(50% - 230px)) max(16px, env(safe-area-inset-bottom)); overflow: hidden auto; overscroll-behavior: contain; }
+.nlj-pocetak { background: var(--papir); color: var(--ink); display: grid; grid-template-rows: minmax(0, 1fr) repeat(6, auto); gap: 12px; padding: 0 max(16px, calc(50% - 230px)) max(16px, env(safe-area-inset-bottom)); overflow: hidden auto; overscroll-behavior: contain; }
 .nlj-slika { min-height: 0; margin: 0 calc(-1 * max(16px, 50vw - 230px)); overflow: hidden; border-bottom: 5px solid var(--ink); }
-.nlj-slika > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* dno slike je iza dugmadi s tablama */
+.nlj-slika > svg { display: block; width: 100%; height: calc(100% - 46px); overflow: visible; }
+.nlj-table { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: -46px; }
+.nlj-table button { height: 68px; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink); transition: translate .12s; }
+.nlj-table [aria-checked=true] { box-shadow: 0 0 0 3px #fff, 0 0 0 8px var(--ink); translate: 0 -4px; }
+.nlj-table svg { display: block; width: 100%; height: 100%; }
 .nlj-ko h2 { font-size: 32px; }
 .nlj-ko p { margin-top: 5px; font-size: 16px; }
 .nlj-mjesta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
@@ -122,6 +127,8 @@
 .nlj .nlj-mjesto { box-shadow: inset 0 0 0 2px var(--crta); }
 .nlj button.nlj-mjesto { background: #fff; box-shadow: 0 4px 0 var(--crta); transition: translate .08s, box-shadow .08s; }
 .nlj button.nlj-mjesto:active { translate: 0 3px; box-shadow: 0 1px 0 var(--crta); }
+.nlj-mjesto { position: relative; }
+.nlj-mjesto > .nlj-ikona { position: absolute; right: 6px; top: 6px; width: 15px; height: 15px; opacity: .5; }
 .nlj-mjesto span { width: 48px; height: 62px; }
 .nlj-mjesto svg { width: 100%; height: 100%; overflow: visible; }
 .nlj-mjesto b { margin-top: 5px; font-weight: 800; font-size: 16px; }
@@ -183,6 +190,9 @@
 .nlj-nisko .nlj-kocka u { width: 11px; height: 11px; }
 .nlj-nisko .nlj-izbor button { height: 38px; }
 .nlj-nisko .nlj-pocetak { gap: 9px; padding-bottom: 14px; }
+.nlj-nisko .nlj-table { margin-top: -36px; }
+.nlj-nisko .nlj-slika > svg { height: calc(100% - 36px); }
+.nlj-nisko .nlj-table button { height: 54px; border-radius: 13px; }
 .nlj-nisko .nlj-ko h2 { font-size: 26px; }
 .nlj-nisko .nlj-ko p { margin-top: 3px; font-size: 15px; }
 .nlj-nisko .nlj-mjesto { padding: 7px 2px 5px !important; }

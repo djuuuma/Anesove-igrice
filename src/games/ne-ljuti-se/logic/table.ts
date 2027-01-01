@@ -100,7 +100,7 @@ export const BJELASNICA: Tabla = {
   natpis: [[4, 1.62], [7.88, 7.86], [4, 10.02], [0.12, 7.86]],
   uz: ['ispod', 'ispod', 'iznad', 'ispod'],
   usko: [1, 3],
-  opis: 'Ko stane na led, klizne do prvog suhog polja.',
+  opis: 'Na ledu klizneš do prvog suhog polja.',
   prevoz: { kako: 'led', polja: Object.fromEntries(STRANE.flatMap((s) => [[s * 10 + 5, 2], [s * 10 + 6, 1]])) },
 };
 

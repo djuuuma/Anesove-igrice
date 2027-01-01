@@ -9,6 +9,9 @@ import { klasicna } from './klasicna';
 const CRTEZI: Readonly<Record<string, (t: Tabla) => string>> = { klasicna, jezero, bjelasnica, cilim };
 export const crtez = (t: Tabla): string => CRTEZI[t.id]!(t);
 
+/** Sredina table za dugme na početku. */
+export const malaTabla = (t: Tabla) => `<svg viewBox="0 200 900 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${crtez(t)}</svg>`;
+
 /** Cijela tabla kao jedna slika, s figurama onih koji sjede za stolom. */
 export function slikaTable(t: Tabla, igraju: readonly Strana[]): string {
   const k = 1.24, stoji = (m: Mjesto, s: Strana) => `<g class="nlj-p${s}" data-l="mirno">${figura(s, `x="${X(m[0]) - 50 * k}" y="${X(m[1]) - 108 * k}" width="${100 * k}" height="${130 * k}"`)}</g>`;

@@ -1,11 +1,12 @@
-/** Početak: tabla, ko sjedi gdje i kolika je partija. */
+/** Početak: tabla, ko sjedi gdje, kutije i kolika je partija. */
 import { igraju, ime, okrenut, opis, promijeni, type Sastav } from '../logic/sastav';
 import type { Kutija } from '../logic/stanje';
-import { KLASICNA, STRANE, tablaPo, type Strana } from '../logic/table';
+import { KLASICNA, STRANE, TABLE, tablaPo, type Strana } from '../logic/table';
 import type { Postavke } from '../sacuvano';
 import { figura } from './figura';
+import { ZAMIJENI } from './izgled';
 import { list, pravila } from './list';
-import { slikaTable } from './table';
+import { malaTabla, slikaTable } from './table';
 
 const PARTIJE = [[2, 'Brza<small>dvije figure</small>'], [4, 'Puna<small>sve četiri</small>']] as const;
 const KUTIJE = [[0, 'Bez kutija'], [3, 'Kutije'], [6, 'Ludnica']] as const;
@@ -17,6 +18,8 @@ const MJESTA = ['gore lijevo', 'gore desno', 'dole desno', 'dole lijevo'] as con
 
 export class Pocetak {
   readonly el = document.createElement('section');
+  /** Šta je nacrtano na velikoj slici. */
+  private slika = '';
 
   constructor(private p: Postavke, private readonly o: {
     /** Postoji započeta partija. */
@@ -27,7 +30,8 @@ export class Pocetak {
   }) {
     this.el.className = 'nlj-pocetak';
     this.el.innerHTML = `<div class="nlj-slika"></div>
-<div class="nlj-ko"><h2>Ko igra?</h2><p></p></div>
+<div class="nlj-table" role="radiogroup" aria-label="Tabla">${TABLE.map((t) => `<button type="button" role="radio" data-tabla="${t.id}" aria-label="${t.ime}">${malaTabla(t)}</button>`).join('')}</div>
+<div class="nlj-ko"><h2></h2><p></p></div>
 <div class="nlj-mjesta"></div>
 ${izbor('Kutije', 'kutija', KUTIJE)}${izbor('Partija', 'cilj', PARTIJE)}
 <div class="nlj-dno"><button type="button" class="nlj-sta" data-sta="pravila" aria-label="Kako se igra">?</button>${o.zapoceta
@@ -38,8 +42,9 @@ ${izbor('Kutije', 'kutija', KUTIJE)}${izbor('Partija', 'cilj', PARTIJE)}
   }
 
   private klik = (e: Event) => {
-    const { mjesto, cilj, kutija, sta } = (e.target as HTMLElement).closest<HTMLElement>('button')?.dataset ?? {};
-    if (mjesto) this.promijeni({ sastav: promijeni(this.p.sastav, +mjesto as Strana) });
+    const { tabla, mjesto, cilj, kutija, sta } = (e.target as HTMLElement).closest<HTMLElement>('button')?.dataset ?? {};
+    if (tabla) this.promijeni({ tabla });
+    else if (mjesto) this.promijeni({ sastav: promijeni(this.p.sastav, +mjesto as Strana) });
     else if (cilj) this.promijeni({ cilj: cilj === '4' ? 4 : 2 });
     else if (kutija) this.promijeni({ kutija: +kutija as Kutija });
     else if (sta === 'pravila') pravila(this.el);
@@ -58,13 +63,17 @@ ${izbor('Kutije', 'kutija', KUTIJE)}${izbor('Partija', 'cilj', PARTIJE)}
     const prazno = s[p] === 'niko', sadrzaj = `<span data-l="${s[p] === 'racunar' ? 'mirno' : 'sretno'}">${figura(p)}</span><b>${prazno ? 'Niko' : ime(s, p)}</b><small>${opis(s, p)}</small>`;
     return s[p] === 'ja'
       ? `<div class="nlj-mjesto nlj-p${p}">${sadrzaj}</div>`
-      : `<button type="button" class="nlj-mjesto nlj-p${p} ${prazno ? 'nlj-prazno' : ''}" data-mjesto="${p}" aria-label="Mjesto ${MJESTA[p]}: ${prazno ? 'prazno' : `${ime(s, p)}, ${s[p] === 'racunar' ? 'računar' : 'prijatelj'}`}">${sadrzaj}</button>`;
+      : `<button type="button" class="nlj-mjesto nlj-p${p} ${prazno ? 'nlj-prazno' : ''}" data-mjesto="${p}" aria-label="Mjesto ${MJESTA[p]}: ${prazno ? 'prazno' : `${ime(s, p)}, ${s[p] === 'racunar' ? 'računar' : 'prijatelj'}`}">${sadrzaj}${ZAMIJENI}</button>`;
   }
 
   private prikazi() {
     const { sastav: s, cilj, kutija } = this.p, $ = (k: string) => this.el.querySelector(k)!, fokus = (document.activeElement as HTMLElement | null)?.dataset?.mjesto;
-    $('.nlj-slika').innerHTML = slikaTable(tablaPo(this.p.tabla) ?? KLASICNA, igraju(s));
-    $('.nlj-ko p').textContent = STRANE.some((p) => okrenut(s, p)) ? 'Ko sjedi gore, njemu se kocka okrene' : 'Dodirni mjesto da promijeniš igrača';
+    const tabla = tablaPo(this.p.tabla) ?? KLASICNA, slika = `${tabla.id} ${igraju(s).join()}`;
+    if (this.slika !== slika) $('.nlj-slika').innerHTML = slikaTable(tabla, igraju(s));
+    this.slika = slika;
+    $('.nlj-ko h2').textContent = tabla.ime;
+    $('.nlj-ko p').textContent = STRANE.some((p) => okrenut(s, p)) ? 'Ko sjedi gore, njemu se kocka okrene.' : tabla.opis;
+    this.el.querySelectorAll<HTMLElement>('[data-tabla]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.tabla === tabla.id)));
     $('.nlj-mjesta').innerHTML = REDOM.map((p) => this.mjesto(s, p)).join('');
     this.el.querySelectorAll<HTMLElement>('[data-cilj]').forEach((b) => b.setAttribute('aria-checked', String(+b.dataset.cilj! === cilj)));
     this.el.querySelectorAll<HTMLElement>('[data-kutija]').forEach((b) => b.setAttribute('aria-checked', String(+b.dataset.kutija! === kutija)));
