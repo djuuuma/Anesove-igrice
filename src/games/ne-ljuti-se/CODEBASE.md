@@ -70,4 +70,4 @@ differs the game counts for nobody.
 - A game counts if at least two people made 5+ of their own decisions. Rooms and logs older than a day are deleted when somebody makes a new
   room; `nlj_rezultati` stays.
 - **Tests:** `logic/uzivo.test.ts` (same log → same game, wrong entries, leaving and returning), `net/veza.test.ts`, `net/rang.test.ts`,
-  `logic/poziv.test.ts`; DB: `node scripts/sql-tests/ne-ljuti-se.mjs`.
+  `logic/poziv.test.ts`; DB: `scripts/sql-tests/ne-ljuti-se.mjs` (how to run is in its header).
