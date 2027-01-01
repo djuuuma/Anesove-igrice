@@ -179,7 +179,7 @@ export class Partija {
         <div class="cc-panel" data-panel hidden></div>
       </div>
       <footer class="cc-dno">
-        <div class="cc-slotovi${vrste.length > MJESTA_U_TRACI ? ' cc-klizi' : ''}">${vrste.map((v) => `<button class="cc-slot" data-vrsta="${v}" style="--boja:${BOJA_TORNJA[v]}"><img alt=""><b>${TORNJEVI[v].naziv.replace(' s oklagijom', '')}</b><i></i></button>`).join('')}</div>
+        <div class="cc-slotovi${vrste.length > MJESTA_U_TRACI ? ' cc-klizi' : ''}">${vrste.map((v) => `<button class="cc-slot" data-vrsta="${v}" style="--boja:${BOJA_TORNJA[v]}"><img alt=""><b>${TORNJEVI[v].naziv.replace(/ s .*/, '')}</b><i></i></button>`).join('')}</div>
         <div class="cc-akcije"><button class="cc-tempo" data-brzina aria-label="Brzina igre"></button><button class="cc-tempo cc-sam" data-sam aria-label="Sam pusti talase" title="Sam pusti talase">${IKONE.sam}</button><button class="cc-pusti" data-pusti>Pusti ih!</button></div>
       </footer>
       <div class="cc-prozor" data-prozor hidden></div>`;
