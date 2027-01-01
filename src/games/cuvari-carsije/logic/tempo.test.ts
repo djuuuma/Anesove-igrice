@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { talas } from '../data/talasi';
 import { OBICAN_TEMPO, procitajTempo, sljedecaBrzina, zastoStaje } from './tempo';
 
 describe('tempo partije', () => {
@@ -7,11 +8,11 @@ describe('tempo partije', () => {
   });
 
   it('sam pusti talase: stane pred bossom i kad se izgubi fildžan', () => {
-    expect(zastoStaje('carsija', 12, 0)).toBeNull();
-    expect(zastoStaje('carsija', 12, 1)).toBe('prosao');
-    for (const n of [20, 30, 40, 45, 50]) expect(zastoStaje('carsija', n, 0), `talas ${n}`).toBe('boss');
+    expect(zastoStaje(talas('carsija', 12), 0)).toBeNull();
+    expect(zastoStaje(talas('carsija', 12), 1)).toBe('prosao');
+    for (const n of [20, 30, 40, 45, 50]) expect(zastoStaje(talas('carsija', n), 0), `talas ${n}`).toBe('boss');
     // u Slobodnoj igri se bossovi ponavljaju: 55. je kao 45., a 60. kao 50.
-    expect([54, 55, 56, 60].map((n) => zastoStaje('carsija', n, 0))).toEqual([null, 'boss', null, 'boss']);
+    expect([54, 55, 56, 60].map((n) => zastoStaje(talas('carsija', n), 0))).toEqual([null, 'boss', null, 'boss']);
   });
 
   it('sačuvani tempo: loše vrijednosti postaju obične', () => {

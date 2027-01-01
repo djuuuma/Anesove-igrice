@@ -28,7 +28,7 @@ export const ZADACI: readonly Zadatak[] = [
     ]),
   },
   {
-    id: 'roj', mapa: 'bascarsija', naziv: 'Roj nad Sebiljem', opis: 'Sve što dolazi, leti: prvo dronovi, pa helikopteri.',
+    id: 'roj', mapa: 'bascarsija', naziv: 'Roj nad Sebiljem', opis: 'Sve što dolazi leti: prvo dronovi, pa helikopteri.',
     novac: 1600, zivoti: 25, tornjevi: ['cevabdzija', 'golubar', 'sebilj'], pravila: {},
     talasi: talasi(10, (n) => [...Array.from({ length: 2 + Math.floor(n / 3) }, (_, k) => g('dron', 4 + n, 0.3, k * 6)), g('helikopter', od(n, 8, 2), 10, 8)]),
   },

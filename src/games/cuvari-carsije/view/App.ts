@@ -9,11 +9,13 @@ import '../cuvari-carsije.css';
 import { supabase } from '../../../lib/supabase';
 import type { GameContext } from '../../types';
 import { TEZINE_PODACI, TORNJEVI } from '../data/tornjevi';
+import { zadaciMape } from '../data/zadaci';
 import {
-  type Napredak, OTKLJUCAVA, bodovi, brava, dostupniTornjevi, mapaOtkljucana, medaljeCetvrti, pobijedjena, spojiNapredak,
-  upisiPobjedu, upisiTalas,
+  type Napredak, OTKLJUCAVA, bodovi, brava, dostupniTornjevi, imaPecat, mapaOtkljucana, medaljeCetvrti, pecatiCetvrti, pobijedjena, spojiNapredak,
+  upisiPecat, upisiPobjedu, upisiTalas, zadaciOtkljucani,
 } from '../logic/napredak';
 import { TEZINE, type Tezina } from '../logic/types';
+import { type Zadatak, brojTalasaZadatka } from '../logic/zadaci';
 import { POPIS, opisMape, ucitajMapu } from '../maps';
 import { CETVRTI, type Cetvrt, nazivCetvrti } from '../maps/cetvrti';
 import type { Mapa, OpisMape } from '../maps/types';
@@ -25,7 +27,7 @@ import { pripremiTeksture } from './kit';
 import { Partija } from './partija';
 import { gotovaSlicica, slicicaMape } from './podloga';
 import { Prirucnik } from './prirucnik';
-import { IKONE, NAZIV_TEZINE, opisPravila } from './tekst';
+import { IKONE, NAZIV_TEZINE, fildzanRijec, fmt, nabroj, opisPravila } from './tekst';
 import { CcZvuk } from './zvuk';
 
 /** Mjesta četvrti na stilizovanoj karti (viewBox 320 × 150); mape izabrane četvrti su u spisku ispod nje. */
@@ -33,7 +35,7 @@ const CETVRTI_NA_KARTI: Record<Cetvrt, [number, number]> = { carsija: [178, 72],
 
 const mapeCetvrti = (id: Cetvrt) => POPIS.filter((m) => m.cetvrt === id);
 
-interface Tacka { id: Cetvrt; mjesto: [number, number]; naziv: string; otvorena: boolean; izabrana: boolean; medalje: string }
+interface Tacka { id: Cetvrt; mjesto: [number, number]; naziv: string; otvorena: boolean; izabrana: boolean; trofeji: string }
 
 /** Karta grada s četvrtima spojenim redom otključavanja. */
 function karta(tacke: Tacka[]): string {
@@ -44,9 +46,9 @@ function karta(tacke: Tacka[]): string {
       <polyline class="cc-grad-ruta" points="${tacke.map((t) => t.mjesto.join(',')).join(' ')}"/>
       ${tacke.map((t, i) => `
         <g class="cc-grad-tacka${t.otvorena ? '' : ' cc-zakljucana'}${t.izabrana ? ' cc-izabrana' : ''}" data-tacka="${t.id}" transform="translate(${t.mjesto.join(' ')})"
-          role="button" tabindex="0" aria-pressed="${t.izabrana}" aria-label="${t.naziv}, medalje ${t.medalje}${t.otvorena ? '' : ', zaključano'}">
+          role="button" tabindex="0" aria-pressed="${t.izabrana}" aria-label="${t.naziv}, trofeji ${t.trofeji}${t.otvorena ? '' : ', zaključano'}">
           <circle class="cc-grad-dodir" r="22"/><circle r="13"/>${t.otvorena ? `<text y="5">${i + 1}</text>` : `<g transform="translate(-7 -8) scale(0.7)">${IKONE.brava.replace(/<\/?svg[^>]*>/g, '')}</g>`}
-          <text class="cc-grad-ime" y="-19">${t.naziv}</text><text class="cc-grad-ime" y="25">${t.medalje}</text></g>`).join('')}
+          <text class="cc-grad-ime" y="-19">${t.naziv}</text><text class="cc-grad-ime" y="25">${t.trofeji}</text></g>`).join('')}
     </svg>`;
 }
 
@@ -54,6 +56,12 @@ function karta(tacke: Tacka[]): string {
 const medalje = (n: Napredak, mapa: string) =>
   `<span class="cc-medalje" aria-label="Medalje: ${(n.medalje[mapa] ?? []).map((t) => NAZIV_TEZINE[t]).join(', ') || 'nijedna'}">${TEZINE.map((t) =>
     `<i class="cc-m-${t}${n.medalje[mapa]?.includes(t) ? ' cc-ima' : ''}"></i>`).join('')}</span>`;
+
+/** Pečati mape, po jedan za svaki zadatak; prazni su samo obris. */
+const pecati = (n: Napredak, mapa: string) => {
+  const z = zadaciMape(mapa);
+  return `<span class="cc-pecati" aria-label="Pečati: ${z.filter((x) => imaPecat(n, mapa, x.id)).length} od ${z.length}">${z.map((x) => `<i class="${imaPecat(n, mapa, x.id) ? 'cc-ima' : ''}"></i>`).join('')}</span>`;
+};
 
 export class CuvariApp {
   private readonly root: HTMLDivElement;
@@ -72,6 +80,8 @@ export class CuvariApp {
   /** Najveći bodovi javljeni launcheru (lični rekord); javlja se samo veći. */
   private javljeno: number;
   private pocetakPartije = 0;
+  /** Posljednja partija je bila zadatak: meni se otvori kod zadataka. */
+  private kodZadataka = false;
   private readonly zvuk: CcZvuk;
 
   constructor(container: HTMLElement, private readonly ctx: GameContext) {
@@ -119,7 +129,7 @@ export class CuvariApp {
     }
   }
 
-  /** Lični rekord (medalje × 1000 + najveći talas): javi launcheru samo kad je veći. */
+  /** Lični rekord (trofeji × 1000 + najveći talas): javi launcheru samo kad je veći. */
   private javi(): void {
     const b = bodovi(this.napredak);
     if (!this.ctx.playerId || b <= this.javljeno) return;
@@ -146,16 +156,17 @@ export class CuvariApp {
     const n = this.napredak, mape = mapeCetvrti(this.cetvrt);
     if (!mapaOtkljucana(n, this.mapa.id)) this.mapa = this.pocetna(mape);
     const otvorena = (c: Cetvrt) => mapeCetvrti(c).some((m) => mapaOtkljucana(n, m.id));
-    const brojMedalja = (c: Cetvrt) => { const { ima, ukupno } = medaljeCetvrti(n, c); return `${ima}/${ukupno}`; };
-    const tacke = CETVRTI.map((c): Tacka => ({ id: c.id, mjesto: CETVRTI_NA_KARTI[c.id], naziv: c.naziv, otvorena: otvorena(c.id), izabrana: c.id === this.cetvrt, medalje: brojMedalja(c.id) }));
+    const zbir = (c: Cetvrt) => { const m = medaljeCetvrti(n, c), p = pecatiCetvrti(n, c); return { medalje: `${m.ima}/${m.ukupno}`, pecati: `${p.ima}/${p.ukupno}`, trofeji: `${m.ima + p.ima}/${m.ukupno + p.ukupno}` }; };
+    const ovdje = zbir(this.cetvrt);
+    const tacke = CETVRTI.map((c): Tacka => ({ id: c.id, mjesto: CETVRTI_NA_KARTI[c.id], naziv: c.naziv, otvorena: otvorena(c.id), izabrana: c.id === this.cetvrt, trofeji: zbir(c.id).trofeji }));
     this.root.innerHTML = `
       <div class="cc-meni">
         <h1>Čuvari čaršije</h1>
         <p class="cc-uvod">Policija je krenula na čaršiju. Postavi majstore uz put i ne daj nikome da prođe.</p>
         ${karta(tacke)}
-        <h2>${nazivCetvrti(this.cetvrt)}<small>${brojMedalja(this.cetvrt)} medalja</small></h2>
+        <h2>${nazivCetvrti(this.cetvrt)}<small>${ovdje.medalje} medalja · ${ovdje.pecati} pečata</small></h2>
         <div class="cc-mape">${mape.map((m) => this.karticaMape(m)).join('')}</div>
-        ${otvorena(this.cetvrt) ? this.izborPartije() : ''}
+        ${otvorena(this.cetvrt) ? this.izborPartije() + this.izborZadatka() : ''}
         <button class="cc-sporedno" data-prirucnik>Priručnik: majstori, policija i pravila</button>
         <button class="cc-sporedno cc-grafika" data-grafika>${this.natpisGrafike()}</button>
         <p class="cc-izvor">Ulice i zgrade: © OpenStreetMap contributors (ODbL)</p>
@@ -186,6 +197,8 @@ export class CuvariApp {
       pisiGrafiku(citajGrafiku() === 'niska' ? 'visoka' : 'niska');
       grafika.innerHTML = this.natpisGrafike();
     });
+    this.root.querySelectorAll<HTMLButtonElement>('[data-zadatak]').forEach((b) => b.addEventListener('click', () => this.pitajZadatak(zadaciMape(this.mapa.id).find((z) => z.id === b.dataset.zadatak)!)));
+    if (this.kodZadataka) { this.kodZadataka = false; this.root.querySelector('.cc-zadaci')?.scrollIntoView({ block: 'center' }); }
     void this.slicice();
     this.root.querySelector('[data-prirucnik]')!.addEventListener('click', () => {
       this.prirucnik = new Prirucnik(this.root, {
@@ -214,7 +227,7 @@ export class CuvariApp {
       : 'mapa' in b ? `Zaključano: prvo pobijedi na mapi ${opisMape(b.mapa)!.naziv} (bilo koja težina)`
         : `Zaključano: pobijedi na ${b.treba} mape u četvrti ${nazivCetvrti(b.cetvrt)} (imaš ${b.ima})`;
     return `<button class="cc-izbor cc-mapa-izbor" data-mapa="${m.id}" aria-pressed="${m.id === this.mapa.id}" ${b ? 'disabled' : ''}>
-      <img data-slicica="${m.id}" ${slika ? `src="${slika}"` : ''} alt="" width="104" height="65"><span class="cc-mapa-tekst"><span class="cc-mapa-red"><b>${b ? IKONE.brava : ''}${m.naziv}</b>${medalje(n, m.id)}</span><small>${opis}</small></span></button>`;
+      <img data-slicica="${m.id}" ${slika ? `src="${slika}"` : ''} alt="" width="104" height="65"><span class="cc-mapa-tekst"><span class="cc-mapa-red"><b>${b ? IKONE.brava : ''}${m.naziv}</b><span class="cc-trofeji">${medalje(n, m.id)}${pecati(n, m.id)}</span></span><small>${opis}</small></span></button>`;
   }
 
   /** Težina i dugmad za početak ili nastavak na izabranoj mapi. */
@@ -225,6 +238,32 @@ export class CuvariApp {
         <div class="cc-tezine">${TEZINE.map((t) => `<button class="cc-izbor" data-tezina="${t}" aria-pressed="${t === this.tezina}"><b>${NAZIV_TEZINE[t]}</b><small>${TEZINE_PODACI[t].talasa} talasa · ${TEZINE_PODACI[t].zivoti} fildžana</small></button>`).join('')}</div>
         ${sac ? `<button class="cc-igraj" data-nastavi>Nastavi<small>${NAZIV_TEZINE[sac.snimak.tezina]} · prije talasa ${sac.snimak.talas + 1}${sac.poraz ? ' (poslije poraza)' : ''}</small></button>` : ''}
         <button class="${sac ? 'cc-sporedno' : 'cc-igraj'}" data-igraj>${sac ? 'Nova partija' : 'Igraj'}</button>`;
+  }
+
+  /** Zadaci izabrane mape; prije prve pobjede samo red koji kaže kako se otvore. */
+  private izborZadatka(): string {
+    const zadaci = zadaciMape(this.mapa.id), n = this.napredak, id = this.mapa.id;
+    if (!zadaci.length) return '';
+    if (!zadaciOtkljucani(n, id)) return `<p class="cc-zadaci-brava">${IKONE.brava}<span><b>${zadaci.length} zadatka</b> se otvore poslije prve pobjede na ovoj mapi.</span></p>`;
+    return `
+        <h2>Zadaci<small>${zadaci.filter((z) => imaPecat(n, id, z.id)).length}/${zadaci.length} pečata</small></h2>
+        <div class="cc-zadaci">${zadaci.map((z) => `<button class="cc-izbor cc-zadatak${imaPecat(n, id, z.id) ? ' cc-ima' : ''}" data-zadatak="${z.id}"><i class="cc-pecat" aria-hidden="true">${IKONE.pecat}</i><span><b>${z.naziv}</b><small>${z.opis}</small></span></button>`).join('')}</div>`;
+  }
+
+  /** Prije početka zadatka: šta se dobije i šta se traži. */
+  private pitajZadatak(z: Zadatak): void {
+    const p = this.root.querySelector<HTMLElement>('[data-prozor]')!, imam = dostupniTornjevi(this.napredak);
+    const posudjeni = z.tornjevi.filter((v) => !imam.includes(v)).map((v) => TORNJEVI[v].naziv);
+    const samo = z.tornjevi.length < 5 ? `Majstori: ${nabroj(z.tornjevi.map((v) => TORNJEVI[v].naziv))}.` : '';
+    p.innerHTML = `<div class="cc-karta" role="dialog" aria-modal="true" aria-label="${z.naziv}"><h3>${z.naziv}</h3><p>${z.opis}</p>
+      <ul class="cc-zadatak-brojke"><li><b>${brojTalasaZadatka(z)}</b>talasa</li><li><b>${fmt(z.novac)}</b>KM</li><li><b>${z.zivoti}</b>${fildzanRijec(z.zivoti).split(' ')[1]}</li></ul>
+      ${samo ? `<p class="cc-opis">${samo}</p>` : ''}${posudjeni.length ? `<p class="cc-opis">Za ovaj zadatak dobiješ i: <b>${nabroj(posudjeni)}</b>.</p>` : ''}
+      ${imaPecat(this.napredak, z.mapa, z.id) ? '<p class="cc-novo">Ovaj pečat već imaš.</p>' : ''}
+      <div class="cc-dugmad"><button class="cc-glavno" data-a="kreni">Kreni</button><button data-a="ne">Nazad</button></div></div>`;
+    p.hidden = false;
+    p.querySelector('[data-a="kreni"]')!.addEventListener('click', () => void this.igraj(null, z));
+    p.querySelector('[data-a="ne"]')!.addEventListener('click', () => { p.hidden = true; this.root.querySelector<HTMLElement>(`[data-zadatak="${z.id}"]`)?.focus({ preventScroll: true }); });
+    p.querySelector<HTMLButtonElement>('[data-a="kreni"]')!.focus();
   }
 
   /** Natpis dugmeta za kvalitet; bez izbora igra počne s visokom (i sama je spusti ako je sporo). */
@@ -265,8 +304,9 @@ export class CuvariApp {
     this.root.querySelector('[data-nazad]')!.addEventListener('click', () => this.meni());
   }
 
-  private async igraj(sac: SacuvanaPartija | null): Promise<void> {
+  private async igraj(sac: SacuvanaPartija | null, zadatak?: Zadatak): Promise<void> {
     this.uMeniju = false;
+    this.kodZadataka = !!zadatak;
     this.root.innerHTML = '<p class="cc-ucitavam">Gradim čaršiju…</p>';
     let mapa: Mapa;
     try {
@@ -283,9 +323,17 @@ export class CuvariApp {
     this.root.textContent = '';
     try {
       this.partija = new Partija(this.root, {
-        mapa, tezina: sac?.snimak.tezina ?? this.tezina, dostupni: dostupniTornjevi(this.napredak), sacuvana: sac,
-        sacuvaj: (p) => pisiPartiju(id, mapa.id, p),
-        talas: (t) => this.promijeni(upisiTalas(this.napredak, mapa.id, t)),
+        mapa, tezina: zadatak ? 'srednje' : sac?.snimak.tezina ?? this.tezina, dostupni: dostupniTornjevi(this.napredak), sacuvana: sac, zadatak,
+        // zadatak ne dira sačuvanu partiju ove mape ni najveći talas
+        sacuvaj: (p) => { if (!zadatak) pisiPartiju(id, mapa.id, p); },
+        talas: (t) => { if (!zadatak) this.promijeni(upisiTalas(this.napredak, mapa.id, t)); },
+        pecat: () => {
+          const r = upisiPecat(this.napredak, mapa.id, zadatak!.id);
+          this.promijeni(r.napredak);
+          this.javi();
+          void this.uskladi();
+          return r.nov;
+        },
         pobjeda: (tz) => {
           const r = upisiPobjedu(this.napredak, mapa.id, tz);
           this.promijeni(r.napredak);
