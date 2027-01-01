@@ -1,9 +1,12 @@
 import { STRANE, type Mjesto, type Strana, type Tabla } from '../../logic/table';
 import { figura } from '../figura';
+import { bjelasnica } from './bjelasnica';
+import { cilim } from './cilim';
 import { X } from './crtez';
+import { jezero } from './jezero';
 import { klasicna } from './klasicna';
 
-const CRTEZI: Readonly<Record<string, (t: Tabla) => string>> = { klasicna };
+const CRTEZI: Readonly<Record<string, (t: Tabla) => string>> = { klasicna, jezero, bjelasnica, cilim };
 export const crtez = (t: Tabla): string => CRTEZI[t.id]!(t);
 
 /** Cijela tabla kao jedna slika, s figurama onih koji sjede za stolom. */
