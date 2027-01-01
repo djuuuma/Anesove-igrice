@@ -44,6 +44,11 @@
 .nlj-ime s { position: absolute; left: 50%; translate: -50% 0; display: flex; gap: .2em; text-decoration: none; }
 .nlj-ime .nlj-ispod { top: 100%; margin-top: .22em; }
 .nlj-ime .nlj-iznad { bottom: 100%; margin-bottom: -.1em; }
+.nlj-ime .nlj-desno, .nlj-ime .nlj-lijevo { left: 100%; top: 50%; translate: .2em -50%; }
+.nlj-ime .nlj-lijevo { left: auto; right: 100%; translate: -.2em -50%; }
+.nlj-usko { flex-direction: column; gap: .28em; height: 2.85em; padding: .43em .64em 0; }
+.nlj-usko u { margin: 0; }
+.nlj-usko i { width: .71em; height: .43em; }
 .nlj-ime s svg { width: 1.95em; height: 1.95em; padding: .2em; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px var(--ink); }
 
 /* ---------- figura ---------- */
@@ -62,6 +67,8 @@
 /* kutija, zamka i ponuđeno polje za zamku */
 .nlj-predmet { position: absolute; left: 0; top: 0; width: calc(var(--c) * 1.02); height: calc(var(--c) * 1.02); margin: calc(var(--c) * -.6) 0 0 calc(var(--c) * -.51); pointer-events: none; }
 .nlj-predmet svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.nlj-camac { position: absolute; left: 0; top: 0; z-index: 3; width: calc(var(--c) * 1.25); height: calc(var(--c) * .8); margin: calc(var(--c) * -.4) 0 0 calc(var(--c) * -.62); pointer-events: none; }
+.nlj-camac svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .nlj-tacka { position: absolute; left: 0; top: 0; z-index: 4; width: calc(var(--c) * .52); height: calc(var(--c) * .52); margin: calc(var(--c) * -.26); border-radius: 50%; background: var(--b); border: 3px solid var(--ink); cursor: pointer; }
 .nlj-oblak { position: absolute; z-index: 90; left: 0; top: 0; width: 96px; height: 62px; margin: -112px 0 0 -30px; pointer-events: none; font-weight: 900; font-size: 25px; }
 .nlj-oblak svg { width: 100%; height: 100%; overflow: visible; }

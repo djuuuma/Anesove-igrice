@@ -1,11 +1,11 @@
 /** Tabla na ekranu: crtež se nacrta jednom, a figure se pomjeraju samo s `transform`. */
 import { korakNa, type Meta } from '../logic/moci';
 import { BROJ_POLJA, FIGURA, mjesto, STRANE, type Mjesto, type Strana, type Tabla } from '../logic/table';
-import { prijetnji, PUN_ZIVAC, zasticena, type Stanje } from '../logic/stanje';
+import { polje, prijetnji, PUN_ZIVAC, zasticena, type Stanje } from '../logic/stanje';
 import { figura, type Lice } from './figura';
 import { INK } from './izgled';
 import type { Ritam } from './ritam';
-import { KUTIJA, slicica } from './slicice';
+import { CAMAC, KUTIJA, slicica } from './slicice';
 import { crtez } from './table';
 
 /** Visina table u poljima: 13 redova i mjesto za glave iznad prvog. */
@@ -21,6 +21,8 @@ export class Ploca {
   private readonly ljutDo = new Map<HTMLElement, number>();
   /** Kutije i zamke na tabli. */
   private readonly predmeti = new Map<string, HTMLElement>();
+  /** Čamci po polju s kojeg voze. */
+  private readonly camci = new Map<number, HTMLElement>();
   /** Veličina polja u pikselima. */
   private c = 40;
   private st: Stanje | null = null;
@@ -31,12 +33,13 @@ export class Ploca {
     this.mreza.innerHTML = `<svg viewBox="0 0 900 1300" aria-hidden="true">${crtez(tabla)}</svg>`;
     this.el.append(this.mreza);
     this.natpisi = STRANE.map((s) => {
-      const [x, y] = tabla.natpis[s]!, e = this.dodaj(`nlj-ime nlj-p${s}`, `<span>${imena[s]}</span><u>${'<i></i>'.repeat(PUN_ZIVAC)}</u><s class="${y < 6 ? 'nlj-ispod' : 'nlj-iznad'}"></s>`);
+      const [x, y] = tabla.natpis[s]!, e = this.dodaj(`nlj-ime nlj-p${s} ${tabla.usko?.includes(s) ? 'nlj-usko' : ''}`, `<span>${imena[s]}</span><u>${'<i></i>'.repeat(PUN_ZIVAC)}</u><s class="nlj-${tabla.uz[s]}"></s>`);
       e.style.left = `calc(var(--c) * ${x + 0.5})`;
       e.style.top = `calc(var(--c) * ${y + 0.5})`;
       e.hidden = !igraju.includes(s);
       return e;
     });
+    if (tabla.prevoz?.kako === 'camac') for (const p of Object.keys(tabla.prevoz.polja)) this.camci.set(+p, this.dodaj('nlj-camac', CAMAC));
     this.figure = STRANE.map((s) => (igraju.includes(s) ? Array.from({ length: FIGURA }, () => this.dodaj(`nlj-f nlj-p${s}`, figura(s))) : []));
   }
 
@@ -66,7 +69,7 @@ export class Ploca {
       const korak = st.figure[s]![i]!, m = this.gdje(s as Strana, i, korak);
       e.style.transform = this.poz(m, 0, korak >= BROJ_POLJA ? U_KUCI : 1);
       e.style.zIndex = String(10 + Math.round(m[1] * 4));
-      e.classList.toggle('nlj-ima', zasticena(st, s as Strana, i));
+      e.classList.toggle('nlj-ima', st.stit[s]![i]! > 0);
     }));
     this.natpisi.forEach((e, s) => {
       e.querySelectorAll('i').forEach((x, n) => x.classList.toggle('nlj-pun', n < st.zivci[s]!));
@@ -77,7 +80,14 @@ export class Ploca {
       }
     });
     this.postaviPredmete(st);
+    for (const [p, e] of this.camci) e.style.transform = this.poz(this.vez(p));
     this.lica();
+  }
+
+  /** Gdje čamac čeka: na trećini puta do drugog polja. */
+  private vez(p: number): Mjesto {
+    const a = this.tabla.put[p]!, b = this.tabla.put[(p + this.tabla.prevoz!.polja[p]!) % BROJ_POLJA]!;
+    return [a[0] + (b[0] - a[0]) * 0.33, a[1] + (b[1] - a[1]) * 0.33];
   }
 
   /** Nacrtaj nove kutije i zamke, a skloni one kojih više nema. */
@@ -156,6 +166,27 @@ export class Ploca {
       { transform: `translateY(-${10 + ((n * 7) % 9)}px) rotate(${((n % 3) - 1) * 9}deg)` },
       { transform: 'translateY(0)' },
     ], 330));
+  }
+
+  // ---------- posebna polja ----------
+  /** Figura uskoči u čamac, preveze se, a čamac se zatim vrati. */
+  async camac(s: Strana, i: number, od: number, novi: number) {
+    const p = polje(s, od), brod = this.camci.get(p)!, e = this.figura(s, i), c = this.c, a = this.gdje(s, i, od), v = this.vez(p), b = this.gdje(s, i, novi);
+    e.style.zIndex = '75';
+    e.style.transform = this.poz(b);
+    await this.ritam.pokret(e, [{ transform: this.poz(a) }, { transform: this.poz([(a[0] + v[0]) / 2, (a[1] + v[1]) / 2], -c * 0.4) }, { transform: this.poz(v, -c * 0.18) }], 260);
+    await Promise.all([
+      this.ritam.pokret(brod, [{ transform: this.poz(v) }, { transform: this.poz(b) }], 760),
+      this.ritam.pokret(e, [{ transform: this.poz(v, -c * 0.18) }, { transform: this.poz(b, -c * 0.18) }], 760),
+    ]);
+    void this.ritam.pokret(brod, [{ transform: this.poz(b) }, { transform: this.poz(v) }], 900);
+  }
+  /** Figura nagnuta klizi preko leda. */
+  async led(s: Strana, i: number, od: number, novi: number) {
+    const e = this.figura(s, i);
+    e.style.zIndex = '75';
+    e.style.transform = this.poz(this.gdje(s, i, novi));
+    await this.ritam.pokret(e, Array.from({ length: novi - od + 1 }, (_, n) => ({ transform: `${this.poz(this.gdje(s, i, od + n))} rotate(${n === novi - od ? 0 : -14}deg)` })), 170 * (novi - od) + 160, 'ease-out');
   }
 
   // ---------- kutije ----------

@@ -106,6 +106,9 @@ export class Zvuk {
   }
   /** Prebačena figura: naprijed ili nazad kroz zrak. */
   hujanje(gore: boolean) { this.dah(gore ? 500 : 2200, 420, 0.22, 0, gore ? 2600 : 400, 1.4); }
+  /** Dva zaveslaja. */
+  camac() { for (const t of [180, 620]) { this.dah(700, 260, 0.2, t, 1500, 0.9); this.ton(240, 90, 0.04, t + 60, 'sine', 420); } }
+  led() { this.dah(2600, 460, 0.16, 0, 5200, 2.2); this.ton(1400, 300, 0.03, 40, 'sine', 2100); }
   skljoc() { this.dah(3400, 40, 0.35); this.ton(190, 120, 0.16, 0, 'square', 90); }
   pobjeda() { [523, 659, 784, 1047, 1319].forEach((hz, n) => this.ton(hz, 420, 0.08, 80 + n * 105)); }
   poraz() { [392, 370, 349, 262].forEach((hz, n) => this.ton(hz, 300, 0.07, 80 + n * 170)); }

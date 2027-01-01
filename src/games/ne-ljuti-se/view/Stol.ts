@@ -229,6 +229,13 @@ export class Stol {
         ploca.postavi(st);
         return ritam.cekaj(250);
 
+      case 'prevezena':
+        this.poruka(d.kako === 'camac' ? 'Čamac vozi preko' : 'Klizi!');
+        if (d.kako === 'camac') zvuk.camac();
+        else zvuk.led();
+        await ploca[d.kako](s, d.figura, d.od, d.do);
+        return ploca.postavi(st);
+
       case 'zamjena':
         zvuk.hujanje(true);
         await ploca.zamijeni(s, d.figura, d.od, d.s, d.sOd);
