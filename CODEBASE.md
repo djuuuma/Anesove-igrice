@@ -119,6 +119,7 @@ src/
     sudoku/                 classic sudoku, 20 levels, own leaderboard by stars (slug `sudoku`, DB 0052)
     klikeri/                marbles in a chalk circle: vs computer, 40 challenges, two players (slug `klikeri`, DB 0054)
     sevdah/                 sing into the microphone: 16 well-known public-domain songs, all sound synthesized (slug `sevdah`, DB 0055)
+    ne-ljuti-se/            ludo-like board game vs three computer characters or on one phone, no leaderboard yet (slug `ne-ljuti-se`)
 ```
 
 ## Routes (`src/main.tsx`)
@@ -364,6 +365,7 @@ them such as `logic/…` and `view/…` are relative to the game folder; `src/�
 | Sudoku | `sudoku` | [`src/games/sudoku/CODEBASE.md`](src/games/sudoku/CODEBASE.md) |
 | Klikeri | `klikeri` | [`src/games/klikeri/CODEBASE.md`](src/games/klikeri/CODEBASE.md) |
 | Sevdah | `sevdah` | [`src/games/sevdah/CODEBASE.md`](src/games/sevdah/CODEBASE.md) |
+| Ne ljuti se | `ne-ljuti-se` | [`src/games/ne-ljuti-se/CODEBASE.md`](src/games/ne-ljuti-se/CODEBASE.md) |
 
 ## Conventions / gotchas
 

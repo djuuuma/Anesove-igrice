@@ -8,7 +8,8 @@ sreće izvuče moć ili nevolju. Ko je stalno vraćan kući puni živac i smije 
 Igrivi prijedlog (jedan fajl, radi na telefonu i bez interneta):
 [`mockups/ne-ljuti-se.html`](../mockups/ne-ljuti-se.html).
 
-**Status (2027-01-01):** plan je odobren (odluke su u §13). U aplikaciji još nije napravljeno ništa. Poređenje s ostala tri
+**Status (2027-01-01):** plan je odobren (odluke su u §13). Korak 1 iz §11 (osnova) je napravljen u
+`src/games/ne-ljuti-se/`; slijede kutije. Poređenje s ostala tri
 prijedloga i način mjerenja: [`plan-nove-igre-2.md`](plan-nove-igre-2.md).
 
 ## 1. Šta je novo u ovoj verziji
@@ -220,7 +221,7 @@ se završilo.
 
 Svaka stavka je jedan commit.
 
-1. `igra/ne-ljuti-se-osnova`: pravila s testovima · Klasična tabla i figure · kocka · tri lika · početak i kraj · čuvanje
+1. **Gotovo.** `igra/ne-ljuti-se-osnova`: pravila s testovima · Klasična tabla i figure · kocka · tri lika · početak i kraj · čuvanje
    partije · zvuk.
 2. `igra/ne-ljuti-se-kutije`: moći s testovima · kutije i kolo · izbor polja i figure · spisak moći.
 3. `igra/ne-ljuti-se-table`: Jezero · Bjelašnica · Ćilim · izbor table.
