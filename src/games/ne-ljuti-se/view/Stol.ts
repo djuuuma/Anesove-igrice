@@ -1,7 +1,7 @@
 /** Partija u toku: generator iz pravila javlja šta se desilo, a ovdje se to vidi, čuje i, kad je red na čovjeka, pita. */
 import { jePitanje, partija, type Dogadjaj, type Odgovor, type Pitanje } from '../logic/pravila';
 import { odluci } from '../logic/racunar';
-import { ime, jeCovjek, jeSam, okrenut, type Sastav } from '../logic/sastav';
+import type { Ljudi } from '../logic/sastav';
 import { cilj, type Stanje } from '../logic/stanje';
 import { BROJ_POLJA, STRANE, tablaPo, type Strana } from '../logic/table';
 import type { Zvuk } from '../zvuk';
@@ -17,7 +17,7 @@ const KORAK_MS = { covjek: 165, racunar: 125 } as const;
 
 export interface StolOpcije {
   stanje: Stanje;
-  sastav: Sastav;
+  ljudi: Ljudi;
   zvuk: Zvuk;
   vibriraj: (ms: number) => void;
   /** Početak svakog poteza; null kad je partija gotova. */
@@ -41,8 +41,8 @@ export class Stol {
   private naKocku: (() => void) | null = null;
 
   constructor(private readonly o: StolOpcije) {
-    const { stanje: st, sastav } = o;
-    this.ploca = new Ploca(tablaPo(st.tabla)!, st.igraju, STRANE.map((s) => ime(sastav, s)), this.ritam);
+    const { stanje: st, ljudi } = o;
+    this.ploca = new Ploca(tablaPo(st.tabla)!, st.igraju, STRANE.map((s) => ljudi.ime(s)), this.ritam);
     this.el.className = 'nlj-stol';
     this.dolje.className = 'nlj-dolje';
     this.dolje.innerHTML = `<div class="nlj-okret"><div class="nlj-uz-kocku"><p aria-live="polite"></p><div class="nlj-dug"></div></div><button type="button" class="nlj-meni" aria-label="Meni">${MENI}</button></div>`;
@@ -66,13 +66,13 @@ export class Stol {
     this.el.remove();
   }
 
-  private ime(s: Strana) { return ime(this.o.sastav, s); }
-  private covjek(s: Strana) { return jeCovjek(this.o.sastav, s); }
+  private ime(s: Strana) { return this.o.ljudi.ime(s); }
+  private covjek(s: Strana) { return this.o.ljudi.naTelefonu(s); }
   private poruka(t: string) { this.tekst.textContent = t; }
 
   private strana(s: Strana) {
     this.ploca.naRedu(s);
-    this.dolje.className = `nlj-dolje nlj-p${s}${okrenut(this.o.sastav, s) ? ' nlj-okrenuto' : ''}`;
+    this.dolje.className = `nlj-dolje nlj-p${s}${this.o.ljudi.okrenut(s) ? ' nlj-okrenuto' : ''}`;
   }
 
   /** Dugmad ispod poruke; odgovor je redni broj dodirnutog. */
@@ -132,7 +132,7 @@ export class Stol {
   }
 
   private async prikazi(d: Dogadjaj): Promise<void> {
-    const { stanje: st, zvuk, vibriraj, sastav } = this.o, { ritam, ploca } = this, s = d.strana, covjek = this.covjek(s), ja = covjek && jeSam(sastav);
+    const { stanje: st, zvuk, vibriraj, ljudi } = this.o, { ritam, ploca } = this, s = d.strana, covjek = this.covjek(s), ja = covjek && ljudi.sam;
     switch (d.vrsta) {
       case 'red':
         this.o.sacuvaj(st);
@@ -207,7 +207,7 @@ export class Stol {
         this.poruka(ja ? 'Kutija! Šta li je unutra?' : `${this.ime(s)} otvara kutiju`);
         await ploca.poskoci1(s, d.figura);
         if (this.gotovo) return;
-        await zavrti(this.ploca.el, d.moc, { covjek, okrenuto: okrenut(sastav, s), ritam, zvuk, vibriraj, stalo: () => this.poruka(ja ? moc : `${this.ime(s)}: ${moc}`) });
+        await zavrti(this.ploca.el, d.moc, { covjek, okrenuto: ljudi.okrenut(s), ritam, zvuk, vibriraj, stalo: () => this.poruka(ja ? moc : `${this.ime(s)}: ${moc}`) });
         return ploca.postavi(st);
       }
 

@@ -1,5 +1,6 @@
 /** Ko sjedi za stolom. Vlasnik telefona je uvijek dole lijevo (crvena strana). */
 import { STRANE, type Strana } from './table';
+import { jeIgrac, type Mjesto } from './uzivo';
 
 export type Sjedi = 'ja' | 'prijatelj' | 'racunar' | 'niko';
 /** Po strani. */
@@ -34,6 +35,27 @@ export function opis(s: Sastav, p: Strana): string {
   if (s[p] === 'racunar') return LIKOVI[p]!.opis;
   return s[p] === 'prijatelj' ? 'prijatelj' : s[p] === 'niko' ? 'prazno' : jeSam(s) ? 'crvena' : 'ti';
 }
+
+/** Ko igra, onako kako to treba ekranu: isto za partiju na telefonu i uživo. */
+export interface Ljudi {
+  ime(p: Strana): string;
+  /** Naslov na kraju. */
+  prvi(p: Strana): string;
+  /** Igra li ta strana na ovom telefonu. */
+  naTelefonu(p: Strana): boolean;
+  /** Na ovom telefonu je samo jedan igrač, pa mu se obraća s „ti“. */
+  sam: boolean;
+  okrenut(p: Strana): boolean;
+}
+export const zaStolom = (s: Sastav): Ljudi => ({ ime: (p) => ime(s, p), prvi: (p) => prviTekst(s, p), naTelefonu: (p) => jeCovjek(s, p), sam: jeSam(s), okrenut: (p) => okrenut(s, p) });
+/** Uživo svako ima svoj telefon; ostali se zovu svojim imenom, a slobodna mjesta mogu igrati likovi. */
+export const naDaljinu = (mjesta: readonly (Mjesto | undefined)[], ja: Strana): Ljudi => {
+  const ime = (p: Strana) => {
+    const m = mjesta[p];
+    return p === ja ? 'Ti' : jeIgrac(m) ? m.ime : LIKOVI[p]?.ime ?? BOJE[p];
+  };
+  return { ime, prvi: (p) => (p === ja ? 'Pobjeda!' : jeIgrac(mjesta[p]) ? `Pobjeđuje ${ime(p)}!` : LIKOVI[p]?.prvi ?? `${BOJE[p]} je prva!`), naTelefonu: (p) => p === ja, sam: true, okrenut: () => false };
+};
 
 /** Dodir na mjesto: računar → prijatelj → prazno. Bar još jedan neko uvijek ostane za stolom. */
 export function promijeni(s: Sastav, p: Strana): Sastav {

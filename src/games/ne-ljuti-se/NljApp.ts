@@ -1,6 +1,6 @@
 /** Ne ljuti se u launcheru: ekrani i čuvanje. */
 import type { GameContext } from '../types';
-import { igraju, jeCovjek, jeSam, type Sastav } from './logic/sastav';
+import { igraju, jeCovjek, jeSam, zaStolom, type Sastav } from './logic/sastav';
 import { novaPartija, type Stanje } from './logic/stanje';
 import type { Strana } from './logic/table';
 import { sacuvajPartiju, sacuvajPostavke, ucitajPartiju, ucitajPostavke, type Postavke } from './sacuvano';
@@ -89,7 +89,7 @@ export class NljApp {
   private igraj(stanje: Stanje, sastav: Sastav) {
     this.otvori(new Stol({
       stanje,
-      sastav,
+      ljudi: zaStolom(sastav),
       zvuk: this.zvuk,
       vibriraj: this.vibriraj,
       sacuvaj: (st) => sacuvajPartiju(this.ctx.playerId, st && { stanje: st, sastav }),
@@ -103,6 +103,6 @@ export class NljApp {
     if (sam) this.pamti({ ...this.postavke, pobjede: this.postavke.pobjede + 1 });
     if (covjek) this.zvuk.pobjeda();
     else this.zvuk.poraz();
-    this.otvori(new Kraj(st, sastav, sam ? this.postavke.pobjede : 0, () => this.nova({ ...st, sastav }), this.pocetak));
+    this.otvori(new Kraj(st, zaStolom(sastav), sam ? this.postavke.pobjede : 0, () => this.nova({ ...st, sastav }), this.pocetak));
   }
 }
