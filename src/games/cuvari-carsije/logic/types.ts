@@ -35,7 +35,7 @@ export type Tezina = (typeof TEZINE)[number];
  * koji iz njega izađu.
  */
 export interface Dodaci {
-  /** Puna oprema: dvostruko zdravlje i nagrada. */
+  /** Puna oprema: još jedan sloj (oklop), a ispod je isti protivnik bez nje. Nagrada je dvostruka. */
   oprema?: boolean;
   /** U civilu: nevidljiv, sa sunčanim naočalama. */
   civil?: boolean;
@@ -60,8 +60,10 @@ export interface Protivnik extends Dodaci {
   maxHp: number;
   /** Brzina (m/s); Saobraćajac je poveća kad ga prvi put pogode. */
   brzina: number;
-  /** U punoj opremi: dvostruko zdravlje i nagrada (plan §5). */
+  /** U punoj opremi: ovaj sloj je oklop, a ispod je isti protivnik bez nje. */
   oprema: boolean;
+  /** Izašao je iz drugog kad je ovaj pao; toranj i Mjenjačnica broje samo one koji su sami došli. */
+  izSloja?: true;
   /** Saobraćajac je već zazviždao i ubrzao. */
   ubrzan: boolean;
   /** Služba (samo Patrola). */
@@ -121,7 +123,7 @@ export interface Toranj {
   ugao: number;
   /** Ukupno plaćeno za toranj i nadogradnje; prodaja vraća 70 %. */
   ulozeno: number;
-  /** Broj protivnika koje je oborio. */
+  /** Broj protivnika koje je oborio (cijeli protivnik je jedan, bez obzira na slojeve). */
   pobijedio: number;
   /** Nivoi nadogradnji na granama A i B (0–4, najviše 4/2 ili 2/4). */
   grane: [number, number];
@@ -233,11 +235,13 @@ export interface Stanje {
 }
 
 export type Dogadjaj =
-  | { t: 'pojavio'; id: number }
+  /** `iz` = protivnik iz kojeg je izašao (sljedeći sloj, ili Patrola iz Marice). */
+  | { t: 'pojavio'; id: number; iz?: number }
   | { t: 'napad'; toranj: number; cilj: number }
   | { t: 'pogodak'; cilj: number; steta: number; tip: VrstaStete }
   | { t: 'odbijeno'; cilj: number }
-  | { t: 'pao'; id: number; vrsta: VrstaProtivnika; km: number; x: number; z: number }
+  /** `sloj` = ispod njega je bio neko, pa put na tom mjestu nije prazan. */
+  | { t: 'pao'; id: number; vrsta: VrstaProtivnika; km: number; x: number; z: number; sloj: boolean; oprema: boolean }
   | { t: 'prosao'; id: number; zivoti: number }
   | { t: 'omama'; od: number; tornjevi: number[] }
   | { t: 'odnio'; od: number; toranj: number }

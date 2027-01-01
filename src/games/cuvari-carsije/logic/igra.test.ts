@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROTIVNICI } from '../data/protivnici';
+import { PROTIVNICI, ukupno, zdravljeSloja } from '../data/protivnici';
 import { prviTalasi, sastavTalasa, talas, talasSBossom, trajanjeIzlaska } from '../data/talasi';
 import { TORNJEVI, cijena } from '../data/tornjevi';
 import { ucitajMapu } from '../maps';
@@ -90,13 +90,13 @@ describe('podaci', () => {
     }
   });
 
-  it('KM i životi su kao u planu (§5)', () => {
+  it('KM (sa svim slojevima) i životi su kao u planu (§5)', () => {
     const plan: [keyof typeof PROTIVNICI, number, number | 'sve'][] = [
-      ['parking', 2, 1], ['patrola', 4, 2], ['saobracajac', 4, 2], ['sipa', 6, 3], ['dezurni', 8, 4], ['dron', 1, 1],
-      ['specijalci', 10, 5], ['sef', 20, 10], ['pauk', 15, 8], ['marica', 25, 12], ['helikopter', 30, 15],
-      ['komandir', 150, 50], ['kolona', 500, 'sve'],
+      ['parking', 2, 1], ['patrola', 4, 2], ['saobracajac', 6, 3], ['sipa', 6, 3], ['dezurni', 8, 4], ['dron', 1, 1],
+      ['specijalci', 10, 5], ['sef', 20, 10], ['pauk', 19, 8], ['marica', 25, 12], ['helikopter', 30, 15],
+      ['komandir', 150, 50], ['kolona', 620, 'sve'],
     ];
-    for (const [v, km, z] of plan) expect([PROTIVNICI[v].km, PROTIVNICI[v].zivoti], v).toEqual([km, z]);
+    for (const [v, km, z] of plan) expect([ukupno(v).km, PROTIVNICI[v].zivoti], v).toEqual([km, z]);
   });
 
   it('cijene tornjeva su iz plana i mijenjaju se s težinom', () => {
@@ -112,7 +112,7 @@ describe('podaci', () => {
     expect(h).toBe(747380721);
     expect(prviTalasi('carsija')).toEqual({
       parking: 1, patrola: 3, saobracajac: 6, dron: 8, dezurni: 10, sipa: 14, pauk: 15, specijalci: 18,
-      komandir: 20, sef: 21, marica: 23, helikopter: 27, kolona: 40, dzip: 40,
+      komandir: 20, sef: 20 /* izađe iz Komandira */, marica: 23, helikopter: 27, kolona: 40, dzip: 40,
     });
   });
 
@@ -275,9 +275,9 @@ describe('protivnici', () => {
     const st = uTalasu();
     const p = dodajProtivnika(st, 'specijalci', 0, sredina(st));
     expect(nanesiStetu(st, p, 3, 'udarac')).toEqual([{ t: 'odbijeno', cilj: p.id }]);
-    expect(p.hp).toBe(8);
+    expect(p.hp).toBe(p.maxHp);
     nanesiStetu(st, p, 2, 'voda');
-    expect(p.hp).toBe(4);
+    expect(p.hp).toBe(p.maxHp - 4);
     const t = toranj(st, 'cevabdzija', p.x, p.z);
     const ev = tikovi(st, 30);
     expect(broj(ev, 'odbijeno')).toBeGreaterThan(0);
@@ -285,26 +285,27 @@ describe('protivnici', () => {
     expect(t.pobijedio).toBe(0);
   });
 
-  it('Pauk: oklop umanji svaki udarac za 1 (slab se odbije); kad padne, iskoče 2 parking kontrolora', () => {
+  it('Pauk: oklop umanji svaki udarac za 1 (slab se odbije); kad padne, izađu 2 Saobraćajca', () => {
     const st = uTalasu();
     const p = dodajProtivnika(st, 'pauk', 0, sredina(st));
     expect(broj(nanesiStetu(st, p, 1, 'udarac'), 'odbijeno')).toBe(1);
     nanesiStetu(st, p, 3, 'udarac');
-    expect(p.hp).toBe(PROTIVNICI.pauk.hp - 2);
+    expect(p.hp).toBe(p.maxHp - 2);
     const novac = st.novac;
-    const ev = nanesiStetu(st, p, 100, 'vatra');
-    expect(ev).toContainEqual(expect.objectContaining({ t: 'pao', km: 15 }));
-    expect(st.novac).toBe(novac + 15);
-    expect(st.protivnici.map((q) => q.vrsta)).toEqual(['parking', 'parking']);
-    for (const q of [...st.protivnici]) nanesiStetu(st, q, 1, 'udarac');
-    expect(st.novac).toBe(novac + 15 + 2 * 2);
+    const ev = nanesiStetu(st, p, p.hp + 1, 'vatra'); // tačno koliko treba s oklopom; višak bi prešao na sljedeći sloj
+    expect(ev).toContainEqual(expect.objectContaining({ t: 'pao', km: 7 }));
+    expect(st.novac).toBe(novac + 7);
+    expect(st.protivnici.map((q) => q.vrsta)).toEqual(['saobracajac', 'saobracajac']);
+    for (const q of [...st.protivnici]) nanesiStetu(st, q, 100, 'vatra');
+    expect(st.protivnici).toEqual([]);
+    expect(st.novac).toBe(novac + ukupno('pauk').km);
   });
 
   it('Ministrova kolona pusti 2 džipa, a svaki džip 2 Specijalca', () => {
     const st = uTalasu();
-    nanesiStetu(st, dodajProtivnika(st, 'kolona', 0, sredina(st)), 1e6, 'udarac');
+    nanesiStetu(st, dodajProtivnika(st, 'kolona', 0, sredina(st)), zdravljeSloja('kolona'), 'udarac');
     expect(st.protivnici.map((q) => q.vrsta)).toEqual(['dzip', 'dzip']);
-    for (const q of [...st.protivnici]) nanesiStetu(st, q, 1e6, 'voda');
+    for (const q of [...st.protivnici]) nanesiStetu(st, q, q.hp, 'voda');
     expect(st.protivnici.map((q) => q.vrsta)).toEqual(['specijalci', 'specijalci', 'specijalci', 'specijalci']);
   });
 
@@ -322,21 +323,21 @@ describe('protivnici', () => {
     const p = dodajProtivnika(st, 'dezurni', 0, sredina(st));
     nanesiStetu(st, p, 3, 'udarac');
     tikovi(st, 60);
-    expect(p.hp).toBeCloseTo(4, 1);
+    expect(p.hp).toBeCloseTo(p.maxHp - 2, 1);
     nanesiStetu(st, p, 1, 'vatra');
     tikovi(st, 150);
-    expect(p.hp).toBeCloseTo(3, 1);
+    expect(p.hp).toBeCloseTo(p.maxHp - 3, 1);
     tikovi(st, 60);
-    expect(p.hp).toBeGreaterThan(3.4);
+    expect(p.hp).toBeGreaterThan(p.maxHp - 2.6);
   });
 
   it('Šef smjene liječi protivnike oko sebe', () => {
     const st = uTalasu();
     dodajProtivnika(st, 'sef', 0, sredina(st));
     const p = dodajProtivnika(st, 'patrola', 0, sredina(st));
-    nanesiStetu(st, p, 2, 'udarac');
+    nanesiStetu(st, p, p.maxHp - 0.5, 'udarac');
     tikovi(st, 30);
-    expect(p.hp).toBeGreaterThan(1.9);
+    expect(p.hp).toBeGreaterThan(1.4);
   });
 
   it('Marica izbaci Patrolu svake 4 s', () => {
@@ -365,11 +366,15 @@ describe('protivnici', () => {
     expect(broj(tikovi(st, 120), 'napad')).toBeGreaterThan(0);
   });
 
-  it('u punoj opremi: dvostruko zdravlje i dvostruka nagrada', () => {
-    const st = uTalasu();
+  it('u punoj opremi: dvostruka nagrada, a oklop je sloj za sebe', () => {
+    const st = uTalasu(), novac = st.novac;
     const p = dodajProtivnika(st, 'patrola', 0, sredina(st), true);
-    expect(p.maxHp).toBe(6);
-    expect(nanesiStetu(st, p, 10, 'voda')).toContainEqual(expect.objectContaining({ t: 'pao', km: 8 }));
+    expect(p.maxHp).toBe(zdravljeSloja('patrola'));
+    expect(nanesiStetu(st, p, p.hp, 'voda')).toContainEqual(expect.objectContaining({ t: 'pao', km: 4 }));
+    expect(st.protivnici).toMatchObject([{ vrsta: 'patrola', oprema: false }]);
+    nanesiStetu(st, st.protivnici[0], 10, 'voda');
+    expect(st.protivnici).toEqual([]);
+    expect(st.novac).toBe(novac + 2 * ukupno('patrola').km);
   });
 });
 

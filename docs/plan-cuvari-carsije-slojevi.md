@@ -1,8 +1,9 @@
 # Plan: Čuvari čaršije, slojeviti protivnici
 
 Zahtjev vlasnika od 2026-12-29: „jači protivnici kad se ubiju ispuste onog slabijeg i sve do najslabijeg, da
-funkcioniše kao slojevi, jer je igra prelagana ovako“. **Status: prijedlog, čeka odobrenje.** Igra još nije mijenjana;
-brojke su izmjerene na probnoj verziji (nije u repozitoriju), istim botom koji već čuva balans.
+funkcioniše kao slojevi, jer je igra prelagana ovako“. **Status: urađeno 2026-12-30** na svih šest mapa, s jačinom 1,15.
+Vlasnik je plan odobrio 2026-12-29. Kako je na kraju ispalo i šta je drugačije nego u planu piše u §12; kako radi u kodu piše u
+`CODEBASE.md` igre. Brojke u §3–§8 su iz mjerenja prije izrade, na tri mape Čaršije.
 
 ## 1. Ukratko
 
@@ -16,11 +17,11 @@ brojke su izmjerene na probnoj verziji (nije u repozitoriju), istim botom koji v
 - **Samo dijeljenje na slojeve ne pomaže.** Kad ukupno zdravlje ostane isto, igra postane čak lakša (§5).
 - **Slojevi idu odmah poslije izdanja 2**, a prije nego što izdanje 2 izađe igračima (§9).
 
-## 2. Odluke za vlasnika
+## 2. Odluke vlasnika
 
-| # | Pitanje | Prijedlog |
+| # | Pitanje | Odgovor (2026-12-29) |
 |---|---|---|
-| 1 | Koliko teže? | **Varijanta 2 iz §5.** Jačina je jedan broj; isprobaj na telefonu, pa po želji 1,0 → 1,15 |
+| 1 | Koliko teže? | **Varijanta 2 iz §5, s jačinom 1,15.** To je jedan broj (`JACINA_SLOJEVA`), pa se lako promijeni |
 | 2 | Vrijede li slojevi i na tri postojeće mape? | **Da**, svuda isto. Dvije vrste pravila bi zbunjivale |
 | 3 | Šta sa starim medaljama i rekordima? | **Ostaju.** Na dvije mape bot i sa slojevima dođe do istog talasa, a na Obali padne 10 talasa ranije (§8) |
 | 4 | Šta s partijama koje su već započete? | **Nastavljaju se po novim pravilima**, uz poruku i obnovljen „povratak“ |
@@ -57,7 +58,8 @@ fildžana ne znači ništa. Konačnu jačinu bira vlasnik igranjem.
 
 ## 4. Lanac
 
-`Zdravlje` je ljuska (samo taj sloj); u zagradi je zdravlje sa svim slojevima ispod, pa današnje.
+`Zdravlje` je ljuska (samo taj sloj); u zagradi je zdravlje sa svim slojevima ispod, pa ono prije slojeva. U igri se svaki sloj
+množi jačinom 1,15 i zaokruži.
 
 | Protivnik | Pusti kad padne | Zdravlje (ukupno / danas) | Fildžani | KM ljuske (ukupno / danas) |
 |---|---|---:|---:|---:|
@@ -75,6 +77,7 @@ fildžana ne znači ništa. Konačnu jačinu bira vlasnik igranjem.
 | Džip pratnje | 2 Specijalca (kao danas) | 90 (132 / 136) | 20 | 40 (60 / 60) |
 | Komandir (boss) | 2 Šefa smjene | 110 (198 / 160) | 50 | 110 (150 / 150) |
 | Ministrova kolona (boss) | 2 Džipa (kao danas) | 900 (1164 / 1172) | svi | 500 (620 / 620) |
+| Veliki pauk (boss) | 2 Pauka | 130 (190 / 130) | 50 | 200 (238 / 200) |
 
 - **Puna oprema je još jedan sloj:** oklop spadne, a ispod je isti protivnik bez opreme. Oklop ima zdravlje jedne
   ljuske i donese KM cijelog protivnika. Danas je to duplo zdravlje za njega i za sve što iz njega izađe.
@@ -204,9 +207,11 @@ mijenjati ništa.
 
 Grana `igra/cuvari-carsije-slojevi` iz `development` poslije izdanja 2. Svaki red je bar jedan commit i igra poslije njega radi.
 
+**Svi koraci su urađeni.**
+
 | # | Commit | Test |
 |---|---|---|
-| 1 | **Urađeno u izdanju 2:** lakši model protivnika kad je gužva | mjerenje (`guzva.cjs`): 34. talas na Ferhadiji 365.000 umjesto 581.000 trouglova, a najteži trenutak talasa 30–50 na svih šest mapa 471.000 |
+| 1 | **Već u izdanju 2:** lakši model protivnika kad je gužva | mjerenje (`guzva.cjs`): 34. talas na Ferhadiji 365.000 umjesto 581.000 trouglova, a najteži trenutak talasa 30–50 na svih šest mapa 471.000 |
 | 2 | Pravila sloja u `padni` (višak, šta prelazi, jedan napad jedan sloj), još sa starim brojkama | po jedan test za svaki red tabele iz §6; postojeći testovi prolaze |
 | 3 | Lanac i brojke iz §4, `JACINA_SLOJEVA` | bez kruga; zbir fildžana ispod nije veći od roditeljevog; zbir KM; kontrolni zbir tabele; osam starih testova dobije nove brojke (npr. Pauk, Specijalci, Tepsija) |
 | 4 | Puna oprema kao sloj | zdravlje, KM i šta ostane kad oklop spadne |
@@ -220,10 +225,40 @@ Grana `igra/cuvari-carsije-slojevi` iz `development` poslije izdanja 2. Svaki re
 
 | Rizik | Šta radimo |
 |---|---|
-| Teško na Ferhadiji se ne može dobiti (§5) | korak 6 za svaku mapu traži zapisan redoslijed koji dobija; ako ga za Ferhadiju nema, spuste se brojke Teškog |
+| Teško na Ferhadiji se ne može dobiti (§5) | **riješeno:** redoslijed je nađen za svih šest mapa i čuva ga `balans.tesko.test.ts`; brojke Teškog nisu spuštane |
 | Prva mapa pretežka za djecu | početak ostaje skoro isti, a test traži bar 50 fildžana na Lakom s tri tornja |
 | Preskupo za stariji telefon | korak 1 ide prvi, a mjeri se i Niska grafika |
 | Igrač ne razumije zašto se neko „vraća“ | iskakanje iz oblaka, savjet kad se prvi put desi i kartica u Priručniku |
 
 **Prošireni plan** kaže „ne dizati brojke“ i „Čaršija se ne mijenja“. Novi zahtjev je važniji: spisak talasa Čaršije
-ostaje isti, ali su protivnici u njemu jači. Taj plan se ispravi kad se slojevi spoje, da se ne sudari s izdanjem 2.
+ostaje isti, ali su protivnici u njemu jači. Taj plan je ispravljen zajedno sa slojevima.
+
+## 12. Kako je ispalo
+
+Koliko fildžana ostane, prije slojeva → sa slojevima; „p 33“ je poraz u 33. talasu. Prije je verzija 1.10.0.
+
+| Bot | Težina | Baščaršija | Ferhadija | Obala | Bezistan | Vijećnica | Drvenija |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Mješavina, tornjevi prvog dolaska | Lako (150) | 150 → 60 | 150 → 142 | 150 → 150 | 142 → 103 | 129 → 118 | 134 → 128 |
+| Mješavina | Srednje (100) | 97 → 100 | p 40 → p 33 | 80 → p 40 | 71 → 25 | 36 → p 30 | 20 → p 34 |
+| Mješavina | Teško (50) | 4 → p 50 | p 40 → p 20 | p 40 → p 28 | p 45 → p 20 | p 30 → p 20 | p 30 → p 20 |
+| Iskusna | Srednje (100) | 94 → 94 | 97 → 97 | 100 → 100 | 97 → 97 | 75 → 64 | 100 → 72 |
+| Zapisani redoslijed (Iskusna na 1–3) | Teško (50) | 41 → 41 | 44 → 39 | 50 → 46 | 31 | 46 | 35 |
+
+- **Teže je za prosječnog igrača, a ne za iskusnog.** Mješavina je Srednje dobijala na pet mapa, a sada na dvije. Ko
+  izabere prave tornjeve i digne ih do 4. koraka, i dalje sve dobije.
+- **Početak nije teži.** Proba s neiskusnim igračem (slučajna mjesta uz put i slučajne kupovine, 40 partija po mapi, Lako): na
+  Baščaršiji do 10. talasa u pola partija ne prođe niko, a u 90 % njih prođe najviše 20 fildžana, isto kao prije slojeva. Do
+  kraja takav igrač na sve tri mape Čaršije stigne 26 od 120 puta (prije 51), a u Starom gradu 57 (prije 51).
+- **Obala i Ferhadija na Lakom su i dalje blage** (150 i 142 od 150). S jačinom 1,35 Mješavina na Lakom ostane s 25 na
+  Baščaršiji i 76–129 na ostalim mapama, a Iskusna i dalje dobije Srednje svuda. S 1,6 Lako na Baščaršiji više nije dobivo.
+- **Crtanje:** najteži trenutak je 494.000 trouglova (Drvenija, 45. talas, 135 protivnika) i 175 poziva. Rezerve skoro nema.
+
+**Drugačije nego u planu**
+
+| Šta | Zašto |
+|---|---|
+| Talasi Starog grada su promijenjeni: manje jakih protivnika od 11. talasa, više Parking kontrolora | sa slojevima je bot na Srednjem od 21. do 30. talasa gubio prosječno 79 fildžana, a na Čaršiji 12. Sada 48, kao prije slojeva |
+| Projektil koji je letio prema oborenom nastavi za prvim koji izađe | inače bi promašio, a na ekranu se vidi samo da je kapa odletjela |
+| Skidanje sloja na ×3 traje duže nego igra (dijeli se korijenom brzine) | na ×3 bi trajalo desetinku sekunde i ne bi se vidjelo |
+| Teško u Starom gradu ne dobije jedna strategija, nego svaka mapa svoja | mape traže različite tornjeve; važno je da rješenje postoji |

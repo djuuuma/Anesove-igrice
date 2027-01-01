@@ -17,6 +17,17 @@ Format zapisa:
 - Kratko, razumljivo: šta je novo, šta je promijenjeno, šta je popravljeno.
 ```
 
+## [1.11.0] – 2026-12-30
+
+- Čuvari čaršije: protivnici sada imaju slojeve. Kad jači padne, iz njega izađe slabiji, sve do Parking kontrolora:
+  Specijalci → Dežurni → Saobraćajac → Patrola → Parking kontrolor. Vozila i bossovi puste po dva ili četiri. Važi na
+  svim mapama i igra je teža.
+- Puna oprema je zaseban sloj: prvo spadne oklop, a ispod je isti protivnik bez nje.
+- Ko prođe, odnese onoliko fildžana koliko slojeva još ima, pa se svaki skinuti sloj isplati.
+- Dodir na sličicu u najavi talasa pokaže ko je ispod koga. Priručnik ima karticu „Slojevi“.
+- Talasi Starog grada su prilagođeni slojevima.
+- Započete partije se nastavljaju po novim pravilima i dobiju nov povratak poslije poraza. Medalje i rekordi ostaju.
+
 ## [1.10.0] – 2026-12-30
 
 - Čuvari čaršije: kad kasu imaju bar dvije Suvenirnice, jedno dugme pokupi KM iz svih. Ima ga na mapi i u panelu

@@ -15,6 +15,15 @@ export interface SacuvanaPartija {
   poraz: boolean;
 }
 
+/**
+ * Partija započeta prije slojevitih protivnika nastavlja se po novim pravilima, koja su teža: zato dobije nov
+ * povratak, i kad je stari već iskorišten. `stara` = igraču treba reći šta se promijenilo.
+ */
+export function uSlojeve(p: SacuvanaPartija): SacuvanaPartija & { stara: boolean } {
+  if (p.snimak.slojevi) return { ...p, stara: false };
+  return { snimak: { ...p.snimak, slojevi: true }, povratak: false, poraz: false, stara: true };
+}
+
 const PREFIKS = 'cuvari-carsije.partija.';
 export const kljucPartije = (id: string | null, mapa: string) => `${PREFIKS}${mapa}.${id ?? 'gost'}`;
 
