@@ -187,6 +187,13 @@ export class CcZvuk {
     this.harmonika(f, 340, 0, 0.012);
     if (rok) for (const k of [0.25, 0.375]) this.ton(f * k, 190, 'sawtooth', 0.016);
   }
+  /** Šahisti: figura spuštena na put, tihi drveni „tak“. */
+  figura(): void { if (this.smije('figura', 140)) { this.ton(260, 60, 'triangle', 0.03, 0, 0.7); this.sum_(35, 1700, 0.02, 0, 1.4); } }
+  /** Figura se prevrnula: dva drvena „klok“. */
+  figuraPala(): void {
+    if (!this.smije('figura-', 90)) return;
+    for (const [k, f] of [[0, 520], [85, 390]]) { this.ton(f, 70, 'triangle', 0.035, k, 0.75); this.sum_(30, 2200, 0.02, k, 1.6); }
+  }
   /** Kazan tresne na put: duboko bakreno zvono. */
   kazan(): void {
     this.puf(true);
@@ -202,6 +209,7 @@ export class CcZvuk {
     else if (kod === 'pazar') { this.pare(); this.ton(2637, 400, 'sine', 0.03, 120); }
     else if (kod === 'sofra') this.puf(true);
     else if (kod === 'kazan') this.ton(1100, 650, 'sine', 0.025, 60, 0.35);
+    else if (kod === 'sah-mat') { for (const k of [60, 190]) { this.ton(300, 90, 'triangle', 0.07, k, 0.6); this.sum_(50, 1500, 0.06, k, 1.2); } this.ton(98, 700, 'sine', 0.11, 330, 0.6); this.puf(true); this.ton(1318, 500, 'sine', 0.025, 420); }
     else if (kod === 'sevdalinka') [[440, 420], [554, 420], [587, 700], [554, 300], [466, 300], [440, 900]].reduce((k, [f, ms]) => { this.harmonika(f, ms, k, 0.028); this.harmonika(f / 2, ms, k, 0.014); return k + ms * 0.92; }, 60);
     else if (kod === 'koncert') for (const [k, f] of [[60, 110], [330, 110], [600, 147]]) { for (const m of [1, 1.5, 2, 4]) this.ton(f * m, k === 600 ? 800 : 230, 'sawtooth', 0.028, k); this.sum_(120, 180, 0.12, k, 0.7); }
     else this.ton(196, 260, 'sawtooth', 0.03, 60, 1.3);

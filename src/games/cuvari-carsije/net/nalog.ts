@@ -1,6 +1,6 @@
 /**
- * Napredak na nalogu (migracija 0040, plan §9). Jedan RPC šalje napredak s uređaja i vraća
- * spojeni napredak iz baze; baza medalje samo dodaje, a talas pamti najveći, pa je ponavljanje
+ * Napredak na nalogu (migracije 0040 i 0056, plan §9). Jedan RPC šalje napredak s uređaja i vraća
+ * spojeni napredak iz baze; baza medalje i pečate samo dodaje, a talas pamti najveći, pa je ponavljanje
  * bezbjedno. Rang-lista je u `rangLista.ts`.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';

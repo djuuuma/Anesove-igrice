@@ -13,6 +13,15 @@ export interface Novost {
 
 export const NOVOSTI: Novost[] = [
   {
+    version: '1.12.0',
+    date: '2027-01-01',
+    items: [
+      'Čuvari čaršije: 18 kratkih zadataka s neobičnim pravilima. Otvore se kad prvi put pobijediš na mapi, a za svaki se dobije pečat.',
+      'Novi majstor: Šahisti s Trga iznose velike figure na put i čekaju da policija naleti. Otključaš ih na Drveniji.',
+      'Pečati se na rang-listi broje kao medalje i imaju svoju značku.',
+    ],
+  },
+  {
     version: '1.11.0',
     date: '2026-12-30',
     items: [

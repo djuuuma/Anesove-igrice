@@ -36,7 +36,7 @@ describe('talasi Starog grada', () => {
   it('zadnji talas svake težine ima Velikog pauka, i pred njim „Sam pusti talase“ stane', () => {
     for (const { talasa } of Object.values(TEZINE_PODACI)) {
       expect(sastavTalasa('stari-grad', talasa)[0].vrsta).toBe('veliki-pauk');
-      expect(zastoStaje('stari-grad', talasa, 0)).toBe('boss');
+      expect(zastoStaje(talas('stari-grad', talasa), 0)).toBe('boss');
     }
     expect(SVI.filter((n) => talasSBossom(talas('stari-grad', n)))).toEqual([20, 30, 40, 50]);
   });

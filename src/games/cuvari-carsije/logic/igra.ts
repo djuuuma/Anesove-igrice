@@ -8,15 +8,16 @@ import { nextRandom } from '../../../lib/rng';
 import type { Mapa } from '../maps/types';
 import { TORANJ_R, mozeToranj } from '../maps/tlo';
 import { SPOSOBNOSTI, type Dodatni, type Korak, type KodSposobnosti, type Oblik, type Statistika, type Udar } from '../data/nadogradnje';
-import { CIJENA_PARKINGA, OBNOVA_TERMOSICE, PROTIVNICI, ispod, nagrada, zdravljeSloja } from '../data/protivnici';
-import { talas as talasBroj } from '../data/talasi';
+import { CIJENA_PARKINGA, OBNOVA_TERMOSICE, PROTIVNICI, ispod, nagrada, ukupno, zdravljeSloja } from '../data/protivnici';
+import { trajanjeIzlaska } from '../data/talasi';
 import { PRODAJA, TEZINE_PODACI, TORNJEVI, cijena } from '../data/tornjevi';
-import { izaberiMete, mozeGadjatiD, zaklonjen } from './mete';
-import { polozaj, stazeMape } from './put';
+import { POD_KROVOM_R, izaberiMete, mozeGadjatiD, zaklonjen } from './mete';
+import { podKrovom, polozaj, stazeMape } from './put';
 import { sljedeciKorak, statTornja } from './statistika';
+import { type Zadatak, brojTalasaZadatka, ciljIspunjen, mapaZadatka, talasPartije } from './zadaci';
 import {
   SLUZBE, VRSTE_TORNJEVA, type Dodaci,
-  type DodatniNapad, type Dogadjaj, type Meta, type Projektil, type Protivnik, type Stanje, type Tezina, type Toranj, type VrstaProtivnika,
+  type DodatniNapad, type Dogadjaj, type Figura, type Meta, type Projektil, type Protivnik, type Stanje, type Tezina, type Toranj, type VrstaProtivnika,
   type VrstaStete, type VrstaTornja,
 } from './types';
 
@@ -36,6 +37,16 @@ export const RAZMAK_SLOJEVA = 1.5;
 const SKOK_R = 14;
 /** Pravi projektil pogodi protivnika na toliko metara od svoje putanje. */
 const POGODAK_R = 1.8;
+/** Bez pauze: sljedeći talas krene ovoliko sekundi poslije posljednjeg koji je izašao iz prethodnog. */
+export const RAZMAK_BEZ_PAUZE = 2;
+/** Ko priđe figuri na toliko metara, naletio je na nju. */
+const FIGURA_R = 2;
+/** Između dvije figure na putu je bar ovoliko metara. */
+const RAZMAK_FIGURA = 2.5;
+/** Savjetnici smetaju svakom ko je figuri bliži od ovoliko metara. */
+export const SAVJETNICI_R = 6;
+/** Brzina kojom figura skoči na sljedećeg protivnika (m/s). */
+const SKOK_FIGURE = 26;
 /** Razmak projektila u lepezi (radijani). */
 const LEPEZA = 0.22;
 
@@ -44,16 +55,18 @@ export interface Opcije {
   seed?: number;
   /** Otključani tornjevi; bez toga svi. */
   dostupni?: VrstaTornja[];
+  /** Kratka partija sa svojim talasima, novcem, životima i tornjevima. */
+  zadatak?: Zadatak;
 }
 
 export function novaIgra(mapa: Mapa, tezina: Tezina, o: Opcije = {}): Stanje {
-  const tz = TEZINE_PODACI[tezina];
+  const z = o.zadatak, { talasa, novac, zivoti } = z ? { ...z, talasa: brojTalasaZadatka(z) } : TEZINE_PODACI[tezina];
   return {
-    mapa, tezina, dostupni: o.dostupni ? [...o.dostupni] : [...VRSTE_TORNJEVA],
-    faza: 'priprema', talas: 0, brojTalasa: tz.talasa, slobodna: false,
-    novac: tz.novac, zivoti: tz.zivoti, tik: 0,
-    protivnici: [], tornjevi: [], projektili: [], izaslo: [], izlazak: 0, zone: [],
-    sljedeciId: 1, rng: o.seed ?? 1,
+    mapa: mapaZadatka(mapa, z), tezina, dostupni: [...(z?.tornjevi ?? o.dostupni ?? VRSTE_TORNJEVA)],
+    faza: 'priprema', talas: 0, brojTalasa: talasa, slobodna: false, novac, zivoti, tik: 0,
+    protivnici: [], tornjevi: [], projektili: [], figure: [], izaslo: [], izlazak: 0, zone: [],
+    sljedeciId: 1, rng: o.seed ?? 1, zaradjeno: 0, steta: { udarac: 0, vatra: 0, voda: 0, zvuk: 0 },
+    ...(z && { zadatak: z }),
   };
 }
 
@@ -61,19 +74,35 @@ const gotova = (st: Stanje) => st.faza === 'pobjeda' || st.faza === 'poraz';
 
 // ---------------- komande igrača ----------------
 
-export const cijenaTornja = (st: Stanje, vrsta: VrstaTornja) => cijena(TORNJEVI[vrsta].cijena, st.tezina);
+const pravila = (st: Stanje) => st.zadatak?.pravila ?? {};
+/** Cijena u ovoj partiji: težina, pa zadatak. */
+const cijenaU = (st: Stanje, osnovna: number) => cijena(osnovna * (pravila(st).mnozilacCijena ?? 1), st.tezina);
+
+export const cijenaTornja = (st: Stanje, vrsta: VrstaTornja) => cijenaU(st, TORNJEVI[vrsta].cijena);
+
+/** Dobijen KM; prodaja tornja nije zarada, pa ne ide ovuda. */
+function zaradi(st: Stanje, km: number) { st.novac += km; st.zaradjeno += km; }
 
 /** Smije li novi toranj na (x, z): slobodno tlo mape i bez preklapanja s drugim tornjem. */
 export function slobodnoMjesto(st: Stanje, x: number, z: number): boolean {
   return mozeToranj(st.mapa, x, z) && st.tornjevi.every((t) => Math.hypot(t.x - x, t.z - z) >= TORANJ_R * 2);
 }
 
-export type Odbijeno = 'kraj' | 'zakljucan' | 'novac' | 'mjesto';
+export type Odbijeno = 'kraj' | 'zakljucan' | 'previse' | 'jedan' | 'novac' | 'mjesto';
+
+/** Zašto zadatak ne da još jedan toranj te vrste (null = da). */
+export function granicaTornjeva(st: Stanje, vrsta: VrstaTornja): 'previse' | 'jedan' | null {
+  const { najviseTornjeva, poJedan } = pravila(st);
+  if (najviseTornjeva !== undefined && st.tornjevi.length >= najviseTornjeva) return 'previse';
+  return poJedan && st.tornjevi.some((t) => t.vrsta === vrsta) ? 'jedan' : null;
+}
 
 /** Postavi toranj (između talasa ili za vrijeme talasa, plan §3). */
 export function postaviToranj(st: Stanje, vrsta: VrstaTornja, x: number, z: number): { ok: true; toranj: Toranj } | { ok: false; razlog: Odbijeno } {
   if (gotova(st)) return { ok: false, razlog: 'kraj' };
   if (!st.dostupni.includes(vrsta)) return { ok: false, razlog: 'zakljucan' };
+  const granica = granicaTornjeva(st, vrsta);
+  if (granica) return { ok: false, razlog: granica };
   const c = cijenaTornja(st, vrsta);
   if (st.novac < c) return { ok: false, razlog: 'novac' };
   if (!slobodnoMjesto(st, x, z)) return { ok: false, razlog: 'mjesto' };
@@ -86,10 +115,12 @@ export function postaviToranj(st: Stanje, vrsta: VrstaTornja, x: number, z: numb
   return { ok: true, toranj };
 }
 
-/** Prodaj toranj: vraća 70 % uloženog i sve iz kase. Vrati iznos ili null ako tornja nema (ili je na parkingu). */
+export const smijeProdati = (st: Stanje) => !pravila(st).bezProdaje;
+
+/** Prodaj toranj: vraća 70 % uloženog i sve iz kase. Vrati iznos ili null ako tornja nema (ili je na parkingu, ili zadatak ne da). */
 export function prodajToranj(st: Stanje, id: number): number | null {
   const i = st.tornjevi.findIndex((t) => t.id === id);
-  if (i < 0 || gotova(st)) return null;
+  if (i < 0 || gotova(st) || !smijeProdati(st)) return null;
   const t = st.tornjevi[i];
   if (t.odnesen) return null;
   const iznos = Math.round(t.ulozeno * PRODAJA) + t.kasa;
@@ -97,6 +128,7 @@ export function prodajToranj(st: Stanje, id: number): number | null {
   st.tornjevi.splice(i, 1);
   st.projektili = st.projektili.filter((p) => p.toranj !== id);
   st.zone = st.zone.filter((z) => z.toranj !== id);
+  st.figure = st.figure.filter((g) => g.toranj !== id);
   return iznos;
 }
 
@@ -119,8 +151,8 @@ export function promijeniMetu(st: Stanje, id: number, meta: Meta): boolean {
 
 /** Cijena sljedećeg koraka grane na ovoj težini ili null (grana puna ili zaključana). */
 export function cijenaNadogradnje(st: Stanje, t: Toranj, grana: 0 | 1): number | null {
-  const k = sljedeciKorak(t, grana);
-  return k ? cijena(k.cijena, st.tezina) : null;
+  const k = pravila(st).bezNadogradnji ? null : sljedeciKorak(t, grana);
+  return k ? cijenaU(st, k.cijena) : null;
 }
 
 export type OdbijenaNadogradnja = 'kraj' | 'nema' | 'zakljucano' | 'novac';
@@ -131,8 +163,8 @@ export function nadogradi(st: Stanje, id: number, grana: 0 | 1): { ok: true; kor
   const t = st.tornjevi.find((x) => x.id === id);
   if (!t) return { ok: false, razlog: 'nema' };
   const k = sljedeciKorak(t, grana);
-  if (!k) return { ok: false, razlog: 'zakljucano' };
-  const c = cijena(k.cijena, st.tezina);
+  const c = cijenaNadogradnje(st, t, grana);
+  if (!k || c === null) return { ok: false, razlog: 'zakljucano' };
   if (st.novac < c) return { ok: false, razlog: 'novac' };
   const prije = statTornja(t).sposobnost;
   st.novac -= c;
@@ -145,12 +177,16 @@ export function nadogradi(st: Stanje, id: number, grana: 0 | 1): { ok: true; kor
 /** „Pusti ih!“: pokreni sljedeći talas. Samo između talasa. */
 export function pustiTalas(st: Stanje): boolean {
   if (st.faza !== 'priprema') return false;
-  st.talas++;
   st.faza = 'talas';
+  sljedeciTalas(st);
+  return true;
+}
+
+function sljedeciTalas(st: Stanje) {
+  st.talas++;
   st.tik = 0;
   st.izaslo = trenutniTalas(st).grupe.map(() => 0);
   st.izlazak = 0;
-  return true;
 }
 
 /** Poslije pobjede: „Slobodna igra“, talasi se nastavljaju i sve su jači (plan §3). */
@@ -177,7 +213,7 @@ export function isprazniKasu(st: Stanje, id: number): number | null {
   const t = st.tornjevi.find((x) => x.id === id);
   if (!t || t.kasa <= 0 || gotova(st)) return null;
   const iznos = t.kasa;
-  st.novac += iznos;
+  zaradi(st, iznos);
   t.kasa = 0;
   return iznos;
 }
@@ -196,7 +232,7 @@ export function isprazniSveKase(st: Stanje): number {
 
 // ---------------- sposobnosti (4. korak, dugme) ----------------
 
-export const KODOVI: KodSposobnosti[] = ['kisa-cevapa', 'nana-ljuta', 'sofra', 'zima', 'poplava', 'jato', 'pazar', 'kazan', 'sevdalinka', 'koncert'];
+export const KODOVI: KodSposobnosti[] = ['kisa-cevapa', 'nana-ljuta', 'sofra', 'zima', 'poplava', 'jato', 'pazar', 'kazan', 'sevdalinka', 'koncert', 'sah-mat'];
 
 export interface PregledSposobnosti {
   kod: KodSposobnosti;
@@ -223,6 +259,19 @@ export function sposobnosti(st: Stanje): PregledSposobnosti[] {
   return KODOVI.filter((k) => m.has(k)).map((k) => m.get(k)!);
 }
 
+/** Mjesto na vidljivom dijelu puta najbliže tački (x, z). */
+function najblizeNaPutu(st: Stanje, x: number, z: number): { put: number; s: number; x: number; z: number } {
+  let naj = { put: 0, s: 0, x: 0, z: 0, d: Infinity };
+  stazeMape(st.mapa).forEach((sz, put) => {
+    const j = st.mapa.putevi[put].jezgro;
+    for (let s = j[0]; s <= j[1]; s += 1) {
+      const q = polozaj(sz, s), d = Math.hypot(q.x - x, q.z - z);
+      if (d < naj.d) naj = { put, s, x: q.x, z: q.z, d };
+    }
+  });
+  return naj;
+}
+
 /** S koliko metara kazan krene ka meti (prikaz ga za to vrijeme spušta s neba). */
 const KAZAN_VISINA = 24;
 const najjaci = (st: Stanje) => st.protivnici.filter((p) => p.hp > 0).sort((a, b) => b.hp - a.hp || a.id - b.id)[0]!;
@@ -243,22 +292,14 @@ export function upotrijebi(st: Stanje, kod: KodSposobnosti): { ok: true; ev: Dog
     if (!st.protivnici.some((p) => p.hp > 0)) return { ok: false, razlog: 'nema-protivnika' };
   }
   const ev: Dogadjaj[] = [{ t: 'sposobnost', toranj: tw.id, kod, x: tw.x, z: tw.z }];
-  const s = statTornja(tw), staze = stazeMape(st.mapa);
+  const s = statTornja(tw);
   const zona = (r: number, ostalo: number, put = 0, ps = 0, x = tw.x, z = tw.z) =>
     st.zone.push({ id: st.sljedeciId++, kod, toranj: tw.id, x, z, r, ostalo, tajmer: 0, put, s: ps });
   switch (kod) {
     case 'kisa-cevapa': zona(s.domet, SPOSOBNOSTI['kisa-cevapa'].trajanje); break;
     case 'nana-ljuta': zona(SPOSOBNOSTI['nana-ljuta'].r, SPOSOBNOSTI['nana-ljuta'].trajanje); break;
     case 'sofra': {
-      // najbliže mjesto na vidljivom dijelu puta
-      let naj = { put: 0, s: 0, x: 0, z: 0, d: Infinity };
-      staze.forEach((sz, i) => {
-        const j = st.mapa.putevi[i].jezgro;
-        for (let ps = j[0]; ps <= j[1]; ps += 1) {
-          const q = polozaj(sz, ps), d = Math.hypot(q.x - tw.x, q.z - tw.z);
-          if (d < naj.d) naj = { put: i, s: ps, x: q.x, z: q.z, d };
-        }
-      });
+      const naj = najblizeNaPutu(st, tw.x, tw.z);
       zona(SPOSOBNOSTI.sofra.r, SPOSOBNOSTI.sofra.trajanje, naj.put, naj.s, naj.x, naj.z);
       ev[0] = { t: 'sposobnost', toranj: tw.id, kod, x: naj.x, z: naj.z };
       break;
@@ -284,7 +325,7 @@ export function upotrijebi(st: Stanje, kod: KodSposobnosti): { ok: true; ev: Dog
       ev[0] = { t: 'sposobnost', toranj: tw.id, kod, x: cilj.x, z: cilj.z };
       break;
     }
-    case 'pazar': st.novac += SPOSOBNOSTI.pazar.iznos; break;
+    case 'pazar': zaradi(st, SPOSOBNOSTI.pazar.iznos); break;
     case 'kazan': {
       // pada pravo na najjačeg i prati ga; `KAZAN_VISINA` i brzina daju oko 0,8 s pada
       const cilj = najjaci(st), S = SPOSOBNOSTI.kazan;
@@ -300,6 +341,18 @@ export function upotrijebi(st: Stanje, kod: KodSposobnosti): { ok: true; ev: Dog
       st.protivnici = st.protivnici.filter((p) => p.hp > 0);
       break;
     }
+    case 'sah-mat': {
+      const mn = mnozilac(st), naZemlji = st.protivnici.filter((p) => p.hp > 0 && pogadja(false, p)), boss = (p: Protivnik) => !!PROTIVNICI[p.vrsta].boss;
+      if (!naZemlji.length) return { ok: false, razlog: 'nema-protivnika' };
+      const cijeli = (p: Protivnik) => ukupno(p.vrsta, p).hp;
+      const [najveci] = naZemlji.filter((p) => !boss(p)).sort((a, b) => cijeli(b) - cijeli(a) || b.hp - a.hp || a.id - b.id);
+      const { x, z } = najveci ?? naZemlji[0];
+      ev[0] = { t: 'sposobnost', toranj: tw.id, kod, x, z };
+      for (const p of naZemlji) if (boss(p)) skini(st, p, p.maxHp * SPOSOBNOSTI['sah-mat'].boss, tw, mn, ev);
+      if (najveci) oboriSve(st, najveci, tw, mn, ev);
+      st.protivnici = st.protivnici.filter((p) => p.hp > 0);
+      break;
+    }
   }
   tw.sposobnost = s.sposobnost!.punjenje;
   return { ok: true, ev };
@@ -307,7 +360,7 @@ export function upotrijebi(st: Stanje, kod: KodSposobnosti): { ok: true; ev: Dog
 
 // ---------------- simulacija ----------------
 
-const trenutniTalas = (st: Stanje) => talasBroj(st.mapa.cetvrt, st.talas);
+const trenutniTalas = (st: Stanje) => talasPartije(st, st.talas);
 const mnozilac = (st: Stanje) => (st.talas > 0 ? trenutniTalas(st).hpMnozilac : 1);
 
 function postaviPolozaj(st: Stanje, p: Protivnik) {
@@ -337,7 +390,7 @@ function dodaj(st: Stanje, vrsta: VrstaProtivnika, put: number, s: number, { opr
   const pod = PROTIVNICI[vrsta];
   const hp = zdravljeSloja(vrsta, mn);
   const p: Protivnik = {
-    id: st.sljedeciId++, vrsta, put, s, x: 0, z: 0, ugao: 0, hp, maxHp: hp, brzina: pod.brzina,
+    id: st.sljedeciId++, vrsta, put, s, x: 0, z: 0, ugao: 0, hp, maxHp: hp, brzina: pod.brzina * (pravila(st).mnozilacBrzine ?? 1),
     oprema, ubrzan: false, tajmer: pod.izbacuje?.svakih ?? pod.omamljuje?.svakih ?? pod.odnosi?.svakih ?? 0, bezObnove: 0,
     usporen: 0, uspori: 0, omamljen: 0, zaledjen: 0, ledImun: 0, gori: 0, goriDps: 0, oznacen: 0, oznakaMn: 1,
     prizemljen: 0, jede: 0, jeo: 0, vracen: false, odgurnut: false, bezOklopa: false, otkriven: false,
@@ -390,7 +443,7 @@ function padni(st: Stanje, p: Protivnik, toranj: Toranj | undefined, mn: number,
     const s = statTornja(t);
     if (!t.odnesen && s.mjenjacnica > 0 && Math.hypot(t.x - p.x, t.z - p.z) <= s.domet) km += s.mjenjacnica;
   }
-  st.novac += km;
+  zaradi(st, km);
   if (toranj && !p.izSloja) toranj.pobijedio++;
   ev.push({ t: 'pao', id: p.id, vrsta: p.vrsta, km, x: p.x, z: p.z, sloj: sljedeci.length > 0, oprema: p.oprema });
   const pocetak = stazeMape(st.mapa)[p.put].pocetak;
@@ -422,6 +475,7 @@ function pogodi(st: Stanje, p: Protivnik, steta: number, tip: VrstaStete, toranj
   if (d <= 0) { ev.push({ t: 'odbijeno', cilj: p.id }); return null; }
   // višak bez pojačanja i slabosti ovog sloja: sljedeći ima svoje
   const visak = Math.max(0, d - p.hp) / mnozi;
+  st.steta[tip] += Math.min(d, p.hp);
   p.hp -= d;
   ev.push({ t: 'pogodak', cilj: p.id, steta: d, tip });
   if (tip === 'vatra') p.bezObnove = PREKID_OBNOVE;
@@ -433,8 +487,25 @@ function pogodi(st: Stanje, p: Protivnik, steta: number, tip: VrstaStete, toranj
 function obori(st: Stanje, p: Protivnik, toranj: Toranj | undefined, mn: number, ev: Dogadjaj[]) {
   if (p.hp <= 0) return;
   ev.push({ t: 'pogodak', cilj: p.id, steta: p.hp, tip: 'udarac' });
+  st.steta.udarac += p.hp;
   p.hp = 0;
   padni(st, p, toranj, mn, ev);
+}
+
+/** Skine tačno toliko zdravlja, bez obzira na oklop i štit. */
+function skini(st: Stanje, p: Protivnik, steta: number, toranj: Toranj | undefined, mn: number, ev: Dogadjaj[]) {
+  if (p.hp <= steta) { obori(st, p, toranj, mn, ev); return; }
+  ev.push({ t: 'pogodak', cilj: p.id, steta, tip: 'udarac' });
+  st.steta.udarac += steta;
+  p.hp -= steta;
+}
+
+/** Obori cijelog protivnika: ovaj sloj i sve što iz njega izađe. */
+function oboriSve(st: Stanje, p: Protivnik, toranj: Toranj | undefined, mn: number, ev: Dogadjaj[]) {
+  const noviId = st.sljedeciId;
+  obori(st, p, toranj, mn, ev);
+  // ko izađe, stane na kraj liste, pa i njegovi slojevi dođu na red
+  for (let i = 0; i < st.protivnici.length; i++) if (st.protivnici[i].id >= noviId) obori(st, st.protivnici[i], toranj, mn, ev);
 }
 
 /** Šteta izvan tornja (testovi, alat za balans). Vraća događaje; palog protivnika ukloni. */
@@ -635,6 +706,107 @@ function dodatni(st: Stanje, tw: Toranj, s: Statistika, f: number, mn: number, e
   }
 }
 
+// ---------------- Šahisti: figure na putu ----------------
+
+/** Gdje ide sljedeća figura: na put u dometu, što dalje od svih figura; prva što bliže tornju. Ispod krova samo izbliza. */
+function mjestoFigure(st: Stanje, tw: Toranj, domet: number): { put: number; s: number; x: number; z: number } | null {
+  let naj: { put: number; s: number; x: number; z: number } | null = null, nr = RAZMAK_FIGURA, nd = Infinity;
+  stazeMape(st.mapa).forEach((sz, put) => {
+    const j = st.mapa.putevi[put].jezgro;
+    for (let s = Math.ceil(j[0]); s <= j[1]; s += 1) {
+      const q = polozaj(sz, s), d = Math.hypot(q.x - tw.x, q.z - tw.z);
+      if (d > domet || (d > POD_KROVOM_R && podKrovom(sz, s))) continue;
+      let r = Infinity;
+      for (const g of st.figure) r = Math.min(r, Math.hypot(g.x - q.x, g.z - q.z));
+      if (r > nr + 1e-6 || (r >= nr - 1e-6 && d < nd)) { naj = { put, s, x: q.x, z: q.z }; nr = Math.max(nr, r); nd = d; }
+    }
+  });
+  return naj;
+}
+
+/** Šahisti iznose figure dok ih na putu ne bude dovoljno; dok su sve tamo, sljedeća čeka puno punjenje. */
+function iznesi(st: Stanje, tw: Toranj, s: Statistika, f: number, ev: Dogadjaj[]) {
+  const { najvise, odjednom } = s.figure!;
+  let fali = najvise;
+  for (const g of st.figure) if (g.toranj === tw.id) fali--;
+  if (fali <= 0) { tw.punjenje = s.interval; return; }
+  if (tw.punjenje > 0) tw.punjenje -= DT * f;
+  if (tw.punjenje > 0) return;
+  tw.punjenje = s.interval;
+  for (let k = 0; k < Math.min(odjednom, fali); k++) {
+    const m = mjestoFigure(st, tw, s.domet);
+    if (!m) return;
+    const g: Figura = { id: st.sljedeciId++, toranj: tw.id, ...m, ostalo: s.probija, pogodjeni: [] };
+    st.figure.push(g);
+    if (!k) tw.ugao = Math.atan2(m.x - tw.x, m.z - tw.z);
+    ev.push({ t: 'figura', toranj: tw.id, id: g.id });
+  }
+}
+
+/** Ko naleti na figuru, primi udarac; kad potroši sve udarce, figura padne (ili skoči na sljedećeg). */
+function udarciFigura(st: Stanje, mn: number, ev: Dogadjaj[]) {
+  const tornjevi = new Map(st.tornjevi.map((tw) => [tw.id, tw]));
+  for (const g of st.figure) {
+    const tw = tornjevi.get(g.toranj)!, s = statTornja(tw);
+    for (const p of st.protivnici.slice()) {
+      if (g.ostalo <= 0) break;
+      if (p.hp <= 0 || g.pogodjeni.includes(p.id) || !pogadja(false, p) || Math.hypot(p.x - g.x, p.z - g.z) > FIGURA_R) continue;
+      const noviId = st.sljedeciId;
+      g.ostalo--;
+      g.pogodjeni.push(p.id);
+      if (s.udar.krug > 0) udariKrug(st, g.x, g.z, s.udar, tw, mn, ev, false, 'figura', noviId);
+      else primijeni(st, p, s.udar, tw, mn, ev);
+      for (const q of st.protivnici) if (q.id >= noviId) g.pogodjeni.push(q.id);
+      if (g.ostalo > 0) continue;
+      ev.push({ t: 'figura-pala', toranj: tw.id, id: g.id, x: g.x, z: g.z });
+      if (!s.skokova) continue;
+      const skok: Projektil = {
+        id: st.sljedeciId++, toranj: tw.id, vrstaTornja: tw.vrsta, oblik: 'figura', x: g.x, z: g.z, cilj: 0, cx: g.x, cz: g.z, brzina: SKOK_FIGURE,
+        udar: { ...s.udar, krug: 0 }, zrak: false, ravno: true, dx: 0, dz: 0, preostalo: 0, probija: s.skokova, pogodjeni: [...g.pogodjeni], skokova: s.skokova,
+      };
+      if (odbij(st, skok, p, tw)) st.projektili.push(skok);
+    }
+  }
+  st.figure = st.figure.filter((g) => g.ostalo > 0);
+}
+
+const POCETAK_DAME = new WeakMap<Toranj, { put: number; s: number }>();
+
+/** Gdje je Dama: od mjesta najbližeg tornju krene ka ulazu, pa vidljivim dijelom puta šeta tamo i nazad. */
+export function polozajDame(st: Stanje, tw: Toranj, brzina: number): { x: number; z: number; ugao: number } {
+  let p = POCETAK_DAME.get(tw);
+  if (!p) { p = najblizeNaPutu(st, tw.x, tw.z); POCETAK_DAME.set(tw, p); }
+  const [od, doo] = st.mapa.putevi[p.put].jezgro, L = doo - od;
+  const krug = (2 * L - (p.s - od) + tw.ciklus * DT * brzina) % (2 * L), naprijed = krug < L;
+  const q = polozaj(stazeMape(st.mapa)[p.put], od + (naprijed ? krug : 2 * L - krug));
+  return naprijed ? q : { ...q, ugao: q.ugao + Math.PI };
+}
+
+/** Dama udari svakoga na zemlji ko joj je blizu, i nevidljive i ispod krova. */
+function dama(st: Stanje, tw: Toranj, d: Dodatni, f: number, mn: number, ev: Dogadjaj[]) {
+  tw.ciklus++;
+  const t = (tw.dodatni.dama ?? 0) - DT * f;
+  tw.dodatni.dama = t;
+  if (t > 0) return;
+  const q = polozajDame(st, tw, d.brzina);
+  const u = st.protivnici.filter((p) => p.hp > 0 && pogadja(d.zrak, p) && Math.hypot(p.x - q.x, p.z - q.z) <= d.domet);
+  if (!u.length) return;
+  tw.dodatni.dama = d.interval;
+  ev.push({ t: 'krug', x: q.x, z: q.z, r: d.domet, oblik: 'figura' });
+  for (const p of u) primijeni(st, p, d.udar, tw, mn, ev);
+}
+
+/** Savjetnici: uz svaku figuru, i uz Damu, protivnici na zemlji uspore. */
+function savjetnici(st: Stanje) {
+  for (const tw of st.tornjevi) {
+    const s = statTornja(tw);
+    if (!s.savjetnici) continue;
+    const mjesta: { x: number; z: number }[] = st.figure.filter((g) => g.toranj === tw.id);
+    if (s.dama && !tw.odnesen) mjesta.push(polozajDame(st, tw, s.dama.brzina));
+    for (const p of st.protivnici) if (p.hp > 0 && pogadja(false, p) && mjesta.some((m) => Math.hypot(p.x - m.x, p.z - m.z) <= SAVJETNICI_R)) uspori(p, s.savjetnici, 0.3);
+  }
+}
+
 function udaljenostDoDuzi(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
   const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
   const t = l2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2)) : 0;
@@ -695,7 +867,9 @@ export function korak(st: Stanje): Dogadjaj[] {
     const pod = PROTIVNICI[p.vrsta];
     if (p.gori > 0) {
       p.gori -= DT;
-      p.hp -= p.goriDps * DT * (pod.steta?.vatra ?? 1) * (p.oznacen > 0 ? p.oznakaMn : 1);
+      const d = p.goriDps * DT * (pod.steta?.vatra ?? 1) * (p.oznacen > 0 ? p.oznakaMn : 1);
+      st.steta.vatra += Math.min(d, p.hp);
+      p.hp -= d;
       p.bezObnove = PREKID_OBNOVE;
       if (p.gori <= 0) p.goriDps = 0;
       if (p.hp <= 0) { padni(st, p, undefined, mn, ev); continue; }
@@ -813,8 +987,12 @@ export function korak(st: Stanje): Dogadjaj[] {
     if (tw.omamljen > 0) continue;
     const f = 1 + (ubrzanje.get(tw.id) ?? 0);
     if (s.meta > 0) glavni(st, tw, s, f, mn, ev);
+    if (s.figure) iznesi(st, tw, s, f, ev);
+    if (s.dama) dama(st, tw, s.dama, f, mn, ev);
     dodatni(st, tw, s, f, mn, ev);
   }
+  savjetnici(st);
+  if (st.figure.length) udarciFigura(st, mn, ev);
 
   // 7. projektili: koji prate metu lete do nje (ako padne prije, nestanu ili prsnu na njenom
   //    mjestu); pravi lete pravo i pogađaju svakog na putu dok ne potroše probijanje
@@ -876,17 +1054,41 @@ export function korak(st: Stanje): Dogadjaj[] {
 
   // 8. kraj talasa: svi izašli i nikog nema
   st.tik++;
-  if (st.protivnici.length === 0 && tal.grupe.every((gr, i) => st.izaslo[i] >= gr.broj)) zavrsiTalas(st, ev);
+  if (tal.grupe.every((gr, i) => st.izaslo[i] >= gr.broj)) {
+    if (st.protivnici.length === 0) zavrsiTalas(st, ev);
+    else if (pravila(st).bezPauze && st.talas < st.brojTalasa && st.tik * DT >= trajanjeIzlaska(tal) + RAZMAK_BEZ_PAUZE) preklopi(st, ev);
+  }
   return ev;
 }
 
-/** Kraj talasa: bonus, zarada Suvenirnica (ili u kasu), punjenje Pazarnog dana. */
+/** Bez pauze: sljedeći talas krene dok su protivnici iz prethodnog još na putu. */
+function preklopi(st: Stanje, ev: Dogadjaj[]) {
+  isplati(st, ev);
+  // koraci talasa se broje iznova, pa se pomjera i ono što se po njima računa
+  for (const p of st.protivnici) {
+    if (p.slobodanDo) p.slobodanDo -= st.tik;
+    if (p.bezStitaDo) p.bezStitaDo -= st.tik;
+  }
+  sljedeciTalas(st);
+}
+
+/** Kraj talasa: svi su pali ili prošli. */
 function zavrsiTalas(st: Stanje, ev: Dogadjaj[]) {
   st.projektili = [];
   st.zone = [];
   vratiSve(st, ev);
+  for (const g of st.figure) g.pogodjeni = [];
   // tornjevi kreću u sljedeći talas napunjeni, pa sačuvana partija ide isto kao nesačuvana
   for (const tw of st.tornjevi) { tw.punjenje = 0; tw.omamljen = 0; tw.dodatni = {}; tw.ciklus = 0; }
+  isplati(st, ev);
+  if (st.talas < st.brojTalasa || st.slobodna) {
+    if (pravila(st).bezPauze) sljedeciTalas(st);
+    else st.faza = 'priprema';
+  } else if (ciljIspunjen(st)) { st.faza = 'pobjeda'; ev.push({ t: 'pobjeda' }); } else { st.faza = 'poraz'; ev.push({ t: 'poraz' }); }
+}
+
+/** Bonus za talas, zarada Suvenirnica (ili u kasu), punjenje Pazarnog dana. */
+function isplati(st: Stanje, ev: Dogadjaj[]) {
   const bonus = bonusTalasa(st.talas);
   let zarada = 0;
   for (const tw of st.tornjevi) {
@@ -897,10 +1099,8 @@ function zavrsiTalas(st: Stanje, ev: Dogadjaj[]) {
     }
     if (s.sposobnost?.uTalasima && tw.sposobnost > 0) tw.sposobnost--;
   }
-  st.novac += bonus + zarada;
+  zaradi(st, bonus + zarada);
   ev.push({ t: 'kraj-talasa', talas: st.talas, bonus, zarada });
-  if (st.talas >= st.brojTalasa && !st.slobodna) { st.faza = 'pobjeda'; ev.push({ t: 'pobjeda' }); }
-  else st.faza = 'priprema';
 }
 
 /** Odigraj trenutni talas do kraja (za testove i bota za balans). Vraća sve događaje. */
@@ -923,19 +1123,22 @@ export interface Snimak {
   zivoti: number;
   rng: number;
   tornjevi: Pick<Toranj, 'vrsta' | 'x' | 'z' | 'meta' | 'ulozeno' | 'pobijedio' | 'grane' | 'sposobnost' | 'kasa'>[];
+  /** Figure na putu: `t` je redni broj tornja u `tornjevi`. */
+  figure?: { t: number; put: number; s: number; ostalo: number }[];
   /** Partija je počela (ili se već nastavila) sa slojevitim protivnicima; starije nemaju ovo polje. */
   slojevi?: true;
   /** Samo u starim snimcima: novčići s mape, kojih više nema; `ucitaj` ih isplati. */
   sitnis?: { iznos: number }[];
 }
 
-/** Snimak partije; samo između talasa (inače null). */
+/** Snimak partije; samo između talasa (inače null). Zadatak je kratak, pa se ne čuva. */
 export function sacuvaj(st: Stanje): Snimak | null {
-  if (st.faza !== 'priprema') return null;
+  if (st.faza !== 'priprema' || st.zadatak) return null;
   return {
     verzija: 1, slojevi: true, mapa: st.mapa.id, tezina: st.tezina, dostupni: [...st.dostupni], talas: st.talas, slobodna: st.slobodna,
     novac: st.novac, zivoti: st.zivoti, rng: st.rng,
     tornjevi: st.tornjevi.map(({ vrsta, x, z, meta, ulozeno, pobijedio, grane, sposobnost, kasa }) => ({ vrsta, x, z, meta, ulozeno, pobijedio, grane: [grane[0], grane[1]], sposobnost, kasa })),
+    ...(st.figure.length && { figure: st.figure.map(({ toranj, put, s, ostalo }) => ({ t: st.tornjevi.findIndex((t) => t.id === toranj), put, s, ostalo })) }),
   };
 }
 
@@ -948,5 +1151,11 @@ export function ucitaj(mapa: Mapa, s: Snimak): Stanje {
     ...t, grane: [t.grane[0], t.grane[1]], sposobnost: t.sposobnost ?? 0, kasa: t.kasa ?? 0,
     id: st.sljedeciId++, punjenje: 0, omamljen: 0, ugao: 0, dodatni: {}, ciklus: 0,
   }));
+  for (const { t, put, s: ps, ostalo } of s.figure ?? []) {
+    const tw = st.tornjevi[t], staza = stazeMape(mapa)[put];
+    if (!tw || !staza) continue;
+    const { x, z } = polozaj(staza, ps);
+    st.figure.push({ id: st.sljedeciId++, toranj: tw.id, put, s: ps, x, z, ostalo, pogodjeni: [] });
+  }
   return st;
 }
